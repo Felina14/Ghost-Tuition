@@ -1,0 +1,23 @@
+{
+  "name": "bones",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "stats": "node scripts/stats.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "fast-check": "^4.11.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12"
+  }
+}

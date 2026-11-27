@@ -11,23 +11,23 @@
 
 ## Tasks
 
-- [ ] 1. Project scaffold
-  - [ ] 1.1 Initialise the root package with Vite, TypeScript (strict), Vitest, fast-check and `@mediapipe/tasks-vision`
+- [x] 1. Project scaffold
+  - [x] 1.1 Initialise the root package with Vite, TypeScript (strict), Vitest, fast-check and `@mediapipe/tasks-vision`
     - ES modules, MIT license file, `.gitignore` (including `_planning/`, `node_modules/`, `dist/`).
     - `tsconfig.json` with `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitAny: true`, path-free relative imports.
     - Folder skeleton from `structure.md`: `skeleton/`, `apps/`, `server/`, `power/`, `scripts/`, `src/`.
     - _Requirements: 25.2, 26.2_
-  - [ ] 1.2 Add npm scripts: `dev`, `build` (typecheck then `vite build`), `test` (`vitest run`), `stats`
+  - [x] 1.2 Add npm scripts: `dev`, `build` (typecheck then `vite build`), `test` (`vitest run`), `stats`
     - `stats` is a placeholder script that prints lines of code in `/skeleton` and each `/apps/*`. Full behaviour is tracked outside this spec.
     - `npm test` and `npm run build` both succeed on the empty scaffold.
     - _Requirements: 28.16_
-  - [ ] 1.3 Add the Vitest setup file with `fc.configureGlobal({ numRuns: 100 })` and Node test environment
+  - [x] 1.3 Add the Vitest setup file with `fc.configureGlobal({ numRuns: 100 })` and Node test environment
     - Add one smoke test and one smoke property test to prove fast-check runs and reports at least 100 cases.
     - _Requirements: 28.15, 28.16_
-  - [ ] 1.4 Create `skeleton/index.ts` as an empty public entry and `src/main.ts` as the host entry
+  - [x] 1.4 Create `skeleton/index.ts` as an empty public entry and `src/main.ts` as the host entry
     - `src/main.ts` will later import the Skeleton and each `apps/*/index.ts`. For now it only mounts an empty page.
     - _Requirements: 25.1_
-  - [ ] 1.5 Verify `npm test` and `npm run build` pass
+  - [x] 1.5 Verify `npm test` and `npm run build` pass
     - _Requirements: 28.16_
 
 - [ ] 2. Constants and shared types
@@ -417,7 +417,7 @@
     - Malformed relay messages are ignored without changing lesson state.
     - _Requirements: 20.5, 21.4, 21.6, 21.7_
   - [ ] 21.6 Test voice and push-to-talk against the real relay in a browser **(needs human)**
-    - Needs a microphone, speakers and a running relay with AWS credentials (Task 22.7).
+    - Needs a microphone, speakers and a running relay with AWS credentials (Task 22.10).
     - _Requirements: 20.4, 20.10, 21.1, 21.4, 21.5_
   - [ ] 21.7 Check text-only fallback by stopping the relay mid-lesson **(needs human)**
     - Confirm captions continue, the lesson is unaffected, and voice resumes within one reconnect interval after the relay returns.
