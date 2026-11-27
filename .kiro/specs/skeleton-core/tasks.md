@@ -1,0 +1,472 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure). No App names or App ids in `/skeleton`. No `any` in the public API types.
+- `P<n>` refers to the numbered Correctness Properties in `design.md`. Each property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. The `numRuns` value is set once by `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file (Task 1.3).
+- Pure logic is written and tested first. Browser-bound code (camera, MediaPipe, canvas, WebAudio, WebSocket) sits behind the thin interfaces named in `design.md` (`LandmarkerFactory`, `CameraSource`, `Clock`, `SocketLike`) so tests run in Node with no camera, microphone or network (Req 28.16).
+- Every named constant is added to `skeleton/constants.ts` (relay values to `server/src/limits.ts`) with a comment giving its rationale from the design's constants table (Req 26.1).
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real camera, microphone, AWS credentials, or a person looking at the screen. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git as part of any task unless the user asks.
+
+## Tasks
+
+- [ ] 1. Project scaffold
+  - [ ] 1.1 Initialise the root package with Vite, TypeScript (strict), Vitest, fast-check and `@mediapipe/tasks-vision`
+    - ES modules, MIT license file, `.gitignore` (including `_planning/`, `node_modules/`, `dist/`).
+    - `tsconfig.json` with `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitAny: true`, path-free relative imports.
+    - Folder skeleton from `structure.md`: `skeleton/`, `apps/`, `server/`, `power/`, `scripts/`, `src/`.
+    - _Requirements: 25.2, 26.2_
+  - [ ] 1.2 Add npm scripts: `dev`, `build` (typecheck then `vite build`), `test` (`vitest run`), `stats`
+    - `stats` is a placeholder script that prints lines of code in `/skeleton` and each `/apps/*`. Full behaviour is tracked outside this spec.
+    - `npm test` and `npm run build` both succeed on the empty scaffold.
+    - _Requirements: 28.16_
+  - [ ] 1.3 Add the Vitest setup file with `fc.configureGlobal({ numRuns: 100 })` and Node test environment
+    - Add one smoke test and one smoke property test to prove fast-check runs and reports at least 100 cases.
+    - _Requirements: 28.15, 28.16_
+  - [ ] 1.4 Create `skeleton/index.ts` as an empty public entry and `src/main.ts` as the host entry
+    - `src/main.ts` will later import the Skeleton and each `apps/*/index.ts`. For now it only mounts an empty page.
+    - _Requirements: 25.1_
+  - [ ] 1.5 Verify `npm test` and `npm run build` pass
+    - _Requirements: 28.16_
+
+- [ ] 2. Constants and shared types
+  - [ ] 2.1 Create `skeleton/constants.ts` with every constant from the design's constants table
+    - Include landmark indices (`POSE_LEFT_SHOULDER = 11`, `POSE_RIGHT_SHOULDER = 12`, `HAND_WRIST = 0`, `HAND_MIDDLE_MCP = 9`).
+    - Each constant has a rationale comment copied from the design.
+    - _Requirements: 3.9, 4.3, 5.14, 7.8, 13.6, 14.2, 17.9, 18.2, 20.8, 21.10, 26.1_
+  - [ ] 2.2 Define the frame types in `skeleton/types/`
+    - `Side`, `Point3`, `Landmark`, `LandmarkFrame` (Raw_Frame), `NormalisedFrame` (body and hand variants), `NormaliseResult`, `RequiredPartName`, `PartStatus`.
+    - _Requirements: 1.1, 1.5, 1.7, 4.1, 4.2, 5.2_
+  - [ ] 2.3 Define the judging types
+    - `CheckStatus`, `MistakeEvent`, `CheckResult` (discriminated union), `Checker<TTarget>`, `AppEvent`, `InterpreterInput`, `Interpreter<S>`, `JsonValue`, `JsonObject`.
+    - _Requirements: 11.1, 11.4, 11.5, 11.6, 12.1, 12.10, 25.2_
+  - [ ] 2.4 Define the Recording, manifest and lesson types
+    - `Recording`, `LessonManifest`, `Item`, `Level`, `PassCriteria`, `Citation`, `LessonState`, `ItemProgress`, `Action`.
+    - _Requirements: 8.5, 8.6, 9.1, 15.1, 16.6_
+  - [ ] 2.5 Define the voice event types in `skeleton/voice/events.ts` (type-only, no runtime code)
+    - `VoiceEvent` (lesson-start, mistake, success, question), client-to-relay and relay-to-client message unions, protocol version 1.
+    - Add a test that the file contains only type exports, so the relay can `import type` from it.
+    - _Requirements: 20.1, 20.2, 20.3, 20.4, 21.11_
+
+- [ ] 3. Normalisation, confidence and mirroring (pure)
+  - [ ] 3.1 Implement `frameConfidence` and the low-confidence marker
+    - Confidence is the minimum over the Required_Parts of the declared landmarkers; clamp to 0..1. Equal to `CONFIDENCE_THRESHOLD` is not low.
+    - Implement `requiredParts(declaredLandmarkers, requiredHands, mode)`.
+    - _Requirements: 3.6, 3.7, 3.8, 4.1, 4.2, 4.4, 4.5_
+  - [ ] 3.2 Write the property test for the confidence boundary (P26)
+    - _Requirements: 4.4, 4.5_
+  - [ ] 3.3 Implement `normalise(frame, mode)` for `body` mode
+    - Aspect-correct x, origin at shoulder midpoint, unit equals shoulder distance, apply to pose, hands and face. Not normalisable when a shoulder is missing or distance is below `MIN_SHOULDER_DISTANCE`.
+    - _Requirements: 5.2, 5.3, 5.9, 5.13_
+  - [ ] 3.4 Implement `normalise(frame, mode)` for `hand` mode
+    - Per hand: origin at wrist, unit equals wrist to middle-finger MCP distance. Omit a hand that fails `MIN_WRIST_MCP_DISTANCE` or has a missing landmark. Not normalisable when no hand remains.
+    - _Requirements: 5.4, 5.10, 5.11, 5.12_
+  - [ ] 3.5 Write example-based tests against a hand-written reference formula on fixed frames
+    - Independent reference, not a round trip (correctness.md).
+    - _Requirements: 5.3, 5.4, 5.9, 5.10, 5.11_
+  - [ ] 3.6 Write the property tests for body-mode invariance (P2, P3)
+    - P2: translation invariance. P3: uniform scale invariance, scale factor in (0.1, 10).
+    - _Requirements: 5.5, 5.6_
+  - [ ] 3.7 Write the property tests for hand-mode invariance (P4, P5)
+    - _Requirements: 5.7, 5.8_
+  - [ ] 3.8 Write the property test that frames are not dropped for irrelevant missing parts (P7)
+    - Body mode without hands still delivers. Hand mode without shoulders still delivers.
+    - _Requirements: 5.12, 5.13_
+  - [ ] 3.9 Implement `mirrorForPreview` and `readSides`
+    - Flip x on a copy used for drawing only. Never swap `hands.left` and `hands.right`. Also implement `toAnatomicalSide(label)` and the ambiguity filter (handedness score below `HAND_LABEL_MIN_SCORE`, or duplicate labels, omit the hands).
+    - _Requirements: 1.4, 1.8, 6.1, 6.2, 6.5_
+  - [ ] 3.10 Write the property test that mirroring preserves anatomical sides in both modes (P6)
+    - _Requirements: 6.3, 6.4_
+  - [ ] 3.11 Write example tests for `toAnatomicalSide` and the ambiguity filter
+    - _Requirements: 1.4, 1.8_
+
+- [ ] 4. Session gate state machine (pure)
+  - [ ] 4.1 Implement `gateStep(state, input)` as a pure reducer
+    - States: Idle, Explaining, Calibrating, Active, Paused, Stopped. Inputs: confirmCamera, cameraDenied, noCamera, frame, tick, leave. Variables `lowSince` and `holdSince`. Effects: deliver, pause, resume, ready, stopCamera, announce.
+    - Follow the transition table in design.md exactly. Time comes only from input timestamps.
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.3, 3.4, 3.5, 3.10, 3.11, 7.1, 7.2, 7.3, 7.6, 7.9, 7.10_
+  - [ ] 4.2 Implement the `Pause_Status` selector and the pause message constant
+    - Message text: "Paused: come back into view".
+    - _Requirements: 7.3, 7.9, 7.10_
+  - [ ] 4.3 Write unit tests for every row of the transition table
+    - Include debounce boundary (exactly the window does not pause, one millisecond more does), resume hold boundary, and a frame that is good but not normalisable.
+    - _Requirements: 3.3, 7.1, 7.6_
+  - [ ] 4.4 Write the property test for calibration hold reset and no delivery before Active (P29)
+    - Any dip below threshold restarts the full hold. No `deliver` effect in Calibrating, Paused, Idle, Explaining or Stopped.
+    - _Requirements: 3.3, 3.4, 3.5, 3.10, 3.11, 7.4_
+  - [ ] 4.5 Write unit tests that undeclared landmarkers never cause loss
+    - _Requirements: 3.6, 3.7, 3.8, 7.2_
+
+- [ ] 5. Checker module (pure)
+  - [ ] 5.1 Implement `validateCheckResult` and `runChecker`
+    - Catch throws and invalid shapes, return `uncertain`, and call the diagnostic function naming the Checker. Add the shared `diagnostic(scope, name, message)` function.
+    - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.8, 11.10, 26.2_
+  - [ ] 5.2 Implement the Checker registry
+    - Reject a duplicate identifier with an error naming it.
+    - _Requirements: 11.2, 11.3_
+  - [ ] 5.3 Write the property test for `runChecker` determinism and result validity (P22)
+    - Every returned result satisfies the result invariants. Invalid or thrown results become `uncertain`. Identical inputs give identical outputs.
+    - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.8, 11.11, 26.3_
+  - [ ] 5.4 Implement `comparePose` (Static_Pose_Helper)
+    - Per-part distance, tolerance, `UNCERTAIN_MARGIN`, match / uncertain / mismatch naming part, expected and actual.
+    - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.6_
+  - [ ] 5.5 Write the property test that a frame compared with itself matches (P21)
+    - _Requirements: 13.5_
+  - [ ] 5.6 Write boundary example tests for `comparePose`
+    - At tolerance, at tolerance plus margin, just past the margin.
+    - _Requirements: 13.2, 13.3, 13.4_
+  - [ ] 5.7 Implement `compareSequence` (Sequence_Helper) with banded symmetric DTW
+    - Step set {(1,0), (0,1), (1,1)}, diagonal cost doubled, Sakoe-Chiba band `DTW_BAND_FRACTION`, divide by `n + m`, frame-count ratio gate to [0.5, 2], `MIN_SEQUENCE_FRAMES` check, per-body-part contribution on mismatch.
+    - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6_
+  - [ ] 5.8 Write a reference test against a naive full-matrix DTW on small inputs (band disabled)
+    - Independent reference implementation inside the test file.
+    - _Requirements: 14.1_
+  - [ ] 5.9 Write the property tests for DTW self-distance, time stretch and symmetry (P16, P17, P18)
+    - P17 generator: smooth sequences, per-axis step at most 0.08, 16 to 60 frames, stretch factor 0.5 to 2 by linear resampling.
+    - _Requirements: 14.7, 14.8, 14.9_
+  - [ ] 5.10 Write example tests for the ratio gate, short sequence and per-part contribution
+    - _Requirements: 14.2, 14.4, 14.6_
+  - [ ] 5.11 Implement the attempt collector
+    - Sample delivered frames at `RECORDING_FRAME_RATE_HZ` for the item's attempt window, then call the Checker once. Clear on Paused and restart on resume.
+    - _Requirements: 7.4, 7.6, 11.9_
+  - [ ] 5.12 Write the property test that tracking loss and low confidence never yield `correct` or `mistake` (P1)
+    - Frame streams of only low-confidence, undetected, non-normalisable or Paused frames through gate, collector and `runChecker` with a Checker that always answers `correct`.
+    - _Requirements: 7.4, 7.7, 11.9_
+
+- [ ] 6. Manifest parser and printer (pure)
+  - [ ] 6.1 Implement `parseManifest(text, ctx)` collecting all errors with field paths
+    - Check order: JSON syntax, schema, landmarkers, mode, mode versus landmarker, `requiredHands`, duplicate item ids, level references, recording paths, citations.
+    - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.11, 15.12_
+  - [ ] 6.2 Implement `printManifest` (canonical key order, 2-space indent, trailing newline)
+    - _Requirements: 15.13_
+  - [ ] 6.3 Implement the shared landmarker and mode validation function
+    - Used by the parser and later by Author Mode with no App selected.
+    - _Requirements: 15.7, 15.8, 15.9, 15.10, 15.11, 24.3_
+  - [ ] 6.4 Write unit tests with one example per error rule
+    - Each error names the field path, item, level, identifier or value as the requirement says.
+    - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.11, 15.12_
+  - [ ] 6.5 Write the property test for the manifest round trip (P15)
+    - _Requirements: 15.14_
+  - [ ] 6.6 Write the property test that invalid landmarker or mode combinations are rejected (P20)
+    - Unknown landmarker name, `hand` mode without `hands`, `body` mode without `pose`.
+    - _Requirements: 15.8, 15.10, 15.11_
+
+- [ ] 7. Recording serializer, parser and recorder logic (pure)
+  - [ ] 7.1 Implement `serializeRecording` with canonical key order
+    - Writes format version, frame rate, mode, gap flag and all frames.
+    - _Requirements: 8.5, 8.6, 9.1_
+  - [ ] 7.2 Implement `parseRecording`
+    - Errors name the field path and the frame and landmark position for malformed JSON, unsupported version, unknown mode, and missing or non-finite values.
+    - _Requirements: 9.2, 9.3_
+  - [ ] 7.3 Implement the Recorder core (sampler, gap flag, empty-recording error, frame count and duration)
+    - Takes frames and a `Clock`. Discards frames and sets `hasGap` while Paused.
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
+  - [ ] 7.4 Write unit tests for each parser error and for the Recorder cases
+    - Empty recording, gap, duration, mode written.
+    - _Requirements: 8.2, 8.3, 8.4, 9.3_
+  - [ ] 7.5 Write the property tests for the recording round trip and print-parse-print stability (P13, P14)
+    - Generators cover both modes and the gap flag, with finite numbers only. P13 also covers the Author Mode saved-file round trip, since it uses the same serializer.
+    - _Requirements: 9.4, 9.5, 24.13_
+
+- [ ] 8. Lesson engine (pure)
+  - [ ] 8.1 Implement the result reducer
+    - `correct`, `mistake` and `uncertain` handling, mistake codes, pass criteria (consecutive correct, or N correct of M attempts). `uncertain` returns the same state reference. Snapshots are deeply readonly.
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6_
+  - [ ] 8.2 Implement next-item selection
+    - Only the first level with an unpassed item is eligible. Unpassed Weak_Items first, then manifest order. Passed items are never offered again. Report completion when all items are passed.
+    - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.8, 17.11_
+  - [ ] 8.3 Implement support adaptation with `runCorrect` and `runMistake` counters
+    - Fire once on equality, reset counters on change, emit `{from, to, reason}`.
+    - _Requirements: 17.5, 17.6, 17.7, 17.9_
+  - [ ] 8.4 Implement undo and redo with bounded history
+    - History of `UNDO_DEPTH` snapshots, redo cleared by a new action, "nothing to undo/redo" notices on empty history.
+    - _Requirements: 17.12, 18.1, 18.2, 18.3, 18.5, 18.6, 18.7_
+  - [ ] 8.5 Write unit tests for streaks, mistakes, pass criteria, support triggers and empty history
+    - _Requirements: 16.1, 16.2, 16.4, 17.5, 17.6, 17.7, 18.3, 18.7_
+  - [ ] 8.6 Write the property test for the no-skip rule (P11)
+    - Random manifests and random sequences of results, abandons, undo and redo.
+    - _Requirements: 17.3, 17.4, 17.10_
+  - [ ] 8.7 Write the property test that undo restores the prior state (P12)
+    - _Requirements: 18.1, 18.4, 17.12_
+  - [ ] 8.8 Write the property tests for passed items, redo and the uncertain/paused no-change rule (P23, P24, P25)
+    - P23 also asserts that no `result` action is dispatched while the gate is Paused.
+    - _Requirements: 7.5, 16.3, 17.11, 17.12, 18.5, 18.6_
+
+- [ ] 9. Interpreter interface, registry and host (pure)
+  - [ ] 9.1 Implement the Interpreter registry
+    - Reject a duplicate identifier, empty `eventTypes`, or duplicate event type, naming the identifier and offending type.
+    - _Requirements: 12.2, 12.3, 12.4_
+  - [ ] 9.2 Implement `validateAppEvent`
+    - Declared type, plain JSON object payload (no functions, cycles or class instances).
+    - _Requirements: 12.10, 12.14_
+  - [ ] 9.3 Implement the Interpreter host state machine
+    - States Fresh, Idle, InGesture, Suspended, Faulted. A new host per lesson session. Never delivers dropped frames. Key inputs delivered in Active only. On pause or loss: `resetGesture`, no event. On a throw: no event, `resetGesture`, diagnostic. Discard invalid events, keep valid ones from the same step.
+    - _Requirements: 12.5, 12.6, 12.8, 12.11, 12.12, 12.13, 12.14, 12.15_
+  - [ ] 9.4 Write a generic fixture Interpreter used only by tests
+    - A hold-a-value-for-N-ms reducer that reads time only from `input.t`. It must not import any App.
+    - _Requirements: 12.6, 12.9, 25.3_
+  - [ ] 9.5 Write unit tests for every row of the host table
+    - Include a throwing Interpreter, an undeclared event type, and a key-press attempt boundary.
+    - _Requirements: 12.8, 12.14, 12.15_
+  - [ ] 9.6 Write the property test for registration rules and event validation (P30)
+    - _Requirements: 12.3, 12.4, 12.14_
+  - [ ] 9.7 Write the property test that loss and low confidence never emit an App_Event (P8)
+    - _Requirements: 12.12, 12.13, 12.16_
+  - [ ] 9.8 Write the property test for Interpreter determinism (P9)
+    - Same sequence twice, including on a newly created instance.
+    - _Requirements: 12.17, 26.3_
+  - [ ] 9.9 Write the property test that a Tracking_Loss interval resets the In_Progress_Gesture (P10)
+    - Compare `P + loss + Q` with `P' + loss + Q` for prefixes with equal `committed` state. Assert `inProgress` is false after loss and no event is emitted during the interval.
+    - _Requirements: 12.11, 12.18_
+
+- [ ] 10. Voice client logic (pure)
+  - [ ] 10.1 Implement the cooldown filter keyed by `(item, type)`
+    - Dropped events are not queued. Never send a mistake event while the gate is Paused.
+    - _Requirements: 20.6, 20.7, 20.8_
+  - [ ] 10.2 Implement `captionFor(event)` local caption templates for all four event types
+    - Text is built only from the event fields.
+    - _Requirements: 21.5, 21.6, 21.7, 27.2_
+  - [ ] 10.3 Implement the voice mode state machine (Connecting, Voice, TextOnly)
+    - Switch to TextOnly on socket close or error, no `ack` within `FALLBACK_SWITCH_TIME_MS`, or an `unavailable` message. Retry every `RECONNECT_INTERVAL_MS`. Voice toggle off discards audio and keeps captions.
+    - _Requirements: 21.6, 21.7, 21.9, 21.10, 27.5_
+  - [ ] 10.4 Implement the voice event builders and the generic "sent" indication
+    - Builders from engine effects to Voice_Events. `onVoiceEventSent()` takes no arguments and is the same for every type. The question text path accepts text input without microphone permission.
+    - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.9, 20.11_
+  - [ ] 10.5 Write the property test for cooldown and Paused suppression (P27)
+    - _Requirements: 20.6, 20.7_
+  - [ ] 10.6 Write the property test that relay messages never affect judgement (P28)
+    - Run a lesson with arbitrary relay messages (captions, errors, `unavailable`, disconnects) and with none. Lesson_State and Check_Results must be equal.
+    - _Requirements: 20.5, 21.3, 21.8_
+  - [ ] 10.7 Write unit tests for mode transitions with a fake socket and fake clock
+    - Include the fallback time boundary and reconnect interval.
+    - _Requirements: 21.6, 21.7, 21.9_
+
+- [ ] 11. App registry (pure)
+  - [ ] 11.1 Implement `buildRegistry(manifestTexts, ctx)`
+    - Parse each manifest, record `{id, title, description, manifest}` for valid Apps and `{appId, errors}` for failures. Sort by `(order, id)`. A duplicate id excludes the second App with an error naming the id.
+    - _Requirements: 22.4, 22.5, 22.6, 22.7_
+  - [ ] 11.2 Implement the build-time discovery module `skeleton/shell/discovery.ts`
+    - `import.meta.glob` with `?raw` for `/apps/*/lesson.json` and `/apps/*/recordings/**/*.json`. Reads text only and imports no App code. No runtime filesystem listing and no network request.
+    - _Requirements: 22.1, 22.2, 22.3, 25.4_
+  - [ ] 11.3 Write the property test that the listing is independent of supply order (P19)
+    - Include equal `order` values.
+    - _Requirements: 22.7, 22.8_
+  - [ ] 11.4 Write unit tests for empty set, parse failure and duplicate id
+    - _Requirements: 22.5, 22.6, 23.5, 23.6_
+
+- [ ] 12. Boundary check script
+  - [ ] 12.1 Implement `scripts/check-boundaries.mjs`
+    - Under `/apps/**`: flag `skeleton/<anything but index>` imports, `@mediapipe/*`, `getUserMedia`, `navigator.mediaDevices`, `AudioContext`, `WebSocket`, and `/server` imports. Under `/skeleton/**`: flag imports of `/apps/` (except `shell/discovery.ts`), `_planning/`, `@aws-sdk`, `AWS_` strings, `any` in `index.ts` types, and any App id read from `apps/*/lesson.json`. Report file and import.
+    - _Requirements: 21.2, 25.2, 25.3, 25.4, 25.5, 25.6, 25.8_
+  - [ ] 12.2 Run the script from the `build` script and from a Vitest test
+    - _Requirements: 25.8_
+  - [ ] 12.3 Write the property test that the check flags every forbidden import in a synthetic file set (P32)
+    - _Requirements: 25.8_
+
+- [ ] 13. Checkpoint: pure logic complete
+  - Run `npm test` and `npm run build`. All tests pass, P1 to P30 and P32 exist (P31 comes with the Tracker), and no test needs a camera, microphone or network. Ask the user if questions arise.
+  - _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6, 28.7, 28.8, 28.9, 28.10, 28.11, 28.12, 28.13, 28.14, 28.15, 28.16_
+
+- [ ] 14. Design tokens and accessibility foundations
+  - [ ] 14.1 Create `skeleton/avatar/tokens.css` with shared CSS variables
+    - `--bones-bg`, `--bones-bone`, `--bones-accent`, `--bones-glow`, spacing, focus outline. Dark near-black background with a slight blue or violet tint. Apps may override accents only.
+    - _Requirements: 19.1, 19.9, 27.4_
+  - [ ] 14.2 Write a unit test that computes WCAG AA contrast (4.5:1) for every text and label token pair against the background
+    - _Requirements: 19.9_
+  - [ ] 14.3 Implement the ARIA live region helper and the reduced-motion hook
+    - `role="status"`, `aria-live="polite"`. A function reading `prefers-reduced-motion` and notifying changes.
+    - _Requirements: 10.5, 19.5, 27.3, 27.6_
+  - [ ] 14.4 Add global focus styles for `:focus-visible` and base styles for buttons, inputs and selects
+    - _Requirements: 23.3, 27.1_
+
+- [ ] 15. Tracker (browser)
+  - [ ] 15.1 Implement the rolling FPS meter and the degradation ladder as pure functions
+    - Minimum rate over sliding windows of `FPS_WINDOW_MS`. Step down when below `FPS_DEGRADE_THRESHOLD` for `FPS_DEGRADE_HOLD_MS`; never step back up in a session.
+    - _Requirements: 1.3_
+  - [ ] 15.2 Write unit tests for the FPS meter and the ladder
+    - _Requirements: 1.3_
+  - [ ] 15.3 Implement the landmarker factory layer
+    - One optional instance per kind, created only for declared landmarkers, shared `FilesetResolver`, GPU delegate with CPU fallback, `close()` on leave. Model and wasm URLs from pinned constants with Vite env overrides. Confirm current option names against Context7 before writing.
+    - _Requirements: 1.1, 1.2, 1.6_
+  - [ ] 15.4 Write the property test that only declared landmarkers are created (P31)
+    - Fake `LandmarkerFactory`, every non-empty subset of `{pose, hands, face}`.
+    - _Requirements: 1.2_
+  - [ ] 15.5 Implement the camera source and the frame loop
+    - `getUserMedia` at 640×480 and 30 fps, hidden `<video>`, `requestVideoFrameCallback` with fallback, drop frames while busy, watchdog `tick` input every `GATE_WATCHDOG_MS`. Stop all tracks on leave.
+    - _Requirements: 1.1, 1.5, 2.2, 2.5_
+  - [ ] 15.6 Implement result-to-`LandmarkFrame` conversion
+    - Anatomical hand sides, visibility rules (pose visibility, handedness score for hands, 1.0 for face), per-frame confidence, timestamp, `parts` status.
+    - _Requirements: 1.4, 1.5, 1.7, 1.8, 4.1, 4.2_
+  - [ ] 15.7 Write unit tests for the conversion using recorded MediaPipe-shaped fixtures
+    - Hands labelled left and right, ambiguous label omitted, missing face, clamped visibility.
+    - _Requirements: 1.4, 1.8, 4.2_
+  - [ ] 15.8 Wire the frame loop to the session gate and deliver normalised frames to consumers
+    - Raw and normalised frames are delivered together. No network call carries video or landmarks.
+    - _Requirements: 1.6, 1.7, 5.2_
+  - [ ] 15.9 Implement the permission explanation, denied and no-camera screens
+    - Explanation shown before the browser prompt, with text that video stays in the browser. Denied and no-camera messages offer the non-camera path where the App provides one.
+    - _Requirements: 2.1, 2.2, 2.3, 2.4_
+  - [ ] 15.10 Implement the Calibration UI
+    - Prompt naming the Required_Parts, per-part detected status with text and icon in addition to colour, parts omitted according to the declared landmarkers.
+    - _Requirements: 3.1, 3.2, 3.6, 3.7, 3.8, 27.4_
+  - [ ] 15.11 Verify the left/right hand label on a real camera **(needs human)**
+    - Raise the right hand and confirm it is labelled `right`, with the preview mirrored and not mirrored. Adjust `toAnatomicalSide` only if wrong.
+    - _Requirements: 1.4, 6.2_
+  - [ ] 15.12 Run the 60-second `?bench=1` frame-rate benchmark on the reference laptop with `pose`, `hands` and `face` declared **(needs human)**
+    - Minimum rate over every sliding 5-second window must be at least 20 fps with Required_Parts visible. Record the result in the README.
+    - _Requirements: 1.3_
+  - [ ] 15.13 Check camera permission, denial and no-camera flows in a real browser **(needs human)**
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+
+- [ ] 16. Avatar (browser)
+  - [ ] 16.1 Implement the canvas renderer for Bones and the learner skeleton
+    - Bones left in bone-white, learner right in the accent colour, one canvas, own `requestAnimationFrame` loop, two-stroke glow, backing store capped at `RENDER_MAX_DPR`. Preview mirror applies to the learner half only and uses `mirrorForPreview`.
+    - _Requirements: 6.1, 19.1, 19.2, 19.7, 19.8_
+  - [ ] 16.2 Implement state overlays with a non-colour signal each
+    - Mistake: outline and text label on the named body part. Success: glow plus check icon and the word "Correct". Paused: dimmed skeleton plus pause icon and banner. Uncertain: dotted outline and "Checking…".
+    - _Requirements: 19.3, 19.4, 19.6, 27.4_
+  - [ ] 16.3 Implement reduced-motion replacement of glow and flashes with a static icon and text
+    - Glow is a fade of at most `SUCCESS_GLOW_MS`, never a flash.
+    - _Requirements: 19.5, 19.8, 27.3_
+  - [ ] 16.4 Announce pause, resume, mistake and success through the live region
+    - _Requirements: 27.6_
+  - [ ] 16.5 Write unit tests for the overlay selection function (state to icon, label and outline)
+    - Pure function that maps a Check_Result and gate state to what is drawn. Assert every state has at least one non-colour signal.
+    - _Requirements: 19.3, 19.4, 19.5, 19.6_
+  - [ ] 16.6 Check the visuals and the render rate **(needs human)**
+    - Look at Bones, the learner skeleton, mistake outline and label, success glow, paused banner, and reduced-motion mode. Confirm the render rate is at least 20 fps on the reference laptop, and that nothing looks scary for children.
+    - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8_
+
+- [ ] 17. Player (browser)
+  - [ ] 17.1 Implement the Player controller
+    - States Stopped, Playing, PausedPlayback, Ended. Commands play, pause, resume, restart, seek, step, setSpeed clamped to `PLAYBACK_SPEED_MIN`..`PLAYBACK_SPEED_MAX`. Restart wins over pause or resume in the same tick. Reports completion once. The controller takes a `Clock` so it is testable.
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7_
+  - [ ] 17.2 Implement Reduced_Motion behaviour
+    - No autoplay, step controls shown.
+    - _Requirements: 10.5_
+  - [ ] 17.3 Write unit tests for the controller with a fake clock
+    - Speed bounds, completion once, restart priority, seek shows a static pose, frames in timestamp order.
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7_
+  - [ ] 17.4 Build the Player controls
+    - Play, pause, replay, speed select, step buttons. Native elements, keyboard operable, visible focus, labelled.
+    - _Requirements: 27.1_
+
+- [ ] 18. Lesson runtime wiring (browser)
+  - [ ] 18.1 Connect the gate, attempt collector, Checker host, Interpreter host, Lesson_Engine, Avatar and Voice_Coach in one session controller
+    - A new Interpreter host per session. Gate `Paused` resets the Interpreter and attempt collector. Engine effects feed the Voice_Coach and the Avatar overlays.
+    - _Requirements: 3.4, 3.5, 7.3, 7.4, 7.5, 7.6, 12.5, 12.11, 16.1, 16.2, 16.3_
+  - [ ] 18.2 Build the lesson controls
+    - Start, pause, retry, undo, redo, speed, replay, voice toggle, text question input. Native elements, keyboard operable, visible focus.
+    - _Requirements: 18.1, 18.5, 20.4, 20.9, 27.1_
+  - [ ] 18.3 Write an integration test with fake tracker input and a fixture Checker
+    - Calibrate, run an attempt, pause on loss, resume, and confirm the engine state is unchanged during the pause.
+    - _Requirements: 3.4, 7.4, 7.5, 7.6_
+
+- [ ] 19. Shell and home screen (browser)
+  - [ ] 19.1 Build the home screen
+    - Lists Apps with title and description, non-camera entries where provided, "no apps found" message, separate parse-error section with App identifier and errors, the practice-companion notice, an Author Mode entry. Selecting an App starts the permission flow and Calibration.
+    - _Requirements: 23.1, 23.2, 23.4, 23.5, 23.6, 23.7, 23.8_
+  - [ ] 19.2 Make every Shell control keyboard-operable with a visible focus indicator and logical tab order
+    - Escape closes dialogs.
+    - _Requirements: 23.3, 27.1_
+  - [ ] 19.3 Wire `skeleton/index.ts` with the public API and the host entry `src/main.ts`
+    - Exports: `registerApp`, `registerChecker`, `registerInterpreter`, `comparePose`, `compareSequence`, `createPlayer`, types and readable constants. Exports no camera stream, MediaPipe object, audio context or WebSocket. Re-run the boundary check.
+    - _Requirements: 25.1, 25.2, 25.6, 25.7_
+  - [ ] 19.4 Write a DOM-level test of the home screen with fake registry data (jsdom)
+    - Empty, errors and normal listing; presence of the notice and the Author Mode entry.
+    - _Requirements: 23.1, 23.5, 23.6, 23.7, 23.8_
+  - [ ] 19.5 Keyboard-only walkthrough of the home screen and a lesson **(needs human)**
+    - _Requirements: 23.3, 27.1_
+
+- [ ] 20. Author mode (browser)
+  - [ ] 20.1 Build the Author Mode setup screen
+    - Choose an App or no App. With an App, use its landmarkers, Required_Parts and mode for permission and Calibration. With no App, the author chooses landmarkers and mode, validated by the shared function from Task 6.3.
+    - _Requirements: 24.1, 24.2, 24.3_
+  - [ ] 20.2 Implement item-name handling
+    - Trim whitespace. Reject an empty name ("Item name is required") and, when an App is selected, a name not in its manifest (error names the item name). Do not start recording on rejection.
+    - _Requirements: 24.4, 24.5, 24.6_
+  - [ ] 20.3 Connect record, stop, preview and gap warning
+    - Recorder from Task 7.3, Player from Task 17. Gap warning uses text and an icon in addition to colour.
+    - _Requirements: 24.7, 24.8, 24.9_
+  - [ ] 20.4 Implement save as a local file download
+    - `Blob` plus temporary `<a download>`. File name is the lowercased trimmed item name with `[^a-z0-9._-]` replaced by `-`, plus `.json`. Nothing is uploaded.
+    - _Requirements: 24.10, 24.11_
+  - [ ] 20.5 Make every Author Mode control keyboard-operable with a visible focus indicator
+    - _Requirements: 24.12, 27.1_
+  - [ ] 20.6 Write unit tests for name trimming, rejection rules and file-name derivation
+    - Include a test that the save path makes no network call.
+    - _Requirements: 24.4, 24.5, 24.6, 24.10, 24.11_
+  - [ ] 20.7 Record, preview and save a real recording on camera, then re-parse the file **(needs human)**
+    - _Requirements: 24.7, 24.8, 24.9, 24.10, 24.13_
+
+- [ ] 21. Voice client (browser)
+  - [ ] 21.1 Implement the WebSocket client using `SocketLike`
+    - `hello`, `voice_event`, `ping`, handling of `ready`, `ack`, `caption`, `audio`, `speech_end`, `user_transcript`, `unavailable`, `error`, `pong`. Own runtime validator for incoming messages. Voice relay URL comes from a Vite env variable. No AWS credentials or SDK.
+    - _Requirements: 20.1, 20.2, 20.3, 20.4, 21.1, 21.2, 21.4, 21.11_
+  - [ ] 21.2 Implement the Caption_Panel
+    - Shows relay captions and local fallback captions, `aria-live`, readable contrast.
+    - _Requirements: 21.4, 21.5, 27.2, 19.9_
+  - [ ] 21.3 Implement audio output and the voice toggle
+    - Schedule 24 kHz PCM chunks, discard audio when voice is off, keep captions.
+    - _Requirements: 27.5_
+  - [ ] 21.4 Implement the microphone explanation and push-to-talk capture
+    - Explanation shown before the browser prompt. `AudioWorklet` capture to 16 kHz mono PCM, chunks of about 100 ms. Text input path used when permission is not granted.
+    - _Requirements: 20.4, 20.9, 20.10_
+  - [ ] 21.5 Write unit tests for message validation and for the client with a fake socket
+    - Malformed relay messages are ignored without changing lesson state.
+    - _Requirements: 20.5, 21.4, 21.6, 21.7_
+  - [ ] 21.6 Test voice and push-to-talk against the real relay in a browser **(needs human)**
+    - Needs a microphone, speakers and a running relay with AWS credentials (Task 22.7).
+    - _Requirements: 20.4, 20.10, 21.1, 21.4, 21.5_
+  - [ ] 21.7 Check text-only fallback by stopping the relay mid-lesson **(needs human)**
+    - Confirm captions continue, the lesson is unaffected, and voice resumes within one reconnect interval after the relay returns.
+    - _Requirements: 21.6, 21.8, 21.9_
+
+- [ ] 22. Relay (`/server`)
+  - [ ] 22.1 Create the `/server` package
+    - Separate `package.json`, strict TypeScript, `ws`, AWS SDK for Bedrock Runtime, Vitest. It uses `import type` from `skeleton/voice/events.ts` and nothing else from `/skeleton`.
+    - _Requirements: 21.2, 21.11_
+  - [ ] 22.2 Create `server/src/limits.ts` with the relay constants
+    - `MAX_MESSAGE_BYTES`, `MAX_FIELD_CHARS`, `MAX_EVENTS_PER_10S`, `MAX_SESSION_MS`, `MAX_CONNECTIONS`, each with a rationale comment.
+    - _Requirements: 26.1_
+  - [ ] 22.3 Implement the message validator and protocol handler
+    - Version check, unknown type, invalid JSON, oversize, field length limits, per-connection rate limit, connection cap, `Origin` allow-list from `ALLOWED_ORIGINS`. Replies with `error` and closes on oversize or repeated violations.
+    - _Requirements: 21.1, 21.3_
+  - [ ] 22.4 Implement the prompt builder
+    - Builds the Sonic user turn only from the fields of the received Voice_Event. Fixed system prompt: friendly-spooky, warm, child-safe, at most two short sentences, never decides correctness. The relay contains no judging logic.
+    - _Requirements: 21.3_
+  - [ ] 22.5 Implement the Nova Sonic session adapter behind a `SonicClient` interface
+    - One bidirectional stream per connection, streaming `caption` and `audio` messages and `speech_end`, `ack` sent immediately, transparent stream recycling near the session limit, `unavailable` mapping for access denied, throttling and stream errors, no SDK error text sent to the client. Confirm current API names, model id, voice ids, limits and IAM actions against AWS documentation before writing.
+    - _Requirements: 21.1, 21.2, 21.7_
+  - [ ] 22.6 Implement push-to-talk transcription path
+    - Forward mic audio to Sonic for transcription, return `user_transcript`, discard Sonic's spoken reply for that turn. If unusable, disable voice questions so the text input remains the only path.
+    - _Requirements: 20.4, 20.9_
+  - [ ] 22.7 Write relay tests with a fake `SonicClient`
+    - Schema validation, size and rate limits, origin check, `unavailable` mapping, `ack` timing, no event or audio text in logs, no credentials in any outgoing message.
+    - _Requirements: 21.1, 21.2, 21.3, 21.7_
+  - [ ] 22.8 Write the property test that any prompt is built only from event fields
+    - Random events with random extra properties; the built prompt contains no extra property values.
+    - _Requirements: 21.3_
+  - [ ] 22.9 Add a Dockerfile and App Runner configuration notes
+    - Instance role with least privilege: Bedrock streaming invoke on the single Nova Sonic model ARN only. No static AWS keys in files or environment examples.
+    - _Requirements: 21.2_
+  - [ ] 22.10 Run the relay with real AWS credentials against Nova Sonic **(needs human)**
+    - Needs AWS credentials, Bedrock model access in the chosen region, and an IAM role review. Verify captions and audio stream, and `unavailable` is sent when access is removed.
+    - _Requirements: 21.1, 21.2, 21.7_
+  - [ ] 22.11 Deploy the relay to App Runner and the frontend to S3 + CloudFront or Amplify **(needs human)**
+    - Needs AWS account access and a decision to deploy. Do not deploy without explicit user approval.
+    - _Requirements: 21.1, 21.2_
+
+- [ ] 23. Final checks
+  - [ ] 23.1 Run `npm test` and `npm run build`, then run the relay tests
+    - All property tests run at least 100 cases. All of P1 to P32 are present and map to the requirements in design.md. Nothing in the suite needs a camera, microphone or network.
+    - _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6, 28.7, 28.8, 28.9, 28.10, 28.11, 28.12, 28.13, 28.14, 28.15, 28.16_
+  - [ ] 23.2 Run the boundary check and confirm `/skeleton` has no App names and no AWS strings
+    - _Requirements: 21.2, 25.3, 25.4, 25.5, 25.8_
+  - [ ] 23.3 Review the README section for the Skeleton
+    - States that Bones is a practice companion and not a replacement for human teachers, lists the reference laptop, the measured frame rate, and the limits found during human checks.
+    - _Requirements: 23.7, 1.3_
+  - [ ] 23.4 Full accessibility pass **(needs human)**
+    - Keyboard-only use of Shell, lesson and Author Mode, screen reader announcements for pause, mistake and success, `prefers-reduced-motion` behaviour, text contrast, and every spoken prompt captioned.
+    - _Requirements: 19.5, 19.6, 19.9, 21.5, 23.3, 24.12, 27.1, 27.2, 27.3, 27.4, 27.5, 27.6_
