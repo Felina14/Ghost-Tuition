@@ -1,0 +1,190 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, sign-accuracy). No app names, app ids or sign names in `/skeleton`. No `any` in public API types.
+- Do not commit or run git as part of any task unless the user asks. Do not deploy or create AWS resources.
+- `P-H<n>` refers to the correctness properties in `design.md`. Each is one fast-check test, next to the module it tests, with at least 100 runs (`tests/setup.ts` already sets `numRuns: 100`; do not lower it).
+- Tests import `HAND_HOLD_MS`, `HAND_OVERLAP_IOU`, `MIN_FEATURE_VISIBLE_FRAMES` and the other constants from `skeleton/constants.ts`. They do not hard-code the values.
+- Tests run in Node with the existing fakes. No camera, no network. Feature-helper tests use generic fixtures ("feature A uses right-hand landmarks 0 to 20", "feature B uses pose wrists"), never an App.
+- Tasks marked **(needs human)** need a real webcam, a person looking at the screen, or someone who signs. Do the code part where one is listed, then leave the human check open.
+- Order: tasks 1 and 2 (tests) come before any fix code. Task 1 tests must fail on the current code for the behavioural reason named in the task, not for a missing import. Task 2 tests must pass on the current code. For the helper tests in task 1 that need new modules, write a minimal local reference implementation inside the test file only if the test would otherwise not compile, and make the assertion fail on current behaviour (see 1.6 to 1.10).
+
+## Tasks
+
+- [ ] 1. Write the bug-condition tests that reproduce the bug (expected to FAIL before the fix)
+  - [ ] 1.1 Duplicate-label frame keeps both hands on the right sides
+    - In `skeleton/tracker/convert.test.ts`: `toLandmarkFrame` with two hands both labelled `Left` (scores 0.99) and a pose whose wrists sit on the hands. Assert both `hands.left` and `hands.right` exist, each next to its own pose wrist, and both parts are detected.
+    - Fails today because `labelHands` drops both hands (defect 1.1, 1.5).
+    - _Requirements: 1.1, 1.5, 2.1, 2.4_
+  - [ ] 1.2 Same case without pose, resolved by position
+    - `toLandmarkFrame` with two `Right`-labelled hands and no pose: the hand with the larger x is `left`, the other is `right`.
+    - Fails today for the same reason.
+    - _Requirements: 1.1, 2.1_
+  - [ ] 1.3 Sustained overlap pauses the lesson today
+    - In `skeleton/tracker/tracker.test.ts` using the existing `world()` fakes in a `hand`-mode tracker: reach Active, then feed two hands with duplicate labels for 1000 ms of frames at 30 fps, then restore normal labels. Assert no `pause` effect and the lesson stays Active.
+    - Fails today: both hands are dropped, the frames are not good, and the gate pauses after `LOSS_DEBOUNCE_WINDOW_MS` (defect 1.1, 1.2).
+    - Add the held-gap variant: one hand live, then absent for `HAND_HOLD_MS - 1` ms, then live. This passes today (the gap is under the 300 ms debounce); it is a guard, not a reproduction. Add also the boundary: a gap of `HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1` ms must pause (passes today and after).
+    - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 3.2_
+  - [ ] 1.4 Overlapping hands are judged today by a checker that is not occlusion-aware
+    - Build a delivered, normalised frame sequence with two overlapping hands (IoU above `HAND_OVERLAP_IOU`) and run `runChecker` with a fixture checker that always answers `correct` and does not declare `occlusionAware`. Assert `uncertain`.
+    - Fails today: the result is `correct` (defect 1.4).
+    - _Requirements: 1.4, 2.3_
+  - [ ] 1.5 Property P-H1 (no `correct` or `mistake` from a checker that is not occlusion-aware)
+    - Generate frames with held, overlapping and duplicate-label hands, wrap them in a window, run `runChecker` with an always-`correct` and an always-`mistake` fixture, neither declaring `occlusionAware`. Assert `uncertain`. Also assert frames with no flags still pass the checker's result through unchanged.
+    - Fails today (no flags exist, so the fixtures answer `correct` or `mistake`). Types for `handFlags` may be added as a stub in the test file only if needed to compile; the assertion must fail on behaviour.
+    - _Requirements: 2.3, 2.6_
+  - [ ] 1.6 Property P-H2 (no anatomy swap with pose wrists)
+    - For generated pose wrists and hands near them, with any labels and scores, assert each hand is on the side of its nearest pose wrist, using an independent Euclidean reference computed in the test. Include a case where labels are swapped relative to geometry.
+    - Fails today when labels are duplicated or swapped.
+    - _Requirements: 1.5, 2.4, 2.6_
+  - [ ] 1.7 Property P-H3 (gap shorter than `HAND_HOLD_MS` never enters Paused_State)
+    - Through `createTracker` with the fakes (or `createFrameLoop` into `createGateRunner`): generated frame rates (20 to 30 fps), jittered timestamps, a live hand, then a gap of 1 to `HAND_HOLD_MS - 1` ms that may be preceded by up to 2 s of duplicate-label frames, then live again, all other required parts good. Assert the gate phase is Active after every frame and no `pause` effect is emitted.
+    - Gaps alone are under the 300 ms debounce, so the pure-gap cases pass today. The cases with preceding duplicate-label frames fail today, which makes this property a reproduction of the real bug.
+    - _Requirements: 1.1, 1.2, 1.3, 2.2, 2.6_
+  - [ ] 1.8 Property P-H7 (occluded or held frames never decide handshape)
+    - File `skeleton/checker/features.test.ts`. Generic fixtures: a hand-derived feature on the right hand (landmarks 0 to 20) with a judge that returns `match` or `mismatch` from the landmarks it receives. Generate windows of normalised frames in which some frames carry `handFlags` (`held`, `overlap`, `duplicate-label`) for that hand. Assert all four parts of P-H7: invariance when flagged frames' hand landmarks are replaced, equality with the reference that judges only the test's own clear-frame filter, `uncertain` naming the feature when fewer than `MIN_FEATURE_VISIBLE_FRAMES` clear frames exist, and that the judge never receives a flagged frame.
+    - Fails today: there is no feature helper. Write the test against the planned module path with the planned signature; the test file fails to find `judgeFeatures` at runtime assertion time (import resolves to a stub that throws `not implemented`, created in this task and deleted by 4.1), so the failure is "not implemented", not a type error. Before the fix, also add one behavioural example through the existing `comparePose`: a flagged hand part with garbage landmarks still yields `match` today when the garbage equals the target (the bug), and must be `uncertain` after.
+    - _Requirements: 1.4, 1.7, 2.8, 2.11_
+  - [ ] 1.9 Property P-H8 (pose-derived features ignore hand flags) and P-H9 (never seen gives `uncertain`, naming it)
+    - Same file. P-H8: a pose-derived feature (pose wrists and elbows, visible) and a contact feature (`contactFromPose`) give identical results with and without hand flags and with garbage hand landmarks; contact equals the reference distance computed in the test. P-H9: any visibility pattern across several features, any unseen feature gives `uncertain` with exactly the unseen features listed and never `correct` or `mistake` even when another feature mismatches; a result with `unseen` leaves the lesson engine reducer state equal; the caption is deterministic and contains every unseen `bodyPart`.
+    - Fails today for the same reason (not implemented stubs).
+    - _Requirements: 1.7, 1.8, 2.7, 2.9, 2.11_
+  - [ ] 1.10 Property P-H10 (the demonstration is always available)
+    - In `skeleton/session/session.test.ts` (or a new `controls.test.ts`): generate session views (not started, in attempt, paused, after each result kind including `uncertain` with `unseen`) and gradeability levels. Assert `lessonControlsModel(...).demo.available` is true whenever the item has a recording and the speed choices include `PLAYBACK_SPEED_MIN`.
+    - Fails today: the model has no `demo` field.
+    - _Requirements: 1.9, 2.10, 2.11_
+  - [ ] 1.11 Run the new tests and record the failures
+    - Run `npm test`. Confirm each of 1.1 to 1.10 that is meant to fail does fail for the stated reason, and the suite otherwise passes. Note the failing test names in the task's completion comment so the fix can be checked against them.
+    - _Requirements: 1.1 to 1.9_
+
+- [ ] 2. Write preservation tests (expected to PASS before and after the fix)
+  - [ ] 2.1 Reference copy of the old rule
+    - In the test file only, keep a copy of the old `labelHands` behaviour as the independent reference: swapped label, drop hands whose score is below `HAND_LABEL_MIN_SCORE`.
+    - _Requirements: 3.1, 3.3_
+  - [ ] 2.2 Property P-H6: well-separated, differently-labelled hands, no gap
+    - Generated hands, one `Left` and one `Right`, apart by more than the overlap and assignment margins, scores above `HAND_LABEL_MIN_SCORE`, with and without pose. Assert the output equals the reference, landmark by landmark, and no `handFlags`.
+    - With pose present, generate pose wrists consistent with the labels (the cases where all sources agree), so this also passes after the fix.
+    - _Requirements: 3.1, 3.5, 3.6_
+  - [ ] 2.3 Loss path unchanged
+    - Hand missing for at least `HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1` ms pauses; resume needs `RESUME_HOLD_DURATION_MS` of good frames; low pose visibility still pauses and never delivers.
+    - _Requirements: 3.2, 3.4_
+  - [ ] 2.4 Single low-score hand, no pose, no previous frame, is omitted
+    - _Requirements: 3.3_
+  - [ ] 2.5 Pose-only, `body` and `hand` normalisation, `comparePose`, DTW and the lesson engine give the same results for flag-free frames
+    - Existing tests cover most of this, including the DTW comparison with the naive full-matrix reference. Add one property that flag-free windows pass through `runChecker` untouched for both aware and unaware fixture checkers, and one that `comparePose` and `compareSequence` on fully visible frames equal results recorded from the current code (golden values written into the test before the fix).
+    - _Requirements: 3.6, 3.7, 3.9, 3.10_
+  - [ ] 2.6 `uncertain` leaves the lesson engine unchanged
+    - Property on the engine reducer: any `uncertain` result (with or without `unseen`) returns the same state.
+    - _Requirements: 3.11_
+  - [ ] 2.7 Run the suite and confirm preservation tests pass on the current code
+    - _Requirements: 3.1 to 3.11_
+
+- [ ] 3. Constants and types
+  - [ ] 3.1 Add the named constants to `skeleton/constants.ts`, each with a rationale comment from `design.md`
+    - `HAND_HOLD_MS`, `HAND_POSE_WRIST_MAX_DIST`, `HAND_CONTINUITY_MAX_AGE_MS`, `HAND_CONTINUITY_MAX_DX`, `HAND_ASSIGN_MARGIN`, `HAND_OVERLAP_IOU`, `HAND_OVERLAP_SETTLE_MS`, `HAND_NUM_HANDS`, `HAND_MIN_DETECTION_CONFIDENCE`, `HAND_MIN_PRESENCE_CONFIDENCE`, `HAND_MIN_TRACKING_CONFIDENCE`, `MIN_FEATURE_VISIBLE_FRAMES`, `POSE_CONTACT_DISTANCE`, `POSE_LEFT_WRIST`, `POSE_RIGHT_WRIST`, `POSE_LEFT_ELBOW`, `POSE_RIGHT_ELBOW`.
+    - Extend `skeleton/constants.test.ts` so every new constant has a comment-bearing export and a sane range (positive, thresholds within 0..1).
+    - _Requirements: 2.2, 2.5, 2.8, 2.9_
+  - [ ] 3.2 Add the types
+    - `HandFlag`, `HandFlags`, `handFlags?` on `LandmarkFrame` and `NormalisedFrame`, `poseVisibility?` on the body `NormalisedFrame`, `PartStatus.held?`, `hasHandFlags`, `UnseenFeature`, `unseen?` on the `uncertain` `CheckResult`, `occlusionAware?` on `Checker`, `FeatureSpec`. Export from `skeleton/index.ts`. Update `skeleton/publicApi.test.ts` if it snapshots the exports.
+    - _Requirements: 2.2, 2.3, 2.7 to 2.9, 3.8_
+  - [ ] 3.3 Extend `validateCheckResult` for `unseen`
+    - Accepted only on `uncertain`, at most 8 entries, two non-blank strings each; invalid input is reported through the existing invalid-result path. Unit tests including the rejection cases.
+    - _Requirements: 2.9_
+
+- [ ] 4. Fix: tracker (label resolution, hold, overlap settle)
+  - [ ] 4.1 Implement `resolveHands` in `skeleton/tracker/hands.ts` (tiers: pose wrists, previous frame, label and horizontal order; then duplicate-label and overlap flags)
+    - Pure and deterministic. Keep `labelHands` as a wrapper. Remove the "both omitted" rule. Delete the not-implemented stubs created in 1.8 once the real helper modules exist (task 5).
+    - Unit tests for each tier, the margin boundary, the IoU boundary, more than two detections, and the case that no side ever holds two hands.
+    - _Requirements: 2.1, 2.4, 3.1, 3.3_
+  - [ ] 4.2 Add a note "Superseded by hand-overlap-tracking" to decision 5 in `.kiro/specs/skeleton-core/design.md`
+    - Only that one line.
+    - _Requirements: 2.1_
+  - [ ] 4.3 Implement `holdStep` in `skeleton/tracker/handHold.ts`
+    - Records every live frame, flagged or not. Unit tests: hold at `HAND_HOLD_MS - 1` ms, release at exactly `HAND_HOLD_MS`, held frames do not refresh the last-live time (P-H5), non-increasing timestamps are not held, record is cleared after release, a hand lost during overlap is held.
+    - _Requirements: 2.2_
+  - [ ] 4.4 Implement `createFrameConverter()` in `skeleton/tracker/convert.ts`, give `toLandmarkFrame` the optional context, and mark held parts (`held: true`), `handFlags` and the `HAND_OVERLAP_SETTLE_MS` settle rule
+    - `frameLoop` creates one converter per loop and uses it. The no-context path stays as it is for existing tests. Unit test the settle boundary (flag until exactly `HAND_OVERLAP_SETTLE_MS` after the last overlapping frame).
+    - _Requirements: 2.1, 2.2, 2.8, 3.6, 3.7_
+  - [ ] 4.5 `normalise` copies `handFlags` and `poseVisibility`
+    - In `hand` mode `handFlags` only for sides that survive normalisation. Existing normalisation tests stay unchanged and pass.
+    - _Requirements: 2.3, 2.7, 2.8, 3.6_
+  - [ ] 4.6 Gate: `isGoodFrame` rejects held Required_Parts in `Calibrating` and `Paused` only
+    - Property P-H4 in `skeleton/gate/gate.test.ts`: held frames never advance the calibration or resume hold. Existing gate tests must still pass.
+    - _Requirements: 2.3, 3.2_
+
+- [ ] 5. Fix: occlusion-aware feature helpers (generic)
+  - [ ] 5.1 Implement `skeleton/checker/features.ts`: `featureKind`, `isFeatureVisible`, `visibleFrames`, `judgeFeatures`, `contactFromPose`, `gradeability`
+    - Follow the visibility rules and the `judgeFeatures` steps in `design.md`. `judge` receives only visible frames. Export from `skeleton/index.ts`. Replace the stubs from 1.8, 1.9. Tests 1.8 and 1.9 must now pass without changing their assertions.
+    - _Requirements: 2.7 to 2.9, 2.10_
+  - [ ] 5.2 Make `comparePose` visibility-aware
+    - A part not visible in the frame is `uncertain`; visible parts are judged as before. Golden tests from 2.5 still pass.
+    - _Requirements: 2.8, 3.10_
+  - [ ] 5.3 Make `compareSequence` visibility-aware
+    - Per-pair cost averages only parts visible in the learner frame; pairs with no visible part are left out; a part with fewer than `MIN_FEATURE_VISIBLE_FRAMES` visible aligned pairs is reported unseen. With every part visible the result equals the naive full-matrix reference as before.
+    - _Requirements: 2.7 to 2.9, 3.10_
+  - [ ] 5.4 `runChecker`: blanket `uncertain` for flagged windows only when the checker is not `occlusionAware`
+    - An aware checker is always called and its result validated as before.
+    - _Requirements: 2.3, 3.9_
+  - [ ] 5.5 `hostStep` ignores frames whose `raw.handFlags` is set, next to the `lowConfidence` check
+    - Add a test in `skeleton/interpreter/interpreter.test.ts`: a flagged frame produces no event and does not change the gesture.
+    - _Requirements: 2.3_
+
+- [ ] 6. Fix: coach notice and demonstration
+  - [ ] 6.1 Add `unseenCaption(unseen, coachName)` and the ungradable-item caption to `skeleton/coach/text.ts`
+    - Fixed templates, no model involved. Deterministic. Unit tests for one, two and three body parts and for blank names being impossible (validated upstream).
+    - _Requirements: 2.9, 2.10_
+  - [ ] 6.2 Show the notice once per attempt where the session consumes an `uncertain` result carrying `unseen`
+    - Caption always; voice event only through the voice client with its cooldown. The lesson engine state does not change (2.6 test must pass). Announce the caption in the existing live region.
+    - _Requirements: 2.9, 3.11_
+  - [ ] 6.3 Add the `not-visible` event type to `skeleton/voice/events.ts`, the builder in `skeleton/voice/builders.ts`, the client validation, and the relay schema and prompt in `/server/src`
+    - Code and tests only. Run the server tests with the fake Sonic client. Do not deploy, do not call AWS. Confirm in the server tests that no secret reaches logs and the new message obeys size and rate limits. If relay changes turn out to be larger than a small schema addition, stop and keep caption-only, and record it in the completion comment.
+    - _Requirements: 2.9_
+  - [ ] 6.4 `lessonControlsModel` gets `demo: { available, speeds }`; `renderLessonControls` always receives the Player for items with a recording
+    - Available in every view state including Paused. Test P-H10 (1.10) must pass without changing its assertions.
+    - _Requirements: 2.10_
+  - [ ] 6.5 Author Mode shows `gradeability` after a recording
+    - The result and ungradable feature names, text only (not colour alone), keyboard reachable. Unit test the model function; the screen is part of 8.7.
+    - _Requirements: 2.10_
+
+- [ ] 7. Fix: hand landmarker options
+  - [ ] 7.1 Use `HAND_NUM_HANDS`, `HAND_MIN_DETECTION_CONFIDENCE`, `HAND_MIN_PRESENCE_CONFIDENCE`, `HAND_MIN_TRACKING_CONFIDENCE` in `createHands` (`skeleton/tracker/landmarkers.ts`)
+    - Update `landmarkers.test.ts` to assert the options passed to a fake `HandLandmarker.createFromOptions`. Pose and face options stay on the shared constants and are asserted unchanged.
+    - Update the doc comment above `createMediaPipeFactory` to point at the findings in this spec's `design.md`.
+    - _Requirements: 2.5_
+  - [ ] 7.2 Re-check the options against Context7 at implementation time
+    - If the docs changed since `design.md` was written (option names, defaults, meaning), update the findings table in `design.md` and the constants.
+    - _Requirements: 2.5_
+
+- [ ] 8. Verification
+  - [ ] 8.1 Re-run every test from task 1: all must now pass
+    - Confirm the same named tests that failed in 1.11 now pass without edits to their assertions. If an assertion had to change, say why in the completion comment.
+    - _Requirements: 2.1 to 2.11_
+  - [ ] 8.2 Re-run every test from task 2: all must still pass
+    - _Requirements: 3.1 to 3.11_
+  - [ ] 8.3 Run the property tests P-H1 to P-H10 and confirm each reports at least 100 runs
+    - _Requirements: 2.6, 2.11_
+  - [ ] 8.4 Run the full `npm test`, the server tests, and `npm run build` (typecheck, boundary check)
+    - Existing tests that encoded the old rule (`convert.test.ts`, "omits an ambiguous hand: duplicate labels drop both") are rewritten to the new behaviour. List them in the completion comment.
+    - _Requirements: 3.8_
+  - [ ] 8.5 Boundary and secrets check
+    - Confirm no app names or sign names in `/skeleton`, no import from `/apps`, no `any` in public API types, no secrets or AWS calls added, the relay holds no judging logic.
+    - _Requirements: 3.8_
+  - [ ] 8.6 **(needs human)** Real-webcam check of the tracker fix in Author Mode, hand mode
+    - Hands approach, touch, cross and clap slowly. Expected: no Paused screen for overlaps and gaps under `HAND_HOLD_MS`; hands stay on the correct sides (raise the right hand, check it is `right`); Paused still appears when a hand leaves the view for more than about 0.6 s.
+    - _Requirements: 2.1, 2.2, 2.4, 3.2_
+  - [ ] 8.7 **(needs human)** Real-webcam check of occlusion-aware checking, body mode
+    - With a generic test lesson (not an App) whose checker uses the helpers: perform a movement where the hands touch on purpose. Expected: location, contact and movement are judged while touching; handshape only from frames before and after; hiding the hand the whole time gives `uncertain` and the "could not see" caption (and voice if the relay is configured locally, no deploy), never a mistake; turning slightly or slowing down gives a result. The demonstration plays at 0.25x in every state, including Paused. Author Mode shows the gradeability result after recording.
+    - _Requirements: 2.7 to 2.10_
+  - [ ] 8.8 **(needs human)** Tune on camera and record the chosen values and reasons in the constants' comments
+    - `HAND_HOLD_MS`, `HAND_OVERLAP_IOU`, `HAND_OVERLAP_SETTLE_MS`, `HAND_MIN_PRESENCE_CONFIDENCE`, `HAND_MIN_TRACKING_CONFIDENCE`, `POSE_CONTACT_DISTANCE`, `MIN_FEATURE_VISIBLE_FRAMES`. Also check that pose wrists and elbows really stay visible during contact (the assumption behind 2.7).
+    - _Requirements: 2.5, 2.7 to 2.9_
+  - [ ] 8.9 **(needs human)** Re-check the left/right label swap on a real camera with a single hand
+    - The docs wording suggests no swap for an un-mirrored image; skeleton-core decision 6 says swap. Confirm which holds and update the comment in `hands.ts` and `design.md` if it differs.
+    - _Requirements: 3.1, 3.5_
+  - [ ] 8.10 **(needs human)** Keyboard and screen-reader pass
+    - Paused screen, the "could not see" caption (announced once, not repeated), the demonstration controls and the Author Mode gradeability text: all reachable and operable by keyboard, announced, with visible focus (accessibility.md).
+    - _Requirements: 2.9, 2.10, 3.2, 3.4_
+  - [ ] 8.11 **(needs human)** Review by someone who signs, before any sign app uses these helpers
+    - The helpers decide which features of a sign can be graded. A person who signs should confirm which features (location, contact, movement, handshape) are the ones a sign depends on, and that the "could not see" wording is acceptable (sign-accuracy.md). Not required for this fix to pass its tests.
+    - _Requirements: 2.8, 2.9_
