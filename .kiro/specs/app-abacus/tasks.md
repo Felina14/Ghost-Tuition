@@ -19,17 +19,17 @@
 
 ## Tasks
 
-- [ ] 1. Scaffold, constants and Skeleton prerequisites
-  - [ ] 1.1 Check which Skeleton additions exist
+- [x] 1. Scaffold, constants and Skeleton prerequisites
+  - [x] 1.1 Check which Skeleton additions exist
     - Read `skeleton/index.ts` and the manifest parser. Record in a short `apps/abacus/README.md` section "Skeleton needs" whether each of S1 (rod board and exported layout), S2 (prompt tokens), S3 (zone guide with a beam line), S4 (`context` Interpreter_Input) and S5 (Items with `demo` and no `recording`) is present. Do not build any of them here. A missing one is reported to the user as a separate generic Skeleton spec.
     - _Requirements: 19.2, 19.3_
-  - [ ] 1.2 Create the folder with `constants.ts`
+  - [x] 1.2 Create the folder with `constants.ts`
     - `GESTURE_START_MOVE`, `FINGER_MOVE_MIN`, `FINGER_DOMINANCE_MARGIN`, `REST_STEP_EPS`, `GESTURE_SETTLE_MS`, `GESTURE_TIMEOUT_MS`, `DIRECTION_MIN_TRAVEL`, `BEAD_PITCH_AIR`, `BEAM_Y_AIR`, `BEAM_Y`, `BEAD_H`, `TAP_MAX_EXTENT` (from the Skeleton's `MIN_STROKE_EXTENT`), `ATTEMPT_HOLD_MS`, `HOLD_STILL_EPS`, `MAX_ANSWER`, `MAX_ANSWER_WORDS`, and the fingertip indices `TIP_THUMB`, `TIP_INDEX`, `TIP_OTHERS`, each with its rationale comment.
     - _Requirements: 3.2, 3.5, 3.6, 5.2, 5.3, 7.4, 9.4_
-  - [ ] 1.3 Define the App types
+  - [x] 1.3 Define the App types
     - `RodState`, `BeadState`, `Bead`, `Direction`, `Finger`, `BeadMove`, `MoveResult`, `AbacusState`, `AnswerTarget`, `ItemTarget`. All readonly, serialisable, no `any`. Add a shared `readTarget(item)` that returns a validated target or `null` (answer an integer 0 to 999, `rods` 1 to 3, `start` 0 to 999, `kind` one of four values).
     - _Requirements: 2.1, 9.3_
-  - [ ] 1.4 Write the test that every exported constant has a comment (A14)
+  - [x] 1.4 Write the test that every exported constant has a comment (A14)
     - Scan `constants.ts` text: each `export const` has a comment line directly above it.
     - _Requirements: 9.4, 20.15_
 
