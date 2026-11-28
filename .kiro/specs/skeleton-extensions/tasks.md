@@ -179,16 +179,16 @@
   - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.11, 16.12_
 
 - [ ] 10. Touch capture and stroke controls (browser)
-  - [ ] 10.1 Implement the Touch_Canvas behind `PointerSource`
+  - [x] 10.1 Implement the Touch_Canvas behind `PointerSource`
     - Pointer capture, `getCoalescedEvents()` when present, `touch-action: none`, `tabindex="0"`, an `aria-label` stating what to write, visible `:focus-visible` outline. Feeds the pure pointer model from Task 4.1. Keeps no pixel data; redraws the trail from the attempt buffer and clears it at lesson end.
     - _Requirements: 2.1, 2.3, 2.6, 2.10, 2.11, 15.3_
-  - [ ] 10.2 Implement the Done, Clear and Undo-last-stroke controls
+  - [x] 10.2 Implement the Done, Clear and Undo-last-stroke controls
     - Native buttons with text labels, keyboard operable. Clear and Undo-last-stroke are hidden for Apps that have an Interpreter and no stroke Checker. Show "Please write a bit bigger" with an icon when Done returns not-normalisable.
     - _Requirements: 4.3, 4.4, 4.5, 4.9_
-  - [ ] 10.3 Implement the typed-answer control
+  - [x] 10.3 Implement the typed-answer control
     - Native `input` and `button`, shown for Apps declaring `voice`, `touch` or `air`. Delivers a Transcript with `source: 'typed'` and the first `speechLanguages` entry or `en-US`, through `slots/` only.
     - _Requirements: 5.1, 5.2, 5.3, 8.1, 8.6_
-  - [ ] 10.4 Write unit tests with a fake `PointerSource` and a fake canvas
+  - [x] 10.4 Write unit tests with a fake `PointerSource` and a fake canvas
     - Capture, cancel, second pointer ignored, gate not `Active`, no pixel retention.
     - _Requirements: 2.2, 2.4, 2.5, 2.11_
   - [ ] 10.5 Write touch strokes on a real phone and a real tablet **(needs human)**

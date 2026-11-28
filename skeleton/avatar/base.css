@@ -112,3 +112,17 @@ button[aria-disabled='true'] {
 .bones-caption {
   margin: var(--bones-space-1) 0;
 }
+
+/* Touch_Canvas and writing controls (skeleton-extensions). Finger drawing must not scroll or zoom the page. */
+.bones-touch-canvas {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  height: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-border);
+  border-radius: var(--bones-radius);
+}
