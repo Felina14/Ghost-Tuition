@@ -110,9 +110,11 @@ export function createShell(deps: ShellDeps): Shell {
   let generation = 0; // bumps on every screen change, so late callbacks from a left App are ignored
 
   /** Draws a fresh Stage with a Top_Bar whose back control goes home (visual-design Req 18.3). */
-  const frame = (viewName: ShellView, appName: string, opts: { readonly bottom?: boolean; readonly panels?: boolean } = {}): { readonly s: Stage; readonly bar: TopBar } => {
+  const frame = (viewName: ShellView, appName: string, opts: { readonly bottom?: boolean; readonly panels?: boolean; readonly appId?: string } = {}): { readonly s: Stage; readonly bar: TopBar } => {
     root.replaceChildren();
     const s = stage(doc, { view: viewName, ...(opts.bottom ? { bottom: true } : {}), ...(opts.panels ? { layout: 'panels' as const } : {}) });
+    // An App's theme is scoped to its own stage by this attribute (the theme file's selectors start with `[data-app='<id>']`).
+    if (opts.appId !== undefined) s.root.dataset['app'] = opts.appId;
     const bar = topBar(doc, { appName, controls: [{ id: 'back', label: 'Back to home', icon: 'back', onClick: () => shell.showHome() }] });
     s.header.append(bar.element);
     // Screens without an h1 name their main region instead (Req 20.3).
@@ -177,7 +179,7 @@ export function createShell(deps: ShellDeps): Shell {
           }
           case 'startTracker': {
             view = 'calibrating';
-            const { s, bar } = frame('calibrating', app.title, { bottom: true, panels: true });
+            const { s, bar } = frame('calibrating', app.title, { bottom: true, panels: true, appId: app.id });
             lessonContainer = s.main;
             const chrome: LessonChrome = { topBar: bar, main: s.main, footer: s.footer as HTMLElement };
             mount = deps.mountLesson({ app, registration: reg, camera: true, container: s.main, gateState: () => tracker?.state() ?? state, newSession: () => startCamera(app), chrome, cameraStream: () => tracker?.stream?.() ?? null, leave: () => shell.showHome() });
@@ -210,7 +212,7 @@ export function createShell(deps: ShellDeps): Shell {
     teardown();
     const reg = registrationOf(app.id);
     view = 'lesson';
-    const { s, bar } = frame('lesson', app.title, { bottom: true, panels: true });
+    const { s, bar } = frame('lesson', app.title, { bottom: true, panels: true, appId: app.id });
     const container = s.main;
     const runner = createGateRunner({
       mode: app.manifest.normalisation ?? 'body',

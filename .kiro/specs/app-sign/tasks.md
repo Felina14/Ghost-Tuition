@@ -200,18 +200,18 @@
     - Author_Mode multi-take screen, confusion view, take picker, notices and `unavailable` text at 320, 900 and 1280 px: dark background, bone-white and mint, no horizontal overflow, focus ring visible, keyboard-only use, reduced motion.
     - _Requirements: 18.1, 19.2, 19.3, 19.4_
 
-- [ ] 10. App registration, theme and boundary
-  - [ ] 10.1 Write `index.ts`
+- [x] 10. App registration, theme and boundary
+  - [x] 10.1 Write `index.ts`
     - `registerApp('sign', {checker, targetFor(item, takes), transcriptChecker, recap, features: featureSpecs, confusion, nonCameraPath: false})` with the frame Checker `occlusionAware`. No Interpreter, no `onAppEvent`. Imports only `skeleton/index.ts`. Add the App to the app entry list the way Phantom Abacus is added, without a `featured` flag.
     - _Requirements: 1.7, 1.9, 1.10_
-  - [ ] 10.2 Write `theme.css`
+  - [x] 10.2 Write `theme.css`
     - Override only `--bones-accent-warm` and decoration; no colour, radius, font or shadow literal outside `var(--bones-*)`. The mistake outline and label, success glow with check icon and text, mirrored dimmed preview, Bones as coach and the two-panel stage all come from the shared components. Static indicators under `prefers-reduced-motion`.
     - _Requirements: 18.1 to 18.6, 19.4_
-  - [ ] 10.3 Write the theme, boundary and practice-test tests (P29, P30)
+  - [x] 10.3 Write the theme, boundary and practice-test tests (P29, P30)
     - P29: a scan of `apps/sign/**` finds no `@mediapipe`, `getUserMedia`, `mediaDevices`, `AudioContext`, `WebSocket`, `/server`, `Date`, `Math.random` or deep `skeleton/<internal>` import; a scan of `/skeleton` finds no sign-specific name (`ASL`, `Bones Sign`, `handshape`, any of the 12 ids used as an app term); the scripts are scanned for network calls; synthetic bad files prove the scans fire. Style test: `theme.css` has no literal outside the tokens; the `audience` is 1 to 80 characters.
     - P30: running the same result sequences with Practice_Test_Mode off, on, and on with a throwing recorder gives identical Lesson_States, captions and Voice_Events (reuse the Skeleton's test with this manifest); the manifest sets `practiceTest: true` and the App has no code for it.
     - _Requirements: 1.4, 1.9, 1.10, 15.3, 16.1 to 16.7, 18.2, 20.4_
-  - [ ] 10.4 Add a test that the App registers and runs end to end with synthetic Takes
+  - [x] 10.4 Add a test that the App registers and runs end to end with synthetic Takes
     - With the Skeleton's registry and a fake Clock: `registerApp('sign', ...)` succeeds; a synthetic Sign with three synthetic Takes and a synthetic attempt goes from demonstration through `correct`, `mistake` (retry) and, after two mistakes, the `slow-motion` support level; an `uncertain` with `unseen` changes nothing. Named as synthetic, not an ASL claim.
     - _Requirements: 1.7, 9.1, 9.3, 9.4, 9.5, 20.1_
 
