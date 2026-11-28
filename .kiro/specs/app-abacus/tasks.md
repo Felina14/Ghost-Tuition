@@ -126,14 +126,14 @@
     - Same recap gives the same text, no `creativeStyle`, within the length limit, labels in manifest order, kind when nothing learned. Include unicode labels and 0 to 30 labels.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 20.13_
 
-- [ ] 9. Registration and Skeleton contract
+- [x] 9. Registration and Skeleton contract
   - [x] 9.1 Write `index.ts`
     - `registerApp('abacus', { interpreter, onAppEvent, transcriptChecker: { checker, targetFor }, recap, nonCameraPath: true })`. No frame checker, no `features`, no DOM code.
     - _Requirements: 1.1, 1.7, 6.5, 19.1_
   - [x] 9.2 Write the contract test against the Skeleton registry
     - Registration succeeds, the Interpreter registers its four event types with no duplicates, `onAppEvent` returns `null` or a valid Check_Result for every declared type. If S4 is missing, mark the context-dependent cases `it.todo` naming S4.
     - _Requirements: 1.7, 19.4_
-  - [ ] 9.3 Wire the Skeleton display contract **(depends on tasks 15, 16 and 17)**
+  - [x] 9.3 Wire the Skeleton display contract **(depends on tasks 15, 16 and 17)**
     - After the counter board (task 15), the prompt tokens (task 16) and the zone guide (task 17) exist, prove the contract end to end with the real registration: a test in the host `tests/` folder mounts the lesson screen with the registered `abacus` App (no camera, no network) and checks that the Skeleton reads `committed(state).board` and `committed(state).prompt` and the live-region text, draws the board in the four modes with the highlight and the column labels, draws the ghost prompt token with Banish on a correct result, and draws the zone bands and the beam line from the manifest `zones`. No App drawing code: the App only supplies JSON and the manifest.
     - _Requirements: 13.1, 13.2, 15.1, 15.3, 19.2, 19.3_
 
