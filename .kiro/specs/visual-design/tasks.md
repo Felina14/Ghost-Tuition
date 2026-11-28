@@ -38,32 +38,32 @@
     - _Req 6.3, 6.4, 6.5_
   - [x] 1.6 Checkpoint: run the full test suite and `tsc --noEmit`. Fix regressions in the avatar and shell tests caused by renamed Tokens.
 
-- [ ] 2. Base components (`skeleton/ui/components/`, `components.css`)
-  - [ ] 2.1 Buttons and focus
+- [x] 2. Base components (`skeleton/ui/components/`, `components.css`)
+  - [x] 2.1 Buttons and focus
     - `button(doc, {label, variant, icon?, ariaLabel?, onClick, ...})` for primary, secondary and icon. Styles: pill, at least 48px (56px primary), display font, hover and press lift, no transform under Reduced_Motion, 3:1 disabled border, optional disabled reason text. Throw when the name is empty. Add the global `:focus-visible` rule (3px, offset 3px) and a rule that no outline is removed.
     - Tests: P6 (every `outline: none` has a replacement; the `:focus-visible` rule exists), P7 for buttons, one primary per screen helper test, disabled state keeps the element and shows the reason.
     - _Req 4.1 to 4.8_
-  - [ ] 2.2 Panel, status badge, icons
+  - [x] 2.2 Panel, status badge, icons
     - `panel(doc, {title, titleId, tone})` with a heading and `aria-labelledby`. `statusBadge(doc, 'done' | 'attention' | 'waiting')` with icon and text. `skeleton/ui/icons.ts` with `ICON_IDS`, `DEFAULT_ICON`, `iconSvg`, and the UI icons (camera, check, warning, hourglass, plus, back, pause, play, voice on and off, captions, record, stop).
     - Tests: heading association; each badge has an icon and text; every `IconId` yields an SVG with `aria-hidden` and `currentColor`; `iconSvg` of an unknown id is a compile error (type test) and falls back to the default at runtime.
     - _Req 3.4, 5.1 to 5.3, 5.7, 12.7_
-  - [ ] 2.3 Top bar
+  - [x] 2.3 Top bar
     - `topBar(doc, {appName, controls})` with the small skull logo SVG, the app name, and the Bar_Controls (voice, captions, pause, back) each with an accessible name, a visible label or tooltip, a 44px hit area, `aria-pressed` and an icon change for toggles.
     - Tests: names present (P7); DOM order equals tab order; toggling changes `aria-pressed` and the icon; absent controls are omitted, not hidden.
     - _Req 5.5, 5.6_
-  - [ ] 2.4 Speech bubble
+  - [x] 2.4 Speech bubble
     - `speechBubble(doc, {character, coachName})` with `setText`, `setLive('polite' | 'off')`, the head of the character and a tail pointing at it. It always shows the active prompt.
     - Tests: `aria-live` is `polite` by default; `setLive` switches it; text updates; the head element is `aria-hidden`.
     - _Req 5.4, 9.6, 20.4_
-  - [ ] 2.5 Stage
+  - [x] 2.5 Stage
     - `stage(doc, {view})` returning `header`, `main` and `footer` landmarks inside `div.bones-stage`, the `min-height: 100dvh` rule, the 1280px centred container, the gradient, stars and fog, and the 900px stacking rule for the two-panel grid.
     - Tests: landmarks and order; the CSS contains the `max-width: 899px` rule with one column; no horizontal overflow rule violations (`min-width: 0` on grid children, checked on CSS text).
     - _Req 6.1, 9.1, 9.2, 9.8, 20.3_
-  - [ ] 2.6 Cards
+  - [x] 2.6 Cards
     - `appCard(doc, {id, title, description, audience, icon, onStart})` as one button with the lift and focus styles, and `authorCard(doc, {onOpen})` with the dashed warm border and plus icon.
     - Tests: the accessible name includes title and audience; no audience line when `audience` is null; the default icon is used when none is given; the author card has the dashed-border class.
     - _Req 12.2, 12.5, 12.8, 13.1, 13.2_
-  - [ ] 2.7 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 2.7 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 3. Manifest fields `icon` and `audience`
   - [ ] 3.1 Types and validation

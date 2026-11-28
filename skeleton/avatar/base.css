@@ -3,6 +3,7 @@
  * Uses only tokens from tokens.css. Focus is always visible (Req 23.3, 27.1).
  */
 @import '../ui/tokens.css';
+@import '../ui/components.css';
 
 html {
   color-scheme: dark;

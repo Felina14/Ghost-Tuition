@@ -1,0 +1,380 @@
+/*
+ * Shared component styles (theme.md): buttons, panels, cards, speech bubble, top bar, badge, stage.
+ * Tokens only: no literal colour, radius, font or shadow (a test checks this). Anything that moves sits inside
+ * a `prefers-reduced-motion: no-preference` block, so reduced motion gets a static change (a border or a shadow).
+ */
+
+/* ---- Stage ------------------------------------------------------------------------------------------------ */
+
+.bones-stage {
+  box-sizing: border-box;
+  min-height: 100vh; /* fallback for browsers without dvh */
+  min-height: 100dvh;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--bones-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-4);
+}
+
+.bones-stage > * {
+  min-width: 0;
+}
+
+.bones-stage-header:empty {
+  display: none;
+}
+
+.bones-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bones-main--panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--bones-space-4);
+  align-items: stretch;
+}
+
+.bones-main--panels > * {
+  min-width: 0;
+}
+
+/* Below 900px the two panels stack, the first one (the demonstration) on top. */
+@media (max-width: 899px) {
+  .bones-main--panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bones-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-3);
+}
+
+.bones-bottom > * {
+  min-width: 0;
+}
+
+/* ---- Buttons ---------------------------------------------------------------------------------------------- */
+
+.bones-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bones-space-2);
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: var(--bones-space-2) var(--bones-space-3);
+  border: 2px solid var(--bones-bone);
+  border-radius: var(--bones-radius-pill);
+  background: transparent;
+  color: var(--bones-bone);
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.bones-btn:hover:not(:disabled) {
+  border-color: var(--bones-focus-color);
+  box-shadow: var(--bones-shadow-soft);
+}
+
+.bones-btn:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.bones-btn .bones-icon {
+  flex: none;
+  font-size: 1.25em;
+}
+
+.bones-btn--primary {
+  min-height: 56px;
+  background: var(--bones-accent-warm);
+  border-color: var(--bones-accent-warm);
+  color: var(--bones-on-warm);
+}
+
+.bones-btn--primary:hover:not(:disabled) {
+  border-color: var(--bones-bone);
+}
+
+.bones-btn--secondary {
+  background: transparent;
+  border-color: var(--bones-bone);
+  color: var(--bones-bone);
+}
+
+.bones-btn--icon {
+  min-width: 44px; /* the small top-bar controls: a 44px hit area (Req 5.5) */
+  min-height: 44px;
+  background: var(--bones-surface);
+  border-color: var(--bones-border-control);
+  color: var(--bones-bone);
+  font-size: 1rem;
+}
+
+.bones-btn[aria-pressed='true'] {
+  border-color: var(--bones-accent);
+  box-shadow: inset 0 0 0 1px var(--bones-accent);
+}
+
+/* A disabled button stays on the page, keeps a 3:1 border and says why in text. */
+.bones-btn:disabled {
+  flex-direction: column;
+  background: var(--bones-surface);
+  border-color: var(--bones-border-control);
+  border-style: dashed;
+  color: var(--bones-text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.bones-btn-reason {
+  font-family: var(--bones-font-body);
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+/* ---- Panels ----------------------------------------------------------------------------------------------- */
+
+.bones-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-3);
+  padding: var(--bones-space-4);
+  background: var(--bones-surface);
+  border-radius: var(--bones-radius-lg);
+  box-shadow: var(--bones-shadow-soft);
+  color: var(--bones-text);
+}
+
+.bones-panel-title {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  color: var(--bones-bone);
+}
+
+.bones-panel--learner .bones-panel-title {
+  color: var(--bones-accent);
+}
+
+.bones-panel-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---- Cards ------------------------------------------------------------------------------------------------ */
+
+.bones-card {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--bones-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: var(--bones-space-4);
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  box-shadow: var(--bones-shadow-soft);
+  color: var(--bones-text);
+  font-family: var(--bones-font-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.bones-card:hover,
+.bones-card:focus-visible {
+  border-color: var(--bones-accent-warm);
+}
+
+.bones-card-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--bones-radius-sm);
+  background: var(--bones-bg);
+  color: var(--bones-accent-warm);
+  font-size: 1.75rem;
+}
+
+.bones-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-1);
+  min-width: 0;
+}
+
+.bones-card-title {
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--bones-bone);
+  overflow-wrap: anywhere;
+}
+
+.bones-card-line {
+  color: var(--bones-text);
+  overflow-wrap: anywhere;
+}
+
+.bones-card-audience {
+  color: var(--bones-text-muted);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.bones-card--author {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--bones-accent-warm);
+  box-shadow: none;
+}
+
+/* ---- Speech bubble ---------------------------------------------------------------------------------------- */
+
+.bones-bubble {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--bones-space-3);
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.bones-bubble-head {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  color: var(--bones-bone);
+}
+
+.bones-bubble-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--bones-space-3);
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-lg);
+  box-shadow: var(--bones-shadow-soft);
+}
+
+.bones-bubble-text {
+  margin: 0;
+  color: var(--bones-text);
+  overflow-wrap: anywhere;
+}
+
+/* The tail points at the coach's head, on the inline-start side of the bubble. */
+.bones-bubble-tail {
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--bones-space-3));
+  bottom: var(--bones-space-3);
+  width: var(--bones-space-3);
+  height: var(--bones-space-3);
+  background: var(--bones-surface);
+  border-inline-start: 2px solid var(--bones-border-control);
+  border-block-end: 2px solid var(--bones-border-control);
+  transform: skewY(-40deg) translateX(50%);
+  transform-origin: right bottom;
+}
+
+/* ---- Top bar ---------------------------------------------------------------------------------------------- */
+
+.bones-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bones-space-3);
+}
+
+.bones-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  min-width: 0;
+  color: var(--bones-accent-warm);
+}
+
+.bones-brand-name {
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 1.375rem;
+  color: var(--bones-bone);
+  overflow-wrap: anywhere;
+}
+
+.bones-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bones-space-2);
+}
+
+/* ---- Status badge ----------------------------------------------------------------------------------------- */
+
+.bones-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-1);
+  padding: var(--bones-space-1) var(--bones-space-2);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-pill);
+  background: var(--bones-bg);
+  color: var(--bones-text);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.bones-badge--done {
+  border-color: var(--bones-label-success);
+  color: var(--bones-label-success);
+}
+
+.bones-badge--attention {
+  border-color: var(--bones-label-paused);
+  color: var(--bones-label-paused);
+}
+
+.bones-badge--waiting {
+  border-color: var(--bones-label-uncertain);
+  color: var(--bones-label-uncertain);
+}
+
+/* ---- Motion: lifts and presses only where the person has not asked for less motion ------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .bones-btn,
+  .bones-card {
+    transition:
+      transform 150ms ease-out,
+      box-shadow 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  .bones-btn:hover:not(:disabled),
+  .bones-card:hover,
+  .bones-card:focus-visible {
+    transform: translateY(-2px);
+  }
+
+  .bones-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
