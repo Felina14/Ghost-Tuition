@@ -1,0 +1,99 @@
+import type { NormalisationMode, Point3 } from '../types/frame';
+import type { Recording, RecordingFrame } from '../types/lesson';
+
+export interface RecordingError {
+  /** Field path including the frame and landmark position, for example `frames[3].hands.left[7].x`. */
+  readonly path: string;
+  readonly message: string;
+}
+
+export type ParseRecordingResult =
+  | { readonly ok: true; readonly recording: Recording }
+  | { readonly ok: false; readonly error: RecordingError };
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+class Fail extends Error {
+  constructor(readonly path: string, message: string) {
+    super(message);
+  }
+}
+
+function readPoints(v: unknown, path: string): Point3[] {
+  if (!Array.isArray(v)) throw new Fail(path, `${path} must be a list of landmarks`);
+  if (v.length === 0) throw new Fail(path, `${path} must not be empty`);
+  return v.map((p: unknown, i) => {
+    const at = `${path}[${i}]`;
+    if (!isObj(p)) throw new Fail(at, `Missing landmark at ${at}`);
+    const out: Record<string, number> = {};
+    for (const axis of ['x', 'y', 'z']) {
+      const n = p[axis];
+      if (typeof n !== 'number' || !Number.isFinite(n)) {
+        throw new Fail(`${at}.${axis}`, `${at}.${axis} must be a finite number, found ${n === undefined ? 'nothing' : JSON.stringify(n) ?? String(n)}`);
+      }
+      out[axis] = n;
+    }
+    return { x: out['x'] as number, y: out['y'] as number, z: out['z'] as number };
+  });
+}
+
+function readFrame(v: unknown, i: number, mode: NormalisationMode, previousT: number): RecordingFrame {
+  const base = `frames[${i}]`;
+  if (!isObj(v)) throw new Fail(base, `${base} must be an object`);
+  const t = v['t'];
+  if (typeof t !== 'number' || !Number.isFinite(t) || t < 0) throw new Fail(`${base}.t`, `${base}.t must be a finite number of at least 0`);
+  if (t < previousT) throw new Fail(`${base}.t`, `${base}.t is earlier than the previous frame`);
+  const pose = v['pose'] === undefined ? undefined : readPoints(v['pose'], `${base}.pose`);
+  const face = v['face'] === undefined ? undefined : readPoints(v['face'], `${base}.face`);
+  let hands: { left?: Point3[]; right?: Point3[] } | undefined;
+  if (v['hands'] !== undefined) {
+    const h = v['hands'];
+    if (!isObj(h)) throw new Fail(`${base}.hands`, `${base}.hands must be an object with left and/or right`);
+    hands = {};
+    if (h['left'] !== undefined) hands.left = readPoints(h['left'], `${base}.hands.left`);
+    if (h['right'] !== undefined) hands.right = readPoints(h['right'], `${base}.hands.right`);
+    if (!hands.left && !hands.right) throw new Fail(`${base}.hands`, `${base}.hands has neither left nor right`);
+  }
+  if (mode === 'body' && !pose) throw new Fail(`${base}.pose`, `${base}.pose is required in body mode`);
+  if (mode === 'hand') {
+    if (!hands) throw new Fail(`${base}.hands`, `${base}.hands is required in hand mode`);
+    if (pose || face) throw new Fail(`${base}.${pose ? 'pose' : 'face'}`, `${base}.${pose ? 'pose' : 'face'} is not allowed in hand mode`);
+  }
+  return { t, ...(pose ? { pose } : {}), ...(hands ? { hands } : {}), ...(face ? { face } : {}) };
+}
+
+/**
+ * Parses Recording JSON text (Req 9.2). Returns the first error, naming the field path and the
+ * frame and landmark position (Req 9.3): malformed JSON, unsupported formatVersion, unknown mode,
+ * and any missing or non-finite landmark value.
+ */
+export function parseRecording(text: string): ParseRecordingResult {
+  try {
+    let doc: unknown;
+    try {
+      doc = JSON.parse(text);
+    } catch (error) {
+      throw new Fail('', `Malformed JSON: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (!isObj(doc)) throw new Fail('', 'Recording must be a JSON object');
+    if (doc['formatVersion'] !== 1) throw new Fail('formatVersion', `Unsupported formatVersion ${JSON.stringify(doc['formatVersion']) ?? 'missing'}; this build reads version 1`);
+    const mode = doc['mode'];
+    if (mode !== 'body' && mode !== 'hand') throw new Fail('mode', `Unknown mode ${JSON.stringify(mode) ?? 'missing'}; use "body" or "hand"`);
+    const rate = doc['frameRate'];
+    if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) throw new Fail('frameRate', 'frameRate must be a positive number');
+    if (typeof doc['hasGap'] !== 'boolean') throw new Fail('hasGap', 'hasGap must be true or false');
+    if (!Array.isArray(doc['frames'])) throw new Fail('frames', 'frames must be a list');
+    const frames: RecordingFrame[] = [];
+    let previousT = 0;
+    doc['frames'].forEach((raw: unknown, i) => {
+      const f = readFrame(raw, i, mode, previousT);
+      previousT = f.t;
+      frames.push(f);
+    });
+    return { ok: true, recording: { formatVersion: 1, frameRate: rate, mode, hasGap: doc['hasGap'], frames } };
+  } catch (error) {
+    if (error instanceof Fail) return { ok: false, error: { path: error.path, message: error.message } };
+    throw error;
+  }
+}

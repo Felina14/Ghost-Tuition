@@ -152,20 +152,20 @@
     - Unknown landmarker name, `hand` mode without `hands`, `body` mode without `pose`.
     - _Requirements: 15.8, 15.10, 15.11_
 
-- [ ] 7. Recording serializer, parser and recorder logic (pure)
-  - [ ] 7.1 Implement `serializeRecording` with canonical key order
+- [x] 7. Recording serializer, parser and recorder logic (pure)
+  - [x] 7.1 Implement `serializeRecording` with canonical key order
     - Writes format version, frame rate, mode, gap flag and all frames.
     - _Requirements: 8.5, 8.6, 9.1_
-  - [ ] 7.2 Implement `parseRecording`
+  - [x] 7.2 Implement `parseRecording`
     - Errors name the field path and the frame and landmark position for malformed JSON, unsupported version, unknown mode, and missing or non-finite values.
     - _Requirements: 9.2, 9.3_
-  - [ ] 7.3 Implement the Recorder core (sampler, gap flag, empty-recording error, frame count and duration)
+  - [x] 7.3 Implement the Recorder core (sampler, gap flag, empty-recording error, frame count and duration)
     - Takes frames and a `Clock`. Discards frames and sets `hasGap` while Paused.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
-  - [ ] 7.4 Write unit tests for each parser error and for the Recorder cases
+  - [x] 7.4 Write unit tests for each parser error and for the Recorder cases
     - Empty recording, gap, duration, mode written.
     - _Requirements: 8.2, 8.3, 8.4, 9.3_
-  - [ ] 7.5 Write the property tests for the recording round trip and print-parse-print stability (P13, P14)
+  - [x] 7.5 Write the property tests for the recording round trip and print-parse-print stability (P13, P14)
     - Generators cover both modes and the gap flag, with finite numbers only. P13 also covers the Author Mode saved-file round trip, since it uses the same serializer.
     - _Requirements: 9.4, 9.5, 24.13_
 
