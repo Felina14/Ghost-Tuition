@@ -3,18 +3,19 @@
 ## Conventions for every task
 
 - Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). `theme.md` overrides any style skill. Import only from `skeleton/index.ts`. Never import a Skeleton internal path, `@mediapipe/*`, `getUserMedia`, `AudioContext`, `WebSocket` or anything under `/server`. No `any`. No App names in `/skeleton`.
-- Requirement numbers (`Req n.m`) refer to `.kiro/specs/app-abacus/requirements.md`. `A<n>` refers to the numbered Correctness Properties in `design.md` (A1 to A31). `S1` to `S5` are the Skeleton additions listed in `design.md`.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/app-abacus/requirements.md`. `A<n>` refers to the numbered Correctness Properties in `design.md` (A1 to A31). `S1` to `S7` are the Skeleton additions listed in `design.md`. S1 to S3 (the counter board, the prompt tokens and the zone guide) are built by tasks 15, 16 and 17; S4 and S5 are not built by this spec.
 - Every property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. `numRuns` is set once with `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test.
 - Pure logic is written and tested first. The App has no browser-bound code of its own: the camera, touch, keyboard, voice and drawing all come from the Skeleton. Tests run in Node with synthetic frames, strokes, keys and transcripts, and need no camera, microphone, network or AWS call.
 - Every threshold goes in `apps/abacus/constants.ts` with a comment giving its rationale from the design's constants table (Req 9.4). Starting values are tuning points.
 - Where an independent reference is possible, the test uses it and not only a round trip (the 1000 bead states, the zone table, the technique table, an English number writer).
 - Judging stays deterministic: no `Date`, `Math.random`, timer, clock, network or model call in `soroban`, `layout`, `technique`, `airGesture`, `interpreter`, `rules`, `checker` or `recap`.
 - Tracking loss, low confidence and flagged hand frames never change the Bead_State and never count as a mistake. When in doubt, return `uncertain`.
-- Do not work around a missing Skeleton addition (S1 to S5) with App drawing code. The tasks that need one are marked **(blocked on S<n>)**. If an addition is missing, stop at that task and report it.
+- Do not work around a missing Skeleton addition with App drawing code. A task that needs an addition that tasks 15 to 17 build is marked **(depends on task N)** and waits for that task. A task that needs S4 or S5, which this spec does not build, is marked **(blocked on S<n>)**: stop at it and report it.
 - Check current APIs (Vitest, fast-check, Vite) with Context7 before writing code that depends on them, as `tech.md` requires.
 - Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real camera, a microphone, a person looking at the screen, or a person who teaches soroban. Do the code part where one is listed, then leave the human check open.
 - Do not commit or run git, deploy, or create AWS resources as part of any task unless the user asks. Put no credential or secret in any file.
-- Tasks 13 and 14 change `/skeleton` on purpose: they build two generic features (practice-test mode and the featured home card). Keep them free of App names and App ids, test them with fixture manifests that are not Apps, and export only types and pure functions from `skeleton/index.ts`. They need no camera, microphone, network or AWS call.
+- Tasks 13 to 17 change `/skeleton` on purpose: they build five generic features (practice-test mode, the featured home card, the counter board, the prompt tokens and the zone guide). Keep them free of App names and App ids, test them with fixture manifests and fixture interpreters that are not Apps, and export only types and pure functions from `skeleton/index.ts`. They need no camera, microphone, network or AWS call. In `/skeleton` they use neutral words (columns, upper and lower counters, tokens, bands): the words `abacus`, `soroban`, `rod` and `bead` do not appear in new `/skeleton` code (Req 1.10). The one exception is the `beads` icon id that already exists in `skeleton/ui/icons.ts`.
+- The new Skeleton parts follow `theme.md`: shared tokens only (no colour, radius, font or shadow literal), bone-white shapes with the soft glow, friendly-spooky, colour never the only signal, `prefers-reduced-motion` gives a static indicator, no flash faster than 3 per second.
 - Keep all existing Skeleton tests passing after every task.
 
 ## Tasks
@@ -132,8 +133,8 @@
   - [x] 9.2 Write the contract test against the Skeleton registry
     - Registration succeeds, the Interpreter registers its four event types with no duplicates, `onAppEvent` returns `null` or a valid Check_Result for every declared type. If S4 is missing, mark the context-dependent cases `it.todo` naming S4.
     - _Requirements: 1.7, 19.4_
-  - [ ] 9.3 Wire the Skeleton display contract **(blocked on S1, S2, S3)**
-    - Confirm the Skeleton reads `committed(state).board` and `committed(state).prompt`, draws the rod board in the four modes with the highlight and Rod labels, draws the ghost prompt token with Banish, and draws the zone bands and beam line from the manifest. Add the `zones` declaration to `lesson.json` in the shape S3 defines. No App drawing code.
+  - [ ] 9.3 Wire the Skeleton display contract **(depends on tasks 15, 16 and 17)**
+    - After the counter board (task 15), the prompt tokens (task 16) and the zone guide (task 17) exist, prove the contract end to end with the real registration: a test in the host `tests/` folder mounts the lesson screen with the registered `abacus` App (no camera, no network) and checks that the Skeleton reads `committed(state).board` and `committed(state).prompt` and the live-region text, draws the board in the four modes with the highlight and the column labels, draws the ghost prompt token with Banish on a correct result, and draws the zone bands and the beam line from the manifest `zones`. No App drawing code: the App only supplies JSON and the manifest.
     - _Requirements: 13.1, 13.2, 15.1, 15.3, 19.2, 19.3_
 
 - [ ] 10. Look, accessibility and captions
@@ -149,7 +150,7 @@
   - [x] 10.4 Support help and the typed path
     - Surface the "Show me the abacus" request and the typed answer keypad through the Skeleton's controls (a manifest flag or the Skeleton's help control, whichever S1 and the shell provide), not App code. If the Skeleton has no such control, report the gap.
     - _Requirements: 14.2, 14.8, 14.9, 18.3_
-  - [ ] 10.5 Visual and accessibility check at 320, 900 and 1280 px, keyboard-only, reduced motion, screen reader **(needs human)**
+  - [ ] 10.5 Visual and accessibility check at 320, 900 and 1280 px, keyboard-only, reduced motion, screen reader **(needs human; depends on tasks 15, 16 and 17)**
     - Check the rod board in all four modes for contrast (faded and outline keep the number labels), focus rings, the Rod outline and label, the ghost number and Banish (static under reduced motion), the paused card without `--danger`, and the match with the shared look. A person using only a keyboard completes a whole Level.
     - _Requirements: 4.6, 13.2, 17.3, 17.4, 17.8, 18.1, 18.4, 18.5, 18.6, 18.7, 18.8_
 
@@ -221,7 +222,7 @@
     - `featured` and `practiceTest` non-boolean are rejected with the field path; `parse(print(m)) = m` with the flags. Share this test file with task 14.1.
     - _Requirements: 1.11, 21.1, 22.1_
   - [ ] 13.13 Try it on a real camera and open the exports in a spreadsheet **(needs human)**
-    - Run the App with `?test=1`, make a few correct, wrong and lost-tracking attempts, download both files, and check that the rows match what happened, that the tally matches, and that the mode is invisible without `?test=1`. Do not claim accuracy numbers until task 15.6.
+    - Run the App with `?test=1`, make a few correct, wrong and lost-tracking attempts, download both files, and check that the rows match what happened, that the tally matches, and that the mode is invisible without `?test=1`. Do not claim accuracy numbers until task 18.6.
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.7_
 
 - [ ] 14. Featured App and hero action in the Skeleton (generic)
@@ -247,24 +248,97 @@
     - The hero action is clear, one primary button, readable, matches the shared look, and the abacus card is first. Keyboard order is top bar, hero action, cards.
     - _Requirements: 22.3, 22.5, 22.8_
 
-- [ ] 15. Final checks
-  - [x] 15.1 Run `npm test` and `npm run build`
-    - A1 to A31 are present, each runs at least 100 cases and maps to the requirements in `design.md`. Skeleton tests still pass. Nothing in the suite needs a camera, microphone, network or AWS call. Context-dependent cases that wait on S4 or S5 are listed as todo, not hidden.
+- [ ] 15. Counter board in the Skeleton (generic, addition S1)
+  - The Skeleton draws a board of columns, each with one upper counter and up to four lower counters, from JSON that an App's Interpreter commits. The spec and Req 19.2.1 call it the "rod board"; in `/skeleton` it is the **counter board**. The contract, in neutral words, is the following. The Skeleton reads `interpreter.committed(state).board`, which is `{ columns: [{ upper: 0 | 1, lower: 0..4, value: number, label: string }], inUse: number, selected: number | null, highlight: number | null }`. Column 0 is drawn rightmost. `value` is the number the column stands for and `label` its text name, so the Skeleton never knows what a counter is worth. The mode is the current support level name when it is `visible`, `faded`, `outline` or `invisible`, and `visible` for any other name. The Skeleton reads `committed(state).live.text` for the live region.
+  - [ ] 15.1 Define the board types, constants and pure layout in `skeleton/board/`
+    - `BoardState`, `BoardColumn`, `BoardMode`, and one pure layout: a square board in width units, column `c` centred at `(columns - c - 0.5) / columns` (column 0 rightmost), the beam at `BOARD_BEAM_Y`, counter height `BOARD_COUNTER_H`, positions of the upper counter (set and away) and of lower counter `k` (raised and away), and `columnAtX`, `counterAt(state, x, y)` (the nearest counter within half a column and half a counter height, ties in a fixed order). Add `BOARD_BEAM_Y` (0.3) and `BOARD_COUNTER_H` (0.1) to `skeleton/constants.ts` with rationale comments, and extend the constants test. Export the layout and the types through `skeleton/index.ts`, pure functions and types only.
+    - _Requirements: 5.2, 19.2, 19.3_
+  - [ ] 15.2 Write the property test for the layout against an independent reference
+    - For all states, every counter drawn at its position is found by `counterAt`, a point is never matched to a counter on another column, `counterAt` is `null` between decks, and the positions agree with a hand-written table for three columns. Column 0 is rightmost, and the layout is unchanged by whether the preview is mirrored.
+    - _Requirements: 5.2, 20.7_
+  - [ ] 15.3 Read the board JSON strictly (pure `readBoard`)
+    - Returns the board or `null` for any malformed shape (counts out of range, a column count outside 1 to 8, `inUse` out of range, non-integer or out-of-range `selected` and `highlight`, a missing or over-long `label`, a non-finite `value`). A `null` board draws nothing and writes one diagnostic naming the App. Property test with arbitrary JSON: never throws, valid shapes are returned unchanged, anything else is `null`.
+    - _Requirements: 9.3, 19.4_
+  - [ ] 15.4 Model the four modes (pure `boardMode`)
+    - `visible`: every counter drawn at full strength. `faded`: the board at 50% strength with each column's `value` printed as a number. `outline`: only an outline of the columns and counters, with the numbers. `invisible`: nothing drawn, and no live text. A table test per mode, and a contrast test computed from the shared tokens: text and numbers at least 4.5:1, shapes and outlines at least 3:1, against the background and the panel, in every mode, including the blended 50% colour.
+    - _Requirements: 13.1, 13.2, 18.4, 18.5_
+  - [ ] 15.5 Draw the board (SVG, `skeleton/board/render.ts`)
+    - Bone-white rounded counters with the soft glow token, columns not in use shown dimmed with the word "off", every column's `label` as text, the `selected` column with an outline and its text label (never colour alone), the `highlight` column marked by position and a short text, the numbers in `faded` and `outline`. `role="img"` with an accessible name built from the live text. Only shared tokens, no `--danger`, no flashing, static under `prefers-reduced-motion`. jsdom tests: the four modes, labels and numbers present, the outline and label for `selected`, unused columns, no colour literal in the CSS added, reduced motion.
+    - _Requirements: 6.2, 13.2, 17.4, 18.4, 18.6, 18.7_
+  - [ ] 15.6 Play a described move (pure interpolation and a thin player)
+    - `playMove(from, to, caption)` animates the counters sliding between two states with a caption, over `BOARD_MOVE_MS` (a constant with a rationale); under reduced motion it jumps to the end state and shows the caption. The interpolation is pure and tested (start, end, monotone, bounded). The player takes an injected scheduler, so tests need no real timer. Generic: it knows no Item and no step list (the demonstration steps come from Skeleton addition S5, which this spec does not build).
+    - _Requirements: 7.1, 7.2, 13.6_
+  - [ ] 15.7 Mount the board on the lesson screen
+    - When the App's Interpreter commits a `board`, show it in the learner's panel, in the same square box as the Touch_Canvas and under it, so that touch coordinates and drawing agree (the Touch_Canvas coordinates are the board's width units). Redraw after every event and every context or support change. Take the mode from the lesson's support level name. Announce `live.text` in the polite live region when it changes and is not empty. Show nothing when the App commits no `board`. Tests with a fixture Interpreter and made-up ids: shown only with a `board`, redrawn after events, the mode follows the support level, the live text is announced once per change, nothing for an App with no board, removed on unmount.
+    - _Requirements: 5.1, 5.2, 13.1, 18.8, 19.2_
+  - [ ] 15.8 Keep the Skeleton free of App and device words
+    - Extend the public API test (the new names, no DOM handle). Add a test that scans every new non-test file under `skeleton/` for `abacus`, `soroban`, `\brods?\b` and `\bbeads?\b` (skipping `skeleton/ui/icons.ts`) and for the forbidden device names of the boundary check. Run `node scripts/check-boundaries.mjs`.
+    - _Requirements: 1.10, 19.2, 19.6_
+  - [ ] 15.9 Make the App use the generic board
+    - In `apps/abacus`: change `committed(state).board` to the contract above (`columns` with `value` and `label` taken from `describeState` and `rodLabel`, `inUse`, `selected`, `highlight`), make `layout.ts` delegate to the exported Skeleton layout (one source of truth, keeping only the air constants), and drop `BEAM_Y` and `BEAD_H` from `constants.ts` (and the design's constants table) in favour of the Skeleton ones, with a test that the touch positions are unchanged. Update the App tests and keep A1 to A20 passing.
+    - _Requirements: 5.2, 17.4, 19.2, 19.3_
+
+- [ ] 16. Prompt tokens in the Skeleton (generic, addition S2)
+  - The Skeleton shows a Problem as a small friendly ghost carrying its text, and banishes it when the learner solves it. The Skeleton reads `committed(state).prompt`, which is `{ text: string }`, after every event. It draws one token per prompt text. Nothing in `/skeleton` knows what the text means.
+  - [ ] 16.1 Define the prompt reader and constants (pure `readPrompt`)
+    - Returns `{ text }` or `null` for anything malformed or empty after trimming. The text is cut to `PROMPT_MAX_CHARS` (40) code points. Add `PROMPT_MAX_CHARS` and `BANISH_MS` (a fade, about 900 ms) to `skeleton/constants.ts` with rationale comments, and extend the constants test. Property test: never throws, deterministic, never longer than the limit.
+    - _Requirements: 15.1, 15.5_
+  - [ ] 16.2 Draw the ghost token
+    - A small inline SVG ghost (rounded, smiling or neutral, the Skeleton's own friendly ghost, `aria-hidden`) with the text in the display font in bone-white. The text is a real text node and the element's accessible name is that text, so the Problem is never only an image. Gentle bob with a period of 3 seconds or more, only when motion is allowed. Tokens only, contrast at least 4.5:1, never scary. jsdom tests for the name, the text, the absence of a loop under reduced motion, and the token-only CSS.
+    - _Requirements: 15.1, 15.2, 15.5, 15.7_
+  - [ ] 16.3 Model and draw the Banish
+    - A small pure state: `pending`, `banishing`, `gone`. A `correct` result for the token's Item moves it to `banishing`: the ghost fades up and away over `BANISH_MS` with the success glow, a check icon and the text "Banished!". Under reduced motion the ghost is replaced at once by a static fade-out with the check icon and the text, no loop. A mistake or an uncertain result leaves the ghost where it is. Abandoning or skipping the Item fades it without the success effect and without the check or the text. Property test over random result sequences: only `correct` ever banishes, the same sequence always gives the same states, the effect is never shown for a skip, and the effect has no flash faster than 3 per second.
+    - _Requirements: 15.3, 15.4, 15.6, 18.6, 18.7_
+  - [ ] 16.4 Let the lesson screen hear results
+    - Fan the controller's read-only observer out (the hook of task 13.8) so that practice mode and the prompt token can both listen, without a result ever changing because of either (the property of task 13.9 still holds with two observers, one of which throws). The lesson screen shows the token in the learner's panel above the board, replaces it with a new floating ghost when the prompt text changes, and announces "Banished!" in the polite live region. Show nothing when the App commits no `prompt`. Tests with a fixture Interpreter: a token appears, a correct result banishes it, a mistake keeps it, a new Item brings a new ghost, nothing for an App with no `prompt`, removed on unmount.
+    - _Requirements: 15.1, 15.3, 15.4, 15.6, 21.5_
+  - [ ] 16.5 Keep the Skeleton free of App words, and check the App's prompts
+    - Extend the neutral-words scan of task 15.8 to the new files. In `apps/abacus` add a test that builds the committed state for every Item of `lesson.json` and checks that `prompt.text` is present and at most `PROMPT_MAX_CHARS` characters (a Skeleton constant exported only if the public API allows it, otherwise the test restates the limit).
+    - _Requirements: 1.10, 15.1, 19.6_
+
+- [ ] 17. Zone guide in the Skeleton (generic, addition S3)
+  - A manifest can declare labelled vertical bands over the camera preview, and one optional horizontal line, so the learner sees where each zone is. Bands are listed in camera-image order, the image's left first, and are drawn where the learner sees them in the mirrored preview, so a mirrored picture never changes which band is which.
+  - [ ] 17.1 Parse and print `zones`
+    - Optional manifest field `zones: { bands: string[], line?: { at: number, label: string } }`. `bands` has 2 to `ZONE_MAX_BANDS` (8) labels of 1 to `ZONE_LABEL_MAX_CHARS` (24) characters, in equal widths. `line.at` is greater than 0 and less than 1, measured from the top of the camera image. `zones` is allowed only for an App that declares a landmarker. Errors name the field path. The printer prints `zones` after `penHand`, and parse then print then parse gives an equal manifest. Add the two constants with rationale comments. Property test with one injected violation at a time, and the round trip.
+    - _Requirements: 1.3, 19.2_
+  - [ ] 17.2 Model the guide (pure `zoneGuide(zones, mirrored)`)
+    - For each band: its index, its label and the x range in the camera image (`[i/n, (i+1)/n]`), and the x range where it is drawn (the same, or `[1 - hi, 1 - lo]` when the preview is mirrored). The line keeps its `at` whatever the mirroring. Property test against a hand-written table: every drawn range lies in 0 to 1, the ranges tile 0 to 1 without gaps or overlap, the label of band `i` always goes with the raw range `i`, mirroring twice gives the original, and the raw index is never changed by mirroring.
+    - _Requirements: 3.4, 20.7_
+  - [ ] 17.3 Draw the guide over the camera preview
+    - Labelled bands with a visible outline and the text label inside (never colour alone), and a horizontal line with its label. Static, behind the learner's skeleton, `pointer-events: none`, tokens only, readable at 320 px, no flashing. A visually hidden description for assistive technology: "Zone 1 of 3: Ones. Zone 2 of 3: Tens. Zone 3 of 3: Hundreds. Line: Beam, half way down." Shown only when the camera preview is shown. jsdom tests for the labels, the outline, the hidden text, the mirrored positions, `pointer-events`, and the token-only CSS.
+    - _Requirements: 3.4, 17.1, 18.4_
+  - [ ] 17.4 Mount the guide on the lesson screen
+    - Draw it over the preview in the learner's panel when the manifest has `zones` and the preview is shown, none otherwise, removed on unmount. Tests with fixture manifests and made-up ids.
+    - _Requirements: 3.4, 19.2_
+  - [ ] 17.5 Make the App declare its zones
+    - Add `"zones": { "bands": ["Ones", "Tens", "Hundreds"], "line": { "at": 0.5, "label": "Beam" } }` to `apps/abacus/lesson.json`. Add an App test that the line sits at `BEAM_Y_AIR`, that there is one band per rod, and that the bands are the three equal thirds `rodAtRawX` uses. Extend the host manifest test so the Skeleton parser reads `zones`.
+    - _Requirements: 3.4, 19.2_
+  - [ ] 17.6 Keep the Skeleton free of App words
+    - Extend the neutral-words scan of task 15.8 to the new files, and run `node scripts/check-boundaries.mjs`.
+    - _Requirements: 1.10, 19.6_
+  - [ ] 17.7 Look at the bands and the line on a real camera preview **(needs human)**
+    - With a webcam: the bands line up with where the hand is seen to be, the labels are readable and not cut at 320 px, left and right are right in the mirrored picture, and the line is where the upper bead begins. Retune `BEAM_Y_AIR` (and the manifest `line.at` with it) only after the real-camera test of task 18.3.
+    - _Requirements: 3.4, 17.8, 20.16_
+
+- [ ] 18. Final checks
+  - [ ] 18.1 Run `npm test` and `npm run build`
+    - A1 to A31 are present, each runs at least 100 cases and maps to the requirements in `design.md`. Skeleton tests still pass, and so do the tests of tasks 13 to 17. Nothing in the suite needs a camera, microphone, network or AWS call. Context-dependent cases that wait on S4 or S5 are listed as todo, not hidden. Run it again now that tasks 15 to 17 changed `/skeleton` and the App's `committed` JSON, and re-run the display test of 9.3.
     - _Requirements: 19.5, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.15, 20.17, 20.18, 20.19_
-  - [x] 15.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
+  - [ ] 18.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
+    - Include the files added by tasks 15 to 17.
     - _Requirements: 19.5_
-  - [ ] 15.3 Real-camera test of the air moves **(needs human)**
+  - [ ] 18.3 Real-camera test of the air moves **(needs human)**
     - With a webcam and real fingers at two distances: thumb set, index remove, index upper bead, rod zones, beam height, count per push, whole-hand sweeps that must not move beads, hands overlapping, and leaving the frame. Compare against the constants table and retune `constants.ts` only.
     - _Requirements: 3.2, 3.4, 3.5, 3.6, 4.1, 4.3, 20.16_
-  - [ ] 15.4 Voice answers in a real room **(needs human)**
+  - [ ] 18.4 Voice answers in a real room **(needs human)**
     - Push-to-talk answers in quiet and noisy rooms and with a child's voice, against a relay the user deploys (needs microphone and AWS credentials). Typed answers must still work with the microphone off. Do not deploy anything without explicit user approval.
     - _Requirements: 14.2, 14.9, 20.16_
-  - [ ] 15.5 Play-test with a child and an abacus teacher **(needs human)**
+  - [ ] 18.5 Play-test with a child and an abacus teacher **(needs human)**
     - Check that the demonstrate, repeat, check, correct, retry loop feels like a class, that the ghost numbers are friendly, and that the fading steps are not too fast.
     - _Requirements: 7.1, 7.3, 7.6, 13.3, 15.2_
-  - [ ] 15.6 Measure real accuracy with practice-test mode and put the numbers in the README **(needs human)**
+  - [ ] 18.6 Measure real accuracy with practice-test mode and put the numbers in the README **(needs human)**
     - With a webcam and `?test=1`, record at least a few sessions per level (mid-air, touch and keyboard where relevant). Download the CSV and JSON files, compute correct / (correct + mistake) per Item and per level, the `uncertain` rate and the mean `trackingLossCount`, and write them into `apps/abacus/README.md` with the date, camera, distance and number of attempts. Keep the files out of the repository if they hold anything personal (they hold only the six fields). Do not write numbers that were not measured.
     - _Requirements: 20.16, 21.3, 21.7, 21.8_
-  - [x] 15.7 Confirm the two generic features name no App
-    - Run the boundary scan over `skeleton/practice/` and the featured code, and search `/skeleton` for `abacus` and `soroban`.
+  - [ ] 18.7 Confirm the five generic features name no App
+    - Run the boundary scan over `skeleton/practice/`, the featured code, the counter board, the prompt tokens and the zone guide, and search `/skeleton` for `abacus` and `soroban`, and (outside the existing `beads` icon id) for the words `rod` and `bead`.
     - _Requirements: 19.6, 22.9_

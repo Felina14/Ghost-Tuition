@@ -85,6 +85,8 @@ Requirement 19.2 lists three generic additions. Writing this design shows the Ap
 
 S6 and S7 are not blockers: they are part of the work of this spec (tasks 13 and 14), and they need nothing the Skeleton lacks.
 
+S1 to S3 are specified and built generically by tasks 15 to 17 of `tasks.md`, under neutral names (the counter board, the prompt tokens and the zone guide, with columns and upper and lower counters in `/skeleton` and no App words), so task 9.3 and the look check 10.5 depend on those tasks, and the final checks became task 18 and were opened again so they run after the additions.
+
 S4 and S5 are new input and manifest shapes. Both are small, generic and testable. If either is refused, the fallback is: S4: the Interpreter starts every attempt at value 0 and Level 2 asks the learner to set the first number themselves (this breaks requirement 11.2 and 2.7). S5: record a hand demonstration per Item in Author Mode (needs a person).
 
 ## Components and Interfaces
@@ -367,7 +369,7 @@ export interface PracticeFile { readonly version: 1; readonly appId: string; rea
 - **Download.** `panel.ts` takes a `Downloader` `(filename, mime, text) => void`. The browser implementation builds a `Blob` and a temporary anchor (`bones-<appId>-practice-<epoch>.csv`). Tests use a recording fake. No network call, no `localStorage`, no `sessionStorage`, no IndexedDB (Req 21.7, 21.9).
 - **Privacy.** The six fields are the whole record. Nothing about landmarks, audio, Transcript text, strokes or typed answers reaches the log, because the observer is given only the item id, the verdict and the mistake code.
 - **Public API.** `skeleton/index.ts` exports the types, `tallyOf`, `attemptsToCsv`, `parseAttemptsCsv`, `attemptsToJson` and `parseAttemptsJson`, so the App's tests and Felina's analysis scripts can read the files. No DOM, Blob or storage handle is exported (Req 21.12).
-- **Use for the README.** After a camera session with `?test=1`, Felina downloads the files. Accuracy numbers (for example correct / (correct + mistake) per Item, `uncertain` rate, mean `trackingLossCount`) are computed from them by hand or with a small script, and written into the README (needs human, task 15).
+- **Use for the README.** After a camera session with `?test=1`, Felina downloads the files. Accuracy numbers (for example correct / (correct + mistake) per Item, `uncertain` rate, mean `trackingLossCount`) are computed from them by hand or with a small script, and written into the README (needs human, task 18).
 
 ### Featured App and hero action (Skeleton, Req 22)
 
