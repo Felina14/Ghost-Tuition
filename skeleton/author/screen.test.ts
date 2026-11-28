@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import type { FeatureSpec } from '../checker/features';
+import { registerApp } from '../shell/appRegistry';
 import { CALIBRATION_HOLD_DURATION_MS } from '../constants';
 import type { GateEffect, GateState } from '../gate/gate';
 import { printManifest } from '../manifest/print';
@@ -267,5 +269,63 @@ describe('keyboard operation (Req 24.12)', () => {
 
   it('calibration constant is used so the test reads the same hold as the gate', () => {
     expect(CALIBRATION_HOLD_DURATION_MS).toBeGreaterThan(0);
+  });
+});
+
+// ---- hand-overlap-tracking, task 6.5: the grading check after a recording ----------------------------------
+describe('Author Mode grading check', () => {
+  const hand = Array.from({ length: 21 }, (_, i) => ({ x: i / 20, y: 0.5, z: 0 }));
+  const features: FeatureSpec[] = [
+    { name: 'handshape-right', bodyPart: 'right hand', parts: [{ name: 'right hand', source: 'rightHand', indices: [0, 1, 2] }] },
+    { name: 'location', bodyPart: 'arms', parts: [{ name: 'arms', source: 'pose', indices: [0] }] },
+  ];
+  let registered = false;
+  const ensureApp = (): void => {
+    if (registered) return;
+    registered = true;
+    registerApp('demo', { features: () => features });
+  };
+
+  /** Records 'hello' with 6 frames; `flag` marks the right hand in each of them, `withHand` includes it at all. */
+  function recordHello(withHand: boolean, flag?: 'overlap'): ReturnType<typeof setup> {
+    ensureApp();
+    const s = setup();
+    (s.container.querySelector('select') as HTMLSelectElement).value = 'demo';
+    s.button('Continue').click();
+    s.toReady();
+    s.input().value = 'hello';
+    s.button('Start recording').click();
+    for (let i = 0; i < 6; i++) {
+      const t = i * 50;
+      s.setNow(t);
+      const raw = { t, aspect: 1, confidence: 1, lowConfidence: false, parts: parts(true) } as unknown as LandmarkFrame;
+      const normalised = { mode: 'body', t, confidence: 1, pose: [{ x: 0.5, y: 0, z: 0 }], ...(withHand ? { hands: { right: hand } } : {}), ...(flag ? { handFlags: { right: flag } } : {}) } as unknown as NormalisedFrame;
+      s.getCb().onDeliver({ raw, normalised });
+      s.sample();
+    }
+    s.button('Stop recording').click();
+    return s;
+  }
+  const grading = (s: ReturnType<typeof setup>): HTMLElement => s.container.querySelector('.bones-grading') as HTMLElement;
+
+  it('says the item can be fully graded when every feature was clearly visible', () => {
+    const g = grading(recordHello(true));
+    expect(g.hidden).toBe(false);
+    expect(g.textContent).toContain('can be fully graded');
+  });
+
+  it('names the features that were hidden by an overlapping hand, in words', () => {
+    const g = grading(recordHello(true, 'overlap'));
+    expect(g.textContent).toContain('partly gradable');
+    expect(g.textContent).toContain('right hand');
+    expect(g.textContent).not.toContain('arms'); // the pose feature is still gradable
+    expect(g.getAttribute('role')).toBe('status');
+  });
+
+  it('a hand that was never in the recording is named, and the preview controls are still there', () => {
+    const only = recordHello(false);
+    expect(grading(only).textContent).toContain('partly gradable'); // the pose feature is visible, the hand is not
+    const preview = only.container.querySelector('section[aria-label="Preview"]') as HTMLElement;
+    expect([...preview.querySelectorAll('button')].map((b) => b.textContent)).toEqual(expect.arrayContaining(['Replay', 'Step forward']));
   });
 });

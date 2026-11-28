@@ -2,7 +2,9 @@ import { createLiveRegion } from '../a11y/liveRegion';
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar, readColors } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
-import { canvasLabel, heardText, liveRegionLabel, micExplanation } from '../coach/text';
+import { canvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
+import { gradeability } from '../checker/features';
+import { framesOfRecording } from '../recorder/frames';
 import { PEN_KEY, TALK_KEY } from '../constants';
 import { DEFAULT_COACH, DEFAULT_PEN_HAND } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
@@ -230,6 +232,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         if (parsed && parsed.ok) {
           player = createPlayer(parsed.recording, { clock, reducedMotion: reduced.current(), onFrame: (f) => avatar.setBones(f) });
           player.autoplay();
+          // If the recording cannot be fully graded, say so now, in words, and point at the demonstration (requirement 2.10).
+          const features = reg?.features?.(item);
+          if (features) {
+            const text = ungradableCaption(gradeability(framesOfRecording(parsed.recording), features), coachName);
+            if (text) captionPanel.show(text, 'local');
+          }
         } else {
           diagnostic('lesson', ctx.app.id, `recording for item "${item.id}" could not be loaded`);
         }

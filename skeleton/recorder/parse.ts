@@ -1,4 +1,4 @@
-import type { NormalisationMode, Point3 } from '../types/frame';
+import type { HandFlag, HandFlags, NormalisationMode, Point3 } from '../types/frame';
 import type { Recording, RecordingFrame } from '../types/lesson';
 
 export interface RecordingError {
@@ -38,6 +38,22 @@ function readPoints(v: unknown, path: string): Point3[] {
   });
 }
 
+const HAND_FLAGS: readonly HandFlag[] = ['held', 'overlap', 'duplicate-label'];
+
+/** The optional `handFlags` of a frame: an object whose `left` and `right` are each one of the three flags. An empty object is no flags. */
+function readHandFlags(v: unknown, path: string): HandFlags | undefined {
+  if (v === undefined) return undefined;
+  if (!isObj(v)) throw new Fail(path, `${path} must be an object with left and/or right`);
+  const out: { left?: HandFlag; right?: HandFlag } = {};
+  for (const side of ['left', 'right'] as const) {
+    const flag = v[side];
+    if (flag === undefined) continue;
+    if (!HAND_FLAGS.includes(flag as HandFlag)) throw new Fail(`${path}.${side}`, `${path}.${side} must be one of ${HAND_FLAGS.join(', ')}`);
+    out[side] = flag as HandFlag;
+  }
+  return out.left || out.right ? out : undefined;
+}
+
 function readFrame(v: unknown, i: number, mode: NormalisationMode, previousT: number): RecordingFrame {
   const base = `frames[${i}]`;
   if (!isObj(v)) throw new Fail(base, `${base} must be an object`);
@@ -60,7 +76,8 @@ function readFrame(v: unknown, i: number, mode: NormalisationMode, previousT: nu
     if (!hands) throw new Fail(`${base}.hands`, `${base}.hands is required in hand mode`);
     if (pose || face) throw new Fail(`${base}.${pose ? 'pose' : 'face'}`, `${base}.${pose ? 'pose' : 'face'} is not allowed in hand mode`);
   }
-  return { t, ...(pose ? { pose } : {}), ...(hands ? { hands } : {}), ...(face ? { face } : {}) };
+  const handFlags = readHandFlags(v['handFlags'], `${base}.handFlags`);
+  return { t, ...(pose ? { pose } : {}), ...(hands ? { hands } : {}), ...(face ? { face } : {}), ...(handFlags ? { handFlags } : {}) };
 }
 
 /**

@@ -32,6 +32,7 @@ describe('the prompt is built only from the event fields', () => {
     fc.tuple(plain, plain, plain, plain, plain, plain).map(([item, code, bodyPart, expected, actual, hint]): VoiceEvent => ({ type: 'mistake', coach: 'bones', item, code, bodyPart, expected, actual, hint })),
     fc.tuple(plain, fc.nat(1000)).map(([item, streak]): VoiceEvent => ({ type: 'success', coach: 'bones', item, streak })),
     fc.tuple(plain, plain).map(([item, text]): VoiceEvent => ({ type: 'question', coach: 'bones', item, text })),
+    fc.tuple(plain, fc.array(plain, { minLength: 1, maxLength: 3 })).map(([item, bodyParts]): VoiceEvent => ({ type: 'not-visible', coach: 'bones', item, bodyParts })),
   );
 
   it('contains the value of every documented field and none of the extra properties', () => {
@@ -42,7 +43,7 @@ describe('the prompt is built only from the event fields', () => {
         expect(prompt).not.toContain('EXTRA_VALUE_SENTINEL');
         for (const key of Object.keys(extra)) if (!(key in e)) expect(prompt).not.toContain(key + ':');
         const fields: string[] =
-          e.type === 'lesson-start' ? [e.lessonId, e.item] : e.type === 'mistake' ? [e.item, e.bodyPart, e.expected, e.actual, e.hint] : e.type === 'success' ? [e.item, String(e.streak)] : [e.item, e.text];
+          e.type === 'lesson-start' ? [e.lessonId, e.item] : e.type === 'mistake' ? [e.item, e.bodyPart, e.expected, e.actual, e.hint] : e.type === 'success' ? [e.item, String(e.streak)] : e.type === 'not-visible' ? [e.item, ...e.bodyParts] : [e.item, e.text];
         for (const f of fields) expect(prompt).toContain(f);
         return true;
       }),
@@ -70,5 +71,25 @@ describe('the prompt is built only from the event fields', () => {
 
   it('the prompt asks for no judgement: a question about being right is redirected', () => {
     expect(buildUserTurn({ type: 'question', coach: 'bones', item: 'i', text: 'was that right?' })).toMatch(/cannot judge/);
+  });
+});
+
+// hand-overlap-tracking task 6.3: the "could not see" event is phrased, never judged.
+describe('the not-visible prompt', () => {
+  const p = buildUserTurn({ type: 'not-visible', coach: 'bones', item: 'hello', bodyParts: ['right hand', 'face'] });
+
+  it('names the body parts between data tags and says that this is not a mistake', () => {
+    expect(p).toMatch(/<data>.*hello.*right hand, face.*<\/data>/);
+    expect(p).toMatch(/not a mistake/i);
+    expect(p).toMatch(/turn a little or slow down/i);
+  });
+
+  it('keeps hostile text in a body part inside the single data block', () => {
+    fc.assert(
+      fc.property(fc.string(), (part) => {
+        const q = buildUserTurn({ type: 'not-visible', coach: 'bones', item: 'i', bodyParts: [part, 'x'] });
+        return (q.match(/<data>/g) ?? []).length === 1 && (q.match(/<\/data>/g) ?? []).length === 1 && q.endsWith('</data>');
+      }),
+    );
   });
 });

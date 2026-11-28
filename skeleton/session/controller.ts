@@ -6,7 +6,7 @@ import { createHost, hostStep, type InterpreterHost } from '../interpreter/host'
 import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
 import type { DeliveredFrame } from '../tracker/runner';
 import type { NormalisedFrame } from '../types/frame';
-import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judging';
+import type { AppEvent, Checker, CheckResult, Interpreter, UnseenFeature } from '../types/judging';
 import type { Action, Item, LessonManifest, LessonState } from '../types/lesson';
 import type { Stroke } from '../types/stroke';
 import type { Transcript } from '../types/transcript';
@@ -17,6 +17,11 @@ export interface CoachLike {
   startLesson(lessonId: string, item: string, paused: boolean): void;
   handleEffect(effect: LessonEffect, paused: boolean): void;
   ask(item: string, text: string, paused: boolean): void;
+  /**
+   * Optional. A checker could not see these features: the coach shows a caption and may speak it. Not a mistake, and it never changes the
+   * lesson. A coach that does not implement it simply says nothing.
+   */
+  notifyUnseen?(item: string, unseen: readonly UnseenFeature[], paused: boolean): void;
 }
 
 /** What the session needs from the Avatar. */
@@ -124,6 +129,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
   let needResume = false; // the gate resumed; the collector restarts with the next delivered frame
   let started = false;
   let hasResult = false;
+  let unseenNoticed = false; // the "could not see" notice goes out once per attempt
   let notice: SessionNotice | null = null;
   let host: InterpreterHost<unknown> | null = deps.interpreter ? deps.interpreter.create() : null; // a new host per session
   const listeners = new Set<() => void>();
@@ -151,10 +157,17 @@ export function createSessionController(deps: SessionDeps): SessionController {
     avatar.showResult(result);
     hasResult = true;
     apply({ type: 'result', item, result });
+    // An uncertain result that says what could not be seen: tell the learner once per attempt. The engine ignored it above (no attempt,
+    // no mistake, no support change), and this notice is output only: it never feeds back into a judgement.
+    if (result.status === 'uncertain' && result.unseen !== undefined && result.unseen.length > 0 && !unseenNoticed) {
+      unseenNoticed = true;
+      coach.notifyUnseen?.(item, result.unseen, paused());
+    }
     notify();
   }
 
   function resetAttempt(): void {
+    unseenNoticed = false;
     collector = IDLE_COLLECTOR;
     armed = false;
     needResume = false;
@@ -268,6 +281,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
       if (!deps.checker || !active() || !started || lesson.state.currentItem === null || collector.phase === 'collecting') return;
       avatar.clearResult();
       hasResult = false;
+      unseenNoticed = false;
       armed = true;
       notify();
     },

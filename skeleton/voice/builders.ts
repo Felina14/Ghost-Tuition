@@ -1,5 +1,7 @@
+import { MAX_UNSEEN_FEATURES } from '../constants';
 import { micExplanation } from '../coach/text';
 import type { LessonEffect } from '../lesson/engine';
+import type { UnseenFeature } from '../types/judging';
 import type { AudioPurpose, ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from './events';
 
 /** Shown before the browser asks for microphone permission (Req 20.10). */
@@ -22,6 +24,15 @@ export function eventFromEffect(effect: LessonEffect, coach: CoachSkinId = 'bone
     default:
       return undefined;
   }
+}
+
+/**
+ * The "could not see" event for the features a checker could not see. Not a mistake. Body parts are unique and at most
+ * MAX_UNSEEN_FEATURES; with none, there is nothing to say and the result is undefined.
+ */
+export function notVisibleEvent(item: string, unseen: readonly UnseenFeature[], coach: CoachSkinId = 'bones'): VoiceEvent | undefined {
+  const bodyParts = [...new Set(unseen.map((u) => u.bodyPart.trim()).filter((b) => b.length > 0))].slice(0, MAX_UNSEEN_FEATURES);
+  return bodyParts.length === 0 ? undefined : { type: 'not-visible', coach, item, bodyParts };
 }
 
 /** A question from a text box or a voice transcript. Works with no microphone permission (Req 20.9). */

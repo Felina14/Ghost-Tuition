@@ -27,7 +27,7 @@ import { comparePose } from './pose';
 // hand flags) and P-H9 (a feature that was never seen gives `uncertain`, naming it). Before task 5.1 these ran against a stub that
 // threw ("not implemented") and were expected failures; they now run against `skeleton/checker/features.ts`. Each property is also run
 // against a small reference implementation that lives in this file ("test sanity" tests), which proves that the property itself is
-// satisfiable. Only the caption test is still an expected failure (it needs task 6.1).
+// satisfiable. The caption test needed task 6.1 and is a normal test now.
 
 interface Impl {
   readonly judgeFeatures: (
@@ -311,7 +311,7 @@ describe('P-H9: a feature that was never seen gives uncertain, naming it', () =>
     | ((unseen: readonly { feature: string; bodyPart: string }[], coachName?: string) => string)
     | undefined;
 
-  it.fails('the "could not see" caption is deterministic and names every unseen body part', () => {
+  it('the "could not see" caption is deterministic and names every unseen body part', () => {
     expect(typeof unseenCaption).toBe('function');
     const name = fc.stringMatching(/^[a-z]{3,10}( [a-z]{3,10})?$/);
     fc.assert(

@@ -135,6 +135,8 @@ export const HAND_MIN_TRACKING_CONFIDENCE = 0.3;
 export const MIN_FEATURE_VISIBLE_FRAMES = 3;
 /** In shoulder widths (normalised units). With hands touching, the two pose wrists are typically 0.1 to 0.3 apart because the wrist landmark sits at the wrist, not at the touching fingers. Between this value and + UNCERTAIN_MARGIN the result is uncertain, as elsewhere. A start value to tune on camera. */
 export const POSE_CONTACT_DISTANCE = 0.3;
+/** A sign or exercise has a handful of features (hand shapes, location, contact, movement); more than 8 unseen entries is a checker bug, not data, and would make a notice too long to read. The relay's MAX_NOT_VISIBLE_PARTS is the same number. */
+export const MAX_UNSEEN_FEATURES = 8;
 /** Pose landmark index of the anatomical left elbow. Fixed by the MediaPipe pose model. */
 export const POSE_LEFT_ELBOW = 13;
 /** Pose landmark index of the anatomical right elbow. Fixed by the MediaPipe pose model. */

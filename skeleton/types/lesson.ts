@@ -1,4 +1,4 @@
-import type { LandmarkerName, NormalisationMode, NormalisedFrame, Side } from './frame';
+import type { HandFlags, LandmarkerName, NormalisationMode, NormalisedFrame, Side } from './frame';
 import type { CoachSkinId } from './coach';
 import type { SpeechLanguage } from './transcript';
 import type { CheckResult, JsonObject } from './judging';
@@ -14,6 +14,11 @@ export interface RecordingFrame {
   readonly pose?: Extract<NormalisedFrame, { mode: 'body' }>['pose'];
   readonly hands?: NormalisedFrame['hands'];
   readonly face?: Extract<NormalisedFrame, { mode: 'body' }>['face'];
+  /**
+   * Hands that were held, overlapping or had a duplicate label while this frame was recorded. Absent when every hand was clear, and in
+   * recordings made before the field existed. Lets the Skeleton tell which features of the recording can be graded.
+   */
+  readonly handFlags?: HandFlags;
 }
 
 export interface Recording {

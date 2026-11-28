@@ -153,22 +153,27 @@
     - New tests: `featureHelpers.test.ts` (unit tests of every helper and boundary), `visibility.test.ts` (`comparePose` and `compareSequence`), the aware and unaware `runChecker` cases in `handFlags.test.ts`, and the flagged-frame case in `interpreter.test.ts`.
     - One golden changed on purpose: a learner whose frames lack a hand part used to give `missing-landmarks`; it now gives `uncertain` with reason `unseen` naming the part (`goldens.test.ts`). A target with missing landmarks is still `missing-landmarks`. Results with every part present and visible are unchanged.
 
-- [ ] 6. Fix: coach notice and demonstration
-  - [ ] 6.1 Add `unseenCaption(unseen, coachName)` and the ungradable-item caption to `skeleton/coach/text.ts`
+- [x] 6. Fix: coach notice and demonstration
+  - [x] 6.1 Add `unseenCaption(unseen, coachName)` and the ungradable-item caption to `skeleton/coach/text.ts`
     - Fixed templates, no model involved. Deterministic. Unit tests for one, two and three body parts and for blank names being impossible (validated upstream).
     - _Requirements: 2.9, 2.10_
-  - [ ] 6.2 Show the notice once per attempt where the session consumes an `uncertain` result carrying `unseen`
+  - [x] 6.2 Show the notice once per attempt where the session consumes an `uncertain` result carrying `unseen`
     - Caption always; voice event only through the voice client with its cooldown. The lesson engine state does not change (2.6 test must pass). Announce the caption in the existing live region.
     - _Requirements: 2.9, 3.11_
-  - [ ] 6.3 Add the `not-visible` event type to `skeleton/voice/events.ts`, the builder in `skeleton/voice/builders.ts`, the client validation, and the relay schema and prompt in `/server/src`
+  - [x] 6.3 Add the `not-visible` event type to `skeleton/voice/events.ts`, the builder in `skeleton/voice/builders.ts`, the client validation, and the relay schema and prompt in `/server/src`
     - Code and tests only. Run the server tests with the fake Sonic client. Do not deploy, do not call AWS. Confirm in the server tests that no secret reaches logs and the new message obeys size and rate limits. If relay changes turn out to be larger than a small schema addition, stop and keep caption-only, and record it in the completion comment.
     - _Requirements: 2.9_
-  - [ ] 6.4 `lessonControlsModel` gets `demo: { available, speeds }`; `renderLessonControls` always receives the Player for items with a recording
+  - [x] 6.4 `lessonControlsModel` gets `demo: { available, speeds }`; `renderLessonControls` always receives the Player for items with a recording
     - Available in every view state including Paused. Test P-H10 (1.10) must pass without changing its assertions.
     - _Requirements: 2.10_
-  - [ ] 6.5 Author Mode shows `gradeability` after a recording
+  - [x] 6.5 Author Mode shows `gradeability` after a recording
     - The result and ungradable feature names, text only (not colour alone), keyboard reachable. Unit test the model function; the screen is part of 8.7.
     - _Requirements: 2.10_
+    - **Completion comment (task 6).** Coach text: `unseenCaption` and `ungradableCaption` in `skeleton/coach/text.ts`. Voice: the `not-visible` event (`voice/events.ts`, `captions.ts`, `builders.ts`, `VoiceCoach.notifyUnseen`), relay schema (`server/src/protocol.ts`, `limits.ts`) and prompt (`server/src/prompt.ts`); `server` tests use the fake Sonic client, nothing was deployed and no AWS call was made. Session: `CoachLike.notifyUnseen?` is called once per attempt from `dispatchResult`; the engine state is untouched. Controls: `lessonControlsModel(...).demo` and a "could not be loaded" note. Grading: `AppRegistration.features`, `framesOfRecording`, optional `handFlags` on recording frames (parse, serialize, recorder), `gradeabilityText`, the grading line in the Author Mode preview, and the lesson screen caption for partly gradable and demonstration-only items.
+    - Converted from `it.fails` to normal tests (they now pass): the caption test (`features.test.ts`) and P-H10 (`controls.test.ts`). No `it.fails` remains.
+    - New tests: `coach/unseenText.test.ts`, `voice/notVisible.test.ts`, `session/unseenNotice.test.ts`, `session/demoControls.test.ts`, `recorder/handFlags.test.ts`, `author/gradeabilityText.test.ts`, the Author Mode grading check in `author/screen.test.ts`, and the `not-visible` cases in `server/src/protocol.test.ts`, `prompt.test.ts` and `connection.test.ts` (acknowledged, prompt says "not a mistake", counts toward the rate limit, over-size refused, only type and id logged).
+    - The caption panel (`role="log"`, `aria-live="polite"`) is the existing live region that announces the notice; the notice is announced once per attempt.
+    - `MAX_UNSEEN_FEATURES` moved to `skeleton/constants.ts` (the voice module may not import checkers at runtime) and is re-exported by `checker/validate.ts`.
 
 - [ ] 7. Fix: hand landmarker options
   - [ ] 7.1 Use `HAND_NUM_HANDS`, `HAND_MIN_DETECTION_CONFIDENCE`, `HAND_MIN_PRESENCE_CONFIDENCE`, `HAND_MIN_TRACKING_CONFIDENCE` in `createHands` (`skeleton/tracker/landmarkers.ts`)
@@ -181,7 +186,7 @@
 
 - [ ] 8. Verification
   - [ ] 8.1 Re-run every test from task 1: all must now pass
-    - Convert every `it.fails` from task 1 to a normal `it`, then confirm the same named tests that failed in 1.11 pass without edits to their assertions (remove the stub marker comment from `features.ts` if still present). If an assertion had to change, say why in the completion comment.
+    - Every `it.fails` from task 1 has been converted by the fix tasks (none remain after task 6). Confirm the same named tests that failed in 1.11 pass without edits to their assertions (remove the stub marker comment from `features.ts` if still present). If an assertion had to change, say why in the completion comment.
     - _Requirements: 2.1 to 2.11_
   - [ ] 8.2 Re-run every test from task 2: all must still pass
     - _Requirements: 3.1 to 3.11_

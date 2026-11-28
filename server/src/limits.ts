@@ -31,3 +31,6 @@ export const MAX_UTTERANCE_AUDIO_BYTES = 960_000;
 export const HEARTBEAT_MS = 30_000;
 /** Time given to in-flight turns when the service is told to stop. */
 export const SHUTDOWN_GRACE_MS = 5_000;
+
+/** Most body-part names in one `not-visible` event. A sign has a handful of features, and the client never sends more than 8 (skeleton MAX_UNSEEN_FEATURES). */
+export const MAX_NOT_VISIBLE_PARTS = 8;

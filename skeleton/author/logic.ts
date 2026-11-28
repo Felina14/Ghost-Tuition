@@ -1,6 +1,24 @@
+import type { Gradeability } from '../checker/features';
 import { validateLandmarkerMode, type ManifestError } from '../manifest/validate';
 import type { LandmarkerName, NormalisationMode } from '../types/frame';
 import type { LessonManifest } from '../types/lesson';
+
+/**
+ * The grading check shown after a recording (requirement 2.10): how well the item can be graded, and which features cannot be, in words
+ * (never colour alone). `null` means the App did not list the features its checker judges, so nothing could be checked.
+ */
+export function gradeabilityText(grading: Gradeability | null): string {
+  if (grading === null) return 'Grading check: this App does not list the features its checker judges, so this recording could not be checked.';
+  const names = [...new Set(grading.ungradable.map((u) => u.bodyPart))].join(', ');
+  switch (grading.level) {
+    case 'full':
+      return 'Grading check: every feature was clearly visible in this recording, so the item can be fully graded.';
+    case 'partial':
+      return `Grading check: partly gradable. These were not clearly visible and will not be graded: ${names}. To grade them, record again with the hands apart before or after any contact.`;
+    case 'demo-only':
+      return `Grading check: demonstration only. Nothing could be graded from this recording (not clearly visible: ${names || 'every feature'}). Learners can watch it, but their attempts will read as not seen. Record again with the hands apart before or after any contact.`;
+  }
+}
 
 export const ITEM_NAME_REQUIRED = 'Item name is required';
 

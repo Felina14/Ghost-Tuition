@@ -1,7 +1,8 @@
 import { getCoachSkin } from '../coach/skins';
 import { stillAnsweringNote } from '../coach/text';
+import type { UnseenFeature } from '../types/judging';
 import type { LessonEffect } from '../lesson/engine';
-import { eventFromEffect, helloMessage, lessonStartEvent, questionEvent, voiceEventMessage } from './builders';
+import { eventFromEffect, helloMessage, lessonStartEvent, notVisibleEvent, questionEvent, voiceEventMessage } from './builders';
 import { captionFor } from './captions';
 import { cooldownStep, EMPTY_COOLDOWN, type CooldownState } from './cooldown';
 import type { ClientMessage, CoachSkinId, RelayMessage, VoiceEvent } from './events';
@@ -33,6 +34,11 @@ export interface VoiceCoach {
   handleEffect(effect: LessonEffect, paused: boolean): void;
   /** A question from the text box. Needs no microphone permission. */
   ask(item: string, text: string, paused: boolean): void;
+  /**
+   * A checker could not see these features during an attempt. The caption is always shown (local, fixed wording); the voice event is
+   * sent too when the coach is in Voice mode and the cooldown allows it. Not a mistake and never a judgement.
+   */
+  notifyUnseen(item: string, unseen: readonly UnseenFeature[], paused: boolean): void;
   onRelayMessage(message: RelayMessage, paused: boolean): void;
   socketOpened(clientId: string): void;
   socketClosed(): void;
@@ -63,7 +69,8 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
     }
   };
 
-  function emit(event: VoiceEvent, paused: boolean): void {
+  /** `captionOnFallback` false: the caller has already shown the local caption, so a text-only fallback must not repeat it. */
+  function emit(event: VoiceEvent, paused: boolean, captionOnFallback = true): void {
     currentItem = event.item;
     const t = deps.now();
     const decision = cooldownStep(cooldown, event, t, paused);
@@ -81,7 +88,7 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
       }
     }
     // Text-only, still connecting, or the send failed: caption from the event fields.
-    deps.showCaption(captionFor(event), 'local');
+    if (captionOnFallback) deps.showCaption(captionFor(event), 'local');
   }
 
   return {
@@ -93,6 +100,12 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
     ask(item, text, paused) {
       const event = questionEvent(item, text, coachId);
       if (event) emit(event, paused);
+    },
+    notifyUnseen(item, unseen, paused) {
+      const event = notVisibleEvent(item, unseen, coachId);
+      if (!event) return;
+      deps.showCaption(captionFor(event), 'local'); // always, whatever the voice does (every spoken prompt has a caption)
+      emit(event, paused, false);
     },
     onRelayMessage(message, paused) {
       switch (message.type) {

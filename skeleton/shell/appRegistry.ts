@@ -3,6 +3,7 @@ import { registerInterpreter } from '../interpreter/registry';
 import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judging';
 import type { RecapGenerator } from '../types/recap';
 import type { Item } from '../types/lesson';
+import type { FeatureSpec } from '../checker/features';
 
 /**
  * What an App registers (Req 25.1). An App is its lesson.json plus this: a Checker or an
@@ -21,6 +22,11 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
   readonly interpreter?: Interpreter<TState>;
   /** The App's rule that turns a validated App_Event into a Check_Result (or null when it does not end an attempt). */
   readonly onAppEvent?: (event: AppEvent, item: Item | null) => CheckResult | null;
+  /**
+   * The features the App's checker judges for an item (see `judgeFeatures`). Optional. With it, the Skeleton can tell from the item's
+   * recording which of them can be graded (`gradeability`): Author Mode warns the author, and the learner is told what cannot be checked.
+   */
+  readonly features?: (item: Item) => readonly FeatureSpec[];
   /** True when the App can be used without the camera, for example with the keyboard (Req 2.3, 23.4). */
   readonly nonCameraPath?: boolean;
 }

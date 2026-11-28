@@ -28,10 +28,11 @@ const hands = (h: HandsOf<Point3>): HandsOf<Point3> => ({
 });
 
 function toRecordingFrame(f: NormalisedFrame, t: number): RecordingFrame {
+  const flags = f.handFlags && (f.handFlags.left || f.handFlags.right) ? { handFlags: { ...(f.handFlags.left ? { left: f.handFlags.left } : {}), ...(f.handFlags.right ? { right: f.handFlags.right } : {}) } } : {};
   if (f.mode === 'body') {
-    return { t, pose: points(f.pose), ...(f.hands ? { hands: hands(f.hands) } : {}), ...(f.face ? { face: points(f.face) } : {}) };
+    return { t, pose: points(f.pose), ...(f.hands ? { hands: hands(f.hands) } : {}), ...(f.face ? { face: points(f.face) } : {}), ...flags };
   }
-  return { t, hands: hands(f.hands) };
+  return { t, hands: hands(f.hands), ...flags };
 }
 
 /**

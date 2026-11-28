@@ -7,8 +7,8 @@ import type { SessionView } from './controller';
 import { lessonControlsModel } from './controls';
 
 // hand-overlap-tracking, task 1.10: P-H10. The demonstration (Bones replaying the recording, with slow motion) is available
-// in every session state for an item that has a recording (requirements 1.9, 2.10). Expected failure until task 6.4:
-// `lessonControlsModel` has no `demo` field today. Convert `it.fails` to `it` in task 8.1.
+// in every session state for an item that has a recording (requirements 1.9, 2.10). Was an expected failure until task 6.4
+// (`lessonControlsModel` had no `demo` field).
 
 const item: Item = { id: 'a', label: 'a', recording: 'r/a.json', pass: { consecutiveCorrect: 2 } };
 const manifest: LessonManifest = {
@@ -22,7 +22,7 @@ interface DemoModel {
 }
 
 describe('P-H10: the demonstration is available in every session state', () => {
-  it.fails('lessonControlsModel offers the demonstration, with the slowest speed, for any view of an item with a recording', () => {
+  it('lessonControlsModel offers the demonstration, with the slowest speed, for any view of an item with a recording', () => {
     fc.assert(
       fc.property(
         fc.record({

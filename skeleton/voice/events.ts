@@ -17,7 +17,12 @@ export type VoiceEvent =
   | { type: 'lesson-start'; coach: CoachSkinId; lessonId: string; item: string }
   | { type: 'mistake'; coach: CoachSkinId; item: string; code: string; bodyPart: string; expected: string; actual: string; hint: string }
   | { type: 'success'; coach: CoachSkinId; item: string; streak: number }
-  | { type: 'question'; coach: CoachSkinId; item: string; text: string };
+  | { type: 'question'; coach: CoachSkinId; item: string; text: string }
+  /**
+   * The learner's body parts that a checker could not see during an attempt. Not a mistake and not a judgement: the coach only asks the
+   * learner to turn slightly or slow down. 1 to 8 names.
+   */
+  | { type: 'not-visible'; coach: CoachSkinId; item: string; bodyParts: string[] };
 
 export type ClientMessage =
   | { v: ProtocolVersion; type: 'hello'; clientId: string }

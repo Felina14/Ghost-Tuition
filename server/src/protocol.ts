@@ -1,5 +1,5 @@
 import type { ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
-import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES } from './limits';
+import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS } from './limits';
 
 export type ProtocolErrorCode = 'too_large' | 'bad_json' | 'bad_version' | 'bad_type' | 'bad_field';
 
@@ -38,6 +38,12 @@ function voiceEvent(e: unknown): VoiceEvent | null {
         : null;
     case 'question':
       return text(e['item']) && text(e['text']) ? { type: 'question', coach, item: e['item'], text: e['text'] } : null;
+    case 'not-visible': {
+      const parts = e['bodyParts'];
+      return text(e['item']) && Array.isArray(parts) && parts.length >= 1 && parts.length <= MAX_NOT_VISIBLE_PARTS && parts.every((p) => text(p))
+        ? { type: 'not-visible', coach, item: e['item'], bodyParts: parts.map((p: string) => p) }
+        : null;
+    }
     default:
       return null;
   }

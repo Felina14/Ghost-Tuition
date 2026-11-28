@@ -79,6 +79,7 @@ describe('constants', () => {
     expect([c.HAND_NUM_HANDS, c.HAND_MIN_DETECTION_CONFIDENCE, c.HAND_MIN_PRESENCE_CONFIDENCE, c.HAND_MIN_TRACKING_CONFIDENCE]).toEqual([2, 0.5, 0.4, 0.3]);
     expect(c.MIN_FEATURE_VISIBLE_FRAMES).toBe(3);
     expect(c.POSE_CONTACT_DISTANCE).toBe(0.3);
+    expect(c.MAX_UNSEEN_FEATURES).toBe(8);
 
     // Positive durations and distances.
     for (const v of [c.HAND_HOLD_MS, c.HAND_CONTINUITY_MAX_AGE_MS, c.HAND_OVERLAP_SETTLE_MS, c.HAND_POSE_WRIST_MAX_DIST, c.HAND_CONTINUITY_MAX_DX, c.HAND_ASSIGN_MARGIN, c.POSE_CONTACT_DISTANCE]) {
@@ -120,6 +121,6 @@ describe('constants', () => {
       const doc = lines[i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     }
-    expect(count).toBe(17);
+    expect(count).toBe(18);
   });
 });

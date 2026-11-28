@@ -262,3 +262,8 @@ skeleton-core design decision 5 ("Hands with a duplicate label are both omitted"
 22. **`POSE_CONTACT_DISTANCE`, `HAND_OVERLAP_SETTLE_MS` and `MIN_FEATURE_VISIBLE_FRAMES` are start values**, reasoned from landmark geometry and the frame rate, not measured **(needs human)**.
 23. **The pose-wrist-visibility assumption (wrists and elbows stay visible during contact) is not guaranteed.** When it fails, the feature is unseen and the result is `uncertain` with the notice, which is the safe outcome.
 24. **Interpreters keep refusing flagged frames.** Only checkers get the per-feature rules in this fix, because interpreters (for example air-input apps) have no helper layer yet.
+25. **Recordings carry which hands were flagged (`RecordingFrame.handFlags`, optional).** Without it, a recording made while the hands overlapped would look fully visible and `gradeability` would say `full` wrongly. Old recordings have no field and count as clear. Pose visibility is not recorded: pose landmarks of a recording count as visible, to keep recording files small.
+26. **Apps list the features their checker judges through an optional `AppRegistration.features(item)`.** The Skeleton cannot know them otherwise. An App that does not list them gets no grading check (Author Mode says so) and no ungradable caption.
+27. **The "could not see" caption is local and always shown, and the voice event is an extra.** In Voice mode the relay also captions its own phrasing, so the learner may see two lines; this is the cost of "every spoken prompt has a caption" with a relay that phrases freely.
+28. **A recording that cannot be loaded gives a text note, not a silent gap.** `renderLessonControls` says that the demonstration could not be loaded.
+

@@ -1,7 +1,10 @@
 import type { Clock } from '../clock';
 import type { GateEffect, GateState } from '../gate/gate';
 import type { Avatar } from '../avatar/renderer';
+import { gradeability } from '../checker/features';
 import { renderPlayerControls, type PlayerControls } from '../player/controls';
+import { framesOfRecording } from '../recorder/frames';
+import { getAppRegistration } from '../shell/appRegistry';
 import { createPlayer, type Player } from '../player/player';
 import type { AuthorMount, AuthorMountContext, TrackerCallbacks } from '../shell/shell';
 import type { TimerHost } from '../tracker/camera';
@@ -10,7 +13,7 @@ import type { Tracker } from '../tracker/tracker';
 import { renderCalibration, renderExplanation, renderUnavailable, unavailableView, type CalibrationPanel } from '../tracker/ui';
 import type { LandmarkerName, NormalisationMode } from '../types/frame';
 import type { LessonManifest } from '../types/lesson';
-import { configOfApp, configOfChoice, downloadText, type AuthorConfig, type DownloadDocument, type DownloadWindow } from './logic';
+import { configOfApp, configOfChoice, downloadText, gradeabilityText, type AuthorConfig, type DownloadDocument, type DownloadWindow } from './logic';
 import { createAuthorRecording, type AuthorRecording, type CapturedRecording } from './recording';
 
 export type AuthorAvatar = Pick<Avatar, 'setBones' | 'setLearner' | 'onGateEffect' | 'start' | 'stop'>;
@@ -266,11 +269,14 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
     const previewHeading = el(doc, 'h3', 'Preview');
     previewHeading.tabIndex = -1;
     const playerHost = el(doc, 'div');
+    const grading = el(doc, 'p', undefined, 'bones-grading');
+    grading.setAttribute('role', 'status');
+    grading.hidden = true;
     const save = el(doc, 'button', 'Save recording');
     save.type = 'button';
     const again = el(doc, 'button', 'Record again');
     again.type = 'button';
-    preview.append(previewHeading, playerHost, save, again);
+    preview.append(previewHeading, playerHost, grading, save, again);
 
     body.append(nameLabel, startButton, stopButton, error, status, gap, canvas, preview);
 
@@ -325,6 +331,16 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
       playerControls?.destroy();
       playerHost.replaceChildren();
       playerControls = renderPlayerControls(doc, playerHost, player);
+      // The grading check needs an App, because only the App knows which features its checker judges for the item.
+      const item = manifest?.items.find((i) => i.id === r.captured.itemName);
+      if (manifest && item) {
+        const features = getAppRegistration(manifest.id)?.features?.(item);
+        grading.textContent = gradeabilityText(features ? gradeability(framesOfRecording(r.captured.recording), features) : null);
+        grading.hidden = false;
+      } else {
+        grading.textContent = '';
+        grading.hidden = true;
+      }
       preview.hidden = false;
       if (frameHandle === null) {
         const loop = (): void => {

@@ -468,3 +468,46 @@ describe('no judging logic', () => {
     expect(t.types().every((x) => allowed.has(x))).toBe(true);
   });
 });
+
+// hand-overlap-tracking task 6.3: the not-visible event goes through the same relay path as the others.
+describe('the not-visible event', () => {
+  const notVisible = (id: string, part = 'right hand') => ({ v: 1, type: 'voice_event', id, event: { type: 'not-visible', coach: 'bones', item: 'hello', bodyParts: [part] } }) as unknown as ClientMessage;
+
+  it('is acknowledged and spoken from a prompt that says it is not a mistake', () => {
+    const t = setup();
+    t.hello();
+    t.say(notVisible('n1'));
+    expect(t.sent.at(-1)).toMatchObject({ type: 'ack', id: 'n1' });
+    const request = (t.sonic.speaks[0] as FakeSpeak).request;
+    expect(request.systemPrompt).toBe(SYSTEM_PROMPT);
+    expect(request.userText).toBe(buildUserTurn({ type: 'not-visible', coach: 'bones', item: 'hello', bodyParts: ['right hand'] }));
+    expect(request.userText).toMatch(/not a mistake/i);
+  });
+
+  it('counts toward the rate limit like every other event', () => {
+    const t = setup();
+    t.hello();
+    for (let i = 0; i < MAX_EVENTS_PER_10S; i++) {
+      t.say(notVisible(`n${i}`));
+      t.sonic.speaks.at(-1)?.handlers.onEnd();
+    }
+    t.say(notVisible('too-many'));
+    expect(t.sent.at(-1)).toMatchObject({ type: 'error', code: 'rate_limited', id: 'too-many' });
+  });
+
+  it('is refused over the size limit', () => {
+    const t = setup();
+    t.hello();
+    t.say(notVisible('big', 'x'.repeat(MAX_MESSAGE_BYTES)));
+    expect(t.sent.at(-1)).toMatchObject({ type: 'error' });
+    expect(t.sonic.speaks).toHaveLength(0);
+  });
+
+  it('never puts its body parts in the logs, only the type and the id', () => {
+    const t = setup();
+    t.hello();
+    t.say(notVisible('n1', 'BODYPART_NOT_VISIBLE_SENTINEL'));
+    expect(JSON.stringify(t.logs)).not.toContain('BODYPART_NOT_VISIBLE_SENTINEL');
+    expect(t.logs.some((l) => l['event'] === 'voice_event' && l['type'] === 'not-visible' && l['id'] === 'n1')).toBe(true);
+  });
+});

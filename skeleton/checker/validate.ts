@@ -1,11 +1,11 @@
+import { MAX_UNSEEN_FEATURES } from '../constants';
 import type { CheckResult, MistakeEvent, UnseenFeature } from '../types/judging';
 
 export type ValidateOutcome =
   | { readonly ok: true; readonly result: CheckResult }
   | { readonly ok: false; readonly reason: string };
 
-/** A sign or exercise has a handful of features (hand shapes, location, contact, movement); more than 8 unseen entries is a checker bug, not data, and would make a notice too long to read. */
-export const MAX_UNSEEN_FEATURES = 8;
+export { MAX_UNSEEN_FEATURES };
 
 const MISTAKE_FIELDS = ['code', 'bodyPart', 'expected', 'actual', 'hint'] as const;
 

@@ -1,3 +1,4 @@
+import { unseenCaption } from '../coach/text';
 import type { CoachSkinId, VoiceEvent } from './events';
 
 /**
@@ -16,6 +17,8 @@ export function captionFor(event: VoiceEvent, coach: CoachSkinId = event.coach):
       return `Almost! ${event.bodyPart}: ${event.hint}. I expected ${event.expected} and saw ${event.actual}.`;
     case 'success':
       return event.streak > 1 ? `Correct! ${event.streak} in a row on ${event.item}.` : `Correct! Nice work on ${event.item}.`;
+    case 'not-visible':
+      return unseenCaption(event.bodyParts.map((bodyPart) => ({ bodyPart })));
     case 'question':
       return `You asked: "${event.text}". Spoken answers are not available right now.`;
   }

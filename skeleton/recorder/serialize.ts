@@ -14,6 +14,7 @@ function frame(f: RecordingFrame): Record<string, unknown> {
     ...(f.pose ? { pose: points(f.pose) } : {}),
     ...(f.hands ? { hands: hands(f.hands) } : {}),
     ...(f.face ? { face: points(f.face) } : {}),
+    ...(f.handFlags ? { handFlags: { ...(f.handFlags.left ? { left: f.handFlags.left } : {}), ...(f.handFlags.right ? { right: f.handFlags.right } : {}) } } : {}),
   };
 }
 
