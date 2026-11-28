@@ -184,40 +184,40 @@
     - _Requirements: 1.1_
 
 - [ ] 13. Practice-test mode in the Skeleton (generic)
-  - [ ] 13.1 Add the manifest flag `practiceTest` and the constants
+  - [x] 13.1 Add the manifest flag `practiceTest` and the constants
     - Optional boolean on `LessonManifest`. A non-boolean is rejected with the field path. The printer prints it. Add `MAX_PRACTICE_RECORDS`, `PRACTICE_QUERY` and `PRACTICE_CSV_COLUMNS` to `skeleton/constants.ts` with rationale comments, and extend the constants test.
     - _Requirements: 1.11, 21.1, 21.10_
-  - [ ] 13.2 Define the types in `skeleton/practice/types.ts`
+  - [x] 13.2 Define the types in `skeleton/practice/types.ts`
     - `Verdict`, `AttemptRecord`, `PracticeTally`, `PracticeFile`. Readonly, serialisable, no `any`.
     - _Requirements: 21.3, 21.12_
-  - [ ] 13.3 Implement `gate.ts`, `tally.ts` and `log.ts`
+  - [x] 13.3 Implement `gate.ts`, `tally.ts` and `log.ts`
     - `practiceEnabled(manifest, search)` with `URLSearchParams`. `tallyOf(records)`. `createPracticeLog(clock, cap)` with `attemptStarted`, `trackingLoss`, `result`, `records`, `clear`, `full`. Time comes only from the injected Clock.
     - _Requirements: 21.1, 21.3, 21.4, 21.6, 21.10_
-  - [ ] 13.4 Write the property test for the gate (A26)
+  - [x] 13.4 Write the property test for the gate (A26)
     - All four flag-by-query combinations, plus `test=0`, `test=`, `Test=1`, `x=test=1`. When false nothing is created.
     - _Requirements: 21.1, 21.2_
-  - [ ] 13.5 Write the property tests for recorded fields, tally and capacity (A22, A25, A27)
+  - [x] 13.5 Write the property tests for recorded fields, tally and capacity (A22, A25, A27)
     - Event sequences with a fake Clock. Counts add up. The log never exceeds the cap and never drops an earlier record. Add the source scan for `localStorage`, `sessionStorage`, `indexedDB`, `fetch`, `XMLHttpRequest` and `WebSocket` in `skeleton/practice/`.
     - _Requirements: 21.3, 21.4, 21.6, 21.9, 21.10_
-  - [ ] 13.6 Implement `csv.ts` and `json.ts`
+  - [x] 13.6 Implement `csv.ts` and `json.ts`
     - RFC 4180 quoting, CRLF, UTF-8, fixed header. Versioned JSON. Strict parsers that return an error value on any malformed input.
     - _Requirements: 21.7, 21.8_
-  - [ ] 13.7 Write the property tests for the CSV and JSON round trips (A23, A24)
+  - [x] 13.7 Write the property tests for the CSV and JSON round trips (A23, A24)
     - Hostile item ids (commas, quotes, CR, LF, non-Latin text), 0 records, and malformed files. Also compare with fixed expected text written by hand.
     - _Requirements: 21.7, 21.8, 20.18_
-  - [ ] 13.8 Hook the read-only observer into the session controller
+  - [x] 13.8 Hook the read-only observer into the session controller
     - Call `attemptStarted`, `trackingLoss` and `result` after the Lesson_Engine has taken the Check_Result, inside a `try/catch` that only logs a diagnostic. Attach it only when the gate is true. The observer returns nothing.
     - _Requirements: 21.3, 21.4, 21.5_
-  - [ ] 13.9 Write the property test that practice mode never changes judging (A21)
+  - [x] 13.9 Write the property test that practice mode never changes judging (A21)
     - Run random Check_Result sequences with starts, retries and losses through the lesson glue with the mode off, on, and on with a throwing recorder. Lesson_States, support changes, captions and Voice_Events are identical.
     - _Requirements: 21.5, 21.11, 20.17_
-  - [ ] 13.10 Build `panel.ts` and the `Downloader`
+  - [x] 13.10 Build `panel.ts` and the `Downloader`
     - A small region at the bottom of the stage: heading "Practice test", labelled counts, "Log full: download and clear" when full, `role="status"` with `aria-live="polite"`, token colours only, no flashing, no overlap with the two panels. "Download CSV", "Download JSON" and "Clear log" use the shared button component and are keyboard-operable. The browser `Downloader` builds a Blob and a temporary anchor (`bones-<appId>-practice-<epoch>.csv` and `.json`). Tests use a recording fake. Test the panel text and the controls.
     - _Requirements: 21.6, 21.7, 21.10_
-  - [ ] 13.11 Export the public API
+  - [x] 13.11 Export the public API
     - `skeleton/index.ts` exports the types, `tallyOf`, `attemptsToCsv`, `parseAttemptsCsv`, `attemptsToJson`, `parseAttemptsJson`, and nothing that exposes DOM, Blob or storage. Extend the public API test and the boundary scan (A27, A31).
     - _Requirements: 19.6, 21.12_
-  - [ ] 13.12 Write the property test for the manifest flags (A30)
+  - [x] 13.12 Write the property test for the manifest flags (A30)
     - `featured` and `practiceTest` non-boolean are rejected with the field path; `parse(print(m)) = m` with the flags. Share this test file with task 14.1.
     - _Requirements: 1.11, 21.1, 22.1_
   - [ ] 13.13 Try it on a real camera and open the exports in a spreadsheet **(needs human)**

@@ -43,6 +43,11 @@ import { cameraPlaceholder, cameraPreview } from '../ui/components/preview';
 import { stage } from '../ui/components/stage';
 import { topBar } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
+import { MAX_PRACTICE_RECORDS } from '../constants';
+import { createBrowserDownloader } from '../practice/download';
+import { practiceEnabled } from '../practice/gate';
+import { createPracticeLog } from '../practice/log';
+import { renderPracticePanel, type PracticePanel } from '../practice/panel';
 
 export interface LessonScreenEnv {
   readonly win: Window & typeof globalThis;
@@ -245,8 +250,16 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     });
     const talk = renderTalkControl(doc, controlsHost, ptt, micExplanation(coachName));
 
+    // Practice-test mode (practice-test Req 21): only when the manifest allows it and the address has the hidden query. Otherwise nothing is made.
+    const practiceLog = practiceEnabled(m, win.location?.search ?? '') ? createPracticeLog({ now: () => clock.now(), epoch: () => Date.now() }, MAX_PRACTICE_RECORDS) : null;
+    const practicePanel: PracticePanel | null = practiceLog
+      ? renderPracticePanel(doc, { appId: ctx.app.id, log: practiceLog, download: createBrowserDownloader(win, doc), epoch: () => Date.now() })
+      : null;
+    if (practicePanel) chrome.footer.append(practicePanel.element);
+
     const controller: SessionController = createSessionController({
       manifest: m,
+      ...(practiceLog ? { observer: practiceLog } : {}),
       gateState,
       now: () => clock.now(),
       coach,
@@ -519,6 +532,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         recapPanel.destroy();
         controls?.destroy();
         reduced.stop();
+        practicePanel?.destroy();
         wrap.remove();
       },
     };

@@ -21,6 +21,11 @@ export type { Clock } from './clock';
 // can build the same input the Skeleton delivers. No pointer handler, canvas, microphone or socket is exposed.
 export { normaliseStrokes } from './strokes/normalise';
 export { normaliseTranscript } from './transcript/normalise';
+// Practice-test mode (practice-test Req 21): the record types and the pure writers and readers of its files. No DOM, Blob or storage handle.
+export { tallyOf } from './practice/tally';
+export { attemptsToCsv, parseAttemptsCsv } from './practice/csv';
+export { attemptsToJson, parseAttemptsJson } from './practice/json';
+export type { AttemptRecord, ParseOutcome, PracticeFile, PracticeTally, Verdict } from './practice/types';
 // Constants Apps may read. Camera, tracker and relay settings are deliberately not exported.
 export {
   POSE_LEFT_SHOULDER,

@@ -79,6 +79,8 @@ export interface LessonManifest {
   readonly speechLanguages?: readonly SpeechLanguage[];
   /** The coach character. Defaults to `bones`. */
   readonly coach?: CoachSkinId;
+  /** Allows practice-test mode for this App. It still needs the hidden `?test=1` query to turn on (practice-test mode, Req 21). */
+  readonly practiceTest?: boolean;
   /** Ordered from most support to least support. */
   readonly supportLevels: readonly string[];
   readonly items: readonly Item[];

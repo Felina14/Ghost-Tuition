@@ -150,6 +150,15 @@ export const POSE_LEFT_WRIST = 15;
 /** Pose landmark index of the anatomical right wrist. Fixed by the MediaPipe pose model. */
 export const POSE_RIGHT_WRIST = 16;
 
+// Practice-test mode (the practice-test spec, design.md, "Practice-test mode").
+
+/** Most Attempt_Records the practice log keeps. A long test session at about 10 attempts a minute for 1.5 hours is about 900 rows, and 1000 rows is under 100 KB as CSV, so memory and download size stay small. When the log is full it stops adding and says so; it never drops an earlier row. */
+export const MAX_PRACTICE_RECORDS = 1000;
+/** The hidden toggle that turns practice-test mode on, together with the manifest flag. A fixed, unlisted value, so a visitor never meets it by accident. It is not a secret and not security: it only hides a testing aid. */
+export const PRACTICE_QUERY = 'test=1';
+/** The six columns of a practice record and of its CSV header, in one place so the writer, the parser and the tests agree. */
+export const PRACTICE_CSV_COLUMNS = ['itemId', 'verdict', 'mistakeCode', 'trackingLossCount', 'durationMs', 'timestamp'] as const;
+
 // Input slots, coach skin and recap (skeleton-extensions design.md, "Named constants").
 // Stroke distances are in width units: touch CSS pixels divided by the canvas CSS width, air-pen image-width units.
 

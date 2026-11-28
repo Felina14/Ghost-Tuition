@@ -110,7 +110,8 @@ describe('constants', () => {
   it('gives every hand-overlap-tracking constant a rationale comment of at least a sentence', () => {
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Hands that overlap or drop out'));
-    const end = lines.findIndex((l) => l.startsWith('// Input slots, coach skin and recap'));
+    // The practice-test constants sit between the hand-overlap ones and the input-slot ones.
+    const end = lines.findIndex((l) => l.startsWith('// Practice-test mode'));
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
     let count = 0;
@@ -122,5 +123,25 @@ describe('constants', () => {
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     }
     expect(count).toBe(18);
+  });
+
+  it('has the practice-test constants with their values and a rationale comment of at least a sentence each', () => {
+    expect(c.MAX_PRACTICE_RECORDS).toBe(1000);
+    expect(c.PRACTICE_QUERY).toBe('test=1');
+    expect([...c.PRACTICE_CSV_COLUMNS]).toEqual(['itemId', 'verdict', 'mistakeCode', 'trackingLossCount', 'durationMs', 'timestamp']);
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const start = lines.findIndex((l) => l.startsWith('// Practice-test mode'));
+    const end = lines.findIndex((l) => l.startsWith('// Input slots, coach skin and recap'));
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    let count = 0;
+    for (let i = start; i < end; i++) {
+      const line = lines[i] as string;
+      if (!line.startsWith('export const ')) continue;
+      count += 1;
+      const doc = lines[i - 1] ?? '';
+      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
+    }
+    expect(count).toBe(3);
   });
 });

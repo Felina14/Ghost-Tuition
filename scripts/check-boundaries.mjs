@@ -122,6 +122,11 @@ export function checkFiles(files, appIds = []) {
       if (!isTest) for (const m of code.matchAll(/AWS_/g)) add(path, lineOf(code, m.index), 'skeleton-aws-string', 'AWS_');
     }
 
+    // Practice-test mode keeps its log in memory and sends nothing anywhere (practice-test Req 21.9): no browser storage, no network, no socket.
+    if (path.startsWith('skeleton/practice/') && !isTest) {
+      for (const m of code.matchAll(/\b(?:localStorage|sessionStorage|indexedDB|XMLHttpRequest|WebSocket|sendBeacon)\b|\bfetch\s*\(|document\s*\.\s*cookie\b/g)) add(path, lineOf(code, m.index), 'practice-storage-or-network', m[0]);
+    }
+
     if (inSkeleton) {
       for (const { spec, line } of importsOf(code)) {
         if (/(^|\/)apps\//.test(spec) && path !== 'skeleton/shell/discovery.ts') add(path, line, 'skeleton-apps-import', spec);

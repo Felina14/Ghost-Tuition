@@ -3,6 +3,8 @@ import { runChecker } from '../checker/run';
 import { DEFAULT_ATTEMPT_WINDOW_MS } from '../constants';
 import { pauseStatus, type GateEffect, type GateState } from '../gate/gate';
 import { createHost, hostStep, type InterpreterHost } from '../interpreter/host';
+import { diagnostic } from '../diagnostic';
+import type { AttemptObserver } from '../practice/types';
 import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
 import type { DeliveredFrame } from '../tracker/runner';
 import type { NormalisedFrame } from '../types/frame';
@@ -69,6 +71,11 @@ export interface SessionDeps {
   readonly transcriptChecker?: SlotApp['transcriptChecker'];
   /** The App's rule that turns a validated App_Event into a Check_Result, or null when the event does not end an attempt. */
   readonly onAppEvent?: (event: AppEvent, item: Item | null) => CheckResult | null;
+  /**
+   * A read-only observer for practice-test mode (practice-test Req 21). It hears of attempt starts, tracking loss and results after the lesson has
+   * taken them, returns nothing, and an error in it is logged and goes no further.
+   */
+  readonly observer?: AttemptObserver;
 }
 
 export interface SessionView {
@@ -139,6 +146,19 @@ export function createSessionController(deps: SessionDeps): SessionController {
   const paused = (): boolean => pauseStatus(gate()) === 'Paused';
   const currentItem = (): Item | null => manifest.items.find((i) => i.id === lesson.state.currentItem) ?? null;
   const notify = (): void => listeners.forEach((l) => l());
+  // The observer never reaches the lesson: it is called after the lesson has acted, and a failure is only a diagnostic (Req 21.5).
+  const observe = (call: (o: AttemptObserver) => void): void => {
+    if (!deps.observer) return;
+    try {
+      call(deps.observer);
+    } catch (error) {
+      diagnostic('practice', 'recorder', `threw an error: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  const observeStart = (): void => {
+    const item = lesson.state.currentItem;
+    if (item !== null) observe((o) => o.attemptStarted(item, deps.now()));
+  };
   const windowFor = (item: Item): number => item.attemptWindowMs ?? DEFAULT_ATTEMPT_WINDOW_MS;
 
   // The Interpreter is suspended until the gate is Active (Calibrating) and after loss (Paused).
@@ -157,6 +177,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     avatar.showResult(result);
     hasResult = true;
     apply({ type: 'result', item, result });
+    observe((o) => o.result(item, { verdict: result.status, mistakeCode: result.status === 'mistake' ? result.mistake.code : '' }, deps.now()));
     // An uncertain result that says what could not be seen: tell the learner once per attempt. The engine ignored it above (no attempt,
     // no mistake, no support change), and this notice is output only: it never feeds back into a judgement.
     if (result.status === 'uncertain' && result.unseen !== undefined && result.unseen.length > 0 && !unseenNoticed) {
@@ -258,6 +279,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
           // Clear attempt buffers and reset the Interpreter gesture, with no event (Req 7.6, 12.11).
           collector = collectorStep(collector, { kind: 'pause' }, { windowMs: DEFAULT_ATTEMPT_WINDOW_MS }).state;
           if (host) host = hostStep(host, { kind: 'suspend' }).host;
+          observe((o) => o.trackingLoss(deps.now()));
           break;
         case 'resume':
           needResume = collector.phase === 'paused';
@@ -274,6 +296,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
       started = true;
       if (host && active()) host = hostStep(host, { kind: 'resume' }).host;
       coach.startLesson(manifest.id, lesson.state.currentItem ?? '', paused());
+      observeStart();
       notify();
     },
 
@@ -283,6 +306,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
       hasResult = false;
       unseenNoticed = false;
       armed = true;
+      observeStart();
       notify();
     },
 
@@ -293,6 +317,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
       resetAttempt();
       if (deps.checker && lesson.state.currentItem !== null) armed = true;
       resetGesture();
+      observeStart();
       notify();
     },
 

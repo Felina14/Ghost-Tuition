@@ -35,6 +35,7 @@ describe('public API surface (8.4)', () => {
         'registerApp', 'registerChecker', 'registerInterpreter', 'comparePose', 'compareSequence', 'createPlayer',
         'judgeFeatures', 'contactFromPose', 'gradeability', 'featureKind', 'isFeatureVisible', 'visibleFrames',
         'normaliseStrokes', 'normaliseTranscript',
+        'tallyOf', 'attemptsToCsv', 'parseAttemptsCsv', 'attemptsToJson', 'parseAttemptsJson',
         'POSE_LEFT_SHOULDER', 'POSE_RIGHT_SHOULDER', 'HAND_WRIST', 'HAND_MIDDLE_MCP', 'CONFIDENCE_THRESHOLD', 'DEFAULT_POSE_TOLERANCE',
         'UNCERTAIN_MARGIN', 'DTW_MATCH_THRESHOLD', 'DTW_BAND_FRACTION', 'DTW_MIN_TIME_SCALE', 'DTW_MAX_TIME_SCALE', 'MIN_SEQUENCE_FRAMES',
         'RECORDING_FRAME_RATE_HZ', 'DEFAULT_ATTEMPT_WINDOW_MS', 'WEAK_ITEM_THRESHOLD', 'LOWER_SUPPORT_TRIGGER', 'RAISE_SUPPORT_TRIGGER',
@@ -69,5 +70,31 @@ describe('public API surface (8.4)', () => {
     const unseen: UnseenFeature = { feature: feature.name, bodyPart: feature.bodyPart };
     const checker: Checker<null> = { occlusionAware: true, check: () => ({ status: 'uncertain', unseen: [unseen] }) };
     expect([kind, verdict.status, contact, flags.left, checker.occlusionAware]).toEqual(['hand', 'uncertain', 'unknown', 'held', true]);
+  });
+});
+
+describe('practice-test mode on the public API (app-abacus Req 21.12)', () => {
+  it('exports the pure writers and readers and the tally, and no DOM, Blob or storage handle', () => {
+    for (const name of ['tallyOf', 'attemptsToCsv', 'parseAttemptsCsv', 'attemptsToJson', 'parseAttemptsJson'] as const) expect(typeof api[name], name).toBe('function');
+    const names = Object.keys(api);
+    expect(names.filter((n) => /(panel|download|log|storage|blob|observer|createPractice|renderPractice)/i.test(n))).toEqual([]);
+  });
+
+  it('round-trips records through the exported functions', () => {
+    const records: api.AttemptRecord[] = [{ itemId: 'a,b', verdict: 'mistake', mistakeCode: 'wrong', trackingLossCount: 1, durationMs: 2, timestamp: 3 }];
+    const csv = api.parseAttemptsCsv(api.attemptsToCsv(records));
+    const json = api.parseAttemptsJson(api.attemptsToJson('x', records));
+    expect(csv.ok && csv.value).toEqual(records);
+    expect(json.ok && json.value).toEqual({ version: 1, appId: 'x', records });
+    expect(api.tallyOf(records)).toEqual({ attempts: 1, correct: 0, mistake: 1, uncertain: 0 });
+  });
+
+  it('exposes the record types (compile-time check)', () => {
+    const v: api.Verdict = 'uncertain';
+    const r: api.AttemptRecord = { itemId: 'i', verdict: v, mistakeCode: '', trackingLossCount: 0, durationMs: 0, timestamp: 0 };
+    const t: api.PracticeTally = api.tallyOf([r]);
+    const f: api.PracticeFile = { version: 1, appId: 'x', records: [r] };
+    const o: api.ParseOutcome<number> = { ok: true, value: 1 };
+    expect([t.attempts, f.records.length, o.ok]).toEqual([1, 1, true]);
   });
 });

@@ -23,7 +23,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'speechLanguages', 'coach', 'supportLevels', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'citation', 'attemptWindowMs', 'pass', 'target'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -148,6 +148,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     if (!isNonEmptyStr(doc[k])) errors.push({ path: k, message: `${k} must be a non-empty string` });
   }
   if (typeof doc['order'] !== 'number' || !Number.isFinite(doc['order'])) errors.push({ path: 'order', message: 'order must be a number' });
+  if (doc['practiceTest'] !== undefined && typeof doc['practiceTest'] !== 'boolean') errors.push({ path: 'practiceTest', message: 'practiceTest must be true or false' });
   if (doc['requiresCitation'] !== undefined && typeof doc['requiresCitation'] !== 'boolean') {
     errors.push({ path: 'requiresCitation', message: 'requiresCitation must be true or false' });
   }
@@ -241,6 +242,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['penHand'] !== undefined ? { penHand: doc['penHand'] as Side } : {}),
     ...(doc['speechLanguages'] !== undefined ? { speechLanguages: doc['speechLanguages'] as SpeechLanguage[] } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
+    ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
     supportLevels: supportLevels as string[],
     items: items.map((x) => x.item),
     levels: levels.map((x) => x.level),

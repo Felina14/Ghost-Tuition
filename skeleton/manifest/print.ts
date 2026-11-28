@@ -43,6 +43,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.penHand !== undefined ? { penHand: m.penHand } : {}),
     ...(m.speechLanguages ? { speechLanguages: [...m.speechLanguages] } : {}),
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
+    ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),
     supportLevels: [...m.supportLevels],
     items: m.items.map(item),
     levels: m.levels.map(level),
