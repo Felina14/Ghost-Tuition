@@ -210,18 +210,18 @@
     - _Requirements: 3.5, 3.6, 3.8, 3.9_
 
 - [ ] 12. Coach skins rendering (browser)
-  - [ ] 12.1 Move the existing Bones drawing behind `CoachSkin.draw` for the `bones` skin without visual change
+  - [x] 12.1 Move the existing Bones drawing behind `CoachSkin.draw` for the `bones` skin without visual change
     - The Avatar calls `skin.draw` for the coach half and keeps drawing the learner skeleton, mistake outline and label, success glow and paused banner itself, so both skins show identical feedback.
     - _Requirements: 10.4, 10.8, 10.9_
-  - [ ] 12.2 Implement the `ghost` skin
+  - [x] 12.2 Implement the `ghost` skin
     - Same frame as input: head from face or pose landmarks, arms and hands following the wrist and elbow landmarks, rounded sheet body with a scalloped hem and no legs, round eyes with a highlight and a smile arc, rounded mitts with finger strokes when hand landmarks exist. Bone-white with `GHOST_FILL_ALPHA` and the glow tokens, layered strokes instead of large `shadowBlur`.
     - _Requirements: 10.6, 10.7, 10.10, 10.11_
-  - [ ] 12.3 Implement the expressions and the idle motion
+  - [x] 12.3 Implement the expressions and the idle motion
     - `friendly`, `encouraging`, `cheering` for both skins. Idle sway or `GHOST_BOB_PX` bob over `GHOST_BOB_PERIOD_MS`; zero under Reduced_Motion. No sudden movement.
     - _Requirements: 10.11, 10.12, 10.13, 15.7_
-  - [ ] 12.4 Make the ARIA live region announce the same states with either skin and use the coach display name
+  - [x] 12.4 Make the ARIA live region announce the same states with either skin and use the coach display name
     - _Requirements: 10.5, 10.15_
-  - [ ] 12.5 Write skin drawing tests with a recording fake 2D context
+  - [x] 12.5 Write skin drawing tests with a recording fake 2D context
     - For each skin and each `CoachExpression`: only allowed primitives, `shadowBlur` never above `GLOW_BLUR_PX`, no flashing sequence, zero idle motion under Reduced_Motion. Add a contrast test for the ghost fill and text tokens (AA).
     - _Requirements: 10.7, 10.11, 10.12, 15.7_
   - [ ] 12.6 Check both skins visually and the render rate for each skin **(needs human)**

@@ -141,3 +141,10 @@ export const GHOST_BOB_PERIOD_MS = 3000;
 export const PEN_KEY = 'p';
 /** Push-to-talk key for spoken answers. Does not clash with the Air Braille keys or PEN_KEY. Ignored while a text field has focus. */
 export const TALK_KEY = 't';
+
+// Idle motion of the bones skin (skeleton-extensions task 12.3). The ghost's bob uses GHOST_BOB_PX and GHOST_BOB_PERIOD_MS.
+
+/** A tiny sideways sway of Bones while he waits. Two pixels is felt more than seen, never hides a landmark, and is zero under Reduced_Motion. */
+export const BONES_SWAY_PX = 2;
+/** One slow sway every four seconds: calm and far below any flashing rate. */
+export const BONES_SWAY_PERIOD_MS = 4000;

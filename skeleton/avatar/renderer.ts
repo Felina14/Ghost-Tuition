@@ -1,3 +1,4 @@
+import { expressionFor } from '../coach/expression';
 import { getCoachSkin } from '../coach/skins';
 import { GLOW_BLUR_PX, RENDER_MAX_DPR } from '../constants';
 import type { CoachSkinId } from '../types/coach';
@@ -11,6 +12,7 @@ import type { CheckResult } from '../types/judging';
 import { backingSize, fitView, skeletonGeometry, viewFor, type Geometry, type Projection } from './geometry';
 import { glowAlpha, selectOverlay, type Overlay } from './overlay';
 import { drawAirTrail, hasTrail, type AirTrail } from './trail';
+import { drawGeometry, roundRect } from './draw';
 import { outlineBounds, type Bounds } from './regions';
 
 export interface AvatarColors {
@@ -88,16 +90,6 @@ export interface Avatar {
   stop(): void;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
 function drawIcon(ctx: CanvasRenderingContext2D, icon: Overlay['icon'], cx: number, cy: number, s: number, color: string): void {
   ctx.save();
   ctx.strokeStyle = color;
@@ -162,69 +154,6 @@ function drawChip(ctx: CanvasRenderingContext2D, o: { text: string; icon: Overla
   return w;
 }
 
-function drawGeometry(ctx: CanvasRenderingContext2D, geo: Geometry, proj: Projection, color: string, alpha: number, glow: { alpha: number; color: string; blur: number }, eye: string): void {
-  const thin = Math.max(3, proj.scale * 0.055);
-  const wide = Math.max(8, proj.scale * 0.16);
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const trace = (): void => {
-    ctx.beginPath();
-    for (const s of geo.segments) {
-      const a = proj.project(s.a);
-      const b = proj.project(s.b);
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-    }
-    if (geo.head) {
-      const c = proj.project(geo.head);
-      ctx.moveTo(c.x + geo.head.r * proj.scale, c.y);
-      ctx.arc(c.x, c.y, geo.head.r * proj.scale, 0, Math.PI * 2);
-    }
-  };
-  // Two strokes instead of shadowBlur: a wide translucent one, then a thin opaque one.
-  ctx.strokeStyle = color;
-  ctx.globalAlpha = alpha * 0.28;
-  ctx.lineWidth = wide;
-  trace();
-  ctx.stroke();
-  ctx.globalAlpha = alpha;
-  ctx.lineWidth = thin;
-  if (glow.alpha > 0) {
-    // shadowBlur is used only while the success glow is active.
-    ctx.shadowColor = glow.color;
-    ctx.shadowBlur = glow.blur;
-    ctx.globalAlpha = Math.min(1, alpha * (0.6 + 0.4 * glow.alpha));
-  }
-  trace();
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = color;
-  for (const j of geo.joints) {
-    const p = proj.project(j);
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, thin * 0.9, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (geo.head) {
-    // A friendly face: two round eyes and a small smile.
-    const c = proj.project(geo.head);
-    const r = geo.head.r * proj.scale;
-    ctx.fillStyle = eye;
-    for (const dx of [-0.36, 0.36]) {
-      ctx.beginPath();
-      ctx.arc(c.x + dx * r, c.y - 0.12 * r, r * 0.16, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = eye;
-    ctx.lineWidth = Math.max(2, r * 0.08);
-    ctx.beginPath();
-    ctx.arc(c.x, c.y + 0.12 * r, r * 0.42, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 
 /** The avatar: Bones on the left, the learner on the right, in one canvas with its own frame loop (design.md). */
 export function createAvatar(opts: AvatarOptions): Avatar {
@@ -233,7 +162,8 @@ export function createAvatar(opts: AvatarOptions): Avatar {
   if (!ctx) throw new Error('2D canvas is not available');
   const colors = opts.colors ?? readColors(getComputedStyle(canvas));
   const view = viewFor(opts.mode);
-  const coachName = getCoachSkin(opts.coach ?? 'bones').displayName;
+  const skin = getCoachSkin(opts.coach ?? 'bones');
+  const coachName = skin.displayName;
   let mirror = opts.mirror ?? true;
   let bones: NormalisedFrame | null = null;
   let lastRaw: LandmarkFrame | null = null;
@@ -282,7 +212,11 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     drawChip(ctx, { text: coachName, icon: 'none', x: 8, y: 4, color: colors.bone, bg: colors.surface, border: colors.border, minX: 0, maxX: half });
     drawChip(ctx, { text: 'You', icon: 'none', x: half + 8, y: 4, color: colors.accent, bg: colors.surface, border: colors.border, minX: half, maxX: cssW });
 
-    if (bones) drawGeometry(ctx, skeletonGeometry(bones), leftProj, colors.bone, 1, { alpha: 0, color: colors.glow, blur: 0 }, colors.surface);
+    // The coach is drawn by its skin. The learner skeleton, the mistake outline and label, the success glow and the
+    // paused banner below are drawn here for both skins, so every skin shows the same feedback (Req 10.4, 10.9).
+    if (bones) {
+      skin.draw(ctx, bones, { x: 0, y: 36, w: half, h: cssH - 36 }, { expression: expressionFor(paused ? null : result), reducedMotion: reduced, t, tokens: { bone: colors.bone, glow: colors.glow, surface: colors.surface, text: colors.text } });
+    }
     if (learner) {
       drawGeometry(ctx, skeletonGeometry(learner), rightProj, colors.accent, overlay.dimLearner ? 0.3 : 1, { alpha: gAlpha, color: colors.glow, blur: GLOW_BLUR_PX }, colors.surface);
       const box = (b: Bounds | null): { x: number; y: number; w: number; h: number } | null => {

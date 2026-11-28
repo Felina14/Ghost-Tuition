@@ -28,15 +28,16 @@ describe('coach skins (6.1)', () => {
     for (const id of COACH_SKIN_IDS) expect(getCoachSkin(id)).toBe(getCoachSkin(id));
   });
 
-  it('draw exists on every skin and is a stub that draws nothing yet', () => {
+  it('every skin has a draw function that draws something for a body frame (the drawing itself is tested in skins.test.ts)', () => {
     const calls: string[] = [];
-    const ctx = new Proxy({}, { get: (_t, name) => () => void calls.push(String(name)) }) as unknown as CanvasRenderingContext2D;
+    const ctx = new Proxy({}, { get: (_t, name) => () => void calls.push(String(name)), set: () => true }) as unknown as CanvasRenderingContext2D;
     for (const id of COACH_SKIN_IDS) {
       const skin = getCoachSkin(id);
       expect(typeof skin.draw).toBe('function');
-      skin.draw(ctx, { mode: 'body', t: 0, confidence: 1, pose: [] }, { x: 0, y: 0, w: 10, h: 10 }, { expression: 'friendly', reducedMotion: true, t: 0, tokens: { bone: '#fff', glow: '#fff', surface: '#000', text: '#fff' } });
+      calls.length = 0;
+      skin.draw(ctx, { mode: 'body', t: 0, confidence: 1, pose: Array.from({ length: 33 }, (_, i) => ({ x: (i % 7) / 4 - 0.7, y: (i % 11) / 4 - 0.5, z: 0 })) }, { x: 0, y: 0, w: 400, h: 300 }, { expression: 'friendly', reducedMotion: true, t: 0, tokens: { bone: '#fff', glow: '#fff', surface: '#000', text: '#fff' } });
+      expect(calls.length, id).toBeGreaterThan(5);
     }
-    expect(calls).toEqual([]);
   });
 });
 

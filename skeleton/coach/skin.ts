@@ -36,7 +36,6 @@ export interface CoachSkin {
   readonly displayName: string;
   /**
    * Draws the demonstrating coach for one Normalised_Frame inside `box`. Pure drawing: no state, no network.
-   * A stub until task 12 moves the existing Bones drawing here and adds the ghost.
    */
   draw(ctx: CanvasRenderingContext2D, frame: NormalisedFrame, box: Rect, opts: CoachDrawOptions): void;
 }

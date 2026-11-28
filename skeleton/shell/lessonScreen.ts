@@ -2,7 +2,7 @@ import { createLiveRegion } from '../a11y/liveRegion';
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
-import { canvasLabel, heardText, micExplanation } from '../coach/text';
+import { canvasLabel, heardText, liveRegionLabel, micExplanation } from '../coach/text';
 import { DEFAULT_COACH } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
 import { createPlayer, type Player } from '../player/player';
@@ -72,6 +72,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     ctx.container.append(wrap);
 
     const live = createLiveRegion(doc);
+    live.element.setAttribute('aria-label', liveRegionLabel(coachName));
     wrap.append(live.element as unknown as HTMLElement);
     const reduced = watchReducedMotion(win, () => undefined);
     const avatar = createAvatar({ canvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId });

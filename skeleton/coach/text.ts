@@ -33,3 +33,8 @@ export function canvasLabel(displayName: string): string {
 export function micExplanation(displayName: string): string {
   return `${displayName} would like to use your microphone so you can ask questions out loud. Your voice is only sent while you hold the talk button. You can type your question instead.`;
 }
+
+/** The accessible name of the live region that announces Paused, resume, mistake and success, for either skin (Req 10.15). */
+export function liveRegionLabel(displayName: string): string {
+  return `${displayName} updates`;
+}

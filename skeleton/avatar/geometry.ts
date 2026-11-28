@@ -22,7 +22,7 @@ const POSE_LINES: readonly (readonly [number, number])[] = [
 ];
 
 /** MediaPipe hand connections: thumb, four fingers and the palm. */
-const HAND_LINES: readonly (readonly [number, number])[] = [
+export const HAND_LINES: readonly (readonly [number, number])[] = [
   [0, 1], [1, 2], [2, 3], [3, 4],
   [0, 5], [5, 6], [6, 7], [7, 8],
   [5, 9], [9, 10], [10, 11], [11, 12],
@@ -56,6 +56,21 @@ function headOf(pose: readonly Point3[]): Geometry['head'] {
   const ears = pose[7] && pose[8] ? Math.hypot(pose[7].x - pose[8].x, pose[7].y - pose[8].y) : 0;
   // A friendly, slightly large round skull. Falls back to 0.45 shoulder widths without ears.
   return { x, y, r: ears > 0 ? ears * 0.8 : 0.45 };
+}
+
+/**
+ * The hands of a frame as they are drawn: in `body` mode where the landmarks are, in `hand` mode moved into their
+ * own slot (hand mode removes position). Used by skins that draw hands in their own way.
+ */
+export function placedHands(frame: NormalisedFrame): (readonly Point3[])[] {
+  const out: (readonly Point3[])[] = [];
+  for (const side of ['left', 'right'] as const) {
+    const h = frame.hands?.[side];
+    if (!h) continue;
+    if (frame.mode === 'body') out.push(h);
+    else out.push(h.map((p) => ({ x: p.x + HAND_SLOT[side].x, y: p.y + HAND_SLOT[side].y, z: p.z })));
+  }
+  return out;
 }
 
 /**

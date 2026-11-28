@@ -36,6 +36,9 @@ describe('constants', () => {
     expect(c.GHOST_BOB_PERIOD_MS).toBe(3000);
     expect(c.PEN_KEY).toBe('p');
     expect(c.TALK_KEY).toBe('t');
+    expect(c.BONES_SWAY_PX).toBe(2);
+    expect(c.BONES_SWAY_PERIOD_MS).toBe(4000);
+    expect(c.BONES_SWAY_PX).toBeLessThanOrEqual(c.GHOST_BOB_PX); // Bones moves no more than the ghost does
     // Relations that matter to behaviour.
     expect(c.MIN_STROKE_EXTENT).toBeGreaterThan(c.MIN_STROKE_POINT_DISTANCE);
     expect(c.GHOST_FILL_ALPHA).toBeGreaterThan(0);
@@ -60,6 +63,6 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(16);
+    expect(count).toBe(18); // the 16 of design.md plus the two sway constants of task 12.3
   });
 });
