@@ -1,0 +1,199 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). `theme.md` overrides any style skill. Import only from `skeleton/index.ts`. Never import a Skeleton internal path, `@mediapipe/*`, `getUserMedia`, `AudioContext`, `WebSocket` or anything under `/server`. No `any`. No App names in `/skeleton`.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/app-abacus/requirements.md`. `A<n>` refers to the numbered Correctness Properties in `design.md` (A1 to A20). `S1` to `S5` are the Skeleton additions listed in `design.md`.
+- Every property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. `numRuns` is set once with `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test.
+- Pure logic is written and tested first. The App has no browser-bound code of its own: the camera, touch, keyboard, voice and drawing all come from the Skeleton. Tests run in Node with synthetic frames, strokes, keys and transcripts, and need no camera, microphone, network or AWS call.
+- Every threshold goes in `apps/abacus/constants.ts` with a comment giving its rationale from the design's constants table (Req 9.4). Starting values are tuning points.
+- Where an independent reference is possible, the test uses it and not only a round trip (the 1000 bead states, the zone table, the technique table, an English number writer).
+- Judging stays deterministic: no `Date`, `Math.random`, timer, clock, network or model call in `soroban`, `layout`, `technique`, `airGesture`, `interpreter`, `rules`, `checker` or `recap`.
+- Tracking loss, low confidence and flagged hand frames never change the Bead_State and never count as a mistake. When in doubt, return `uncertain`.
+- Do not work around a missing Skeleton addition (S1 to S5) with App drawing code. The tasks that need one are marked **(blocked on S<n>)**. If an addition is missing, stop at that task and report it.
+- Check current APIs (Vitest, fast-check, Vite) with Context7 before writing code that depends on them, as `tech.md` requires.
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real camera, a microphone, a person looking at the screen, or a person who teaches soroban. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task unless the user asks. Put no credential or secret in any file.
+- Keep all existing Skeleton tests passing after every task.
+
+## Tasks
+
+- [ ] 1. Scaffold, constants and Skeleton prerequisites
+  - [ ] 1.1 Check which Skeleton additions exist
+    - Read `skeleton/index.ts` and the manifest parser. Record in a short `apps/abacus/README.md` section "Skeleton needs" whether each of S1 (rod board and exported layout), S2 (prompt tokens), S3 (zone guide with a beam line), S4 (`context` Interpreter_Input) and S5 (Items with `demo` and no `recording`) is present. Do not build any of them here. A missing one is reported to the user as a separate generic Skeleton spec.
+    - _Requirements: 19.2, 19.3_
+  - [ ] 1.2 Create the folder with `constants.ts`
+    - `GESTURE_START_MOVE`, `FINGER_MOVE_MIN`, `FINGER_DOMINANCE_MARGIN`, `REST_STEP_EPS`, `GESTURE_SETTLE_MS`, `GESTURE_TIMEOUT_MS`, `DIRECTION_MIN_TRAVEL`, `BEAD_PITCH_AIR`, `BEAM_Y_AIR`, `BEAM_Y`, `BEAD_H`, `TAP_MAX_EXTENT` (from the Skeleton's `MIN_STROKE_EXTENT`), `ATTEMPT_HOLD_MS`, `HOLD_STILL_EPS`, `MAX_ANSWER`, `MAX_ANSWER_WORDS`, and the fingertip indices `TIP_THUMB`, `TIP_INDEX`, `TIP_OTHERS`, each with its rationale comment.
+    - _Requirements: 3.2, 3.5, 3.6, 5.2, 5.3, 7.4, 9.4_
+  - [ ] 1.3 Define the App types
+    - `RodState`, `BeadState`, `Bead`, `Direction`, `Finger`, `BeadMove`, `MoveResult`, `AbacusState`, `AnswerTarget`, `ItemTarget`. All readonly, serialisable, no `any`. Add a shared `readTarget(item)` that returns a validated target or `null` (answer an integer 0 to 999, `rods` 1 to 3, `start` 0 to 999, `kind` one of four values).
+    - _Requirements: 2.1, 9.3_
+  - [ ] 1.4 Write the test that every exported constant has a comment (A14)
+    - Scan `constants.ts` text: each `export const` has a comment line directly above it.
+    - _Requirements: 9.4, 20.15_
+
+- [ ] 2. Soroban model (pure)
+  - [ ] 2.1 Implement `soroban.ts`: `stateOf`, `valueOf`, `applyMove`, `clampCount`
+    - `5 * upper + lower` per Rod, `stateOf` throws `RangeError` outside 0..999, `applyMove` never throws and rejects with `out-of-range`, `clampCount` returns 0 when no bead can move.
+    - _Requirements: 2.1, 2.2, 2.4, 2.5, 2.6_
+  - [ ] 2.2 Write the property test for the bead/number bijection against an independent table (A1)
+    - Build the reference by enumerating every `(upper, lower)` per Rod. Check all 1000 states are distinct and both directions of the mapping.
+    - _Requirements: 2.2, 2.3, 20.2_
+  - [ ] 2.3 Write the property test that every move keeps the state in range (A2)
+    - Arbitrary states and moves, including counts 0, negative and above 4. A rejection returns the state unchanged. Never throws.
+    - _Requirements: 2.1, 2.4, 2.5, 20.3_
+  - [ ] 2.4 Write the property test that set then remove restores the state (A3)
+    - Also Remove then Set, and the same with `clampCount` applied first.
+    - _Requirements: 2.4, 2.6, 20.4_
+
+- [ ] 3. Geometry and technique (pure)
+  - [ ] 3.1 Implement `layout.ts`
+    - `rodAtBoardX`, `beadAt(state, x, y)`, `rodAtRawX` (rod 0 for the image-left third), `isUpperRegionRaw(y)`. If S1 exports a layout function, delegate to it so there is one source of truth.
+    - _Requirements: 3.4, 5.2_
+  - [ ] 3.2 Write the property test for the zone table and mirroring (A6)
+    - `rodAtRawX` equals the independent table. Rod 0 is at the image-left. The same frames give the same events whatever a harness "preview mirrored" flag says (the flag is not an Interpreter input).
+    - _Requirements: 3.4, 20.7_
+  - [ ] 3.3 Implement `technique.ts` and `hints.ts`
+    - `techniqueOf(move)` for the three authentic roles. One static hint table with the exact texts of requirement 8 plus `wrong-value` and `wrong-answer`.
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.9_
+  - [ ] 3.4 Write the property test for the technique table against a hand-written reference (A8)
+    - Every finger, bead and direction combination. A move with no `finger` never gives a technique mistake.
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.10, 20.9_
+
+- [ ] 4. Air gesture detection (pure)
+  - [ ] 4.1 Add test helpers in `tests/helpers.ts`
+    - `handFrame({tips, wristRaw, flags, confidence})` builds a matching `LandmarkFrame` and hand-mode `NormalisedFrame`, with a controllable displacement per fingertip and a controllable raw wrist position. `gestureFrames(finger, dx, dy, zone)` makes a stream for one push or pull.
+    - _Requirements: 3.1_
+  - [ ] 4.2 Implement `airGesture.ts`
+    - Baseline at rest, open at `GESTURE_START_MOVE`, per-finger peak displacement from the wrist-relative frame, close after `GESTURE_SETTLE_MS` or drop at `GESTURE_TIMEOUT_MS`. Decide the finger by `FINGER_MOVE_MIN` and `FINGER_DOMINANCE_MARGIN`, the Rod from the raw x at gesture start, the bead from the raw y against `BEAM_Y_AIR`, the direction and count from raw y travel. At most one event per gesture. Hold-still detection after at least one move. State is plain JSON.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 7.4_
+  - [ ] 4.3 Write the property test for the finger decision (A17)
+    - The chosen finger is the one with the largest peak when it passes both thresholds, otherwise a single `ambiguous` rejection and no state change. One gesture gives at most one event. Direction and bead follow the table. A whole-hand translation with fixed finger shape emits nothing.
+    - _Requirements: 3.1, 3.2, 3.3, 3.5, 3.6, 3.7_
+
+- [ ] 5. Interpreter (pure)
+  - [ ] 5.1 Implement `interpreter.ts` as `Interpreter<AbacusState>`
+    - Event types `bead-moved`, `move-rejected`, `attempt-end-input`, `rods-reset`. `initial`, `step`, `inProgress`, `resetGesture` (keeps beads, start, rods and support), `committed` (with `board` and `prompt` for the Skeleton). Handle `context` (S4), `frame`, `stroke` (touch only), `key`, `attempt-end` and `transcript` (ignored) inputs. Wrong Rod and `out-of-range` give `move-rejected` with no state change. In `invisible` mode frames, strokes, keys and attempt ends are ignored. A frame with a right-hand Hand_Flag, low confidence or no right hand is ignored.
+    - _Requirements: 2.6, 2.7, 3.7, 3.9, 4.1, 4.2, 4.3, 5.1, 5.2, 5.3, 5.4, 5.5, 6.1, 6.3, 6.4, 8.5, 13.5, 14.1_
+  - [ ] 5.2 Write the property test that tracking loss never changes beads (A4)
+    - Streams of only low-confidence, flagged (`held`, `overlap`, `duplicate-label`) and right-hand-less frames emit no event and keep the start state. With a loss interval in the middle, the first event after it equals the first event of the same inputs on a fresh instance after `resetGesture`.
+    - _Requirements: 4.1, 4.2, 4.3, 20.5_
+  - [ ] 5.3 Write the property test for determinism (A5)
+    - Same mixed input sequence, two runs (one on a fresh instance), identical events and identical `committed` values. Add the source scan that no judging module reads `Date`, `Math.random` or a timer.
+    - _Requirements: 4.4, 4.5, 20.6_
+  - [ ] 5.4 Write the property test that invisible mode ignores every input (A10)
+    - After a `context` with `support: invisible`, no frame, stroke, key or attempt end changes the beads or emits an event.
+    - _Requirements: 6.4, 13.5, 14.1, 20.11_
+  - [ ] 5.5 Write the property test for touch (A15)
+    - Any stroke sequence keeps the state in range, a stroke that hits no bead emits nothing, tap counts follow the "and every bead between it and the beam" rule, no event carries a `finger`, and hit tests agree with `layout.beadAt`.
+    - _Requirements: 5.2, 5.3, 5.4, 5.5, 5.6_
+  - [ ] 5.6 Write the property test for keys (A16)
+    - `selected` stays in `0..rods-1`, keys move only the selected Rod, `Enter` emits exactly one `attempt-end-input`, `Backspace` restores the start state, no key moves a bead in invisible mode.
+    - _Requirements: 6.1, 6.2, 6.4_
+  - [ ] 5.7 Write the property test for the lesson context (A20)
+    - After a `context` input the beads equal the Item's `start`, the move count is 0, no gesture is open, `rods-reset` is emitted for `start` and `retry`, and a `support` context keeps the beads.
+    - _Requirements: 2.7, 7.6_
+
+- [ ] 6. Rules: from events to Check_Results (pure)
+  - [ ] 6.1 Implement `rules.ts` `onAppEvent(event, item)`
+    - Wrong finger gives the technique mistake with the exact `bodyPart`, `expected`, `actual` and `hint`. `wrong-rod` names the Rod to use. `out-of-range` and `ambiguous` give `uncertain` with their captions. `attempt-end-input` compares the value with `answer` by exact integer equality. `bead-moved` without a technique error and `rods-reset` give `null`. A `null` item or invalid target gives `uncertain` and a diagnostic.
+    - _Requirements: 7.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.10, 9.1, 9.2, 9.3_
+  - [ ] 6.2 Write the property test for value judging (A7)
+    - `correct` exactly when `valueOf(state) = answer`, and two histories that reach the same state give the same result.
+    - _Requirements: 7.5, 20.8_
+  - [ ] 6.3 Write the property test that doubt gives `uncertain` (A18)
+    - Rejected events, malformed targets and unparsable answers are never `mistake` and never `correct`.
+    - _Requirements: 8.6, 8.7, 9.3_
+  - [ ] 6.4 Write the property test for the closed result set (A19)
+    - Statuses are only the three allowed values. A `mistake` has a code from the closed set and non-empty `bodyPart`, `expected`, `actual` and `hint`.
+    - _Requirements: 9.1, 9.2_
+
+- [ ] 7. Answer Checker (pure)
+  - [ ] 7.1 Implement `checker.ts`: `parseAnswer` and the transcript `Checker`
+    - Digits, or English words from "zero" to "nine hundred ninety-nine" (hyphens, optional "and", case folded, trailing punctuation stripped). Anything else gives `null`. `null` gives `uncertain` with the caption "I did not catch a number. Try again". The result never depends on `source` or `timestamp`. `targetFor(item)` returns `{answer}`.
+    - _Requirements: 14.3, 14.4, 14.5, 14.6, 14.7_
+  - [ ] 7.2 Write the property test for answer parsing (A9)
+    - For every `n` in 0..999, digits and a test-only English number writer (with "and", hyphens, capitals and a trailing full stop) parse to `n`. Out-of-grammar tokens, numbers above 999 and over-long phrases give `null`. Same text from `speech` and `typed` gives equal results.
+    - _Requirements: 14.3, 14.4, 14.7, 20.10_
+
+- [ ] 8. Recap generator (pure)
+  - [ ] 8.1 Implement `recap.ts`
+    - Returns `{plainText}` only, built from lesson id, coach, learned and practise labels and totals. At most six labels per list then "and more". Correct plurals. Kind text when nothing was learned. No `creativeStyle`. Output within `MAX_RECAP_CHARS`.
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5_
+  - [ ] 8.2 Write the property test for the recap (A12)
+    - Same recap gives the same text, no `creativeStyle`, within the length limit, labels in manifest order, kind when nothing learned. Include unicode labels and 0 to 30 labels.
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 20.13_
+
+- [ ] 9. Registration and Skeleton contract
+  - [ ] 9.1 Write `index.ts`
+    - `registerApp('abacus', { interpreter, onAppEvent, transcriptChecker: { checker, targetFor }, recap, nonCameraPath: true })`. No frame checker, no `features`, no DOM code.
+    - _Requirements: 1.1, 1.7, 6.5, 19.1_
+  - [ ] 9.2 Write the contract test against the Skeleton registry
+    - Registration succeeds, the Interpreter registers its four event types with no duplicates, `onAppEvent` returns `null` or a valid Check_Result for every declared type. If S4 is missing, mark the context-dependent cases `it.todo` naming S4.
+    - _Requirements: 1.7, 19.4_
+  - [ ] 9.3 Wire the Skeleton display contract **(blocked on S1, S2, S3)**
+    - Confirm the Skeleton reads `committed(state).board` and `committed(state).prompt`, draws the rod board in the four modes with the highlight and Rod labels, draws the ghost prompt token with Banish, and draws the zone bands and beam line from the manifest. Add the `zones` declaration to `lesson.json` in the shape S3 defines. No App drawing code.
+    - _Requirements: 13.1, 13.2, 15.1, 15.3, 19.2, 19.3_
+
+- [ ] 10. Look, accessibility and captions
+  - [ ] 10.1 Write `theme.css`
+    - Decoration and `--accent-warm` only. Every value is `var(--bones-*)` or `currentColor`. No colour literal, radius, font family or shadow.
+    - _Requirements: 17.1, 17.2, 17.7_
+  - [ ] 10.2 Write the style test
+    - `theme.css` has no colour literal, radius, font family or shadow outside tokens. The `description` in `lesson.json` contains the practice-companion note. `audience` is 1 to 80 characters. `icon` is `beads`.
+    - _Requirements: 1.2, 17.2, 17.5, 17.6_
+  - [ ] 10.3 Provide the captions and live-region text
+    - A pure `describeState(state)` giving "Rod 0, ones: 3. Rod 1, tens: 1. Total 13." for the Rods in use, used in `committed` for the Skeleton's live region after each `bead-moved`. Captions for the demo steps, support changes ("Now the abacus is fainter"), "That bead is already there", "I could not tell which finger moved" and "I did not catch a number. Try again". Unit test the exact strings.
+    - _Requirements: 7.1, 13.4, 14.4, 18.2, 18.8_
+  - [ ] 10.4 Support help and the typed path
+    - Surface the "Show me the abacus" request and the typed answer keypad through the Skeleton's controls (a manifest flag or the Skeleton's help control, whichever S1 and the shell provide), not App code. If the Skeleton has no such control, report the gap.
+    - _Requirements: 14.2, 14.8, 14.9, 18.3_
+  - [ ] 10.5 Visual and accessibility check at 320, 900 and 1280 px, keyboard-only, reduced motion, screen reader **(needs human)**
+    - Check the rod board in all four modes for contrast (faded and outline keep the number labels), focus rings, the Rod outline and label, the ghost number and Banish (static under reduced motion), the paused card without `--danger`, and the match with the shared look. A person using only a keyboard completes a whole Level.
+    - _Requirements: 4.6, 13.2, 17.3, 17.4, 17.8, 18.1, 18.4, 18.5, 18.6, 18.7, 18.8_
+
+- [ ] 11. Lesson content (`lesson.json`)
+  - [ ] 11.1 Write the manifest header
+    - `id`, `title`, `description` with the practice-companion note, `icon: beads`, `audience`, `coach: bones`, `landmarkers: ["hands"]`, `normalisation: hand`, `requiredHands: ["right"]`, `inputs: ["touch","air","voice"]`, `penHand: right`, `speechLanguages: ["en"]`, the four `supportLevels`. No `recording`, no `citation`, no `requiresCitation`.
+    - _Requirements: 1.2, 1.3, 1.4, 1.6_
+  - [ ] 11.2 Write Level 1: ten Items, digits 1 to 9 then 0
+    - `kind: show`, `rods: 1`, `start: 0`, `pass: {consecutiveCorrect: 2}`, `demo` steps in plain words. `digit-0` starts at 7. Other Rods locked.
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
+  - [ ] 11.3 Write Level 2: twelve direct addition and subtraction Problems on two rods
+    - Six additions and six subtractions with operands, start and answer in 0..99, tagged `direct`, no five or ten complement, no value below 0 or above 99, fixed in the file.
+    - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
+  - [ ] 11.4 Write Level 3: six five-complement Items on rod 0
+    - `kind: complement`, a `method` list for the demo and captions only, at most 8 Items, no ten complement.
+    - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5_
+  - [ ] 11.5 Write the property test and checks for the manifest (A11)
+    - Parses with the Skeleton's Manifest_Parser, `parse(print(m)) = m`, every Item id in exactly one Level, every `answer` equals its operation (independent evaluator), Level 2 Problems are `direct` and within 0..99 (checked per digit), Level 1 order, Level 3 size, and mutated copies fail. Needs S5 for the `demo` field; until then mark the parse check `it.todo` naming S5.
+    - _Requirements: 1.5, 1.8, 10.1, 10.3, 11.3, 11.4, 12.3, 20.12_
+  - [ ] 11.6 Teacher review of the technique hints and the five-complement demo wording **(needs human)**
+    - A person who teaches soroban checks the finger technique, the hint texts, the demo steps and the Level order. Record the changes made.
+    - _Requirements: 8.2, 8.3, 8.4, 12.1_
+
+- [ ] 12. Boundary, documentation and scripts
+  - [ ] 12.1 Write the boundary test (A13)
+    - Scan `apps/abacus/**` for `@mediapipe`, `getUserMedia`, `mediaDevices`, `AudioContext`, `WebSocket`, `/server`, `Date`, `Math.random` and deep `skeleton/<internal>` paths (with synthetic bad files to prove the scan fires). Scan `/skeleton` for `abacus` and `soroban`.
+    - _Requirements: 1.9, 1.10, 4.5, 19.1, 20.14_
+  - [ ] 12.2 Write `apps/abacus/README.md`
+    - What the App does, the practice-companion statement, how technique is judged, the three levels and four support modes, keyboard keys and touch, invisible mode (never judges the imagined abacus), the Skeleton needs found, the limits (air constants untuned, right hand only, English speech only, pause on tracking loss in invisible mode).
+    - _Requirements: 1.2, 6.1, 14.1, 19.2_
+  - [ ] 12.3 Check that `npm run stats` counts `apps/abacus` separately from `/skeleton`
+    - _Requirements: 1.1_
+
+- [ ] 13. Final checks
+  - [ ] 13.1 Run `npm test` and `npm run build`
+    - A1 to A20 are present, each runs at least 100 cases and maps to the requirements in `design.md`. Skeleton tests still pass. Nothing in the suite needs a camera, microphone, network or AWS call. Context-dependent cases that wait on S4 or S5 are listed as todo, not hidden.
+    - _Requirements: 19.5, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.15_
+  - [ ] 13.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
+    - _Requirements: 19.5_
+  - [ ] 13.3 Real-camera test of the air moves **(needs human)**
+    - With a webcam and real fingers at two distances: thumb set, index remove, index upper bead, rod zones, beam height, count per push, whole-hand sweeps that must not move beads, hands overlapping, and leaving the frame. Compare against the constants table and retune `constants.ts` only.
+    - _Requirements: 3.2, 3.4, 3.5, 3.6, 4.1, 4.3, 20.16_
+  - [ ] 13.4 Voice answers in a real room **(needs human)**
+    - Push-to-talk answers in quiet and noisy rooms and with a child's voice, against a relay the user deploys (needs microphone and AWS credentials). Typed answers must still work with the microphone off. Do not deploy anything without explicit user approval.
+    - _Requirements: 14.2, 14.9, 20.16_
+  - [ ] 13.5 Play-test with a child and an abacus teacher **(needs human)**
+    - Check that the demonstrate, repeat, check, correct, retry loop feels like a class, that the ghost numbers are friendly, and that the fading steps are not too fast.
+    - _Requirements: 7.1, 7.3, 7.6, 13.3, 15.2_
