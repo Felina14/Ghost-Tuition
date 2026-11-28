@@ -27,7 +27,7 @@ export interface LessonScreenEnv {
   readonly relayUrl?: string | null;
 }
 
-/** `/apps/sign/lesson.json` and `recordings/hello.json` give `/apps/sign/recordings/hello.json`. */
+/** `/apps/demo/lesson.json` and `recordings/hello.json` give `/apps/demo/recordings/hello.json`. */
 function recordingPath(appPath: string, recording: string): string {
   return `${appPath.slice(0, appPath.lastIndexOf('/'))}/${recording}`;
 }

@@ -166,7 +166,7 @@ describe('voice client with a fake socket', () => {
     const s = w.sockets[0] as FakeSocket;
     s.open();
     s.receive(ready);
-    w.client.coach.startLesson('sign', 'hello', false);
+    w.client.coach.startLesson('demo', 'hello', false);
     w.client.coach.handleEffect({ type: 'mistake', item: 'hello', mistake: { code: 'c', bodyPart: 'left hand', expected: 'chin', actual: 'cheek', hint: 'up' } }, false);
     w.client.coach.handleEffect({ type: 'success', item: 'hello', streak: 2 }, false);
     w.client.coach.ask('hello', 'why?', false);
@@ -250,7 +250,7 @@ describe('voice client with a fake socket', () => {
     s.open();
     s.receive(ready);
     w.at(1000);
-    w.client.coach.startLesson('sign', 'hello', false);
+    w.client.coach.startLesson('demo', 'hello', false);
     w.at(1000 + FALLBACK_SWITCH_TIME_MS - 1);
     w.tick();
     expect(w.client.mode()).toBe('Voice');
@@ -266,7 +266,7 @@ describe('voice client with a fake socket', () => {
     const s = w.sockets[0] as FakeSocket;
     s.open();
     s.receive(ready);
-    w.client.coach.startLesson('sign', 'hello', false);
+    w.client.coach.startLesson('demo', 'hello', false);
     s.receive({ v: 1, type: 'ack', id: 'id0' });
     w.at(60_000);
     w.tick();
@@ -329,7 +329,7 @@ describe('voice client with a fake socket', () => {
       w.client.start();
       expect(w.sockets).toHaveLength(0);
       expect(w.client.mode()).toBe('TextOnly');
-      w.client.coach.startLesson('sign', 'hello', false);
+      w.client.coach.startLesson('demo', 'hello', false);
       expect(w.log.captions).toHaveLength(1);
     }
   });
@@ -350,7 +350,7 @@ describe('voice client with a fake socket', () => {
     const s = w.sockets[0] as FakeSocket;
     s.open();
     s.receive(ready);
-    w.client.coach.startLesson('sign', 'hello', false);
+    w.client.coach.startLesson('demo', 'hello', false);
     s.receive({ v: 1, type: 'user_transcript', id: 'm', text: 'how do I start' });
     const last = s.sent[s.sent.length - 1];
     expect(last).toMatchObject({ type: 'voice_event', event: { type: 'question', item: 'hello', text: 'how do I start' } });

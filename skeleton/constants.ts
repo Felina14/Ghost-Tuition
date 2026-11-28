@@ -41,7 +41,7 @@ export const DTW_MAX_TIME_SCALE = 2;
 export const MIN_SEQUENCE_FRAMES = 8;
 /** Equals the minimum tracker rate, so the Recorder can always sample at this rate without inventing frames. */
 export const RECORDING_FRAME_RATE_HZ = 20;
-/** Covers a typical single sign or pose (1 to 3 s) with a margin for start-up. Items can override it. */
+/** Covers a typical single gesture or pose (1 to 3 s) with a margin for start-up. Items can override it. */
 export const DEFAULT_ATTEMPT_WINDOW_MS = 4000;
 /** Three mistakes in one session is a pattern, not a slip. */
 export const WEAK_ITEM_THRESHOLD = 3;
@@ -53,7 +53,7 @@ export const RAISE_SUPPORT_TRIGGER = 3;
 export const UNDO_DEPTH = 20;
 /** About the length of one spoken sentence plus time to retry. Prevents Bones from talking over itself on rapid attempts. */
 export const VOICE_EVENT_COOLDOWN_MS = 5000;
-/** Longest the learner should wait for a first sign of voice before captions appear locally. A local network round trip is well below this. */
+/** Longest the learner should wait for a first hint of voice before captions appear locally. A local network round trip is well below this. */
 export const FALLBACK_SWITCH_TIME_MS = 2000;
 /** Fixed interval (no backoff). Frequent enough to restore voice soon after an outage, rare enough not to hammer the relay. */
 export const RECONNECT_INTERVAL_MS = 10000;

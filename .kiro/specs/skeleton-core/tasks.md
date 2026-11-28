@@ -459,12 +459,12 @@
     - _Requirements: 21.1, 21.2_
 
 - [ ] 23. Final checks
-  - [ ] 23.1 Run `npm test` and `npm run build`, then run the relay tests
+  - [x] 23.1 Run `npm test` and `npm run build`, then run the relay tests
     - All property tests run at least 100 cases. All of P1 to P32 are present and map to the requirements in design.md. Nothing in the suite needs a camera, microphone or network.
     - _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6, 28.7, 28.8, 28.9, 28.10, 28.11, 28.12, 28.13, 28.14, 28.15, 28.16_
-  - [ ] 23.2 Run the boundary check and confirm `/skeleton` has no App names and no AWS strings
+  - [x] 23.2 Run the boundary check and confirm `/skeleton` has no App names and no AWS strings
     - _Requirements: 21.2, 25.3, 25.4, 25.5, 25.8_
-  - [ ] 23.3 Review the README section for the Skeleton
+  - [x] 23.3 Review the README section for the Skeleton
     - States that Bones is a practice companion and not a replacement for human teachers, lists the reference laptop, the measured frame rate, and the limits found during human checks.
     - _Requirements: 23.7, 1.3_
   - [ ] 23.4 Full accessibility pass **(needs human)**

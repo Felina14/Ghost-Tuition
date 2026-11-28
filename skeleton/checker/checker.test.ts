@@ -44,16 +44,16 @@ describe('runChecker', () => {
     expect(runChecker('a', returning({ status: 'correct' }), [frame], null)).toEqual({ status: 'correct' });
   });
   it('turns a throw into uncertain and names the checker in a diagnostic', () => {
-    const { value, lines } = capture(() => runChecker('sign', { check: () => { throw new Error('boom'); } }, [frame], null));
+    const { value, lines } = capture(() => runChecker('demo', { check: () => { throw new Error('boom'); } }, [frame], null));
     expect(value).toEqual({ status: 'uncertain' });
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain('"sign"');
+    expect(lines[0]).toContain('"demo"');
     expect(lines[0]).toContain('boom');
   });
   it('turns an invalid result into uncertain with a diagnostic', () => {
-    const { value, lines } = capture(() => runChecker('abacus', returning({ status: 'nope' }), [frame], null));
+    const { value, lines } = capture(() => runChecker('demo-app', returning({ status: 'nope' }), [frame], null));
     expect(value).toEqual({ status: 'uncertain' });
-    expect(lines[0]).toContain('"abacus"');
+    expect(lines[0]).toContain('"demo-app"');
   });
 });
 
@@ -61,9 +61,9 @@ describe('Checker registry', () => {
   it('stores by id and rejects a duplicate naming the id', () => {
     const r = createCheckerRegistry();
     const c = returning({ status: 'correct' });
-    r.register('sign', c);
-    expect(r.get('sign')).toBe(c);
-    expect(() => r.register('sign', c)).toThrow(/"sign"/);
+    r.register('demo', c);
+    expect(r.get('demo')).toBe(c);
+    expect(() => r.register('demo', c)).toThrow(/"demo"/);
     expect(r.has('other')).toBe(false);
   });
 });

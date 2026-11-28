@@ -7,7 +7,7 @@ export interface AppEntry {
   readonly title: string;
   readonly description: string;
   readonly manifest: LessonManifest;
-  /** Path of the bundled lesson.json, for example `/apps/sign/lesson.json`. */
+  /** Path of the bundled lesson.json, for example `/apps/demo/lesson.json`. */
   readonly path: string;
 }
 
@@ -26,7 +26,7 @@ export interface Registry {
 }
 
 export interface RegistryContext {
-  /** Every recording file found at build time, as full paths such as `/apps/sign/recordings/hello.json`. */
+  /** Every recording file found at build time, as full paths such as `/apps/demo/recordings/hello.json`. */
   readonly recordingPaths: ReadonlySet<string>;
 }
 

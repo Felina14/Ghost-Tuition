@@ -30,7 +30,7 @@ describe('item name rules (Req 24.4 to 24.6)', () => {
     }
   });
   it('without an App any non-empty name is accepted, trimmed', () => {
-    expect(validateItemName('  my sign ', null)).toEqual({ ok: true, name: 'my sign' });
+    expect(validateItemName('  my move ', null)).toEqual({ ok: true, name: 'my move' });
   });
   it('with an App the trimmed name must be an item id, and the error names the item name', () => {
     expect(validateItemName('  hello  ', manifest())).toEqual({ ok: true, name: 'hello' });

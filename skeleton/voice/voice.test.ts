@@ -51,7 +51,7 @@ const audioMsg: RelayMessage = { v: 1, type: 'audio', id: 'x', utteranceId: 'u',
 
 describe('captionFor', () => {
   it('builds text from the event fields for all four types', () => {
-    expect(captionFor({ type: 'lesson-start', lessonId: 'sign', item: 'hello' })).toContain('hello');
+    expect(captionFor({ type: 'lesson-start', lessonId: 'demo', item: 'hello' })).toContain('hello');
     const m = captionFor(mistake);
     for (const part of ['Left hand', 'move to chin', 'chin', 'cheek']) expect(m).toContain(part);
     expect(captionFor({ type: 'success', item: 'hello', streak: 3 })).toContain('3 in a row');
@@ -72,7 +72,7 @@ describe('builders', () => {
     expect(eventFromEffect({ type: 'lesson-complete' })).toBeUndefined();
   });
   it('lesson-start, question and message envelopes', () => {
-    expect(lessonStartEvent('sign', 'hello')).toEqual({ type: 'lesson-start', lessonId: 'sign', item: 'hello' });
+    expect(lessonStartEvent('demo', 'hello')).toEqual({ type: 'lesson-start', lessonId: 'demo', item: 'hello' });
     expect(questionEvent('hello', '  why?  ')).toEqual({ type: 'question', item: 'hello', text: 'why?' });
     expect(questionEvent('hello', '   ')).toBeUndefined();
     expect(voiceEventMessage('i', mistake)).toEqual({ v: 1, type: 'voice_event', id: 'i', event: mistake });
@@ -173,7 +173,7 @@ describe('voice coach', () => {
     const w = fakeWorld();
     const c = createVoiceCoach(w.deps);
     ready(c);
-    c.startLesson('sign', 'hello', false);
+    c.startLesson('demo', 'hello', false);
     c.handleEffect({ type: 'mistake', item: 'hello', mistake: { code: 'c', bodyPart: 'Left hand', expected: 'chin', actual: 'cheek', hint: 'h' } }, false);
     c.handleEffect({ type: 'success', item: 'hello', streak: 1 }, false);
     c.ask('hello', 'how?', false);
@@ -244,7 +244,7 @@ describe('voice coach', () => {
     const w = fakeWorld();
     const c = createVoiceCoach(w.deps);
     ready(c);
-    c.startLesson('sign', 'hello', false);
+    c.startLesson('demo', 'hello', false);
     w.at(FALLBACK_SWITCH_TIME_MS - 1);
     c.tick();
     expect(c.mode()).toBe('Voice');
@@ -263,7 +263,7 @@ describe('voice coach', () => {
     const c = createVoiceCoach(w.deps);
     c.socketOpened('client-1');
     ready(c);
-    c.startLesson('sign', 'hello', false);
+    c.startLesson('demo', 'hello', false);
     c.onRelayMessage({ v: 1, type: 'user_transcript', id: 'm', text: 'what is next' }, false);
     const last = w.log.sent[w.log.sent.length - 1];
     expect(w.log.sent[0]).toEqual({ v: 1, type: 'hello', clientId: 'client-1' });

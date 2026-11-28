@@ -42,9 +42,9 @@ describe('Interpreter registry', () => {
   it('stores under the id and rejects a duplicate id naming it', () => {
     const r = createInterpreterRegistry();
     const i = mk(['a']);
-    r.register('abacus', i);
-    expect(r.get('abacus')).toBe(i);
-    expect(() => r.register('abacus', mk(['b']))).toThrow(/"abacus"/);
+    r.register('demo-app', i);
+    expect(r.get('demo-app')).toBe(i);
+    expect(() => r.register('demo-app', mk(['b']))).toThrow(/"demo-app"/);
   });
   it('rejects empty and duplicate event types naming the id and the type', () => {
     const r = createInterpreterRegistry();
@@ -144,14 +144,14 @@ describe('Interpreter host table', () => {
 
   it('a throwing Interpreter: no event, gesture reset, diagnostic naming it, back to Idle', () => {
     const boom: Interpreter<number> = { ...chattyInterpreter(), step: () => { throw new Error('boom'); }, resetGesture: () => 0 };
-    const { value, lines } = capture(() => hostStep({ ...createHost('abacus', boom), state: 7 }, frameIn(0, 0)));
+    const { value, lines } = capture(() => hostStep({ ...createHost('demo-app', boom), state: 7 }, frameIn(0, 0)));
     expect(value.events).toEqual([]);
     expect(value.faulted).toBe(true);
     expect(value.host).toMatchObject({ phase: 'Idle', state: 0 });
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain('"abacus"');
+    expect(lines[0]).toContain('"demo-app"');
     // Later inputs are handled normally.
-    expect(hostStep(createHost('abacus', chattyInterpreter()), frameIn(0, 0)).events).toHaveLength(1);
+    expect(hostStep(createHost('demo-app', chattyInterpreter()), frameIn(0, 0)).events).toHaveLength(1);
   });
 
   it('an undeclared event type or bad payload is discarded with a diagnostic; valid events from the same step still emit', () => {
