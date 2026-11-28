@@ -336,12 +336,12 @@
     - _Requirements: 7.9, 13.8_
 
 - [ ] 19. Final checks
-  - [ ] 19.1 Run `npm test`, `npm run build` and the relay tests
+  - [x] 19.1 Run `npm test`, `npm run build` and the relay tests
     - All property tests run at least 100 cases. P33 to P57 are present and map to the requirements in design.md; P1 to P32 still pass. Nothing in the suite needs a camera, microphone, network or AWS call.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.10, 16.11, 16.12_
-  - [ ] 19.2 Run the boundary check and confirm `/skeleton` has no App names and no AWS strings, and `/apps` has no pointer, canvas, microphone or deep-import use
+  - [x] 19.2 Run the boundary check and confirm `/skeleton` has no App names and no AWS strings, and `/apps` has no pointer, canvas, microphone or deep-import use
     - _Requirements: 1.8, 1.10, 15.2, 15.3_
-  - [ ] 19.3 Update the README
+  - [x] 19.3 Update the README
     - Document the new inputs, the four speech languages and the `ta-IN` Region constraint, the coach skins, the recap and its offline fallback, that the creative recap is display text and never judging, and the human-check limits found. Keep the practice-companion statement.
     - _Requirements: 6.2, 10.1, 12.4, 13.12_
   - [ ] 19.4 Full accessibility pass **(needs human)**

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkFiles, checkRepo, importsOf, stripComments, type BoundaryFile } from './check-boundaries.mjs';
@@ -9,6 +11,16 @@ const rules = (files: BoundaryFile[], ids: string[] = []) => checkFiles(files, i
 describe('12.2 the real repository is clean', () => {
   it('has no boundary violations', () => {
     expect(checkRepo(root)).toEqual([]);
+  });
+  it('19.2 the Skeleton and the host entry contain no AWS service code or values outside comments', () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : /\.(ts|css)$/.test(n) && !/\.test\.ts$/.test(n) ? [join(dir, n)] : []));
+    for (const dir of ['skeleton', 'src']) {
+      for (const f of walk(join(root, dir))) {
+        const code = stripComments(readFileSync(f, 'utf8'));
+        expect(code, f).not.toMatch(/@aws-sdk|amazonaws\.com|\bAKIA[0-9A-Z]{8,}|arn:aws|AWS_|bedrock/i);
+      }
+    }
   });
 });
 

@@ -24,6 +24,9 @@ All settings are environment variables. None is a secret. See `example.env`.
 | `AWS_REGION` | `us-east-1` | A Region where Nova 2 Sonic is available (`us-east-1`, `us-west-2`, `ap-northeast-1`, `eu-north-1`). |
 | `NOVA_SONIC_MODEL_ID` | `amazon.nova-2-sonic-v1:0` | Model id. |
 | `NOVA_SONIC_VOICE_ID` | `tiffany` | Voice name. |
+| `TRANSCRIBE_REGION` | `AWS_REGION` | Region for Amazon Transcribe streaming (spoken answers). `ta-IN` is not offered in `af-south-1`, `ap-northeast-1`, `ap-southeast-5`, `ap-southeast-7` and `cn-northwest-1`; the relay logs a warning at start-up if you pick one. |
+| `BEDROCK_REGION` | `AWS_REGION` | Region for the creative recap. |
+| `BEDROCK_MODEL_ID` | none | Bedrock model or inference profile for the creative recap. Without it the recap is unavailable and the browser keeps its plain recap. |
 
 The limits (message size, field length, event rate, session length, connection cap, stream cap and the timeouts) are named constants with comments in `src/limits.ts`.
 

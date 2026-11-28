@@ -24,6 +24,34 @@ The template does the watching, judging, teaching and talking. An app only says 
 
 Every judgement (is this right, which bead moved, what is the answer) is deterministic, unit-tested code. The voice model only phrases feedback from a structured mistake event. It never decides whether something is correct, and nothing it says feeds back into a judgement. Losing the camera, or a low-confidence frame, pauses the lesson: it is never counted as a mistake and never as correct.
 
+## More ways to answer, two coaches, and a recap
+
+An app declares what it needs in `lesson.json`; the template does the rest. None of this lets an app touch the camera, microphone, canvas or network.
+
+### Input slots
+
+`inputs` lists how the learner answers. An app that uses only `touch` or `voice` needs no camera and starts without one.
+
+- **`touch`**: draw a letter or shape on a canvas with a finger, a stylus or a mouse. Keyboard alternatives to the canvas are provided, and there are Clear, Undo-last-stroke and Done controls.
+- **`air`**: write in the air with a fingertip tracked by the camera (`penHand` is `left` or `right`; the other hand controls the pen). It needs `hands` in the app's landmarkers. A stroke is only taken while the hand is clearly visible.
+- **`voice`**: answer by speaking, with push-to-talk (at most 8 seconds). Every spoken answer can also be typed.
+
+A stroke or a transcript is only an input. The app's own checker or interpreter, which is deterministic code, decides whether it is right. Tracking loss and a paused lesson never count as a mistake.
+
+### Speech languages
+
+Spoken answers are transcribed by Amazon Transcribe streaming in the language the learner chose, with no automatic language detection. The four languages are `en-IN`, `en-US`, `ta-IN` and `hi-IN`, listed per app in `speechLanguages`.
+
+**Tamil needs the right Region.** Transcribe streaming does not offer `ta-IN` in `af-south-1`, `ap-northeast-1`, `ap-southeast-5`, `ap-southeast-7` and `cn-northwest-1`. In one of those Regions the relay answers a Tamil request with "unavailable" and the typed answer stays available. Set `TRANSCRIBE_REGION` (see `server/README.md`) to a Region outside that list, such as `us-east-1`. The list comes from the AWS documentation and is only an early exit; the service error is the final guard.
+
+### Coach skins
+
+`coach` in `lesson.json` is `bones` (default) or `ghost`. Both are drawn from the same landmarks, in the same bone-white, with the same pause, mistake and success signals. A skin changes the drawing, the name shown in captions and the persona line the relay uses, and nothing else: lesson state is identical with either skin.
+
+### Session recap
+
+At the end of a lesson Bones shows a short recap. The plain recap is built on the device from the lesson's own results and is always shown first. If the relay and a Bedrock model are available, a short creative version (a rhyme or a tiny story, in the learner's language) replaces it only if it arrives within 8 seconds; a late reply is dropped so the text does not change while a child is reading. If the relay is stopped, not configured, or refuses, the plain recap stays. The recap is display text only: it is never parsed, never stored in the lesson state and never used to judge anything. It is shown and announced to screen readers, not spoken.
+
 ## Commands
 
 | Command | What it does |
@@ -77,12 +105,25 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 - **Recording on camera:** recording, previewing and saving a real recording, then reading the file back (task 20.7).
 - **Relay against Nova Sonic:** voice, captions and push-to-talk against the real service, the IAM review, and falling back to text-only when the relay stops (tasks 21.6, 21.7 and 22.10). Nothing has been deployed (task 22.11).
 
+**Not yet checked by a person: input slots, skins and recap** (spec `skeleton-extensions`)
+
+- **Touch and air pen on real devices:** drawing with a finger on a phone and a tablet, and writing in the air with the camera (tasks 10.5 and 11.4).
+- **Skins:** how the ghost and Bones look, that neither can scare a child, and the frame rate of each skin (task 12.6).
+- **Recap panel:** reading it on a phone and with a screen reader (task 13.4).
+- **Push-to-talk on a real microphone** (task 14.6).
+- **Transcribe in all four languages:** real streaming for `en-IN`, `en-US`, `ta-IN` and `hi-IN`, access removed, and the Tamil early exit in an unsupported Region (task 17.7). Tamil and Hindi recognition quality is not known.
+- **Bedrock recap:** the output in English, Tamil and Hindi, and whether it stays child-safe and friendly. The suggested model (Nova 2 Lite) has not been checked for Tamil or Hindi, and the IAM policy's list of Regions for its inference profile has to be confirmed (task 18.8).
+- **Deployment:** nothing from this spec has been deployed (task 18.9).
+- **Full accessibility pass:** keyboard-only and screen reader use of the new controls, and reduced motion (task 19.4).
+
 **Known limits of the design**
 
 - One learner in view, assumed upright. There is no rotation correction.
 - Judging works on a held pose or a movement of a few seconds, from landmarks. It cannot see what the camera cannot see (a hand behind the body, a very dark room).
 - Text-only mode shows local captions from the same fields the voice would phrase. It is plainer than the spoken version.
-- Voice questions use push-to-talk. If the microphone is not allowed, type the question instead.
+- Voice questions and spoken answers use push-to-talk. If the microphone is not allowed, type instead.
+- Stroke inputs are not matched against a letter by the template. An app's checker decides, and a very short mark or a tremor is treated as "not enough to check", never as a mistake.
+- Speech recognition can mishear, especially for young children's voices and for Tamil and Hindi. The typed answer is always available as a fallback.
 - The relay protects the AWS bill with an origin allow-list, size and rate limits, a connection cap and a session limit. It has no user accounts.
 
 ## Apps
