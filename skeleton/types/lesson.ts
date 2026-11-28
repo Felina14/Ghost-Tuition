@@ -50,6 +50,48 @@ export type PassCriteria =
   | { readonly consecutiveCorrect: number }
   | { readonly correctOf: { readonly correct: number; readonly attempts: number } };
 
+/** What a step of an Item waits for: a written attempt (`stroke`, judged at Done) or a spoken or typed answer (`transcript`). */
+export type StepSlot = 'stroke' | 'transcript';
+
+/** One guide stroke: points in the unit square (x, y), the Glyph's longer side being 1, and an optional caption for the stroke. */
+export interface GuideStroke {
+  readonly points: readonly (readonly [number, number])[];
+  readonly says?: string;
+}
+
+/** The strokes the guide draws and the demonstration plays for one step. */
+export interface StepGuide {
+  readonly strokes: readonly GuideStroke[];
+}
+
+/** One step of an Item that is done in order (ordered steps). */
+export interface ItemStep {
+  readonly slot: StepSlot;
+  /** Short text for the progress line, for example the Glyph being written or what to say. */
+  readonly label: string;
+  /** Said and captioned by the coach when the step starts. */
+  readonly prompt?: string;
+  /** For a `transcript` step: the speech language the talk control starts on. The learner may still change it. */
+  readonly language?: SpeechLanguage;
+  /** For a `stroke` step: what the guide draws. */
+  readonly guide?: StepGuide;
+  /** For a `stroke` step: other accepted stroke lists, for the App's Checker to read. */
+  readonly alternatives?: readonly (readonly GuideStroke[])[];
+}
+
+/**
+ * What the Skeleton tells an App's stroke or transcript Checker about the step being judged, as the optional second argument of
+ * `targetFor`. `sessionMistakes` is the number of mistakes in the Lesson_State before this attempt, read only.
+ */
+export interface StepContext {
+  /** 0-based index of the current step. */
+  readonly step: number;
+  /** Number of steps of the Item. */
+  readonly steps: number;
+  readonly slot: StepSlot;
+  readonly sessionMistakes: number;
+}
+
 export interface Item {
   readonly id: ItemId;
   readonly label: string;
@@ -68,6 +110,11 @@ export interface Item {
   readonly attemptWindowMs?: number;
   readonly pass: PassCriteria;
   readonly target?: JsonObject;
+  /**
+   * Ordered steps of one attempt. A `correct` on a step that is not the last moves to the next step and is not a Check_Result for the
+   * Lesson_Engine. An Item without `steps` is judged as one input, as before.
+   */
+  readonly steps?: readonly ItemStep[];
 }
 
 /** A short note about an item, shown with an icon from the Skeleton's fixed set (any shell icon, for example a warning) and its text. */
@@ -121,6 +168,8 @@ export interface LessonManifest {
   readonly coach?: CoachSkinId;
   /** Allows practice-test mode for this App. It still needs the hidden `?test=1` query to turn on (practice-test mode, Req 21). */
   readonly practiceTest?: boolean;
+  /** The noun of the step progress line, "Step" by default ("Letter 2 of 4"). */
+  readonly stepNoun?: string;
   /** Ordered from most support to least support. */
   readonly supportLevels: readonly string[];
   /** The support level a lesson starts at, one of `supportLevels`. Absent: the first (the most support). Mistakes move the lesson towards the first level, and a streak of correct answers away from it. */

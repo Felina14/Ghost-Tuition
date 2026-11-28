@@ -110,6 +110,19 @@ export const MIC_CHUNK_MS = 100;
 /** The relay's speech output is 24 kHz mono 16-bit PCM (design.md, "Message schema"). */
 export const SPEECH_SAMPLE_RATE = 24000;
 
+// Ordered steps of one Item attempt (G1).
+
+/** Most steps an Item may list. A word of about ten written parts plus one spoken step; a longer list would not fit a child's attention for one attempt. */
+export const MAX_ITEM_STEPS = 12;
+/** Most strokes in one guide. A written part has 1 to 4 strokes; 8 leaves room for an author without allowing a drawing. */
+export const GUIDE_MAX_STROKES = 8;
+/** Most points in one guide stroke. A curve reads well with 6 to 12 points; 64 is generous and keeps the manifest small. */
+export const GUIDE_MAX_POINTS = 64;
+/** Most alternative stroke lists for one step. A part rarely has more than one other common form. */
+export const GUIDE_MAX_ALTERNATIVES = 3;
+/** Longest `stepNoun`, in characters. A single short word such as "Letter" or "Move". */
+export const STEP_NOUN_MAX_CHARS = 20;
+
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
 // Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
 

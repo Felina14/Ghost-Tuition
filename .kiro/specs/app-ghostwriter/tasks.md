@@ -104,26 +104,26 @@
     - The input is deep-frozen; the generator returns without error; a Lesson_State around it is deeply equal before and after.
     - _Requirements: 10.9, 18.13_
 
-- [ ] 6. Skeleton G1 and G4: ordered steps and step progress (generic)
-  - [ ] 6.1 Add `steps` to the manifest types and the parser, and `StepContext` to the Public_API
+- [x] 6. Skeleton G1 and G4: ordered steps and step progress (generic)
+  - [x] 6.1 Add `steps` to the manifest types and the parser, and `StepContext` to the Public_API
     - `steps?: [{slot: 'stroke' | 'transcript', label, prompt?, language?, guide?, alternatives?}]` on `Item`; reject an unknown slot, a `language` outside the manifest's `speechLanguages`, a `transcript` step without the `voice` or typed path, and steps that do not end in one `transcript` step when any `transcript` step exists, each naming the field path. Export the `StepContext` type `{step, steps, slot, sessionMistakes}` and the optional second argument of `targetFor` in `AppRegistration` through `skeleton/index.ts`. Printer keeps a fixed key order and `parse(print(m))` equals `m`.
     - _Requirements: 8.1, 16.2, 16.3_
-  - [ ] 6.2 Implement the pure step reducer in `skeleton/session/steps.ts`
+  - [x] 6.2 Implement the pure step reducer in `skeleton/session/steps.ts`
     - State `{step}`. Inputs: `result(status, slot)`, `reset`. Rules: `correct` on a non-last step advances and is held back from the engine; `uncertain` stays and goes through the existing result path; `mistake` and a last-step `correct` commit, and a committed `mistake` resets to 0. `sessionMistakes` is the sum of `mistakes` over the Lesson_State. No clock or random.
     - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6, 8.7_
-  - [ ] 6.3 Wire the steps into the slot router and the session controller
+  - [x] 6.3 Wire the steps into the slot router and the session controller
     - Only the step's slot is judged: a Transcript in a stroke step and a Done in a transcript step are ignored with a short notice and no Check_Result. The stroke Checker and the transcript Checker are called with `targetFor(item, ctx)`. The step resets at item start, retry and item change. Items without `steps` behave exactly as before. The Practice observer sees every result except a held-back `correct`.
     - _Requirements: 5.2, 5.3, 5.5, 5.6, 8.1, 8.6, 8.7, 15.3_
-  - [ ] 6.4 Show step progress and prompts in the lesson screen
+  - [x] 6.4 Show step progress and prompts in the lesson screen
     - "Letter n of m: <label>" as text, the step `prompt` spoken and captioned on entering a step, the live-region text after every Done ("Letter 2 of 4. Wrote: a. Next: m"), and the talk control's language preselected from the step `language` (the learner may change it). The step counts by position and text, not colour. Reduced motion needs no animation here. Tokens only.
     - _Requirements: 5.7, 8.1, 13.4, 13.8_
-  - [ ] 6.5 Write the property test for ordered steps (P10)
+  - [x] 6.5 Write the property test for ordered steps (P10)
     - Fixture Items with made-up ids: result sequences over `correct`, `uncertain`, `mistake`. The Item commits `correct` only if every step was `correct` in order in one attempt; `uncertain` never advances, commits to the engine or resets; a `mistake` commits once and resets to 0; nothing reaches the engine before the last step or a mistake.
     - _Requirements: 5.1 to 5.8, 8.7, 18.9_
-  - [ ] 6.6 Write the property tests for back-compatibility and step gating (P22, P23)
+  - [x] 6.6 Write the property tests for back-compatibility and step gating (P22, P23)
     - P22: for Items without `steps`, the controller and router give the same results as before, using the existing fixtures. P23: random interleavings of Transcripts and Done give no Check_Result, no Lesson_State change and no record for the wrong slot.
     - _Requirements: 8.6, 16.2_
-  - [ ] 6.7 Keep `/skeleton` free of App names
+  - [x] 6.7 Keep `/skeleton` free of App names
     - Extend the existing name scan to `ghostwriter`, `Ghost Writer`, `Tamil`, `amma` and `appa`, with synthetic bad files to prove it fires.
     - _Requirements: 1.11, 16.3_
 

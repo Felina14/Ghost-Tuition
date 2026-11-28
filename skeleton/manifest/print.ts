@@ -1,3 +1,4 @@
+import { printStep } from './steps';
 import type { Citation, Item, ItemNotice, LessonManifest, Level, PassCriteria } from '../types/lesson';
 
 function pass(p: PassCriteria): unknown {
@@ -22,6 +23,7 @@ function item(i: Item): unknown {
     ...(i.attemptWindowMs !== undefined ? { attemptWindowMs: i.attemptWindowMs } : {}),
     pass: pass(i.pass),
     ...(i.target ? { target: i.target } : {}),
+    ...(i.steps ? { steps: i.steps.map(printStep) } : {}),
   };
 }
 
@@ -49,6 +51,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.speechLanguages ? { speechLanguages: [...m.speechLanguages] } : {}),
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
     ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),
+    ...(m.stepNoun !== undefined ? { stepNoun: m.stepNoun } : {}),
     supportLevels: [...m.supportLevels],
     ...(m.initialSupport !== undefined ? { initialSupport: m.initialSupport } : {}),
     ...(m.demoSpeeds ? { demoSpeeds: { ...m.demoSpeeds } } : {}),

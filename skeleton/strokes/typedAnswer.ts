@@ -2,6 +2,7 @@ import { MAX_TRANSCRIPT_CHARS } from '../constants';
 import { normaliseTranscript } from '../transcript/normalise';
 import { PAUSE_MESSAGE } from '../gate/gate';
 import type { SlotOutcome } from '../slots/router';
+import { STEP_NOTICE_TEXT } from '../session/steps';
 import type { InputKind } from '../types/lesson';
 import type { SpeechLanguage, Transcript } from '../types/transcript';
 
@@ -29,12 +30,14 @@ export function typedTranscript(text: string, language: SpeechLanguage, timestam
 
 export interface TypedAnswerDeps {
   readonly language: SpeechLanguage;
+  /** Optional. The language of the next typed answer, read at submit (for an App whose steps name a speech language). Defaults to `language`. */
+  readonly currentLanguage?: () => SpeechLanguage;
   readonly now: () => number;
   /**
    * Delivers a Transcript. The caller binds this to the slot router (`deliverTranscript`), the only way a
    * Transcript reaches an App's Checker or Interpreter (Req 5.3, 9.1). This control imports no judging code.
    */
-  readonly deliver: (transcript: Transcript) => void | Pick<SlotOutcome, 'ignored'>;
+  readonly deliver: (transcript: Transcript) => void | Partial<Pick<SlotOutcome, 'notice' | 'ignored'>>;
 }
 
 export interface TypedAnswer {
@@ -63,7 +66,7 @@ export function renderTypedAnswer(doc: Document, root: HTMLElement, deps: TypedA
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const transcript = typedTranscript(input.value, deps.language, deps.now());
+    const transcript = typedTranscript(input.value, deps.currentLanguage?.() ?? deps.language, deps.now());
     if (transcript === null) {
       note.textContent = 'Please type an answer first.';
       input.focus();
@@ -73,6 +76,11 @@ export function renderTypedAnswer(doc: Document, root: HTMLElement, deps: TypedA
     if (outcome && outcome.ignored === 'gate') {
       // Not judged while paused: keep what the learner typed so nothing is lost.
       note.textContent = PAUSE_MESSAGE;
+      return;
+    }
+    if (outcome && (outcome.notice === 'write-first' || outcome.notice === 'say-now')) {
+      // Not this step's input: nothing was judged. Keep what the learner typed.
+      note.textContent = STEP_NOTICE_TEXT[outcome.notice];
       return;
     }
     note.textContent = '';

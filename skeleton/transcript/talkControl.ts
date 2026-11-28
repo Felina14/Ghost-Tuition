@@ -56,6 +56,8 @@ export interface TalkControl {
   readonly element: HTMLElement;
   /** The language the next capture will use. */
   language(): SpeechLanguage;
+  /** Selects a language from the App's list (ignored when it is not listed or a capture is in progress). The learner can still change it. */
+  setLanguage(code: SpeechLanguage): void;
   destroy(): void;
 }
 
@@ -220,6 +222,10 @@ export function renderTalkControl(doc: Document, root: HTMLElement, deps: TalkCo
   return {
     element: wrap,
     language: selected,
+    setLanguage(code) {
+      if (select.disabled || !languages.includes(code)) return;
+      select.value = code;
+    },
     destroy() {
       offState();
       offMessage();

@@ -1,5 +1,6 @@
 import { PAUSE_MESSAGE } from '../gate/gate';
 import type { SlotOutcome } from '../slots/router';
+import { STEP_NOTICE_TEXT } from '../session/steps';
 import type { Stroke } from '../types/stroke';
 import type { AttemptStore } from './attemptStore';
 
@@ -91,6 +92,7 @@ export function renderStrokeControls(doc: Document, root: HTMLElement, deps: Str
     const attempt = deps.store.state().strokes;
     const result = deps.onDone(attempt);
     if (result.notice === 'write-bigger') showNotice(WRITE_BIGGER_NOTICE, '⤢');
+    else if (result.notice === 'say-now' || result.notice === 'write-first') showNotice(STEP_NOTICE_TEXT[result.notice], '➜'); // not this step's input: nothing was judged, the writing is kept
     else if (result.ignored === 'gate') showNotice(PAUSE_MESSAGE, '⏸');
     else {
       showNotice('', '');

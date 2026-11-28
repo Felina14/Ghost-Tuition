@@ -2,7 +2,7 @@ import { registerChecker } from '../checker/registry';
 import { registerInterpreter } from '../interpreter/registry';
 import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judging';
 import type { RecapGenerator } from '../types/recap';
-import type { Item, Recording } from '../types/lesson';
+import type { Item, Recording, StepContext } from '../types/lesson';
 import type { FeatureSpec } from '../checker/features';
 import type { ConfusionConfig } from '../author/confusionView';
 
@@ -16,10 +16,13 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
    * order of `item.recordings` (or the one `recording`); a take that could not be loaded is left out. `paths[i]` is the manifest path of `takes[i]`, a stable name for it. A `targetFor` that takes only the item still works.
    */
   readonly checker?: { readonly checker: Checker<TTarget>; targetFor(item: Item, takes: readonly Recording[], paths: readonly string[]): TTarget };
-  /** Judges a normalised stroke attempt (touch or air-pen). Registered in the `stroke` slot. */
-  readonly strokeChecker?: { readonly checker: Checker<TTarget, 'stroke'>; targetFor(item: Item): TTarget };
+  /**
+   * Judges a normalised stroke attempt (touch or air-pen). Registered in the `stroke` slot. For an Item with ordered steps, `targetFor` also
+   * receives the `StepContext` of the step being judged (an Item without steps is called with the item alone, as before).
+   */
+  readonly strokeChecker?: { readonly checker: Checker<TTarget, 'stroke'>; targetFor(item: Item, ctx?: StepContext): TTarget };
   /** Judges a spoken or typed answer. Registered in the `transcript` slot. The Transcript is an input, never a verdict. */
-  readonly transcriptChecker?: { readonly checker: Checker<TTarget, 'transcript'>; targetFor(item: Item): TTarget };
+  readonly transcriptChecker?: { readonly checker: Checker<TTarget, 'transcript'>; targetFor(item: Item, ctx?: StepContext): TTarget };
   /** Shapes the end-of-lesson recap text. Pure; optional. The Skeleton builds a default when it is absent. */
   readonly recap?: RecapGenerator;
   /** Turns frames and keys into App_Events. */

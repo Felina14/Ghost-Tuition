@@ -10,10 +10,10 @@ Checked in task 1.1 against `skeleton/index.ts`, the manifest parser, `session/c
 
 | # | Addition | Exists? | Where / what is missing |
 |---|---|---|---|
-| G1 | Ordered steps: `Item.steps`, a step state in the session controller, `targetFor(item, ctx)` with a second argument | No | `AppRegistration.targetFor` takes `(item)` for stroke and transcript Checkers; `lessonScreen.ts` wraps it with one argument; the router judges any Transcript or Done without a step. Built by task 6. |
+| G1 | Ordered steps: `Item.steps`, a step state in the session controller, `targetFor(item, ctx)` with a second argument | **Built (task 6)** | `skeleton/session/steps.ts` (reducer), `skeleton/manifest/steps.ts` (parser), `slots/router.ts` (step gating), `session/controller.ts` (wiring). An Item with `steps` needs no hand recording. `stepNoun` in the manifest sets the progress word ("Letter"). `StepContext` is exported by `skeleton/index.ts`. |
 | G2 | Stroke guide and `guideModes` | No | No guide drawing, no `guideModes` in `LessonManifest`. Built by task 7. |
 | G3 | `beatBpm` on `RecapRequest`, beat player, read recap aloud | No | `RecapRequest` has only `plainText` and `creativeStyle`; no beat player or recap-speech event in `skeleton/voice/events.ts`. Built by task 8. |
-| G4 | Step progress text | No | Part of G1 (task 6.4). |
+| G4 | Step progress text | **Built (task 6.4)** | The progress line, the live-region text after each finished step, the step prompt, and the talk control's language preselect are on the lesson screen. |
 
 What already exists and is reused: the Touch_Canvas, the air pen with loss handling, Done, Clear and Undo (shown because the App registers a stroke Checker and no Interpreter), the typed answer, Push_To_Talk, the `ghost` Coach_Skin, the recap flow, Practice_Test_Mode (`practiceTest` plus `?test=1`), `normaliseStrokes` and `normaliseTranscript`.
 

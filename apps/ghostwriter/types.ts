@@ -1,7 +1,7 @@
 // Ghost Writer types (design.md "Template matching", "Stroke Checker", "Say Checker", "Data Models"). All readonly and serialisable, no `any`.
-import type { Item, NormalisedStrokes, SessionRecap, RecapRequest, SpeechLanguage } from '../../skeleton/index';
+import type { Item, NormalisedStrokes, SessionRecap, RecapRequest, SpeechLanguage, StepContext } from '../../skeleton/index';
 
-export type { Item, NormalisedStrokes, SessionRecap, RecapRequest, SpeechLanguage };
+export type { Item, NormalisedStrokes, SessionRecap, RecapRequest, SpeechLanguage, StepContext };
 
 /** A point of a Template stroke, in the unit square (x, y), the longer side of the whole Glyph being 1. */
 export type Point = readonly [number, number];
@@ -26,20 +26,6 @@ export type MatchOutcome =
   | { readonly status: 'correct' }
   | { readonly status: 'uncertain'; readonly reason: UncertainReason }
   | { readonly status: 'mistake'; readonly code: MistakeCode; readonly stroke?: number; readonly detail: MistakeDetail };
-
-/**
- * What the Skeleton's ordered steps (G1) pass as the second argument of `targetFor`. Defined here until task 6 adds the Skeleton's own
- * exported type; then this alias is replaced by the Skeleton's export.
- */
-export interface StepContext {
-  /** 0-based index of the current step. */
-  readonly step: number;
-  /** Number of steps of the Item. */
-  readonly steps: number;
-  readonly slot: 'stroke' | 'transcript';
-  /** Mistakes recorded in the Lesson_State before this attempt, summed over the Items. Read only. */
-  readonly sessionMistakes: number;
-}
 
 /** What the stroke Checker judges one Cell against. */
 export interface WriteTarget {

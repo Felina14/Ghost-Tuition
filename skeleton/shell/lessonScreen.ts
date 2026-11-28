@@ -29,7 +29,9 @@ import { createCaptionPanel } from '../voice/captionPanel';
 import { createVoiceClient, type SocketLike } from '../voice/client';
 import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '../voice/mic';
 import type { Clock } from '../clock';
-import type { Item, Recording } from '../types/lesson';
+import type { Item, Recording, StepContext } from '../types/lesson';
+import type { SpeechLanguage } from '../types/transcript';
+import { STEP_NOTICE_TEXT } from '../session/steps';
 import { bundledRecordings } from './discovery';
 import { demonstrationPaths, loadTakes } from './takes';
 import { citationLine, demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
@@ -217,7 +219,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     heard.setAttribute('role', 'status');
     const inputHost = doc.createElement('div'); // the Touch_Canvas, the pen, the writing controls, the typed answer, the answer microphone
     inputHost.className = 'bones-input-host';
-    you.body.append(youStack, calibrationHost, heard, inputHost);
+    // Ordered steps (G1, G4): the progress line ("Letter 2 of 4: m") is plain text; a notice says when an input was not for this step.
+    const stepLine = doc.createElement('p');
+    stepLine.className = 'bones-step-line';
+    stepLine.hidden = true;
+    const stepNotice = doc.createElement('p');
+    stepNotice.className = 'bones-step-notice';
+    stepNotice.setAttribute('role', 'status');
+    you.body.append(youStack, calibrationHost, heard, stepLine, stepNotice, inputHost);
     chrome.main.append(demo.element, you.element);
 
     // Bottom_Bar: the coach's speech bubble with the active prompt, the primary action, the transcript and End.
@@ -321,8 +330,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       avatar,
       ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item, takesOf(item), loadedTakes(item).paths)) } : {}),
       ...(reg?.interpreter ? { interpreter: bindInterpreter(ctx.app.id, reg.interpreter) } : {}),
-      ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item) => reg.strokeChecker!.targetFor(item) } } : {}),
-      ...(reg?.transcriptChecker ? { transcriptChecker: { checker: reg.transcriptChecker.checker, targetFor: (item: Item) => reg.transcriptChecker!.targetFor(item) } } : {}),
+      ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.strokeChecker!.targetFor(item, ctx) : reg.strokeChecker!.targetFor(item)) } } : {}),
+      ...(reg?.transcriptChecker ? { transcriptChecker: { checker: reg.transcriptChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.transcriptChecker!.targetFor(item, ctx) : reg.transcriptChecker!.targetFor(item)) } } : {}),
       ...(reg?.onAppEvent ? { onAppEvent: reg.onAppEvent } : {}),
     });
 
@@ -332,6 +341,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let touch: MountedTouchCanvas | null = null;
     let penControl: PenControl | null = null;
     let strokeControls: StrokeControls | null = null;
+    // Ordered steps: the speech language the current transcript step asks for (the learner may change the selector), and the notice line.
+    let stepLanguage: SpeechLanguage | null = null;
+    const showStepNotice = (text: string): void => {
+      stepNotice.textContent = text;
+    };
     let typed: TypedAnswer | null = null;
     let answerPtt: AnswerPushToTalk | null = null;
     let answerTalk: AnswerTalkControl | null = null;
@@ -418,7 +432,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       });
     }
     if (showsTypedAnswer(m.inputs)) {
-      typed = renderTypedAnswer(doc, inputHost, { language: typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
+      typed = renderTypedAnswer(doc, inputHost, { language: typedLanguage(m.speechLanguages), currentLanguage: () => stepLanguage ?? typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
     }
     if (usesVoice) {
       answerPtt = createAnswerPushToTalk({
@@ -427,13 +441,46 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
         now: () => clock.now(),
         initialActive: gateActive(),
-        deliver: (transcript) => controller.onTranscript(transcript),
+        deliver: (transcript) => {
+          const r = controller.onTranscript(transcript);
+          if (r.notice === 'write-first' || r.notice === 'say-now') showStepNotice(STEP_NOTICE_TEXT[r.notice]);
+          return r;
+        },
         showHearing: (text) => captionPanel.hearing(text),
       });
       const answers = answerPtt;
       offRelay = client.onMessage((message) => answers.onRelayMessage(message));
       answerTalk = renderAnswerTalkControl(doc, inputHost, { ptt: answerPtt, languages: m.speechLanguages ?? ['en-US'], explanation: micExplanation(coachName) });
     }
+    // The progress line, the step's language, and the live-region text when a step is finished (G1, G4). Text only.
+    let shownStepKey = '';
+    let lastStepSeq = 0;
+    const refreshStep = (): void => {
+      const v = controller.view();
+      const st = v.step ?? null;
+      if (st === null) {
+        stepLine.hidden = true;
+        stepLine.textContent = '';
+        stepLanguage = null;
+        shownStepKey = '';
+        return;
+      }
+      stepLine.hidden = false;
+      stepLine.textContent = st.progress;
+      const key = `${v.currentItem?.id ?? ''}#${st.index}`;
+      if (key !== shownStepKey) {
+        shownStepKey = key;
+        stepNotice.textContent = '';
+        stepLanguage = st.language;
+        if (st.language !== null) answerTalk?.setLanguage(st.language);
+      }
+      if (st.seq !== lastStepSeq) {
+        lastStepSeq = st.seq;
+        if (st.announce.length > 0) live.announce(st.announce);
+      }
+    };
+    refreshStep();
+    const offStep = controller.subscribe(refreshStep);
     const setInputsActive = (active: boolean): void => {
       touch?.controller.setActive(active);
       airPen?.setActive(active);
@@ -684,6 +731,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         controls?.destroy();
         reduced.stop();
         offPrompt();
+        offStep();
         promptStage?.destroy();
         offBoard();
         board?.destroy();
