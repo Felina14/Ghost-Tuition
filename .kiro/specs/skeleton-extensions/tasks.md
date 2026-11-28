@@ -229,13 +229,13 @@
     - _Requirements: 10.7, 10.9, 10.10, 10.11, 10.13, 10.15_
 
 - [ ] 13. Recap UI (browser)
-  - [ ] 13.1 Implement the recap panel
+  - [x] 13.1 Implement the recap panel
     - Heading, plain text via `textContent` only, "Made by AI" label for the creative text, native Close and "Practise again" buttons, focus moves to the heading on open, Escape closes. Live region announces the Plain_Recap once and the Creative_Recap once when it replaces it.
     - _Requirements: 11.6, 11.7, 13.5, 13.13, 15.5_
-  - [ ] 13.2 Wire the recap flow into the lesson runtime
+  - [x] 13.2 Wire the recap flow into the lesson runtime
     - Trigger on lesson complete or on the learner ending the session; pass the Relay client from the voice module through a narrow `RelayLike` (only `send` and `onMessage` for `recap_request` and `recap_text`); register the optional App `recap` generator from `AppRegistration`.
     - _Requirements: 11.1, 12.1, 13.1_
-  - [ ] 13.3 Write unit tests with a fake relay and a fake clock
+  - [x] 13.3 Write unit tests with a fake relay and a fake clock
     - Offline: the Plain_Recap shows with no relay. Reduced motion: no animated transition.
     - _Requirements: 12.5, 14.5, 15.7_
   - [ ] 13.4 Read the recap with a screen reader and by keyboard only **(needs human)**

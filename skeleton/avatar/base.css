@@ -126,3 +126,40 @@ button[aria-disabled='true'] {
   border: 2px solid var(--bones-border);
   border-radius: var(--bones-radius);
 }
+
+/* Recap panel (skeleton-extensions). It fades in only where the person has not asked for less motion. */
+.bones-recap {
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-border);
+  border-radius: var(--bones-radius);
+  padding: var(--bones-space-4);
+  margin-top: var(--bones-space-4);
+}
+
+.bones-recap h2:focus {
+  outline: var(--bones-focus-width) solid var(--bones-focus-color);
+  outline-offset: var(--bones-focus-offset);
+}
+
+.bones-recap-badge {
+  display: inline-block;
+  border: 2px solid var(--bones-accent);
+  border-radius: var(--bones-radius-pill);
+  padding: 0 var(--bones-space-3);
+  color: var(--bones-text);
+}
+
+@keyframes bones-recap-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bones-recap-enter {
+    animation: bones-recap-fade 200ms ease-out;
+  }
+}

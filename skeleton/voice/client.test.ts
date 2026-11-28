@@ -366,3 +366,68 @@ describe('voice client with a fake socket', () => {
     expect(w.client.send({ v: 1, type: 'ping', t: 0 })).toBe(false);
   });
 });
+
+describe('voice client: onMessage for the recap (13.2)', () => {
+  const recapText = { v: 1, type: 'recap_text', id: 'r1', text: 'a rhyme' };
+
+  it('passes every validated message to listeners after the coach, and stops after unsubscribe', () => {
+    const w = world();
+    const heard: RelayMessage[] = [];
+    const off = w.client.onMessage((m) => void heard.push(m));
+    w.client.start();
+    const s = w.sockets[0] as FakeSocket;
+    s.open();
+    s.receive(ready);
+    s.receive(recapText);
+    s.receive({ v: 1, type: 'unavailable', reason: 'x', retryable: false, scope: 'recap', id: 'r1' });
+    expect(heard.map((m) => m.type)).toEqual(['ready', 'recap_text', 'unavailable']);
+    expect(w.client.mode()).toBe('Voice'); // a recap-scoped unavailable does not switch voice off
+    off();
+    s.receive(recapText);
+    expect(heard).toHaveLength(3);
+  });
+
+  it('never passes a rejected message to a listener', () => {
+    const w = world();
+    const heard: RelayMessage[] = [];
+    w.client.onMessage((m) => void heard.push(m));
+    w.client.start();
+    const s = w.sockets[0] as FakeSocket;
+    s.open();
+    for (const bad of ['{', { v: 1, type: 'recap_text', id: 'r1' }, { v: 1, type: 'unavailable', reason: 'x', retryable: true, scope: 'bogus' }, { v: 2, type: 'ready', sessionId: 's' }]) s.receive(bad);
+    expect(heard).toEqual([]);
+  });
+
+  it('a listener that throws does not stop the others or the client', () => {
+    const w = world();
+    const heard: string[] = [];
+    w.client.onMessage(() => { throw new Error('boom'); });
+    w.client.onMessage((m) => void heard.push(m.type));
+    w.client.start();
+    const s = w.sockets[0] as FakeSocket;
+    s.open();
+    s.receive(ready);
+    s.receive(audioMsg);
+    expect(heard).toEqual(['ready', 'audio']);
+    expect(w.client.mode()).toBe('Voice');
+  });
+
+  it('send returns false when the socket is not open (the recap then keeps its plain text) and true once it is', () => {
+    const w = world();
+    const req: ClientMessage = { v: 1, type: 'recap_request', id: 'r1', coach: 'bones', style: 'rhyme', language: 'en-US', learned: ['a'], practise: [] };
+    expect(w.client.send(req)).toBe(false);
+    w.client.start();
+    const s = w.sockets[0] as FakeSocket;
+    expect(w.client.send(req)).toBe(false);
+    s.open();
+    expect(w.client.send(req)).toBe(true);
+    expect(s.sent.at(-1)).toEqual(req);
+  });
+
+  it('with no relay configured, send is false and the coach is text-only', () => {
+    const w = world({ url: null });
+    w.client.start();
+    expect(w.client.send({ v: 1, type: 'recap_request', id: 'r', coach: 'bones', style: 'story', language: 'en-US', learned: [], practise: [] })).toBe(false);
+    expect(w.client.mode()).toBe('TextOnly');
+  });
+});

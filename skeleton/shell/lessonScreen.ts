@@ -11,6 +11,10 @@ import { bindChecker, bindInterpreter, createSessionController, type SessionCont
 import { renderLessonControls, type LessonControls } from '../session/controls';
 import { pauseStatus } from '../gate/gate';
 import { createAudioOutput, type AudioContextLike } from '../voice/audio';
+import { createRecapFlow } from '../recap/flow';
+import { renderRecapPanel } from '../recap/panel';
+import { createRecapRelay } from '../recap/relayAdapter';
+import { typedLanguage } from '../strokes/typedAnswer';
 import { createCaptionPanel } from '../voice/captionPanel';
 import { createVoiceClient, type SocketLike } from '../voice/client';
 import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '../voice/mic';
@@ -68,7 +72,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const heard = doc.createElement('p');
     heard.setAttribute('role', 'status');
     const controlsHost = doc.createElement('div');
-    wrap.append(heading, canvas, itemLine, captionPanel.element, heard, controlsHost);
+    const endButton = doc.createElement('button');
+    endButton.type = 'button';
+    endButton.textContent = 'End lesson and see recap';
+    wrap.append(heading, canvas, itemLine, captionPanel.element, heard, controlsHost, endButton);
     ctx.container.append(wrap);
 
     const live = createLiveRegion(doc);
@@ -96,6 +103,20 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     });
     const coach = client.coach;
     client.start();
+
+    // The recap (Req 11.1): built from the lesson at its end, shown at once as plain text, and a creative version is
+    // asked of the Relay only if the App's generator wants one. The Relay link is narrowed to the recap's messages.
+    const recapFlow = createRecapFlow({
+      manifest: m,
+      appId: ctx.app.id,
+      ...(reg?.recap ? { generator: reg.recap } : {}),
+      relay: createRecapRelay(client),
+      clock,
+      newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
+      newSession: ctx.newSession,
+      language: typedLanguage(m.speechLanguages),
+    });
+    const recapPanel = renderRecapPanel(doc, wrap, { flow: recapFlow, live, reducedMotion: reduced.current });
     const ptt = createPushToTalk({
       capture: createBrowserMicCapture(win),
       send: (m) => client.send(m),
@@ -113,6 +134,19 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       ...(reg?.interpreter ? { interpreter: bindInterpreter(ctx.app.id, reg.interpreter) } : {}),
       ...(reg?.onAppEvent ? { onAppEvent: reg.onAppEvent } : {}),
     });
+
+    // The recap is emitted when the lesson completes, or when the learner ends the session (Req 11.1). A recap that is due
+    // while the gate is Paused waits for the gate to resume, or for the learner to end the session (Req 11.8).
+    let lessonWasComplete = false;
+    const watchComplete = (): void => {
+      const v = controller.view();
+      if (v.lesson.complete && !lessonWasComplete) {
+        lessonWasComplete = true;
+        recapFlow.lessonComplete(v.lesson, pauseStatus(ctx.gateState()) === 'Paused');
+      }
+    };
+    const offComplete = controller.subscribe(watchComplete);
+    endButton.addEventListener('click', () => recapFlow.endSession(controller.view().lesson));
 
     // The demonstration Player follows the current item.
     let player: Player | null = null;
@@ -159,6 +193,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
 
     let frameHandle = win.requestAnimationFrame(function loop() {
       player?.tick();
+      recapFlow.tick(); // ends a creative request that has waited too long
       frameHandle = win.requestAnimationFrame(loop);
     });
     avatar.start();
@@ -174,7 +209,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     return {
       sink: {
         onDeliver: (f) => controller.onDeliver(f),
-        onGateEffect: (e, s) => controller.onGateEffect(e, s),
+        onGateEffect: (e, s) => {
+          controller.onGateEffect(e, s);
+          if (e.type === 'resume') recapFlow.resume();
+        },
         onRawFrame: (f) => avatar.setLearner(f),
       },
       start: () => controller.begin(),
@@ -187,6 +225,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         talk.destroy();
         avatar.stop();
         offView();
+        offComplete();
+        recapPanel.destroy();
         controls?.destroy();
         reduced.stop();
         wrap.remove();

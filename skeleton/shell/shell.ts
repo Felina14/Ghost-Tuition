@@ -26,6 +26,8 @@ export interface LessonMountContext {
   readonly camera: boolean;
   readonly container: HTMLElement;
   readonly gateState: () => GateState;
+  /** Starts a new lesson session of the same App by the same path the home screen uses. Called with no arguments (Req 14.4). */
+  readonly newSession: () => void;
 }
 
 export interface LessonMount {
@@ -154,7 +156,7 @@ export function createShell(deps: ShellDeps): Shell {
             lessonContainer = doc.createElement('div');
             root.append(cal, lessonContainer);
             panel = renderCalibration(doc, cal, required);
-            mount = deps.mountLesson({ app, registration: reg, camera: true, container: lessonContainer, gateState: () => tracker?.state() ?? state });
+            mount = deps.mountLesson({ app, registration: reg, camera: true, container: lessonContainer, gateState: () => tracker?.state() ?? state, newSession: () => startCamera(app) });
             break;
           }
           case 'ready':
@@ -186,7 +188,7 @@ export function createShell(deps: ShellDeps): Shell {
       onEffect: (e, s) => mount?.sink.onGateEffect(e, s),
     });
     runner.dispatch({ kind: 'launch', needsTracking: false, required: [], nonCameraPath: true });
-    mount = deps.mountLesson({ app, registration: reg, camera: false, container, gateState: runner.state });
+    mount = deps.mountLesson({ app, registration: reg, camera: false, container, gateState: runner.state, newSession: () => startNoCamera(app) });
     mount.start();
   }
 

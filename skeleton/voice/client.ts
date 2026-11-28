@@ -42,8 +42,13 @@ export interface VoiceClientDeps {
 
 export interface VoiceClient {
   readonly coach: VoiceCoach;
-  /** Sends a message if the socket is open. Used for microphone audio. */
+  /** Sends a message if the socket is open. Used for microphone audio and the recap request. */
   send(message: ClientMessage): boolean;
+  /**
+   * Hears every message from the Relay that passed validation, after the coach has handled it. The recap uses it
+   * for its reply. A listener that throws is reported and cannot stop the others or the coach. Returns an unsubscribe function.
+   */
+  onMessage(listener: (message: RelayMessage) => void): () => void;
   start(): void;
   stop(): void;
   mode(): VoiceMode;
@@ -64,6 +69,7 @@ export function createVoiceClient(deps: VoiceClientDeps): VoiceClient {
   let tickTimer: number | null = null;
   let rejected = 0;
   let stopped = false;
+  const messageListeners = new Set<(message: RelayMessage) => void>();
 
   const send = (message: ClientMessage): boolean => {
     if (!socket || socket.readyState !== SOCKET_OPEN) return false;
@@ -129,6 +135,13 @@ export function createVoiceClient(deps: VoiceClientDeps): VoiceClient {
         return;
       }
       coach.onRelayMessage(checked.message, deps.isPaused());
+      for (const listener of [...messageListeners]) {
+        try {
+          listener(checked.message);
+        } catch (error) {
+          diagnostic('voice', 'relay', `a message listener threw: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
     };
     s.onclose = () => {
       if (socket === s) coach.socketClosed();
@@ -141,6 +154,10 @@ export function createVoiceClient(deps: VoiceClientDeps): VoiceClient {
   return {
     coach,
     send,
+    onMessage(listener) {
+      messageListeners.add(listener);
+      return () => void messageListeners.delete(listener);
+    },
     mode: () => coach.mode(),
     start() {
       stopped = false;
