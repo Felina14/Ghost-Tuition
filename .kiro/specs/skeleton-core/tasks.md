@@ -264,7 +264,7 @@
   - [x] 12.3 Write the property test that the check flags every forbidden import in a synthetic file set (P32)
     - _Requirements: 25.8_
 
-- [ ] 13. Checkpoint: pure logic complete
+- [x] 13. Checkpoint: pure logic complete
   - Run `npm test` and `npm run build`. All tests pass, P1 to P30 and P32 exist (P31 comes with the Tracker), and no test needs a camera, microphone or network. Ask the user if questions arise.
   - _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6, 28.7, 28.8, 28.9, 28.10, 28.11, 28.12, 28.13, 28.14, 28.15, 28.16_
 
