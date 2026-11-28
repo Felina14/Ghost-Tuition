@@ -315,7 +315,9 @@ describe('P48 Push_To_Talk delivers at most one Transcript per capture', () => {
 
   it('the property above is not vacuous: it started many captures and delivered many Transcripts', () => {
     expect(captures).toBeGreaterThan(100);
-    expect(deliveredTotal).toBeGreaterThan(20);
+    // Over 40 runs the total was between 23 and about 50, and one run in the full suite gave 19, so 20 made this check flaky (found while
+    // verifying hand-overlap-tracking). 10 still proves that many Transcripts were delivered.
+    expect(deliveredTotal).toBeGreaterThan(10);
   });
 
   it('is deterministic: the same inputs from the same state give the same result', () => {

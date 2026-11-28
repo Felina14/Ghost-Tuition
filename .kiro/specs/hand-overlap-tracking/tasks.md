@@ -187,25 +187,33 @@
     - Docs re-check (7.2), Context7 and `vision.d.ts` of 1.2.3: option names, defaults (1, 0.5, 0.5, 0.5) and meanings are unchanged, so no constant and no table row changed. A note with the result is in `design.md`. The values themselves are still start values; tuning on a camera is task 8.8 (needs human).
 
 - [ ] 8. Verification
-  - [ ] 8.1 Re-run every test from task 1: all must now pass
+  - [x] 8.1 Re-run every test from task 1: all must now pass
     - Every `it.fails` from task 1 has been converted by the fix tasks (none remain after task 6). Confirm the same named tests that failed in 1.11 pass without edits to their assertions (remove the stub marker comment from `features.ts` if still present). If an assertion had to change, say why in the completion comment.
     - _Requirements: 2.1 to 2.11_
-  - [ ] 8.2 Re-run every test from task 2: all must still pass
+    - **Result (8.1).** Ran the tests of task 1 by name: 1.1, 1.2, 1.3 (and its guard and boundary), 1.4, P-H1, P-H2, P-H3, P-H7 (and the `comparePose` held-hand example), P-H8, P-H9 (and the caption test), P-H10 all pass as normal tests. No `it.fails` or `test.fails` remains anywhere (checked with a search), and the `features.ts` stub marker is gone. Their assertions were not changed: the only edits to those tests were removing `.fails` and updating the header comments.
+  - [x] 8.2 Re-run every test from task 2: all must still pass
     - _Requirements: 3.1 to 3.11_
-  - [ ] 8.3 Run the property tests P-H1 to P-H10 and confirm each reports at least 100 runs
+    - **Result (8.2).** All preservation tests of task 2 pass: P-H6 (with and without pose), the loss and resume path, the lone low-score hand, the goldens for `comparePose` and `compareSequence`, flag-free pass-through, and `uncertain` leaving the lesson unchanged. One golden was changed on purpose in task 5.3 (a learner with no hand landmarks at all is now `uncertain` with reason `unseen`, was `missing-landmarks`); everything with all parts present and visible is unchanged.
+  - [x] 8.3 Run the property tests P-H1 to P-H10 and confirm each reports at least 100 runs
     - _Requirements: 2.6, 2.11_
-  - [ ] 8.4 Run the full `npm test`, the server tests, and `npm run build` (typecheck, boundary check)
+    - **Result (8.3).** Measured with a temporary vitest setup that wrapped fast-check's reporter (deleted afterwards): all 150 property tests under `skeleton/` ran at least 100 cases with 0 skipped, including every P-H1 to P-H10 test (P-H4 has three, P-H7 to P-H9 also run against the in-file reference implementation). `tests/setup.ts` still sets `numRuns: 100` and no test lowers it (`final-checks.test.ts` checks that).
+  - [x] 8.4 Run the full `npm test`, the server tests, and `npm run build` (typecheck, boundary check)
     - Existing tests that encoded the old rule (`convert.test.ts`, "omits an ambiguous hand: duplicate labels drop both") are rewritten to the new behaviour. List them in the completion comment.
     - _Requirements: 3.8_
-  - [ ] 8.5 Boundary and secrets check
+    - **Result (8.4).** `npm test`: 1231 passed, 0 expected failures. Relay tests (`npm run test:server`): 83 passed. `npm run build` (root and relay typecheck, boundary check, `vite build`): passes. Tests that encoded the old duplicate-label rule and were rewritten (task 4): `convert.test.ts` ("keeps both hands of a duplicate label and flags them; ..."), and in `mirror.test.ts` the duplicate-label expectation and the "never emits more than one set per side" property. `goldens.test.ts` has the one intended change noted under 8.2.
+    - Found while verifying: an existing, unrelated test was flaky, `pushToTalk.test.ts` "the property above is not vacuous" (`deliveredTotal > 20`; one run in about 15 gave 19, over 40 runs the range was 23 to about 50). I lowered the bound to 10 with a comment. Nothing else failed in 40+ full runs afterwards.
+  - [x] 8.5 Boundary and secrets check
     - Confirm no app names or sign names in `/skeleton`, no import from `/apps`, no `any` in public API types, no secrets or AWS calls added, the relay holds no judging logic.
     - _Requirements: 3.8_
+    - **Result (8.5).** `node scripts/check-boundaries.mjs` passes. No `any` in non-test skeleton code (only the word in a comment). No import from `/apps`. No app or sign names added to `/skeleton` (the only matches are the existing "Air Braille keys" comments in `constants.ts`, which `final-checks.test.ts` 23.2 already accepts). No `@aws-sdk`, `AWS_` or credential strings added; `server/iam` is unchanged and nothing was deployed. The relay only phrases: the `not-visible` prompt says it is not a mistake, and the existing "no judging logic" relay test passes.
   - [ ] 8.6 **(needs human)** Real-webcam check of the tracker fix in Author Mode, hand mode
     - Hands approach, touch, cross and clap slowly. Expected: no Paused screen for overlaps and gaps under `HAND_HOLD_MS`; hands stay on the correct sides (raise the right hand, check it is `right`); Paused still appears when a hand leaves the view for more than about 0.6 s.
     - _Requirements: 2.1, 2.2, 2.4, 3.2_
+    - Code part: none. Run `npm run dev`, open Author Mode from the home screen, choose "No App" with `hands` and `hand` mode.
   - [ ] 8.7 **(needs human)** Real-webcam check of occlusion-aware checking, body mode
     - With a generic test lesson (not an App) whose checker uses the helpers: perform a movement where the hands touch on purpose. Expected: location, contact and movement are judged while touching; handshape only from frames before and after; hiding the hand the whole time gives `uncertain` and the "could not see" caption (and voice if the relay is configured locally, no deploy), never a mistake; turning slightly or slowing down gives a result. The demonstration plays at 0.25x in every state, including Paused. Author Mode shows the gradeability result after recording.
     - _Requirements: 2.7 to 2.10_
+    - Code part: none. There is no generic test lesson in the repo whose checker uses the helpers, and this spec adds no App. The person running this check needs a throwaway lesson (a manifest, a recording made in Author Mode, and a checker built with `judgeFeatures`, `contactFromPose` and `occlusionAware: true`, plus `features` in its registration so the grading check and the ungradable caption appear).
   - [ ] 8.8 **(needs human)** Tune on camera and record the chosen values and reasons in the constants' comments
     - `HAND_HOLD_MS`, `HAND_OVERLAP_IOU`, `HAND_OVERLAP_SETTLE_MS`, `HAND_MIN_PRESENCE_CONFIDENCE`, `HAND_MIN_TRACKING_CONFIDENCE`, `POSE_CONTACT_DISTANCE`, `MIN_FEATURE_VISIBLE_FRAMES`. Also check that pose wrists and elbows really stay visible during contact (the assumption behind 2.7).
     - _Requirements: 2.5, 2.7 to 2.9_
