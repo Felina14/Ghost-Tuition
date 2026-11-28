@@ -63,3 +63,7 @@ export const POSE_MIRROR_PAIRS: readonly (readonly [number, number])[] = [
 export const HAND_LANDMARKS = 21;
 /** Longest text of a hint, in characters. A sentence of about 12 words is easy to read at a glance and to hear once; the coach bubble stays short on a 320 px screen. */
 export const MAX_HINT_CHARS = 100;
+/** The text of the badge on every sign that no signer has reviewed yet (Req 3.3). One string in one place, so the manifest, the release check and the tests agree. */
+export const NOT_REVIEWED_TEXT = 'Not yet reviewed by a signer';
+/** The id of the Level that asks "What did I say?" (Req 11). The release check ties its `unavailable` text to whether any sign it asks about has been reviewed. */
+export const CONVERSATION_LEVEL = 'conversation';

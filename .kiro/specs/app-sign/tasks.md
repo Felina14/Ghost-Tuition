@@ -146,20 +146,20 @@
     - P21: for an `ask` Item the frame result equals the result for the Sign it names; the Transcript never reaches a frame verdict, and no model output is an input to either Checker.
     - _Requirements: 11.2, 11.3, 11.5, 20.2, 20.3_
 
-- [ ] 7. Author tools: release check and confusion check (pure, plus scripts)
-  - [ ] 7.1 Implement `releaseCheck.ts`
+- [x] 7. Author tools: release check and confusion check (pure, plus scripts)
+  - [x] 7.1 Implement `releaseCheck.ts`
     - `releaseCheck(manifest, takesBySign)` returns `{ok, signs: [{id, failures}]}`: a missing `source`, `url` or `variant`; fewer than 3 or more than 5 Takes; a Take that does not parse; `status` not `reviewed`; no `reviewedBy`. Plus the consistency rules: a Sign has the notice if and only if its status is not `reviewed`; the conversation Level has `unavailable` if and only if no conversation Sign is `reviewed`.
     - _Requirements: 3.1, 3.2, 3.3, 3.5, 11.6_
-  - [ ] 7.2 Write the release-check property test (P24)
+  - [x] 7.2 Write the release-check property test (P24)
     - P24: for random manifests and take sets, `ok` is true exactly when every Sign meets every rule; each failure lists the missing item; the shipped manifest satisfies the consistency rules (and currently fails the release check, as it should while all Signs are pending).
     - _Requirements: 3.1 to 3.3, 3.5, 21.3_
-  - [ ] 7.3 Implement `confusion.ts`
+  - [x] 7.3 Implement `confusion.ts`
     - `confusionReport(signs)` on top of `takeDistances` (task 1.7) over the movement parts: Signs with fewer than `MIN_TAKES` Takes listed as "not enough Takes"; per pair of Signs the smallest take-to-take distance and the two take ids; `confusable` at or below `CONFUSION_MAX_DISTANCE`, `close` at or below `CONFUSION_CLOSE_DISTANCE`; per-Sign spread; unique pairs sorted by distance then ids; a note that movement-only distance can over-report.
     - _Requirements: 14.1 to 14.8_
-  - [ ] 7.4 Write the confusion property test (P22)
+  - [x] 7.4 Write the confusion property test (P22)
     - P22 ✱: for random take sets the pair distance is symmetric, no Sign pairs with itself, each pair appears once, pairs sort by distance then ids, Signs with fewer than `MIN_TAKES` have no distances, and spreads equal an independent maximum over own-take distances.
     - _Requirements: 14.1 to 14.8, 20.2_
-  - [ ] 7.5 Add the two scripts and `package.json` entries
+  - [x] 7.5 Add the two scripts and `package.json` entries
     - `scripts/sign-release-check.ts` and `scripts/sign-confusion.ts` read `apps/sign/lesson.json` and `apps/sign/recordings/*.json` with Node `fs` and the Skeleton's `parseRecording`, print a table (and JSON for the confusion script), and exit 1 on a failed release check. `npm run sign:release-check` and `npm run sign:confusion`. No network call, no secret. With no Takes yet, both print a clear "nothing to compare" or "all Signs pending" message.
     - _Requirements: 3.2, 14.4, 21.2_
 

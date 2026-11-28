@@ -11,7 +11,9 @@
     "stats": "node scripts/stats.mjs",
     "check-boundaries": "node scripts/check-boundaries.mjs",
     "postinstall": "npm --prefix server install --no-audit --no-fund",
-    "test:server": "npm --prefix server test"
+    "test:server": "npm --prefix server test",
+    "sign:release-check": "node scripts/run-ts.mjs scripts/sign-release-check.ts",
+    "sign:confusion": "node scripts/run-ts.mjs scripts/sign-confusion.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3"
