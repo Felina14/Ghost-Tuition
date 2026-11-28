@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import * as api from './index';
+import { MAX_PUSH_TO_TALK_MS, MAX_RECAP_CHARS, MAX_TRANSCRIPT_CHARS, MIN_STROKE_EXTENT } from './constants';
+import { normaliseStrokes } from './strokes/normalise';
+import { normaliseTranscript } from './transcript/normalise';
+import type { AppRegistration, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId } from './index';
+
+describe('public API surface (8.4)', () => {
+  it('exports the input helpers and the constants an App may read', () => {
+    expect(api.normaliseStrokes).toBe(normaliseStrokes);
+    expect(api.normaliseTranscript).toBe(normaliseTranscript);
+    expect(api.MIN_STROKE_EXTENT).toBe(MIN_STROKE_EXTENT);
+    expect(api.MAX_TRANSCRIPT_CHARS).toBe(MAX_TRANSCRIPT_CHARS);
+    expect(api.MAX_RECAP_CHARS).toBe(MAX_RECAP_CHARS);
+    expect(api.MAX_PUSH_TO_TALK_MS).toBe(MAX_PUSH_TO_TALK_MS);
+  });
+
+  it('keeps registration, which now takes a checker per slot', () => {
+    expect(typeof api.registerApp).toBe('function');
+    expect(typeof api.registerChecker).toBe('function');
+    expect(typeof api.registerInterpreter).toBe('function');
+  });
+
+  it('exports no handle on the pointer, the canvas, the camera, MediaPipe, the audio context, the microphone or a socket, and nothing internal', () => {
+    const names = Object.keys(api);
+    const forbidden = /(pointer|touchcapture|canvas|camera|tracker|mediapipe|landmarker|audio|mic|socket|websocket|relay|voice|transcribe|stream|getCoachSkin|createAvatar|createRecapFlow|deliver|slots?router|airpen|stepTouch|stepAirPen)/i;
+    expect(names.filter((n) => forbidden.test(n))).toEqual([]);
+    // Only functions and plain constants: nothing that holds a device or a connection.
+    for (const [name, value] of Object.entries(api)) expect(['function', 'number', 'string'], name).toContain(typeof value);
+  });
+
+  it('exports exactly the expected runtime names', () => {
+    expect(Object.keys(api).sort()).toEqual(
+      [
+        'registerApp', 'registerChecker', 'registerInterpreter', 'comparePose', 'compareSequence', 'createPlayer',
+        'normaliseStrokes', 'normaliseTranscript',
+        'POSE_LEFT_SHOULDER', 'POSE_RIGHT_SHOULDER', 'HAND_WRIST', 'HAND_MIDDLE_MCP', 'CONFIDENCE_THRESHOLD', 'DEFAULT_POSE_TOLERANCE',
+        'UNCERTAIN_MARGIN', 'DTW_MATCH_THRESHOLD', 'DTW_BAND_FRACTION', 'DTW_MIN_TIME_SCALE', 'DTW_MAX_TIME_SCALE', 'MIN_SEQUENCE_FRAMES',
+        'RECORDING_FRAME_RATE_HZ', 'DEFAULT_ATTEMPT_WINDOW_MS', 'WEAK_ITEM_THRESHOLD', 'LOWER_SUPPORT_TRIGGER', 'RAISE_SUPPORT_TRIGGER',
+        'PLAYBACK_SPEED_MIN', 'PLAYBACK_SPEED_MAX', 'MIN_STROKE_EXTENT', 'MAX_TRANSCRIPT_CHARS', 'MAX_RECAP_CHARS', 'MAX_PUSH_TO_TALK_MS',
+      ].sort(),
+    );
+  });
+
+  it('exposes the types an App needs for the new slots (compile-time check)', () => {
+    const stroke: Stroke = { source: 'air', points: [] };
+    const normalised: NormalisedStrokes = { strokes: [] };
+    const lang: SpeechLanguage = 'ta-IN';
+    const t: Transcript = { text: 'x', language: lang, source: 'speech', timestamp: 0 };
+    const slot: InputSlot = 'transcript';
+    const input: InputBySlot['transcript'] = t;
+    const checker: Checker<null, 'transcript'> = { check: (i) => ({ status: i.text.length > 0 ? 'correct' : 'uncertain' }) };
+    const strokeChecker: Checker<null, 'stroke'> = { check: (i) => ({ status: i.strokes.length > 0 ? 'correct' : 'uncertain' }) };
+    const recap: RecapGenerator = (r: SessionRecap): RecapRequest => ({ plainText: r.learned.join(', ') || 'Keep going', creativeStyle: 'rhyme' });
+    const coach: CoachSkinId = 'ghost';
+    const reg: AppRegistration<null> = { transcriptChecker: { checker, targetFor: () => null }, strokeChecker: { checker: strokeChecker, targetFor: () => null }, recap };
+    expect([stroke.source, normalised.strokes.length, slot, input.text, coach, typeof reg.recap]).toEqual(['air', 0, 'transcript', 'x', 'ghost', 'function']);
+    expect(checker.check(t, null).status).toBe('correct');
+  });
+});

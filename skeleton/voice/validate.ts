@@ -1,4 +1,4 @@
-import type { RelayMessage } from './events';
+import type { RelayMessage, SpeechLanguage, UnavailableScope } from './events';
 
 export type RelayValidation = { readonly ok: true; readonly message: RelayMessage } | { readonly ok: false; readonly reason: string };
 
@@ -9,11 +9,13 @@ const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.length 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const seq = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 const bool = (v: unknown): v is boolean => typeof v === 'boolean';
+const SPEECH_LANGUAGES: readonly SpeechLanguage[] = ['en-IN', 'en-US', 'ta-IN', 'hi-IN'];
+const SCOPES: readonly UnavailableScope[] = ['voice', 'transcribe', 'recap'];
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 /**
  * The client's own check of a message from the Relay (Req 21.11: only the types are shared with the
- * server). Accepts JSON text of one of the nine relay message types with the right field types, and
+ * server). Accepts JSON text of one of the eleven relay message types with the right field types, and
  * rejects everything else with a reason. It never throws. Rejected messages are ignored by the caller.
  */
 export function validateRelayMessage(data: unknown): RelayValidation {
@@ -54,10 +56,31 @@ export function validateRelayMessage(data: unknown): RelayValidation {
       if (!nonEmpty(m['id'])) return bad('id');
       if (!str(m['text'])) return bad('text');
       return { ok: true, message: { v: 1, type: 'user_transcript', id: m['id'], text: m['text'] } };
-    case 'unavailable':
+    case 'transcript': {
+      if (!nonEmpty(m['id'])) return bad('id');
+      if (!str(m['text'])) return bad('text');
+      const language = SPEECH_LANGUAGES.find((l) => l === m['language']);
+      if (language === undefined) return bad('language');
+      if (!bool(m['final'])) return bad('final');
+      return { ok: true, message: { v: 1, type: 'transcript', id: m['id'], text: m['text'], language, final: m['final'] } };
+    }
+    case 'recap_text':
+      if (!nonEmpty(m['id'])) return bad('id');
+      if (!str(m['text'])) return bad('text');
+      return { ok: true, message: { v: 1, type: 'recap_text', id: m['id'], text: m['text'] } };
+    case 'unavailable': {
       if (!str(m['reason'])) return bad('reason');
       if (!bool(m['retryable'])) return bad('retryable');
-      return { ok: true, message: { v: 1, type: 'unavailable', reason: m['reason'], retryable: m['retryable'] } };
+      // `scope` says which feature is unavailable. Absent means `voice`. An unknown scope is rejected, so a new
+      // kind of message can never be mistaken for a Nova Sonic outage.
+      const scope = m['scope'] === undefined ? undefined : SCOPES.find((x) => x === m['scope']);
+      if (m['scope'] !== undefined && scope === undefined) return bad('scope');
+      if (m['id'] !== undefined && !nonEmpty(m['id'])) return bad('id');
+      return {
+        ok: true,
+        message: { v: 1, type: 'unavailable', reason: m['reason'], retryable: m['retryable'], ...(scope !== undefined ? { scope } : {}), ...(m['id'] !== undefined ? { id: m['id'] as string } : {}) },
+      };
+    }
     case 'error':
       if (!str(m['code'])) return bad('code');
       if (!str(m['message'])) return bad('message');

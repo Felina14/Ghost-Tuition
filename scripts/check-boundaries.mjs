@@ -70,6 +70,11 @@ const APP_TOKENS = [
   ['app-mediaDevices', /\bnavigator\s*\.\s*mediaDevices\b/],
   ['app-audio', /\b(?:webkit)?AudioContext\b/],
   ['app-websocket', /\bWebSocket\b/],
+  // Pointer, canvas and recorder access belongs to the Skeleton: an App gets strokes only through the public API (Req 1.8).
+  ['app-pointer-event', /\bPointerEvent\b/],
+  ['app-pointer-listener', /\baddEventListener\s*\(\s*(['"`])pointer\w*\1/],
+  ['app-canvas-context', /\bgetContext\s*\(/],
+  ['app-media-recorder', /\bMediaRecorder\b/],
 ];
 
 /**
@@ -86,6 +91,8 @@ export function checkFiles(files, appIds = []) {
     const code = stripComments(text);
     const inApps = path.startsWith('apps/');
     const inSkeleton = path.startsWith('skeleton/');
+    // The host entry in src/ is part of the client bundle, so it is held to the same no-AWS rule as the Skeleton.
+    const inClient = inSkeleton || path.startsWith('src/');
     const isTest = TEST.test(path);
     const inServer = path.startsWith('server/src/') && !isTest;
 
@@ -108,15 +115,20 @@ export function checkFiles(files, appIds = []) {
       }
     }
 
+    if (inClient) {
+      for (const { spec, line } of importsOf(code)) {
+        if (/^@aws-sdk(\/|$)/.test(spec)) add(path, line, 'skeleton-aws-sdk', spec);
+      }
+      if (!isTest) for (const m of code.matchAll(/AWS_/g)) add(path, lineOf(code, m.index), 'skeleton-aws-string', 'AWS_');
+    }
+
     if (inSkeleton) {
       for (const { spec, line } of importsOf(code)) {
         if (/(^|\/)apps\//.test(spec) && path !== 'skeleton/shell/discovery.ts') add(path, line, 'skeleton-apps-import', spec);
         if (/(^|\/)_planning\//.test(spec)) add(path, line, 'skeleton-planning-import', spec);
-        if (/^@aws-sdk(\/|$)/.test(spec)) add(path, line, 'skeleton-aws-sdk', spec);
         if (isServer(spec)) add(path, line, 'skeleton-server-import', spec);
       }
       if (!isTest) {
-        for (const m of code.matchAll(/AWS_/g)) add(path, lineOf(code, m.index), 'skeleton-aws-string', 'AWS_');
         for (const { value, line } of stringLiterals(code)) {
           for (const id of appIds) {
             if (value === id || new RegExp(`(^|/)apps/${escape(id)}(/|$)`).test(value)) add(path, line, 'skeleton-app-id', id);
@@ -166,11 +178,12 @@ function walk(root, dir, out) {
   }
 }
 
-/** Checks the real repository under `root`. */
+/** Checks the real repository under `root`: apps, skeleton, the host entry in src, and the relay in server/src. */
 export function checkRepo(root) {
   const files = [];
   walk(root, join(root, 'apps'), files);
   walk(root, join(root, 'skeleton'), files);
+  walk(root, join(root, 'src'), files);
   walk(root, join(root, 'server', 'src'), files);
   return checkFiles(files, readAppIds(root));
 }

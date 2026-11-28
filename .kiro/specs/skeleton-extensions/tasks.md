@@ -161,16 +161,16 @@
     - Arbitrary `recap_text` (markup, control characters, over-long, prompt-like): the stored display text equals the cut plain text; no Voice_Event, Check_Result, App_Event or Lesson_State results.
     - _Requirements: 11.7, 13.5, 13.12, 13.13_
 
-- [ ] 8. Message validators and boundary check (pure)
-  - [ ] 8.1 Extend the client-side validator (`voice/validate.ts`) for `transcript`, `recap_text` and scoped `unavailable`
+- [x] 8. Message validators and boundary check (pure)
+  - [x] 8.1 Extend the client-side validator (`voice/validate.ts`) for `transcript`, `recap_text` and scoped `unavailable`
     - Unknown `scope` is rejected. `scope` defaults to `voice`, so only `voice` switches the Voice_Coach to text-only mode.
     - _Requirements: 7.7, 13.6_
-  - [ ] 8.2 Extend the boundary check script
+  - [x] 8.2 Extend the boundary check script
     - In `/apps/**` flag `PointerEvent`, `addEventListener('pointer…')`, canvas `getContext(`, `MediaRecorder`, and imports of `skeleton/strokes`, `skeleton/transcript`, `skeleton/slots`, `skeleton/coach` and `skeleton/recap`. In `/skeleton` and the client bundle keep flagging `@aws-sdk` and `AWS_`.
     - _Requirements: 1.8, 15.1, 15.2_
-  - [ ] 8.3 Write the property test that the check flags every new forbidden use in a synthetic file set (P57)
+  - [x] 8.3 Write the property test that the check flags every new forbidden use in a synthetic file set (P57)
     - _Requirements: 1.8, 15.2_
-  - [ ] 8.4 Export the new public surface from `skeleton/index.ts`
+  - [x] 8.4 Export the new public surface from `skeleton/index.ts`
     - Types, `InputSlot`, the `strokeChecker`, `transcriptChecker` and `recap` registration fields, `normaliseStrokes`, `normaliseTranscript`, and the constants Apps may read (`MIN_STROKE_EXTENT`, `MAX_TRANSCRIPT_CHARS`, `MAX_RECAP_CHARS`, `MAX_PUSH_TO_TALK_MS`). No pointer handler, canvas context, camera stream, MediaPipe object, audio context, microphone stream or WebSocket.
     - _Requirements: 1.7, 1.8, 1.9, 15.1_
 

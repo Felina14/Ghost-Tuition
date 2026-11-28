@@ -123,3 +123,81 @@ describe('P32 the check flags every forbidden import in a synthetic file set', (
     expect(checkFiles([f('apps/a/m.ts', text)]).map((v) => v.rule).sort()).toEqual(['app-getUserMedia', 'app-mediapipe', 'app-skeleton-deep-import', 'app-websocket']);
   });
 });
+
+// P57
+describe('P57 the check flags every new forbidden use in a synthetic App file set', () => {
+  type Case = { rule: string; path: string; text: string };
+  const name = fc.constantFrom('a', 'b', 'c');
+  const quote = fc.constantFrom("'", '"', '`');
+  const pointerEvent = fc.constantFrom('pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerenter', 'pointer');
+  const newModule = fc.constantFrom('strokes', 'transcript', 'slots', 'coach', 'recap');
+  const file = fc.constantFrom('touch', 'airPen', 'normalise', 'router', 'skins', 'flow', 'index2');
+  const spaces = fc.constantFrom('', ' ', '  ');
+
+  const violation: fc.Arbitrary<Case> = fc.oneof(
+    name.map((n): Case => ({ rule: 'app-pointer-event', path: `apps/${n}/v.ts`, text: 'const handler = (e: PointerEvent) => e.clientX;' })),
+    name.map((n): Case => ({ rule: 'app-pointer-event', path: `apps/${n}/v.ts`, text: 'if (e instanceof PointerEvent) {}' })),
+    fc.tuple(name, pointerEvent, quote, spaces).map(([n, ev, q, sp]): Case => ({ rule: 'app-pointer-listener', path: `apps/${n}/v.ts`, text: `canvas.addEventListener${sp}(${sp}${q}${ev}${q}, onMove);` })),
+    fc.tuple(name, spaces).map(([n, sp]): Case => ({ rule: 'app-canvas-context', path: `apps/${n}/v.ts`, text: `const ctx = canvas.getContext${sp}('2d');` })),
+    name.map((n): Case => ({ rule: 'app-media-recorder', path: `apps/${n}/v.ts`, text: 'const r = new MediaRecorder(stream);' })),
+    fc.tuple(name, newModule, file, fc.constantFrom('import', 'export', 'type', 'dynamic', 'require')).map(([n, mod, fl, kind]): Case => {
+      const spec = `../../skeleton/${mod}/${fl}`;
+      const text =
+        kind === 'import' ? `import { x } from '${spec}';`
+          : kind === 'export' ? `export * from '${spec}';`
+            : kind === 'type' ? `import type { T } from '${spec}';`
+              : kind === 'dynamic' ? `const m = await import('${spec}');`
+                : `const m = require('${spec}');`;
+      return { rule: 'app-skeleton-deep-import', path: `apps/${n}/v.ts`, text };
+    }),
+    // The AWS rules now cover the host entry in src/ as well as /skeleton.
+    name.map((n): Case => ({ rule: 'skeleton-aws-sdk', path: `src/${n}.ts`, text: "import { TranscribeStreamingClient } from '@aws-sdk/client-transcribe-streaming';" })),
+    name.map((n): Case => ({ rule: 'skeleton-aws-sdk', path: `skeleton/${n}/v.ts`, text: "import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';" })),
+    name.map((n): Case => ({ rule: 'skeleton-aws-string', path: `src/${n}.ts`, text: "const region = import.meta.env['AWS_REGION'];" })),
+    name.map((n): Case => ({ rule: 'skeleton-aws-string', path: `skeleton/${n}/v.ts`, text: "const model = process.env['AWS_BEDROCK_MODEL'];" })),
+  );
+
+  const clean: fc.Arbitrary<Case> = fc.oneof(
+    name.map((n): Case => ({ rule: '', path: `apps/${n}/ok.ts`, text: "import { normaliseStrokes, registerApp } from '../../skeleton';\nimport { MIN_STROKE_EXTENT } from '../../skeleton/index';" })),
+    name.map((n): Case => ({ rule: '', path: `apps/${n}/ok.ts`, text: "// PointerEvent, MediaRecorder and canvas.getContext('2d') are Skeleton business\n/* addEventListener('pointerdown') */\nbutton.addEventListener('click', go);" })),
+    name.map((n): Case => ({ rule: '', path: `apps/${n}/ok.ts`, text: "const x = { strokesCount: 1, transcriptText: 'a', recapLines: [] };\nimport { y } from './strokes';\nimport { z } from './recap/local';" })),
+    name.map((n): Case => ({ rule: '', path: `src/${n}.ts`, text: "import { startSkeleton } from '../skeleton';\n// @aws-sdk and AWS_ live only in /server" })),
+    name.map((n): Case => ({ rule: '', path: `skeleton/${n}/ok.test.ts`, text: "const r = 'AWS_REGION';" })),
+    name.map((n): Case => ({ rule: '', path: `server/src/${n}.ts`, text: "import { TranscribeStreamingClient } from '@aws-sdk/client-transcribe-streaming';\nconst r = process.env['AWS_REGION'];" })),
+  );
+
+  it('flags exactly the violating files, naming the rule', () => {
+    fc.assert(
+      fc.property(fc.array(fc.tuple(violation, fc.nat()), { maxLength: 8 }), fc.array(fc.tuple(clean, fc.nat()), { maxLength: 8 }), (vs, cs) => {
+        const files: BoundaryFile[] = [];
+        const expected: string[] = [];
+        vs.forEach(([c, i]) => {
+          const path = c.path.replace(/(v)?\.ts$/, `v${i}_${files.length}.ts`);
+          files.push(f(path, c.text));
+          expected.push(`${path}:${c.rule}`);
+        });
+        cs.forEach(([c, i]) => files.push(f(c.path.replace(/ok(\.test)?\.ts$|\/(a|b|c)\.ts$/, (m) => (m.startsWith('/') ? `/ok${i}_${files.length}.ts` : `ok${i}_${files.length}${m.slice(2)}`)), c.text)));
+        const got = checkFiles(files, []).map((v) => `${v.file}:${v.rule}`);
+        expect([...got].sort()).toEqual([...expected].sort());
+      }),
+    );
+  });
+
+  it('every one of the five new modules is refused as a deep import, and the public entry is not', () => {
+    for (const mod of ['strokes', 'transcript', 'slots', 'coach', 'recap']) {
+      expect(rules([f('apps/a/x.ts', `import { q } from '../../skeleton/${mod}';`)]), mod).toEqual(['apps/a/x.ts:app-skeleton-deep-import']);
+      expect(rules([f('apps/a/x.ts', `import { q } from '../../skeleton/${mod}/index';`)]), mod).toEqual(['apps/a/x.ts:app-skeleton-deep-import']);
+    }
+    expect(rules([f('apps/a/x.ts', "import { q } from '../../skeleton';")])).toEqual([]);
+  });
+
+  it('reports each new use on its own line with the offending text', () => {
+    const text = ['const a = 1;', "el.addEventListener('pointerdown', h);", 'const c = canvas.getContext("2d");', 'new MediaRecorder(s);', 'e instanceof PointerEvent;'].join('\n');
+    expect(checkFiles([f('apps/a/m.ts', text)]).map((v) => `${v.line}:${v.rule}`).sort()).toEqual(['2:app-pointer-listener', '3:app-canvas-context', '4:app-media-recorder', '5:app-pointer-event']);
+  });
+
+  it('the host entry is checked for AWS the same way as the Skeleton, and tests are exempt from the AWS_ rule', () => {
+    expect(rules([f('src/main.ts', "import x from '@aws-sdk/client-s3';\nconst r = 'AWS_REGION';")]).sort()).toEqual(['src/main.ts:skeleton-aws-sdk', 'src/main.ts:skeleton-aws-string']);
+    expect(rules([f('src/main.test.ts', "const r = 'AWS_REGION';")])).toEqual([]);
+  });
+});

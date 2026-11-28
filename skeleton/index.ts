@@ -14,6 +14,11 @@ export type { LandmarkSource, PartSpec } from './checker/landmarks';
 export { createPlayer } from './player/player';
 export type { Player, PlayerOptions, PlayerState } from './player/player';
 export type { Clock } from './clock';
+// Input slots (skeleton-extensions). Apps get strokes and transcripts only as Interpreter inputs or as the
+// normalised strokes and Transcript a Checker receives. The pure helpers are exported so an App's own tests
+// can build the same input the Skeleton delivers. No pointer handler, canvas, microphone or socket is exposed.
+export { normaliseStrokes } from './strokes/normalise';
+export { normaliseTranscript } from './transcript/normalise';
 // Constants Apps may read. Camera, tracker and relay settings are deliberately not exported.
 export {
   POSE_LEFT_SHOULDER,
@@ -35,5 +40,9 @@ export {
   RAISE_SUPPORT_TRIGGER,
   PLAYBACK_SPEED_MIN,
   PLAYBACK_SPEED_MAX,
+  MIN_STROKE_EXTENT,
+  MAX_TRANSCRIPT_CHARS,
+  MAX_RECAP_CHARS,
+  MAX_PUSH_TO_TALK_MS,
 } from './constants';
 export type * from './types';

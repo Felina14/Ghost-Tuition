@@ -114,7 +114,9 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
           break;
         }
         case 'unavailable':
-          feed({ kind: 'unavailable', t: deps.now() });
+          // Only a voice outage switches to text-only. A Transcribe or recap failure (scope) is about that
+          // feature alone and leaves the coach's voice as it is (Req 7.7, 13.6).
+          if (message.scope === undefined || message.scope === 'voice') feed({ kind: 'unavailable', t: deps.now() });
           break;
         default:
           break; // speech_end, error and pong need no client action
