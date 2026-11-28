@@ -109,11 +109,11 @@
     - Statuses are only the three allowed values. A `mistake` has a code from the closed set and non-empty `bodyPart`, `expected`, `actual` and `hint`.
     - _Requirements: 9.1, 9.2_
 
-- [ ] 7. Answer Checker (pure)
-  - [ ] 7.1 Implement `checker.ts`: `parseAnswer` and the transcript `Checker`
+- [x] 7. Answer Checker (pure)
+  - [x] 7.1 Implement `checker.ts`: `parseAnswer` and the transcript `Checker`
     - Digits, or English words from "zero" to "nine hundred ninety-nine" (hyphens, optional "and", case folded, trailing punctuation stripped). Anything else gives `null`. `null` gives `uncertain` with the caption "I did not catch a number. Try again". The result never depends on `source` or `timestamp`. `targetFor(item)` returns `{answer}`.
     - _Requirements: 14.3, 14.4, 14.5, 14.6, 14.7_
-  - [ ] 7.2 Write the property test for answer parsing (A9)
+  - [x] 7.2 Write the property test for answer parsing (A9)
     - For every `n` in 0..999, digits and a test-only English number writer (with "and", hyphens, capitals and a trailing full stop) parse to `n`. Out-of-grammar tokens, numbers above 999 and over-long phrases give `null`. Same text from `speech` and `typed` gives equal results.
     - _Requirements: 14.3, 14.4, 14.7, 20.10_
 

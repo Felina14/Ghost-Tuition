@@ -2,11 +2,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { advance, initialAir } from '../airGesture';
 import type { AirEvent, AirInput } from '../airGesture';
-import { ATTEMPT_HOLD_MS, BEAD_PITCH_AIR, BEAM_Y_AIR, DIRECTION_MIN_TRAVEL, FINGER_DOMINANCE_MARGIN, FINGER_MOVE_MIN, GESTURE_START_MOVE, GESTURE_TIMEOUT_MS } from '../constants';
+import { ATTEMPT_HOLD_MS, BEAD_PITCH_AIR, BEAM_Y_AIR, DIRECTION_MIN_TRAVEL, FINGER_DOMINANCE_MARGIN, FINGER_MOVE_MIN, GESTURE_START_MOVE, GESTURE_TIMEOUT_MS, REST_STEP_EPS } from '../constants';
 import type { AirState, Finger } from '../types';
 import { FRAME_MS, RAW_PER_UNIT, REST_TIP_X, REST_TIP_Y, ZONE_X, gestureFrames, handFrame } from './helpers';
 
 const FINGERS: readonly Finger[] = ['thumb', 'index', 'other'];
+/** The default ramp length of `gestureFrames`. */
+const RAMP_FRAMES = 6;
 
 interface Run {
   readonly events: ReadonlyArray<{ readonly at: number; readonly event: AirEvent }>;
@@ -38,6 +40,11 @@ function reference(
   const b = disp[best];
   if (Math.abs(b - GESTURE_START_MOVE) < 1e-6 || Math.abs(b - FINGER_MOVE_MIN) < 1e-6 || Math.abs(b - disp[second] - FINGER_DOMINANCE_MARGIN) < 1e-6) return 'skip';
   if (b < GESTURE_START_MOVE) return { kind: 'none' };
+  // design.md "Air gesture detection" step 1 and 2: a finger leaves the rest pose only when it moves REST_STEP_EPS or more between two frames.
+  // gestureFrames spreads each move over RAMP_FRAMES frames, so a flex whose per-frame step stays under REST_STEP_EPS is slow drift and opens nothing.
+  const step = b / RAMP_FRAMES;
+  if (Math.abs(step - REST_STEP_EPS) < 1e-6) return 'skip';
+  if (step < REST_STEP_EPS) return { kind: 'none' };
   if (b < FINGER_MOVE_MIN || b - disp[second] < FINGER_DOMINANCE_MARGIN) return { kind: 'ambiguous' };
   const startY = tipStartY + (REST_TIP_Y[best] - REST_TIP_Y[primary]) * RAW_PER_UNIT;
   if (Math.abs(startY - BEAM_Y_AIR) < 1e-6) return 'skip';

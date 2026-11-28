@@ -101,11 +101,13 @@ export type ItemKind = 'show' | 'add' | 'subtract' | 'complement';
 
 /** What the transcript Checker needs from an Item. */
 export interface AnswerTarget {
-  readonly answer: number;
+  /** The whole number the learner must give, or null when the Item's target is not valid (the Checker then answers `uncertain`). */
+  readonly answer: number | null;
 }
 
 /** The validated `target` of a manifest Item (design.md "Manifest"). */
 export interface ItemTarget extends AnswerTarget {
+  readonly answer: number;
   readonly kind: ItemKind;
   readonly operands: readonly number[];
   /** Value shown on the rods before the learner moves anything. */

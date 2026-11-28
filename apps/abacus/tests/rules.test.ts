@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { AppEvent, CheckResult, InterpreterInput, Item, JsonObject } from '../../../skeleton/index';
+import { checker } from '../checker';
 import { MISTAKE_CODES } from '../hints';
 import { interpreter, initialState } from '../interpreter';
 import { onAppEvent } from '../rules';
@@ -201,7 +202,14 @@ describe('A18: doubt gives uncertain (Req 8.6, 8.7, 9.3)', () => {
     );
   });
 
-  it.todo('an unparsable spoken or typed answer is uncertain, never a mistake (the answer Checker, task 7)');
+  it('an unparsable spoken or typed answer is uncertain, never a mistake or correct', () => {
+    fc.assert(
+      fc.property(fc.constantFrom('', 'um', 'forty twenty', '1000', '4.5', 'one hundred hundred', '-5', 'seven eleven', 'and', 'hundred'), fc.constantFrom('speech' as const, 'typed' as const), fc.integer({ min: 0, max: 999 }), (text, source, answer) => {
+        expect(checker.check({ text, language: 'en-IN', source, timestamp: 1 }, { answer })).toEqual({ status: 'uncertain' });
+      }),
+    );
+    expect(checker.check({ text: 'seven', language: 'en-IN', source: 'typed', timestamp: 1 }, { answer: null })).toEqual({ status: 'uncertain' });
+  });
 });
 
 describe('A19: the result set is closed (Req 9.1, 9.2)', () => {

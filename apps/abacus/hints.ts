@@ -12,6 +12,8 @@ export const MISTAKE_CODES: readonly MistakeCode[] = ['wrong-finger-remove', 'wr
 export const UNCERTAIN_CAPTIONS = {
   'out-of-range': 'That bead is already there',
   ambiguous: 'I could not tell which finger moved',
+  /** A spoken or typed answer that is not a whole number from 0 to 999 (Req 14.4). */
+  'no-number': 'I did not catch a number. Try again',
 } as const;
 
 export const HINTS = {
