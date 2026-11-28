@@ -1,3 +1,4 @@
+// Note (skeleton-extensions task 2.2): a manifest with no landmarkers has no normalisation mode. The camera paths below are skipped for such Apps in tasks 5.1 and 15.1; until then `?? 'body'` keeps the types honest.
 import type { GateEffect, GateState } from '../gate/gate';
 import { requiredParts } from '../tracker/confidence';
 import { createGateRunner, type DeliveredFrame } from '../tracker/runner';
@@ -116,9 +117,9 @@ export function createShell(deps: ShellDeps): Shell {
     const mine = generation;
     const reg = registrationOf(app.id);
     const m = app.manifest;
-    const required = requiredParts(m.landmarkers, m.requiredHands, m.normalisation);
+    const required = requiredParts(m.landmarkers, m.requiredHands, m.normalisation ?? 'body');
     const offerNonCamera = nonCamera(app.id) ? (): void => startNoCamera(app) : undefined;
-    const cfg: TrackerConfig = { declared: m.landmarkers, mode: m.normalisation, ...(m.requiredHands ? { requiredHands: m.requiredHands } : {}), nonCameraPath: offerNonCamera !== undefined };
+    const cfg: TrackerConfig = { declared: m.landmarkers, mode: m.normalisation ?? 'body', ...(m.requiredHands ? { requiredHands: m.requiredHands } : {}), nonCameraPath: offerNonCamera !== undefined };
 
     const guard = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A): void => {
       if (mine === generation) fn(...a);
@@ -178,7 +179,7 @@ export function createShell(deps: ShellDeps): Shell {
     const container = doc.createElement('div');
     root.append(container);
     const runner = createGateRunner({
-      mode: app.manifest.normalisation,
+      mode: app.manifest.normalisation ?? 'body',
       onDeliver: () => undefined,
       onEffect: (e, s) => mount?.sink.onGateEffect(e, s),
     });

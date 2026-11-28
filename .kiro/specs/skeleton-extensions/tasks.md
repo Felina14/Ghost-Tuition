@@ -33,19 +33,19 @@
     - Keep the existing test that the file has only type exports, so the relay can still `import type` from it.
     - _Requirements: 7.1, 7.5, 7.6, 7.13, 10.14, 13.1, 13.4_
 
-- [ ] 2. Manifest parser and printer additions (pure)
-  - [ ] 2.1 Parse and validate `inputs`, `penHand`, `speechLanguages` and `coach`
+- [x] 2. Manifest parser and printer additions (pure)
+  - [x] 2.1 Parse and validate `inputs`, `penHand`, `speechLanguages` and `coach`
     - Unknown `inputs` value, `air` without `hands`, `voice` without a valid `speechLanguages` list, a language code outside `en-IN, en-US, ta-IN, hi-IN`, unknown `coach`, and `penHand` without `air` each return an error naming the field path (and the value where stated). `coach` defaults to `bones`.
     - _Requirements: 1.1, 1.2, 1.3, 3.1, 6.2, 6.3, 10.1, 10.2_
-  - [ ] 2.2 Allow an empty `landmarkers` list and no `normalisation` for touch or voice Apps
+  - [x] 2.2 Allow an empty `landmarkers` list and no `normalisation` for touch or voice Apps
     - Only when `inputs` contains `touch` or `voice` and not `air`. Otherwise skeleton-core rules 15.7 and 15.9 still apply. Make Item `recording` optional when the App declares no landmarker.
     - _Requirements: 1.4_
-  - [ ] 2.3 Extend the Manifest_Printer with the new fields in a fixed key order
+  - [x] 2.3 Extend the Manifest_Printer with the new fields in a fixed key order
     - _Requirements: 1.1, 6.2, 10.1_
-  - [ ] 2.4 Write the property test for rejection and round trip (P43)
+  - [x] 2.4 Write the property test for rejection and round trip (P43)
     - Generators: otherwise-valid manifests with one injected violation (each rule in 2.1); random valid manifests including cameraless ones. Assert every violation is rejected naming its path, and `parse(print(m))` equals `m`.
     - _Requirements: 1.2, 1.3, 1.4, 3.1, 6.3, 10.2_
-  - [ ] 2.5 Add unit tests from a table of invalid and valid manifests (independent reference, not a round trip)
+  - [x] 2.5 Add unit tests from a table of invalid and valid manifests (independent reference, not a round trip)
     - _Requirements: 1.2, 1.3, 1.4, 6.3, 10.2_
 
 - [ ] 3. Strokes (pure)

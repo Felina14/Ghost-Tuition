@@ -57,7 +57,8 @@ export interface LessonManifest {
   readonly description: string;
   readonly order: number;
   readonly landmarkers: readonly LandmarkerName[];
-  readonly normalisation: NormalisationMode;
+  /** Absent only for Apps with no landmarker (touch or voice only), which have nothing to normalise. */
+  readonly normalisation?: NormalisationMode;
   readonly requiredHands?: readonly Side[];
   readonly requiresCitation?: boolean;
   /** Input slots the App uses beyond landmark frames: touch strokes, air-pen strokes, spoken or typed transcripts. */

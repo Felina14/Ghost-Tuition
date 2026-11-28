@@ -69,7 +69,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const live = createLiveRegion(doc);
     wrap.append(live.element as unknown as HTMLElement);
     const reduced = watchReducedMotion(win, () => undefined);
-    const avatar = createAvatar({ canvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation });
+    const avatar = createAvatar({ canvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body' });
 
     let voiceOn = true;
     const audio = createAudioOutput(() => new win.AudioContext() as unknown as AudioContextLike);

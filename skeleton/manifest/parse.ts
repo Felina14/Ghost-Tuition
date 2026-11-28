@@ -1,7 +1,10 @@
 import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
 import type { JsonObject } from '../types/judging';
 import type { Citation, Item, LessonManifest, Level, PassCriteria } from '../types/lesson';
-import { validateLandmarkerMode, type ManifestError } from './validate';
+import type { InputKind } from '../types/lesson';
+import type { CoachSkinId } from '../types/coach';
+import type { SpeechLanguage } from '../types/transcript';
+import { allowsNoLandmarkers, validateInputFields, validateLandmarkerMode, type ManifestError } from './validate';
 
 export interface ManifestContext {
   /** Recording paths found at build time, written as they appear in `item.recording`. */
@@ -19,7 +22,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'supportLevels', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'speechLanguages', 'coach', 'supportLevels', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'citation', 'attemptWindowMs', 'pass', 'target'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -83,9 +86,11 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
   }
   const before = errors.length;
   unknownKeys(v, ITEM_KEYS, `${path}.`, errors);
-  for (const k of ['id', 'label', 'recording']) {
+  for (const k of ['id', 'label']) {
     if (!isNonEmptyStr(v[k])) errors.push({ path: `${path}.${k}`, message: `${k} must be a non-empty string` });
   }
+  // `recording` is optional here; whether it is required depends on the App's landmarkers (checked in parseManifest).
+  if (v['recording'] !== undefined && !isNonEmptyStr(v['recording'])) errors.push({ path: `${path}.recording`, message: 'recording must be a non-empty string' });
   const citation = v['citation'] === undefined ? undefined : parseCitation(v['citation'], `${path}.citation`, errors);
   if (v['attemptWindowMs'] !== undefined && !(typeof v['attemptWindowMs'] === 'number' && Number.isFinite(v['attemptWindowMs']) && v['attemptWindowMs'] > 0)) {
     errors.push({ path: `${path}.attemptWindowMs`, message: 'attemptWindowMs must be a positive number' });
@@ -96,7 +101,7 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
   return {
     id: v['id'] as string,
     label: v['label'] as string,
-    recording: v['recording'] as string,
+    ...(v['recording'] !== undefined ? { recording: v['recording'] as string } : {}),
     ...(citation ? { citation } : {}),
     ...(v['attemptWindowMs'] !== undefined ? { attemptWindowMs: v['attemptWindowMs'] as number } : {}),
     pass,
@@ -122,7 +127,8 @@ function parseLevel(v: unknown, path: string, errors: ManifestError[]): Level | 
 /**
  * Parses lesson.json text and collects all errors, not just the first (Req 15.2). Order of checks:
  * JSON syntax, schema, landmarkers, mode, mode versus landmarker, requiredHands, duplicate item
- * ids, level references, recording paths, citations.
+ * ids, level references, recording paths, citations. Input fields (`inputs`, `penHand`,
+ * `speechLanguages`, `coach`) are checked right after the landmarker rules.
  */
 export function parseManifest(text: string, ctx: ManifestContext): ParseManifestResult {
   let doc: unknown;
@@ -173,8 +179,9 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     });
   }
 
-  // 2. Landmarkers, mode, mode versus landmarker.
-  errors.push(...validateLandmarkerMode(doc['landmarkers'], doc['normalisation']));
+  // 2. Landmarkers, mode, mode versus landmarker. A touch or voice App without `air` may list none (Req 1.4).
+  errors.push(...validateLandmarkerMode(doc['landmarkers'], doc['normalisation'], { allowEmpty: allowsNoLandmarkers(doc['inputs']) }));
+  errors.push(...validateInputFields(doc));
 
   // 3. requiredHands.
   const rh = doc['requiredHands'];
@@ -200,7 +207,11 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
       if (!seen.has(id) && itemsOk) errors.push({ path: `levels[${index}].items[${k}]`, message: `Level "${level.id}" references unknown item "${id}"` });
     });
   });
+  const declaresLandmarker = Array.isArray(doc['landmarkers']) && doc['landmarkers'].length > 0;
   items.forEach(({ index, item }) => {
+    if (item.recording === undefined && declaresLandmarker) {
+      errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" has no recording, and this App declares a landmarker, so it needs a demonstration` });
+    }
     if (item.recording !== undefined && !ctx.recordingPaths.has(item.recording)) {
       errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" lists recording "${item.recording}", which is not included in the build` });
     }
@@ -219,9 +230,13 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     description: doc['description'] as string,
     order: doc['order'] as number,
     landmarkers: doc['landmarkers'] as LandmarkerName[],
-    normalisation: doc['normalisation'] as NormalisationMode,
+    ...(doc['normalisation'] !== undefined ? { normalisation: doc['normalisation'] as NormalisationMode } : {}),
     ...(rh !== undefined ? { requiredHands: rh as Side[] } : {}),
     ...(doc['requiresCitation'] !== undefined ? { requiresCitation: doc['requiresCitation'] as boolean } : {}),
+    ...(doc['inputs'] !== undefined ? { inputs: doc['inputs'] as InputKind[] } : {}),
+    ...(doc['penHand'] !== undefined ? { penHand: doc['penHand'] as Side } : {}),
+    ...(doc['speechLanguages'] !== undefined ? { speechLanguages: doc['speechLanguages'] as SpeechLanguage[] } : {}),
+    ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     supportLevels: supportLevels as string[],
     items: items.map((x) => x.item),
     levels: levels.map((x) => x.level),

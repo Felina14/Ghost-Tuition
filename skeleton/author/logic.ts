@@ -40,7 +40,7 @@ export interface AuthorConfig {
 
 /** The tracking set-up of an App: its landmarkers, mode and required hands (Req 24.2). */
 export function configOfApp(manifest: LessonManifest): AuthorConfig {
-  return { declared: manifest.landmarkers, mode: manifest.normalisation, ...(manifest.requiredHands ? { requiredHands: manifest.requiredHands } : {}) };
+  return { declared: manifest.landmarkers, mode: manifest.normalisation ?? 'body', ...(manifest.requiredHands ? { requiredHands: manifest.requiredHands } : {}) };
 }
 
 export type SetupResult = { readonly ok: true; readonly config: AuthorConfig } | { readonly ok: false; readonly errors: readonly ManifestError[] };

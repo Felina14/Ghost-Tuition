@@ -6,6 +6,14 @@ export interface ManifestError {
 
 export const LANDMARKER_NAMES = ['pose', 'hands', 'face'] as const;
 export const MODE_NAMES = ['body', 'hand'] as const;
+export const INPUT_KINDS = ['touch', 'air', 'voice'] as const;
+/** The Amazon Transcribe streaming languages the Skeleton supports (design.md, "Relay: Transcribe streaming"). */
+export const SPEECH_LANGUAGES = ['en-IN', 'en-US', 'ta-IN', 'hi-IN'] as const;
+export const COACH_SKINS = ['bones', 'ghost'] as const;
+/** The coach used when the manifest has no `coach` field (Req 10.1). The parser leaves the field absent; consumers apply this. */
+export const DEFAULT_COACH = 'bones' as const;
+/** The pen hand used when the manifest has no `penHand` field (Req 3.1). The parser leaves the field absent; consumers apply this. */
+export const DEFAULT_PEN_HAND = 'right' as const;
 
 const show = (v: unknown): string => {
   try {
@@ -20,10 +28,15 @@ const show = (v: unknown): string => {
  * Shared by the manifest parser and by Author Mode when no App is selected (Req 24.3).
  * `landmarkers` and `normalisation` are the raw values; paths are `landmarkers` and `normalisation`.
  */
-export function validateLandmarkerMode(landmarkers: unknown, normalisation: unknown): ManifestError[] {
+export function validateLandmarkerMode(landmarkers: unknown, normalisation: unknown, options: { readonly allowEmpty?: boolean } = {}): ManifestError[] {
   const errors: ManifestError[] = [];
   let names: string[] | null = null;
-  if (landmarkers === undefined || (Array.isArray(landmarkers) && landmarkers.length === 0)) {
+  // An App with touch or voice input and no `air` input may list no landmarkers and no mode (Req 1.4).
+  const cameraless = options.allowEmpty === true && Array.isArray(landmarkers) && landmarkers.length === 0;
+  if (cameraless) {
+    names = [];
+    if (normalisation === undefined) return errors;
+  } else if (landmarkers === undefined || (Array.isArray(landmarkers) && landmarkers.length === 0)) {
     errors.push({ path: 'landmarkers', message: 'landmarkers is required and must list at least one of pose, hands, face' });
   } else if (!Array.isArray(landmarkers)) {
     errors.push({ path: 'landmarkers', message: 'landmarkers must be a list of pose, hands, face' });
@@ -48,6 +61,63 @@ export function validateLandmarkerMode(landmarkers: unknown, normalisation: unkn
     if (normalisation === 'body' && !names.includes('pose')) {
       errors.push({ path: 'normalisation', message: 'Mode "body" requires the `pose` landmarker' });
     }
+  }
+  return errors;
+}
+
+/** True when the raw `inputs` value is a list that contains `touch` or `voice` and not `air`: the App may then have no landmarkers (Req 1.4). */
+export function allowsNoLandmarkers(inputs: unknown): boolean {
+  if (!Array.isArray(inputs)) return false;
+  return !inputs.includes('air') && (inputs.includes('touch') || inputs.includes('voice'));
+}
+
+/**
+ * Validates `inputs`, `penHand`, `speechLanguages` and `coach` against the landmarkers (Req 1.2, 1.3, 3.1, 6.2, 6.3, 10.1, 10.2).
+ * Every error names its field path, and the value where the requirement asks for it.
+ */
+export function validateInputFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
+  const errors: ManifestError[] = [];
+  const inputs = doc['inputs'];
+  let kinds: string[] = [];
+  if (inputs !== undefined) {
+    if (!Array.isArray(inputs)) errors.push({ path: 'inputs', message: 'inputs must be a list of touch, air, voice' });
+    else {
+      inputs.forEach((v: unknown, i) => {
+        if (typeof v === 'string' && (INPUT_KINDS as readonly string[]).includes(v)) kinds.push(v);
+        else errors.push({ path: `inputs[${i}]`, message: `Unknown input ${show(v)}. Use touch, air or voice` });
+      });
+    }
+  }
+  const landmarkers = doc['landmarkers'];
+  const hasHands = Array.isArray(landmarkers) && landmarkers.includes('hands');
+  if (kinds.includes('air') && !hasHands) {
+    errors.push({ path: 'inputs', message: 'Air-pen input requires the `hands` landmarker' });
+  }
+
+  const pen = doc['penHand'];
+  if (pen !== undefined) {
+    if (pen !== 'left' && pen !== 'right') errors.push({ path: 'penHand', message: `Invalid penHand ${show(pen)}. Use "left" or "right"` });
+    else if (!kinds.includes('air')) errors.push({ path: 'penHand', message: 'penHand requires the `air` input' });
+  }
+
+  const langs = doc['speechLanguages'];
+  const voice = kinds.includes('voice');
+  if (langs === undefined) {
+    if (voice) errors.push({ path: 'speechLanguages', message: 'The `voice` input requires speechLanguages with at least one of en-IN, en-US, ta-IN, hi-IN' });
+  } else if (!Array.isArray(langs)) {
+    errors.push({ path: 'speechLanguages', message: 'speechLanguages must be a list of en-IN, en-US, ta-IN, hi-IN' });
+  } else {
+    if (langs.length === 0 && voice) errors.push({ path: 'speechLanguages', message: 'The `voice` input requires at least one speech language' });
+    langs.forEach((v: unknown, i) => {
+      if (!(typeof v === 'string' && (SPEECH_LANGUAGES as readonly string[]).includes(v))) {
+        errors.push({ path: `speechLanguages[${i}]`, message: `Unsupported speech language ${show(v)}. Use en-IN, en-US, ta-IN or hi-IN` });
+      }
+    });
+  }
+
+  const coach = doc['coach'];
+  if (coach !== undefined && !(typeof coach === 'string' && (COACH_SKINS as readonly string[]).includes(coach))) {
+    errors.push({ path: 'coach', message: `Invalid coach ${show(coach)}. Use "bones" or "ghost"` });
   }
   return errors;
 }
