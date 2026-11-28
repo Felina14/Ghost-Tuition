@@ -137,11 +137,11 @@
     - P19: each of a synthetic Sign's own Takes fed as the attempt is `correct` against the other Takes.
     - _Requirements: 3.4, 5.1 to 5.5, 20.2_
 
-- [ ] 6. Answer Checker for the conversation (pure)
-  - [ ] 6.1 Implement `answer.ts`
+- [x] 6. Answer Checker for the conversation (pure)
+  - [x] 6.1 Implement `answer.ts`
     - `matchGloss(text)` with the Skeleton's `normaliseTranscript`, lower-casing, punctuation stripping and whole-word matching against the 12 glosses and a small fixed synonym list in code; more than `MAX_ANSWER_WORDS` tokens, none, or two different Signs found gives `null`. The transcript Checker returns `correct`, `mistake` `answer.wrong` (heard gloss in `actual`) or `uncertain`. Spoken and typed Transcripts with equal text give equal results.
     - _Requirements: 11.1, 11.2, 11.5_
-  - [ ] 6.2 Write the answer property tests (P20, P21)
+  - [x] 6.2 Write the answer property tests (P20, P21)
     - P20 ✱: `matchGloss` equals a table-driven reference over gloss, synonyms, case, punctuation, extra words and two-sign texts; spoken and typed with equal text are equal; an empty, unparsable, over-long or two-sign Transcript is `uncertain`, never `mistake`; another of the 12 is `answer.wrong`.
     - P21: for an `ask` Item the frame result equals the result for the Sign it names; the Transcript never reaches a frame verdict, and no model output is an input to either Checker.
     - _Requirements: 11.2, 11.3, 11.5, 20.2, 20.3_
