@@ -55,3 +55,7 @@ export const POSE_LEFT_HIP = 23;
 export const POSE_RIGHT_HIP = 24;
 /** MediaPipe hand landmark indices of the five fingertips: thumb, index, middle, ring, pinky. Fixed by the hand model, like HAND_WRIST. */
 export const HAND_TIPS: readonly [number, number, number, number, number] = [4, 8, 12, 16, 20];
+/** The left and right landmarks of the MediaPipe pose model, as index pairs (eyes, ears, mouth, shoulders, elbows, wrists, pinkies, index fingers, thumbs, hips, knees, ankles, heels, feet). Mirroring swaps each pair. The nose (0) is on the middle line and has no partner. Fixed by the model (checked against the Pose Landmarker table). */
+export const POSE_MIRROR_PAIRS: readonly (readonly [number, number])[] = [
+  [1, 4], [2, 5], [3, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32],
+];

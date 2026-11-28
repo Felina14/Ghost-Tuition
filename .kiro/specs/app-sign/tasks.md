@@ -76,20 +76,20 @@
     - P31: `targetFor(item, takes)` passes takes in manifest order with ids from the paths; a malformed target gives `null` and the Checker later gives `uncertain`.
     - _Requirements: 5.1, 5.3, 15.4_
 
-- [ ] 3. Geometry: mirroring, orientation and location (pure)
-  - [ ] 3.1 Implement `mirrorFrame` in `mirror.ts`
+- [x] 3. Geometry: mirroring, orientation and location (pure)
+  - [x] 3.1 Implement `mirrorFrame` in `mirror.ts`
     - Negates x of pose, hand and face points; swaps the pose left/right index pairs (a table), the hands, `poseVisibility` and `handFlags` sides. Body frames only; face is negated, not re-indexed (Decision 11). Verify the pose pair indices with Context7.
     - _Requirements: 8.1, 8.3_
-  - [ ] 3.2 Write the mirror property test (P8)
+  - [x] 3.2 Write the mirror property test (P8)
     - P8 ✱: `mirrorFrame(mirrorFrame(f))` equals `f`; swapped pairs equal an independent hand-written pair table; a hand-flag side and visibility follow their landmarks.
     - _Requirements: 8.1, 8.3_
-  - [ ] 3.3 Implement `orientationOf(frames, hands)` in `orientation.ts`
+  - [x] 3.3 Implement `orientationOf(frames, hands)` in `orientation.ts`
     - A hand is in play when its pose wrist is visible and more than `HAND_PLAY_ABOVE_HIPS` above the hip midpoint; used when in play in at least `HAND_PLAY_MIN_FRACTION` of the frames where wrist and hips were visible; a hand seen in fewer than `MIN_FEATURE_VISIBLE_FRAMES` frames is "not seen", not "not used". Returns `right`, `left`, `both` or `none` and the verdict table for `one` and `two` signs of the design (including `sign.hand` mistakes and `unseen`).
     - _Requirements: 4.4, 6.7, 8.1, 8.2, 8.3_
-  - [ ] 3.4 Implement the zone anchors and `zoneOf` in `location.ts`
+  - [x] 3.4 Implement the zone anchors and `zoneOf` in `location.ts`
     - Anchors per frame from the same frame's nose, mouth and shoulders; nearest anchor within `LOCATION_ZONE_TOLERANCE`, else `neutral`; a frame with a low-confidence nose or mouth has no anchors and does not count as visible for `location`. The location verdict, the contact check with `contactFromPose` and `POSE_CONTACT_DISTANCE` for a `touches` Sign (`unknown` is `uncertain`).
     - _Requirements: 4.5, 6.2, 6.6_
-  - [ ] 3.5 Write the location, orientation and contact property tests (P9, P14, P18)
+  - [x] 3.5 Write the location, orientation and contact property tests (P9, P14, P18)
     - P9: a one-handed synthetic attempt that is the mirror of a Take gives the same verdict as the unmirrored one against the same Take; both hands raised in a one-handed sign is `sign.hand`, never `correct`; ties go to the right.
     - P14 ✱: `zoneOf` equals an independent distance table; at least `LOCATION_MIN_FRACTION` of frames in the expected zone is a match; none within `LOCATION_ZONE_TOLERANCE + UNCERTAIN_MARGIN` is a mistake whose `actual` is the most frequent zone; in between is `uncertain`.
     - P18: contact judged from wrists within `POSE_CONTACT_DISTANCE` is the same with garbage hand landmarks and `overlap` flags; a wrist below `CONFIDENCE_THRESHOLD` gives `uncertain`, never `mistake`.
