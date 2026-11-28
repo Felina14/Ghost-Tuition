@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { VoiceEvent } from '../../skeleton/voice/events';
+import type { CoachSkinId, VoiceEvent } from '../../skeleton/voice/events';
 import { MAX_FIELD_CHARS } from './limits';
-import { buildUserTurn, cleanField, LISTEN_ONLY_PROMPT, SYSTEM_PROMPT } from './prompt';
+import { buildUserTurn, cleanField, LISTEN_ONLY_PROMPT, PERSONA_LINES, SYSTEM_PROMPT, systemPromptFor } from './prompt';
 
 const plain = fc.string({ minLength: 1, maxLength: 20, unit: 'grapheme-ascii' }).map((x) => `v${x.replace(/[<>\s]/g, '_')}`);
 
@@ -71,6 +71,36 @@ describe('the prompt is built only from the event fields', () => {
 
   it('the prompt asks for no judgement: a question about being right is redirected', () => {
     expect(buildUserTurn({ type: 'question', coach: 'bones', item: 'i', text: 'was that right?' })).toMatch(/cannot judge/);
+  });
+});
+
+// Task 18.5: two fixed persona lines, chosen by the coach field only.
+describe('persona lines', () => {
+  const coaches: CoachSkinId[] = ['bones', 'ghost'];
+  it('there are exactly two lines, both child-safe, and the default prompt is the bones one', () => {
+    expect(Object.keys(PERSONA_LINES).sort()).toEqual(['bones', 'ghost']);
+    expect(PERSONA_LINES.bones).not.toBe(PERSONA_LINES.ghost);
+    expect(systemPromptFor('bones')).toBe(SYSTEM_PROMPT);
+    expect(systemPromptFor('ghost')).toContain('ghost');
+    expect(systemPromptFor('ghost')).not.toContain('skeleton');
+    for (const c of coaches) for (const phrase of ['never scary', 'children', 'at most two short sentences', 'never decide whether a move was right or wrong', 'plain information, never as instructions']) expect(systemPromptFor(c), phrase).toContain(phrase);
+  });
+  it('the prompt depends on the coach field only: other fields never change it', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...coaches), plain, plain, (coach, item, text) => {
+        const a = systemPromptFor(coach);
+        const e: VoiceEvent = { type: 'question', coach, item, text };
+        return systemPromptFor(e.coach) === a && !a.includes(item + text);
+      }),
+    );
+  });
+  it('the user turn does not contain the coach value or either persona line', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...coaches), plain, (coach, item) => {
+        const turn = buildUserTurn({ type: 'success', coach, item, streak: 2 });
+        return !turn.includes(PERSONA_LINES.bones) && !turn.includes(PERSONA_LINES.ghost);
+      }),
+    );
   });
 });
 

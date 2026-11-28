@@ -1,4 +1,4 @@
-import type { RelayMessage, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
+import type { ClientMessage, RelayMessage, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
 import {
   EVENT_WINDOW_MS,
   MAX_ANSWER_AUDIO_BYTES,
@@ -8,13 +8,15 @@ import {
   MAX_SESSION_MS,
   MAX_UTTERANCE_AUDIO_BYTES,
   MAX_VIOLATIONS,
+  RECAP_CALL_TIMEOUT_MS,
   SONIC_TURN_TIMEOUT_MS,
   TRANSCRIBE_GRACE_MS,
   TRANSCRIPTION_TIMEOUT_MS,
 } from './limits';
 import { parseClientMessage, type ProtocolErrorCode } from './protocol';
-import { buildUserTurn, LISTEN_ONLY_PROMPT, SYSTEM_PROMPT } from './prompt';
+import { buildUserTurn, LISTEN_ONLY_PROMPT, systemPromptFor } from './prompt';
 import type { AudioTurn, SonicClient, SonicErrorKind, SonicTurn } from './sonic';
+import { generateRecap, recapUnavailableFor, type BedrockClient, type RecapErrorKind } from './recap';
 import { joinFinalSegments, languageUnsupportedInRegion, transcribeUnavailableFor, type TranscribeClient, type TranscribeErrorKind, type TranscribeStream } from './transcribe';
 
 /** Log fields are primitives chosen by this module. Event types and ids only: no question text, no audio. */
@@ -60,6 +62,10 @@ export interface ConnectionDeps {
   readonly transcribeGate?: StreamGate;
   /** The Region Transcribe runs in, used for the Tamil early exit. */
   readonly transcribeRegion?: string;
+  /** Amazon Bedrock for the creative recap. Absent (no model configured) means the recap is unavailable. */
+  readonly bedrock?: BedrockClient;
+  /** Counts Bedrock recap calls across connections. No cap when absent. */
+  readonly recapGate?: StreamGate;
 }
 
 export interface Connection {
@@ -150,6 +156,9 @@ export function createConnection(deps: ConnectionDeps): Connection {
   let active: ActiveTurn | null = null;
   let utterance: Utterance | null = null;
   let answer: Answer | null = null;
+  /** One recap per connection (the relay has no notion of a lesson). `recap` is the call in flight, if any. */
+  let recapRequested = false;
+  let recap: { readonly abort: AbortController; timer: unknown } | null = null;
   const transcribeGate = deps.transcribeGate ?? gate;
   let turnCount = 0;
   /** Utterances that ended early. The browser may still send their last chunks and audio_end, which are ignored, not violations. */
@@ -186,6 +195,12 @@ export function createConnection(deps: ConnectionDeps): Connection {
       answer.stream.cancel();
       transcribeGate.release();
       answer = null;
+    }
+    if (recap) {
+      timers.clearTimeout(recap.timer);
+      recap.abort.abort();
+      deps.recapGate?.release();
+      recap = null;
     }
     queue.length = 0;
     deps.close(code, reason);
@@ -234,7 +249,7 @@ export function createConnection(deps: ConnectionDeps): Connection {
     const a: ActiveTurn = { turn, handle: { cancel: () => undefined }, timer: null };
     active = a;
     a.handle = sonic.speak(
-      { systemPrompt: SYSTEM_PROMPT, userText: buildUserTurn(turn.event) },
+      { systemPrompt: systemPromptFor(turn.event.coach), userText: buildUserTurn(turn.event) },
       {
         onCaption: (text, final) => {
           if (active === a) send({ v: 1, type: 'caption', id: turn.id, utteranceId: turn.utteranceId, text, final });
@@ -288,6 +303,43 @@ export function createConnection(deps: ConnectionDeps): Connection {
       closeAnswer(a);
       transcribeUnavailable(a.id, 'timeout');
     }, TRANSCRIPTION_TIMEOUT_MS);
+  }
+
+  function recapUnavailable(id: string, kind: RecapErrorKind, retryable?: boolean): void {
+    const fixed = recapUnavailableFor(kind);
+    log.info({ event: 'recap_error', kind });
+    send({ v: 1, type: 'unavailable', scope: 'recap', reason: fixed.reason, retryable: retryable ?? fixed.retryable, id });
+  }
+
+  function startRecap(m: Extract<ClientMessage, { type: 'recap_request' }>): void {
+    if (!withinRate()) return rateLimited(m.id);
+    if (recapRequested) {
+      send({ v: 1, type: 'error', code: 'recap_already_requested', message: 'A recap was already requested on this connection', id: m.id });
+      return;
+    }
+    if (deps.bedrock === undefined) return recapUnavailable(m.id, 'unavailable', false); // not configured: asking again will not help
+    if (deps.recapGate && !deps.recapGate.tryAcquire()) return recapUnavailable(m.id, 'throttled');
+    recapRequested = true;
+    log.info({ event: 'recap_request', id: m.id });
+    const r = { abort: new AbortController(), timer: null as unknown };
+    recap = r;
+    const finish = (): boolean => {
+      if (recap !== r) return false;
+      timers.clearTimeout(r.timer);
+      deps.recapGate?.release();
+      recap = null;
+      return true;
+    };
+    r.timer = timers.setTimeout(() => {
+      if (!finish()) return;
+      r.abort.abort();
+      recapUnavailable(m.id, 'timeout');
+    }, RECAP_CALL_TIMEOUT_MS);
+    void generateRecap(deps.bedrock, { style: m.style, language: m.language, coach: m.coach, learned: m.learned, practise: m.practise }, r.abort.signal).then((outcome) => {
+      if (!finish()) return;
+      if (outcome.ok) send({ v: 1, type: 'recap_text', id: m.id, text: outcome.text });
+      else recapUnavailable(m.id, outcome.kind);
+    });
   }
 
   function startAnswer(id: string, language: SpeechLanguage): void {
@@ -449,10 +501,7 @@ export function createConnection(deps: ConnectionDeps): Connection {
           return;
 
         case 'recap_request':
-          // Interim until the recap path exists (task 18). It counts against the rate limit like a voice event.
-          if (!withinRate()) return rateLimited(m.id);
-          log.info({ event: 'recap_request', id: m.id });
-          send({ v: 1, type: 'unavailable', scope: 'recap', reason: 'recap_unavailable', retryable: false, id: m.id });
+          startRecap(m);
           return;
 
         case 'audio_chunk': {

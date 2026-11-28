@@ -4,8 +4,9 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import type { RelayMessage } from '../../skeleton/voice/events';
 import { isOriginAllowed, loadConfig } from './config';
 import { createConnection, createStreamGate, type Logger } from './connection';
-import { HEARTBEAT_MS, MAX_CONCURRENT_SONIC_STREAMS, MAX_CONCURRENT_TRANSCRIBE_STREAMS, MAX_CONNECTIONS, SHUTDOWN_GRACE_MS, WS_MAX_PAYLOAD_BYTES } from './limits';
+import { HEARTBEAT_MS, MAX_CONCURRENT_RECAPS, MAX_CONCURRENT_SONIC_STREAMS, MAX_CONCURRENT_TRANSCRIBE_STREAMS, MAX_CONNECTIONS, SHUTDOWN_GRACE_MS, WS_MAX_PAYLOAD_BYTES } from './limits';
 import { createBedrockSonicClient } from './sonic';
+import { createAwsBedrockClient } from './recap';
 import { createAwsTranscribeClient, languageUnsupportedInRegion } from './transcribe';
 
 // The relay service. It is the only place AWS access exists. Credentials come from the SDK's default
@@ -17,6 +18,9 @@ const sonic = createBedrockSonicClient({ region: config.region, modelId: config.
 const gate = createStreamGate(MAX_CONCURRENT_SONIC_STREAMS);
 const transcribe = createAwsTranscribeClient({ region: config.transcribeRegion });
 const transcribeGate = createStreamGate(MAX_CONCURRENT_TRANSCRIBE_STREAMS);
+/** Without BEDROCK_MODEL_ID there is no recap client: the plain recap still works in the browser. */
+const bedrock = config.bedrockModelId === null ? undefined : createAwsBedrockClient({ region: config.bedrockRegion, modelId: config.bedrockModelId });
+const recapGate = createStreamGate(MAX_CONCURRENT_RECAPS);
 
 /** JSON lines with primitive fields only. */
 const log: Logger = { info: (fields) => console.log(JSON.stringify({ t: new Date().toISOString(), ...fields })) };
@@ -62,6 +66,8 @@ wss.on('connection', (ws: WebSocket) => {
     transcribe,
     transcribeGate,
     transcribeRegion: config.transcribeRegion,
+    ...(bedrock ? { bedrock } : {}),
+    recapGate,
     timers: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as NodeJS.Timeout) },
     now: () => Date.now(),
     log,

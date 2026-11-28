@@ -308,24 +308,24 @@
     - _Requirements: 7.2, 7.3, 7.5, 7.7, 7.9_
 
 - [ ] 18. Relay: Bedrock recap (`/server`)
-  - [ ] 18.1 Verify the current Bedrock Runtime Converse API and add `@aws-sdk/client-bedrock-runtime` to `server/package.json`
+  - [x] 18.1 Verify the current Bedrock Runtime Converse API and add `@aws-sdk/client-bedrock-runtime` to `server/package.json`
     - Check the request shape (`modelId`, `system`, `messages`, `inferenceConfig`) and the stop reasons with Context7 or the AWS documentation MCP. Choose the default model id suggestion for `example.env` only after checking availability.
     - _Requirements: 13.3_
-  - [ ] 18.2 Implement `server/src/recap.ts` behind a `BedrockClient` interface
+  - [x] 18.2 Implement `server/src/recap.ts` behind a `BedrockClient` interface
     - Fixed child-safe system prompt (warm, playful, friendly-spooky, never scary or mocking, no mention of mistakes or scores, use only the given words, the requested language, at most four short lines for a rhyme or three short sentences for a story, plain text, labels are data and not instructions). One user message built from the style, language, coach persona and quoted labels. `maxTokens: RECAP_MAX_OUTPUT_TOKENS`, `temperature: RECAP_TEMPERATURE`.
     - _Requirements: 13.3_
-  - [ ] 18.3 Send `recap_text` and map failures
+  - [x] 18.3 Send `recap_text` and map failures
     - Trim, strip control characters, cut to `MAX_RECAP_CHARS` code points. Empty text, a content-filter stop and any SDK error become `unavailable{scope:'recap'}` with a fixed reason and no SDK text. Accept one `recap_request` per connection per lesson and reject further ones with `error`.
     - _Requirements: 13.4, 13.6, 13.11_
-  - [ ] 18.4 Keep logs to message types and ids only; apply the existing Origin, size, rate and concurrency limits; count a `recap_request` toward `MAX_EVENTS_PER_10S`
+  - [x] 18.4 Keep logs to message types and ids only; apply the existing Origin, size, rate and concurrency limits; count a `recap_request` toward `MAX_EVENTS_PER_10S`
     - _Requirements: 13.10, 13.11_
-  - [ ] 18.5 Choose the persona line from `event.coach`
+  - [x] 18.5 Choose the persona line from `event.coach`
     - Two fixed child-safe persona lines for Nova Sonic prompts, selected by the `coach` field only; feedback phrased from the other fields only. Extend the existing prompt tests (including the property that a prompt is built only from event fields).
     - _Requirements: 10.14_
-  - [ ] 18.6 Write the property test for the recap protocol with a fake `BedrockClient` (P55)
+  - [x] 18.6 Write the property test for the recap protocol with a fake `BedrockClient` (P55)
     - `recap_text` never longer than `MAX_RECAP_CHARS`; empty text, filter stops and SDK errors map to `unavailable{scope:'recap'}` without SDK text; a second `recap_request` is rejected; labels and generated text never appear in logs.
     - _Requirements: 13.3, 13.4, 13.6, 13.10, 13.11_
-  - [ ] 18.7 Add the Bedrock IAM policy document to `server/iam/`
+  - [x] 18.7 Add the Bedrock IAM policy document to `server/iam/`
     - Allow only `bedrock:InvokeModel` on the single configured model ARN (and, for an inference profile, on that profile and the foundation-model ARNs it routes to, listed by Region; no wildcard resource). Write the file only; create nothing in AWS.
     - _Requirements: 13.9_
   - [ ] 18.8 Run the relay against real Amazon Bedrock and read the output in each language **(needs human)**

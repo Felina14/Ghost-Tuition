@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ClientMessage, RelayMessage } from '../../skeleton/voice/events';
 import { createConnection, createStreamGate, type Connection, type LogFields, type TimerApi } from './connection';
 import { EVENT_WINDOW_MS, MAX_CONCURRENT_SONIC_STREAMS, MAX_EVENTS_PER_10S, MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_QUEUED_TURNS, MAX_SESSION_MS, MAX_UTTERANCE_AUDIO_BYTES, MAX_VIOLATIONS, SONIC_TURN_TIMEOUT_MS, TRANSCRIPTION_TIMEOUT_MS } from './limits';
-import { buildUserTurn, LISTEN_ONLY_PROMPT, SYSTEM_PROMPT } from './prompt';
+import { buildUserTurn, LISTEN_ONLY_PROMPT, SYSTEM_PROMPT, systemPromptFor } from './prompt';
 import type { AudioTurn, SonicClient, SonicErrorKind, SpeakHandlers, TranscribeHandlers } from './sonic';
 
 // ---- Fakes: no AWS, no sockets, no real timers -------------------------------------------------
@@ -542,5 +542,17 @@ describe('answers and recap before the Transcribe and Bedrock paths exist (inter
     for (let i = 0; i < MAX_EVENTS_PER_10S; i++) t.say({ v: 1, type: 'recap_request', id: `r${i}`, coach: 'ghost', style: 'story', language: 'en-IN', learned: [], practise: [] });
     t.say({ v: 1, type: 'recap_request', id: 'rx', coach: 'ghost', style: 'story', language: 'en-IN', learned: [], practise: [] });
     expect(t.sent[t.sent.length - 1]).toMatchObject({ type: 'error', code: 'rate_limited', id: 'rx' });
+  });
+});
+
+describe('persona line by coach', () => {
+  it('a ghost event gets the ghost system prompt and a bones event the bones one', () => {
+    const t = setup();
+    t.hello();
+    t.say({ v: 1, type: 'voice_event', id: 'g1', event: { type: 'success', coach: 'ghost', item: 'x', streak: 1 } });
+    expect(t.sonic.speaks[0]?.request.systemPrompt).toBe(systemPromptFor('ghost'));
+    t.sonic.speaks[0]?.handlers.onEnd();
+    t.say({ v: 1, type: 'voice_event', id: 'b1', event: { type: 'success', coach: 'bones', item: 'x', streak: 1 } });
+    expect(t.sonic.speaks[1]?.request.systemPrompt).toBe(systemPromptFor('bones'));
   });
 });
