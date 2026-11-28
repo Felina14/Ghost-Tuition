@@ -10,6 +10,7 @@ import type { LandmarkFrame, NormalisationMode, NormalisedFrame } from '../types
 import type { CheckResult } from '../types/judging';
 import { backingSize, fitView, skeletonGeometry, viewFor, type Geometry, type Projection } from './geometry';
 import { glowAlpha, selectOverlay, type Overlay } from './overlay';
+import { drawAirTrail, hasTrail, type AirTrail } from './trail';
 import { outlineBounds, type Bounds } from './regions';
 
 export interface AvatarColors {
@@ -63,6 +64,11 @@ export interface AvatarOptions {
   readonly colors?: AvatarColors;
   /** Which coach is drawn on the left. Its display name labels that half (Req 10.5). Defaults to `bones`. */
   readonly coach?: CoachSkinId;
+  /**
+   * The air-pen trail, read on every frame, or null when the App has no air pen. Reading it each frame keeps the
+   * Avatar free of state that would have to be pushed on every fingertip sample.
+   */
+  readonly airTrail?: () => AirTrail | null;
 }
 
 export interface Avatar {
@@ -301,6 +307,21 @@ export function createAvatar(opts: AvatarOptions): Avatar {
           drawChip(ctx, { text: overlay.label, icon: overlay.icon, x: r.x, y: r.y - 34, color, bg: colors.surface, border: color, minX: half + 4, maxX: cssW - 4 });
         }
       }
+    }
+    const trail = opts.airTrail?.() ?? null;
+    if (trail !== null && hasTrail(trail)) {
+      // The writing area: the learner half, in width units. A dashed outline and a text label say what it is, so the
+      // trail never relies on colour alone (Req 3.12, 15.6).
+      const area = { x: half + 8, y: 44, w: cssW - half - 16, h: cssH - 44 - 8 };
+      ctx.save();
+      ctx.strokeStyle = colors.border;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 6]);
+      roundRect(ctx, area.x, area.y, area.w, area.h, 14);
+      ctx.stroke();
+      ctx.restore();
+      drawAirTrail(ctx, trail, area, { color: colors.accent, reducedMotion: reduced });
+      drawChip(ctx, { text: trail.penDown ? 'Air writing: pen down' : 'Air writing: pen up', icon: 'none', x: area.x + 6, y: area.y + area.h - 36, color: colors.accent, bg: colors.surface, border: colors.accent, minX: half + 4, maxX: cssW - 4 });
     }
     if (overlay.kind === 'success') {
       drawChip(ctx, { text: overlay.label, icon: overlay.icon, x: cssW - 150, y: 4, color: colors.success, bg: colors.surface, border: colors.success, minX: half + 4, maxX: cssW - 4 });

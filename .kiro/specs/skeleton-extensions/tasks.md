@@ -196,13 +196,13 @@
     - _Requirements: 2.1, 2.3, 2.6, 2.10, 5.1_
 
 - [ ] 11. Air-pen capture and trail (browser)
-  - [ ] 11.1 Implement the Pen_Control and the air-pen controller
+  - [x] 11.1 Implement the Pen_Control and the air-pen controller
     - Button with `aria-pressed` and text "Pen down" or "Pen up" with an icon; key `P` (press and hold, or activate to toggle), ignored while a text field has focus. Connects the gate's frames and the Pen_Control to the pure core from Task 4.3. Shows "Pen hand not visible" with an icon while the hand is not detected.
     - _Requirements: 3.2, 3.3, 3.9, 3.10_
-  - [ ] 11.2 Draw the air-pen trail on the Avatar canvas
+  - [x] 11.2 Draw the air-pen trail on the Avatar canvas
     - Learner accent colour with a dashed line style in addition to colour; no glow or fade under Reduced_Motion.
     - _Requirements: 3.12, 15.6, 15.7_
-  - [ ] 11.3 Write unit tests for the controller with fake frames and a fake gate
+  - [x] 11.3 Write unit tests for the controller with fake frames and a fake gate
     - Pen-down starts, pen-up delivers, pause discards the open stroke only.
     - _Requirements: 3.3, 3.8_
   - [ ] 11.4 Write in the air on a real camera, with each hand as `penHand` **(needs human)**
