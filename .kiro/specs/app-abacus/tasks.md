@@ -137,16 +137,16 @@
     - _Requirements: 13.1, 13.2, 15.1, 15.3, 19.2, 19.3_
 
 - [ ] 10. Look, accessibility and captions
-  - [ ] 10.1 Write `theme.css`
+  - [x] 10.1 Write `theme.css`
     - Decoration and `--accent-warm` only. Every value is `var(--bones-*)` or `currentColor`. No colour literal, radius, font family or shadow.
     - _Requirements: 17.1, 17.2, 17.7_
-  - [ ] 10.2 Write the style test
+  - [x] 10.2 Write the style test
     - `theme.css` has no colour literal, radius, font family or shadow outside tokens. The `description` in `lesson.json` contains the practice-companion note. `audience` is 1 to 80 characters. `icon` is `beads`.
     - _Requirements: 1.2, 17.2, 17.5, 17.6_
-  - [ ] 10.3 Provide the captions and live-region text
+  - [x] 10.3 Provide the captions and live-region text
     - A pure `describeState(state)` giving "Rod 0, ones: 3. Rod 1, tens: 1. Total 13." for the Rods in use, used in `committed` for the Skeleton's live region after each `bead-moved`. Captions for the demo steps, support changes ("Now the abacus is fainter"), "That bead is already there", "I could not tell which finger moved" and "I did not catch a number. Try again". Unit test the exact strings.
     - _Requirements: 7.1, 13.4, 14.4, 18.2, 18.8_
-  - [ ] 10.4 Support help and the typed path
+  - [x] 10.4 Support help and the typed path
     - Surface the "Show me the abacus" request and the typed answer keypad through the Skeleton's controls (a manifest flag or the Skeleton's help control, whichever S1 and the shell provide), not App code. If the Skeleton has no such control, report the gap.
     - _Requirements: 14.2, 14.8, 14.9, 18.3_
   - [ ] 10.5 Visual and accessibility check at 320, 900 and 1280 px, keyboard-only, reduced motion, screen reader **(needs human)**

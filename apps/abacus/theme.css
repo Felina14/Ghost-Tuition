@@ -1,0 +1,25 @@
+/*
+ * Phantom Abacus theme (design.md "Theme", app-abacus Req 17). Decoration only, scoped to this App's stage.
+ * It overrides no token and defines no colour, radius, font or shadow of its own: every value is a shared token (--bones-*).
+ * The abacus keeps the Skeleton's amber primary button, mint learner skeleton and bone-white board (theme.md wins over any style skill).
+ *
+ * A faint string of beads sits in the corner of each panel, behind the content, so it never covers a control, the camera or the board.
+ * It is static: no animation, so nothing changes under prefers-reduced-motion.
+ */
+[data-app='abacus'] .bones-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-app='abacus'] .bones-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block-end: var(--bones-space-3);
+  inset-inline-end: var(--bones-space-3);
+  width: var(--bones-space-6);
+  height: var(--bones-space-3);
+  background: radial-gradient(circle at center, var(--bones-decor-1) 0 38%, transparent 42%) 0 0 / var(--bones-space-3) 100% repeat-x;
+  opacity: 0.4;
+  pointer-events: none;
+}

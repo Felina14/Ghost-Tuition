@@ -2,6 +2,7 @@
 // Frame judging goes through the Interpreter's events and `onAppEvent`; a spoken or typed answer goes through the transcript Checker.
 // There is no frame Checker and no `features`, because there is no hand recording to grade.
 import { registerApp } from '../../skeleton/index';
+import './theme.css';
 import { checker, targetFor } from './checker';
 import { interpreter } from './interpreter';
 import { recapGenerator } from './recap';

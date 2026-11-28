@@ -3,6 +3,7 @@
 // rod check, clampCount and applyMove. Tracking loss and flagged hands never change the beads (Req 4).
 import type { AppEvent, Interpreter, InterpreterInput, JsonObject, JsonValue, Stroke } from '../../skeleton/index';
 import { advance, initialAir } from './airGesture';
+import { describeState } from './captions';
 import type { AirEvent } from './airGesture';
 import { BEAD_H, DIRECTION_MIN_TRAVEL, TAP_MAX_EXTENT } from './constants';
 import { beadAt } from './layout';
@@ -181,7 +182,7 @@ function step(state: AbacusState, input: InterpreterInput): Step {
   }
 }
 
-/** The JSON the Skeleton draws from: the beads, their value, the board and the ghost number text. */
+/** The JSON the Skeleton draws from: the beads, their value, the board, the ghost number text and the live-region text. */
 function committed(s: AbacusState): JsonValue {
   const rods = s.beads.map((r) => ({ upper: r.upper, lower: r.lower }));
   return {
@@ -189,6 +190,8 @@ function committed(s: AbacusState): JsonValue {
     value: valueOf(s.beads),
     board: { rods, inUse: s.rods, selected: s.selected, highlight: s.highlight },
     prompt: { text: s.prompt },
+    // For the live region after each move. Empty in invisible mode, where the abacus is imagined and must not be told (Req 14.1, 18.8).
+    live: { text: s.support === 'invisible' ? '' : describeState(s) },
   };
 }
 
