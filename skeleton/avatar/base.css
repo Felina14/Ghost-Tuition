@@ -1,0 +1,92 @@
+/*
+ * Base styles for the Skeleton shell: page colours, keyboard focus, buttons, inputs and selects.
+ * Uses only tokens from tokens.css. Focus is always visible (Req 23.3, 27.1).
+ */
+@import './tokens.css';
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bones-bg);
+  color: var(--bones-text);
+  font-family: var(--bones-font);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: var(--bones-focus-width) solid var(--bones-focus-color);
+  outline-offset: var(--bones-focus-offset);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--bones-text);
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-border);
+  border-radius: var(--bones-radius);
+  min-height: var(--bones-control-height);
+  padding: var(--bones-space-2) var(--bones-space-4);
+  box-sizing: border-box;
+}
+
+button {
+  cursor: pointer;
+  border-radius: var(--bones-radius-pill);
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--bones-accent);
+}
+
+button[aria-pressed='true'] {
+  border-color: var(--bones-accent);
+  box-shadow: inset 0 0 0 1px var(--bones-accent);
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  color: var(--bones-text-muted);
+  cursor: not-allowed;
+}
+
+::placeholder {
+  color: var(--bones-text-muted);
+  opacity: 1;
+}
+
+/* Text for assistive technology only, for example the ARIA live region. */
+.bones-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}

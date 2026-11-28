@@ -268,16 +268,16 @@
   - Run `npm test` and `npm run build`. All tests pass, P1 to P30 and P32 exist (P31 comes with the Tracker), and no test needs a camera, microphone or network. Ask the user if questions arise.
   - _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6, 28.7, 28.8, 28.9, 28.10, 28.11, 28.12, 28.13, 28.14, 28.15, 28.16_
 
-- [ ] 14. Design tokens and accessibility foundations
-  - [ ] 14.1 Create `skeleton/avatar/tokens.css` with shared CSS variables
+- [x] 14. Design tokens and accessibility foundations
+  - [x] 14.1 Create `skeleton/avatar/tokens.css` with shared CSS variables
     - `--bones-bg`, `--bones-bone`, `--bones-accent`, `--bones-glow`, spacing, focus outline. Dark near-black background with a slight blue or violet tint. Apps may override accents only.
     - _Requirements: 19.1, 19.9, 27.4_
-  - [ ] 14.2 Write a unit test that computes WCAG AA contrast (4.5:1) for every text and label token pair against the background
+  - [x] 14.2 Write a unit test that computes WCAG AA contrast (4.5:1) for every text and label token pair against the background
     - _Requirements: 19.9_
-  - [ ] 14.3 Implement the ARIA live region helper and the reduced-motion hook
+  - [x] 14.3 Implement the ARIA live region helper and the reduced-motion hook
     - `role="status"`, `aria-live="polite"`. A function reading `prefers-reduced-motion` and notifying changes.
     - _Requirements: 10.5, 19.5, 27.3, 27.6_
-  - [ ] 14.4 Add global focus styles for `:focus-visible` and base styles for buttons, inputs and selects
+  - [x] 14.4 Add global focus styles for `:focus-visible` and base styles for buttons, inputs and selects
     - _Requirements: 23.3, 27.1_
 
 - [ ] 15. Tracker (browser)
