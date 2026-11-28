@@ -98,39 +98,39 @@
   - [x] 4.5 Write unit tests that undeclared landmarkers never cause loss
     - _Requirements: 3.6, 3.7, 3.8, 7.2_
 
-- [ ] 5. Checker module (pure)
-  - [ ] 5.1 Implement `validateCheckResult` and `runChecker`
+- [x] 5. Checker module (pure)
+  - [x] 5.1 Implement `validateCheckResult` and `runChecker`
     - Catch throws and invalid shapes, return `uncertain`, and call the diagnostic function naming the Checker. Add the shared `diagnostic(scope, name, message)` function.
     - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.8, 11.10, 26.2_
-  - [ ] 5.2 Implement the Checker registry
+  - [x] 5.2 Implement the Checker registry
     - Reject a duplicate identifier with an error naming it.
     - _Requirements: 11.2, 11.3_
-  - [ ] 5.3 Write the property test for `runChecker` determinism and result validity (P22)
+  - [x] 5.3 Write the property test for `runChecker` determinism and result validity (P22)
     - Every returned result satisfies the result invariants. Invalid or thrown results become `uncertain`. Identical inputs give identical outputs.
     - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.8, 11.11, 26.3_
-  - [ ] 5.4 Implement `comparePose` (Static_Pose_Helper)
+  - [x] 5.4 Implement `comparePose` (Static_Pose_Helper)
     - Per-part distance, tolerance, `UNCERTAIN_MARGIN`, match / uncertain / mismatch naming part, expected and actual.
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.6_
-  - [ ] 5.5 Write the property test that a frame compared with itself matches (P21)
+  - [x] 5.5 Write the property test that a frame compared with itself matches (P21)
     - _Requirements: 13.5_
-  - [ ] 5.6 Write boundary example tests for `comparePose`
+  - [x] 5.6 Write boundary example tests for `comparePose`
     - At tolerance, at tolerance plus margin, just past the margin.
     - _Requirements: 13.2, 13.3, 13.4_
-  - [ ] 5.7 Implement `compareSequence` (Sequence_Helper) with banded symmetric DTW
+  - [x] 5.7 Implement `compareSequence` (Sequence_Helper) with banded symmetric DTW
     - Step set {(1,0), (0,1), (1,1)}, diagonal cost doubled, Sakoe-Chiba band `DTW_BAND_FRACTION`, divide by `n + m`, frame-count ratio gate to [0.5, 2], `MIN_SEQUENCE_FRAMES` check, per-body-part contribution on mismatch.
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6_
-  - [ ] 5.8 Write a reference test against a naive full-matrix DTW on small inputs (band disabled)
+  - [x] 5.8 Write a reference test against a naive full-matrix DTW on small inputs (band disabled)
     - Independent reference implementation inside the test file.
     - _Requirements: 14.1_
-  - [ ] 5.9 Write the property tests for DTW self-distance, time stretch and symmetry (P16, P17, P18)
+  - [x] 5.9 Write the property tests for DTW self-distance, time stretch and symmetry (P16, P17, P18)
     - P17 generator: smooth sequences, per-axis step at most 0.08, 16 to 60 frames, stretch factor 0.5 to 2 by linear resampling.
     - _Requirements: 14.7, 14.8, 14.9_
-  - [ ] 5.10 Write example tests for the ratio gate, short sequence and per-part contribution
+  - [x] 5.10 Write example tests for the ratio gate, short sequence and per-part contribution
     - _Requirements: 14.2, 14.4, 14.6_
-  - [ ] 5.11 Implement the attempt collector
+  - [x] 5.11 Implement the attempt collector
     - Sample delivered frames at `RECORDING_FRAME_RATE_HZ` for the item's attempt window, then call the Checker once. Clear on Paused and restart on resume.
     - _Requirements: 7.4, 7.6, 11.9_
-  - [ ] 5.12 Write the property test that tracking loss and low confidence never yield `correct` or `mistake` (P1)
+  - [x] 5.12 Write the property test that tracking loss and low confidence never yield `correct` or `mistake` (P1)
     - Frame streams of only low-confidence, undetected, non-normalisable or Paused frames through gate, collector and `runChecker` with a Checker that always answers `correct`.
     - _Requirements: 7.4, 7.7, 11.9_
 
