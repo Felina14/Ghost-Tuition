@@ -117,7 +117,7 @@ describe('A13: the App stays inside the boundary (Req 1.9, 1.10, 4.5, 19.1, 20.1
   });
 });
 
-describe('A13: the Skeleton names no App (Req 1.10, 19.6, 22.9)', () => {
+describe('A13 and A31: the Skeleton names no App (Req 1.10, 19.6, 22.9)', () => {
   const skeletonFiles = [...walk(join(repo, 'skeleton'), (p) => /\.(ts|css|json|mjs)$/.test(p) && !isTest(p)), ...walk(join(repo, 'src'), (p) => /\.(ts|css)$/.test(p) && !isTest(p))].map(read);
 
   it('has no "abacus" or "soroban" anywhere in the Skeleton or the host entry, comments included', () => {

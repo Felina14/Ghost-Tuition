@@ -248,10 +248,10 @@
     - _Requirements: 22.3, 22.5, 22.8_
 
 - [ ] 15. Final checks
-  - [ ] 15.1 Run `npm test` and `npm run build`
+  - [x] 15.1 Run `npm test` and `npm run build`
     - A1 to A31 are present, each runs at least 100 cases and maps to the requirements in `design.md`. Skeleton tests still pass. Nothing in the suite needs a camera, microphone, network or AWS call. Context-dependent cases that wait on S4 or S5 are listed as todo, not hidden.
     - _Requirements: 19.5, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.15, 20.17, 20.18, 20.19_
-  - [ ] 15.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
+  - [x] 15.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
     - _Requirements: 19.5_
   - [ ] 15.3 Real-camera test of the air moves **(needs human)**
     - With a webcam and real fingers at two distances: thumb set, index remove, index upper bead, rod zones, beam height, count per push, whole-hand sweeps that must not move beads, hands overlapping, and leaving the frame. Compare against the constants table and retune `constants.ts` only.
@@ -265,6 +265,6 @@
   - [ ] 15.6 Measure real accuracy with practice-test mode and put the numbers in the README **(needs human)**
     - With a webcam and `?test=1`, record at least a few sessions per level (mid-air, touch and keyboard where relevant). Download the CSV and JSON files, compute correct / (correct + mistake) per Item and per level, the `uncertain` rate and the mean `trackingLossCount`, and write them into `apps/abacus/README.md` with the date, camera, distance and number of attempts. Keep the files out of the repository if they hold anything personal (they hold only the six fields). Do not write numbers that were not measured.
     - _Requirements: 20.16, 21.3, 21.7, 21.8_
-  - [ ] 15.7 Confirm the two generic features name no App
+  - [x] 15.7 Confirm the two generic features name no App
     - Run the boundary scan over `skeleton/practice/` and the featured code, and search `/skeleton` for `abacus` and `soroban`.
     - _Requirements: 19.6, 22.9_
