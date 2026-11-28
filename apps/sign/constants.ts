@@ -59,3 +59,7 @@ export const HAND_TIPS: readonly [number, number, number, number, number] = [4, 
 export const POSE_MIRROR_PAIRS: readonly (readonly [number, number])[] = [
   [1, 4], [2, 5], [3, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32],
 ];
+/** Number of landmarks the hand model gives for one hand (the wrist, then four joints for each of five fingers). Fixed by the model; a handshape part lists them all. */
+export const HAND_LANDMARKS = 21;
+/** Longest text of a hint, in characters. A sentence of about 12 words is easy to read at a glance and to hear once; the coach bubble stays short on a 320 px screen. */
+export const MAX_HINT_CHARS = 100;

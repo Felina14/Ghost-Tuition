@@ -95,20 +95,20 @@
     - P18: contact judged from wrists within `POSE_CONTACT_DISTANCE` is the same with garbage hand landmarks and `overlap` flags; a wrist below `CONFIDENCE_THRESHOLD` gives `uncertain`, never `mistake`.
     - _Requirements: 4.4, 4.5, 4.9, 6.6, 6.7, 8.1 to 8.3_
 
-- [ ] 4. Features, handshape, face and hints (pure)
-  - [ ] 4.1 Implement `featureSpecs(target, orientation)` in `features.ts`
+- [x] 4. Features, handshape, face and hints (pure)
+  - [x] 4.1 Implement `featureSpecs(target, orientation)` in `features.ts`
     - The five specs in the fixed priority order (`hand`, `location`, `handshape`, `movement`, `face`) with `name`, `bodyPart` and `parts` as in the design table. Pure, depends only on the Sign and the orientation. Also the movement parts used by `closestTake` and the confusion check.
     - _Requirements: 4.1, 4.2, 6.1, 6.2, 6.3_
-  - [ ] 4.2 Implement the finger descriptor and verdict in `handshape.ts`
+  - [x] 4.2 Implement the finger descriptor and verdict in `handshape.ts`
     - Five numbers per frame from `HAND_TIPS`, `HAND_WRIST` and `HAND_MIDDLE_MCP`; the mean of a set of frames; first and second half comparison with the Closest_Take; `match`, `uncertain`, `mismatch` against `HANDSHAPE_TOLERANCE` and `UNCERTAIN_MARGIN`; the mismatch names the finger with the largest difference and the direction.
     - _Requirements: 4.7, 6.3_
-  - [ ] 4.3 Implement the face verdict in `face.ts`
+  - [x] 4.3 Implement the face verdict in `face.ts`
     - Mean per-landmark distance of the reviewed face indices between the attempt mean and the Closest_Take mean, with `FACE_TOLERANCE` and `FACE_MARGIN`. Only runs when the Sign's reviewed features include a face cue.
     - _Requirements: 4.8_
-  - [ ] 4.4 Implement the hint table in `hints.ts`
+  - [x] 4.4 Implement the hint table in `hints.ts`
     - One table keyed by the closed code set (`sign.hand`, `sign.location`, `sign.handshape`, `sign.movement`, `sign.face`, `answer.wrong`) with fixed templates, using reviewed `say` strings only when present. Every text under 100 characters, plain and kind. No claim about how a sign looks beyond the reviewed data and the Take comparison.
     - _Requirements: 4.3, 5.5_
-  - [ ] 4.5 Write the handshape, movement-threshold and priority property tests (P15, P16, P17)
+  - [x] 4.5 Write the handshape, movement-threshold and priority property tests (P15, P16, P17)
     - P15: with several features wrong, the code is the first in the order `hand`, `location`, `handshape`, `movement`, `face`, and exactly one Mistake_Event is returned.
     - P16: the movement part is a match at or below `DTW_MATCH_THRESHOLD`, a mismatch above it plus `UNCERTAIN_MARGIN`, `uncertain` between (a synthetic path scaled away from a take).
     - P17: the descriptor is unchanged by translation and uniform scale of the hand; a finger moved by more than `HANDSHAPE_TOLERANCE + UNCERTAIN_MARGIN` makes a mismatch that names that finger.

@@ -99,3 +99,31 @@ export const anyBodyFrame: fc.Arbitrary<NormalisedFrame> = fc
       ...(flags ? { handFlags: flags } : {}),
     };
   });
+
+// ---- Hands and faces ----
+
+/**
+ * A synthetic hand (not a real sign's shape): the wrist at the origin and the middle knuckle one unit above it, so the hand's size is 1 and a ratio in the
+ * descriptor is the tip's distance from the wrist. Fingertips (landmarks 4, 8, 12, 16, 20) sit at ratios of about 0.94, 1.61, 1.8, 1.71 and 1.46.
+ */
+export const NOMINAL_HAND: readonly Point3[] = Array.from({ length: 21 }, (_v, i): Point3 => {
+  const fixed: Record<number, Point3> = { 0: P(0, 0), 9: P(0, -1), 4: P(-0.8, -0.5), 8: P(-0.2, -1.6), 12: P(0, -1.8), 16: P(0.2, -1.7), 20: P(0.4, -1.4) };
+  return fixed[i] ?? P(0.05 * i, -0.04 * i, 0);
+});
+/** The landmark index of each fingertip, thumb to little finger, written out for the tests. */
+export const TIP = [4, 8, 12, 16, 20] as const;
+
+/** The hand with fingertip `tip` moved along the line from the wrist, so that its ratio changes by `delta` (the hand has size 1 and the wrist is the origin). */
+export function withTipChanged(hand: readonly Point3[], tip: number, delta: number): Point3[] {
+  const wrist = hand[0] as Point3;
+  const t = hand[tip] as Point3;
+  const r = Math.hypot(t.x - wrist.x, t.y - wrist.y, t.z - wrist.z);
+  const f = (r + delta) / r;
+  return hand.map((p, i) => (i === tip ? P(wrist.x + (t.x - wrist.x) * f, wrist.y + (t.y - wrist.y) * f, wrist.z + (t.z - wrist.z) * f) : p));
+}
+
+/** `n` body frames with the same right hand. */
+export const handFrames = (hand: readonly Point3[], n: number, o: BodyOpts = {}): NormalisedFrame[] => Array.from({ length: n }, (_v, i) => bodyFrame({ ...o, t: i * 50, hands: { ...o.hands, right: hand } }));
+
+/** A face of `n` landmarks on a line, so that a shift of the whole face moves each landmark by the same amount. */
+export const faceOf = (n: number, shift: Point3 = P(0, 0, 0)): Point3[] => Array.from({ length: n }, (_v, i) => P(0.01 * i + shift.x, 0.02 * i + shift.y, shift.z));
