@@ -1,3 +1,4 @@
+import { askLabel } from '../coach/text';
 import type { Player } from '../player/player';
 import { renderPlayerControls, type PlayerControls } from '../player/controls';
 import type { SessionController, SessionView } from './controller';
@@ -18,14 +19,14 @@ export interface LessonControlsModel {
  * What the lesson controls show for a session view (pure). Undo and redo stay available even with
  * empty history, because pressing them says "Nothing to undo" or "Nothing to redo" (Req 18.3, 18.7).
  */
-export function lessonControlsModel(view: SessionView, voiceOn: boolean): LessonControlsModel {
+export function lessonControlsModel(view: SessionView, voiceOn: boolean, coachName = 'Bones'): LessonControlsModel {
   return {
     start: { label: view.attemptInProgress ? 'Attempt in progress' : 'Start', enabled: view.canStart },
     retry: { label: 'Retry', enabled: view.started && !view.paused },
     undo: { label: 'Undo', enabled: true },
     redo: { label: 'Redo', enabled: true },
     voice: { label: voiceOn ? 'Voice: on' : 'Voice: off', pressed: voiceOn },
-    question: { label: 'Ask Bones a question', submitLabel: 'Ask' },
+    question: { label: askLabel(coachName), submitLabel: 'Ask' },
     notice: view.notice ?? '',
   };
 }
@@ -37,6 +38,8 @@ export interface LessonControlsDeps {
   /** Called when the voice toggle is pressed. The caller changes the Voice_Coach and returns the new state. */
   readonly toggleVoice: () => boolean;
   readonly initialVoiceOn: boolean;
+  /** What the coach is called in the question label. Defaults to `Bones`. */
+  readonly coachName?: string;
 }
 
 export interface LessonControls {
@@ -78,7 +81,7 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
 
   const form = doc.createElement('form');
   const label = doc.createElement('label');
-  label.textContent = 'Ask Bones a question ';
+  label.textContent = `${askLabel(deps.coachName ?? 'Bones')} `;
   const input = doc.createElement('input');
   input.type = 'text';
   input.autocomplete = 'off';

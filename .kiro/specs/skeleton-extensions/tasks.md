@@ -120,19 +120,19 @@
   - [x] 5.11 Add a static import-graph test that `skeleton/slots/` and `skeleton/recap/` import no Lesson_Engine action creators
     - _Requirements: 9.1, 13.12_
 
-- [ ] 6. Coach skin configuration (pure)
-  - [ ] 6.1 Implement the `CoachSkin` interface, `getCoachSkin(id)` and the skin metadata (`id`, `displayName`)
+- [x] 6. Coach skin configuration (pure)
+  - [x] 6.1 Implement the `CoachSkin` interface, `getCoachSkin(id)` and the skin metadata (`id`, `displayName`)
     - Exactly two skins. `getCoachSkin` is internal; Apps only name a skin in the manifest. `draw` is a stub here and is implemented in Task 12.
     - _Requirements: 10.3, 10.5_
-  - [ ] 6.2 Make `captionFor(event, coach)` and the Avatar label text use `skin.displayName`
+  - [x] 6.2 Make `captionFor(event, coach)` and the Avatar label text use `skin.displayName`
     - A `ghost` caption never names the speaker "Bones". Voice_Events carry the `coach` field; `lessonScreen` fills it from the manifest.
     - _Requirements: 10.5, 10.14_
-  - [ ] 6.3 Choose the `CoachExpression` from the last Check_Result in a pure function
+  - [x] 6.3 Choose the `CoachExpression` from the last Check_Result in a pure function
     - `friendly` by default, `encouraging` after `mistake`, `cheering` after `correct`. The type holds no negative expression.
     - _Requirements: 10.11, 10.13_
-  - [ ] 6.4 Write the property test for coach naming (P52)
+  - [x] 6.4 Write the property test for coach naming (P52)
     - _Requirements: 10.5_
-  - [ ] 6.5 Write the property test for skin independence (P42)
+  - [x] 6.5 Write the property test for skin independence (P42)
     - Run the full lesson glue with each skin on random Check_Result sequences; assert identical Lesson_States and effects.
     - _Requirements: 10.4, 10.16_
 

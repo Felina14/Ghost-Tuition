@@ -1,3 +1,5 @@
+import { speakerLabel } from '../coach/text';
+
 export interface CaptionPanel {
   readonly element: HTMLElement;
   /**
@@ -15,7 +17,7 @@ const MAX_LINES = 20;
  * The Caption_Panel (Req 21.4, 21.5, 27.2): a polite live log with the shared text colours, which
  * meet WCAG AA on the surface colour (checked in tokens.test.ts).
  */
-export function createCaptionPanel(doc: Document): CaptionPanel {
+export function createCaptionPanel(doc: Document, coachName = 'Bones'): CaptionPanel {
   const element = doc.createElement('div');
   element.className = 'bones-captions';
   element.setAttribute('role', 'log');
@@ -26,7 +28,7 @@ export function createCaptionPanel(doc: Document): CaptionPanel {
   return {
     element,
     show(text, source, meta) {
-      const label = source === 'relay' ? 'Bones: ' : 'Bones (text only): ';
+      const label = speakerLabel(coachName, source);
       const existing = meta ? open.get(meta.utteranceId) : undefined;
       let line = existing;
       if (!line) {

@@ -1,6 +1,9 @@
 import { createLiveRegion } from '../a11y/liveRegion';
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar } from '../avatar/renderer';
+import { getCoachSkin } from '../coach/skins';
+import { canvasLabel, heardText, micExplanation } from '../coach/text';
+import { DEFAULT_COACH } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
 import { createPlayer, type Player } from '../player/player';
 import { parseRecording } from '../recorder/parse';
@@ -8,7 +11,6 @@ import { bindChecker, bindInterpreter, createSessionController, type SessionCont
 import { renderLessonControls, type LessonControls } from '../session/controls';
 import { pauseStatus } from '../gate/gate';
 import { createAudioOutput, type AudioContextLike } from '../voice/audio';
-import { MIC_EXPLANATION } from '../voice/builders';
 import { createCaptionPanel } from '../voice/captionPanel';
 import { createVoiceClient, type SocketLike } from '../voice/client';
 import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '../voice/mic';
@@ -45,6 +47,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
   return (ctx) => {
     const m = ctx.app.manifest;
     const reg = ctx.registration;
+    // The coach comes from the manifest (default `bones`). Its display name replaces "Bones" wherever the coach speaks.
+    const coachId = m.coach ?? DEFAULT_COACH;
+    const coachName = getCoachSkin(coachId).displayName;
     const wrap = doc.createElement('div');
     wrap.className = 'bones-lesson';
     const heading = doc.createElement('h2');
@@ -54,12 +59,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     canvas.height = 420;
     canvas.className = 'bones-canvas';
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Bones on the left and your skeleton on the right');
+    canvas.setAttribute('aria-label', canvasLabel(coachName));
     canvas.style.width = '100%';
     canvas.style.maxWidth = '960px';
     canvas.style.height = 'auto';
     const itemLine = doc.createElement('p');
-    const captionPanel = createCaptionPanel(doc);
+    const captionPanel = createCaptionPanel(doc, coachName);
     const heard = doc.createElement('p');
     heard.setAttribute('role', 'status');
     const controlsHost = doc.createElement('div');
@@ -69,7 +74,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const live = createLiveRegion(doc);
     wrap.append(live.element as unknown as HTMLElement);
     const reduced = watchReducedMotion(win, () => undefined);
-    const avatar = createAvatar({ canvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body' });
+    const avatar = createAvatar({ canvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId });
 
     let voiceOn = true;
     const audio = createAudioOutput(() => new win.AudioContext() as unknown as AudioContextLike);
@@ -81,11 +86,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       timers,
       newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
       clientId: win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2),
+      coach: coachId,
       isPaused: () => pauseStatus(ctx.gateState()) === 'Paused',
       showCaption: (text, source, meta) => captionPanel.show(text, source, meta),
       showNote: (text) => void (heard.textContent = text),
       playAudio: (m) => audio.play(m),
-      onVoiceEventSent: () => void (heard.textContent = 'Bones heard that'),
+      onVoiceEventSent: () => void (heard.textContent = heardText(coachName)),
     });
     const coach = client.coach;
     client.start();
@@ -94,7 +100,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       send: (m) => client.send(m),
       newId: () => String(Math.random()).slice(2),
     });
-    const talk = renderTalkControl(doc, controlsHost, ptt, MIC_EXPLANATION);
+    const talk = renderTalkControl(doc, controlsHost, ptt, micExplanation(coachName));
 
     const controller: SessionController = createSessionController({
       manifest: m,
@@ -129,6 +135,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       controls = renderLessonControls(doc, controlsHost, {
         controller,
         ...(player ? { player } : {}),
+        coachName,
         toggleVoice: () => {
           voiceOn = !voiceOn;
           coach.setVoiceOn(voiceOn); // off: audio is discarded, captions continue

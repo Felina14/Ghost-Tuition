@@ -1,11 +1,15 @@
+import { getCoachSkin } from '../coach/skins';
+import { stillAnsweringNote } from '../coach/text';
 import type { LessonEffect } from '../lesson/engine';
 import { eventFromEffect, helloMessage, lessonStartEvent, questionEvent, voiceEventMessage } from './builders';
 import { captionFor } from './captions';
 import { cooldownStep, EMPTY_COOLDOWN, type CooldownState } from './cooldown';
-import type { ClientMessage, RelayMessage, VoiceEvent } from './events';
+import type { ClientMessage, CoachSkinId, RelayMessage, VoiceEvent } from './events';
 import { acceptsAudio, startVoiceMode, voiceModeStep, type VoiceMode, type VoiceModeInput, type VoiceModeState } from './mode';
 
 export interface CoachDeps {
+  /** Which coach is speaking. It goes on every Voice_Event so the Relay picks the matching persona. Defaults to `bones`. */
+  readonly coach?: CoachSkinId;
   now(): number;
   /** Sends a message on the socket. Returns false when it could not be sent. */
   send(message: ClientMessage): boolean;
@@ -45,6 +49,7 @@ export interface VoiceCoach {
  * nothing from the Relay reaches judgement (Req 20.5).
  */
 export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
+  const coachId: CoachSkinId = deps.coach ?? 'bones';
   let modeState: VoiceModeState = startVoiceMode(deps.now());
   let cooldown: CooldownState = EMPTY_COOLDOWN;
   let currentItem = '';
@@ -63,7 +68,7 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
     const t = deps.now();
     const decision = cooldownStep(cooldown, event, t, paused);
     if (!decision.send) {
-      if (decision.reason === 'cooldown' && event.type === 'question') deps.showNote('Bones is still answering. Try again in a moment.');
+      if (decision.reason === 'cooldown' && event.type === 'question') deps.showNote(stillAnsweringNote(getCoachSkin(coachId).displayName));
       return;
     }
     cooldown = decision.state;
@@ -80,13 +85,13 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
   }
 
   return {
-    startLesson: (lessonId, item, paused) => emit(lessonStartEvent(lessonId, item), paused),
+    startLesson: (lessonId, item, paused) => emit(lessonStartEvent(lessonId, item, coachId), paused),
     handleEffect(effect, paused) {
-      const event = eventFromEffect(effect);
+      const event = eventFromEffect(effect, coachId);
       if (event) emit(event, paused);
     },
     ask(item, text, paused) {
-      const event = questionEvent(item, text);
+      const event = questionEvent(item, text, coachId);
       if (event) emit(event, paused);
     },
     onRelayMessage(message, paused) {
@@ -104,7 +109,7 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
           if (acceptsAudio(modeState)) deps.playAudio(message);
           break;
         case 'user_transcript': {
-          const event = questionEvent(currentItem, message.text);
+          const event = questionEvent(currentItem, message.text, coachId);
           if (event) emit(event, paused);
           break;
         }

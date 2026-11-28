@@ -1,4 +1,6 @@
+import { getCoachSkin } from '../coach/skins';
 import { GLOW_BLUR_PX, RENDER_MAX_DPR } from '../constants';
+import type { CoachSkinId } from '../types/coach';
 import type { GateEffect, GateState } from '../gate/gate';
 import { pauseStatus } from '../gate/gate';
 import type { LiveRegion } from '../a11y/liveRegion';
@@ -59,6 +61,8 @@ export interface AvatarOptions {
   /** Mirror the learner's preview (default true). Anatomical sides never change (Req 6.1, 6.2). */
   readonly mirror?: boolean;
   readonly colors?: AvatarColors;
+  /** Which coach is drawn on the left. Its display name labels that half (Req 10.5). Defaults to `bones`. */
+  readonly coach?: CoachSkinId;
 }
 
 export interface Avatar {
@@ -223,6 +227,7 @@ export function createAvatar(opts: AvatarOptions): Avatar {
   if (!ctx) throw new Error('2D canvas is not available');
   const colors = opts.colors ?? readColors(getComputedStyle(canvas));
   const view = viewFor(opts.mode);
+  const coachName = getCoachSkin(opts.coach ?? 'bones').displayName;
   let mirror = opts.mirror ?? true;
   let bones: NormalisedFrame | null = null;
   let lastRaw: LandmarkFrame | null = null;
@@ -268,7 +273,7 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     ctx.moveTo(half, 8);
     ctx.lineTo(half, cssH - 8);
     ctx.stroke();
-    drawChip(ctx, { text: 'Bones', icon: 'none', x: 8, y: 4, color: colors.bone, bg: colors.surface, border: colors.border, minX: 0, maxX: half });
+    drawChip(ctx, { text: coachName, icon: 'none', x: 8, y: 4, color: colors.bone, bg: colors.surface, border: colors.border, minX: 0, maxX: half });
     drawChip(ctx, { text: 'You', icon: 'none', x: half + 8, y: 4, color: colors.accent, bg: colors.surface, border: colors.border, minX: half, maxX: cssW });
 
     if (bones) drawGeometry(ctx, skeletonGeometry(bones), leftProj, colors.bone, 1, { alpha: 0, color: colors.glow, blur: 0 }, colors.surface);

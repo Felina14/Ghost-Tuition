@@ -3,7 +3,7 @@ import { diagnostic } from '../diagnostic';
 import type { TimerHost } from '../tracker/camera';
 import { pingMessage } from './builders';
 import { createVoiceCoach, type VoiceCoach } from './coach';
-import type { ClientMessage, RelayMessage } from './events';
+import type { ClientMessage, CoachSkinId, RelayMessage } from './events';
 import type { VoiceMode } from './mode';
 import { validateRelayMessage } from './validate';
 
@@ -28,6 +28,8 @@ export interface VoiceClientDeps {
   readonly now: () => number;
   readonly timers: TimerHost;
   readonly newId: () => string;
+  /** Which coach speaks. Defaults to `bones`. */
+  readonly coach?: CoachSkinId;
   /** Random per page load (design.md, "Message schema"). */
   readonly clientId: string;
   /** The gate's Pause_Status, so a mistake is never spoken while Paused. */
@@ -84,6 +86,7 @@ export function createVoiceClient(deps: VoiceClientDeps): VoiceClient {
   }
 
   const coach = createVoiceCoach({
+    ...(deps.coach ? { coach: deps.coach } : {}),
     now: deps.now,
     send,
     connect: () => connect(),

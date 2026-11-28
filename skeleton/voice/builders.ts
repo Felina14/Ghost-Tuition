@@ -1,9 +1,9 @@
+import { micExplanation } from '../coach/text';
 import type { LessonEffect } from '../lesson/engine';
 import type { AudioPurpose, ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from './events';
 
 /** Shown before the browser asks for microphone permission (Req 20.10). */
-export const MIC_EXPLANATION =
-  'Bones would like to use your microphone so you can ask questions out loud. Your voice is only sent while you hold the talk button. You can type your question instead.';
+export const MIC_EXPLANATION = micExplanation('Bones');
 
 /** `coach` is filled from the manifest by the lesson runtime (task 15.2); `bones` until then. */
 export function lessonStartEvent(lessonId: string, item: string, coach: CoachSkinId = 'bones'): VoiceEvent {

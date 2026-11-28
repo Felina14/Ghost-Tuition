@@ -1,10 +1,14 @@
-import type { VoiceEvent } from './events';
+import type { CoachSkinId, VoiceEvent } from './events';
 
 /**
  * Local caption for a Voice_Event, built only from the event's own fields (Req 21.6, 21.7, 27.2).
  * Used in text-only mode and whenever a prompt cannot be sent. Deterministic and friendly.
  */
-export function captionFor(event: VoiceEvent): string {
+export function captionFor(event: VoiceEvent, coach: CoachSkinId = event.coach): string {
+  // The wording speaks about the learner's practice and never names the speaker, so it is the same for every
+  // skin. The speaker label ("Bones: ", "Ghost: ") is added by the caption panel from the skin's display name
+  // (Req 10.5). `coach` is part of the signature so a skin can add its own wording later without a new call site.
+  void coach;
   switch (event.type) {
     case 'lesson-start':
       return `Welcome! Let's practise ${event.item}.`;
