@@ -71,20 +71,20 @@
   - [x] 3.8 Write unit tests for the attempt buffer (order, undo, clear, done empties)
     - _Requirements: 4.1, 4.3, 4.4_
 
-- [ ] 4. Pointer model and air-pen core (pure)
-  - [ ] 4.1 Implement the touch stroke model as a pure reducer over pointer events
+- [x] 4. Pointer model and air-pen core (pure)
+  - [x] 4.1 Implement the touch stroke model as a pure reducer over pointer events
     - Primary pointer only, `pointerdown` starts, `pointerup` and `lostpointercapture` end and deliver, `pointercancel` discards. Points are CSS pixels divided by the canvas width. Input is ignored, and an open stroke discarded, when the gate is not `Active`. Tag `source: 'touch'`.
     - _Requirements: 2.2, 2.4, 2.5, 2.9, 3.4_
-  - [ ] 4.2 Write the property test for the pointer model (P47)
+  - [x] 4.2 Write the property test for the pointer model (P47)
     - Random event sequences including second pointers, cancels and gate changes.
     - _Requirements: 2.2, 2.4, 2.5, 3.8_
-  - [ ] 4.3 Implement the air-pen core
+  - [x] 4.3 Implement the air-pen core
     - Pick the hand whose anatomical side equals `penHand` (default `right`), take landmark `HAND_INDEX_TIP`, map to `x = 1 - raw.x`, `y = raw.y / raw.aspect`. Add no point for a missing hand, a low-confidence frame or a non-normalisable frame. Start a stroke on pen-down, end and deliver on pen-up, discard the open stroke on Paused or Tracking_Loss and keep completed strokes. Tag `source: 'air'`.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8_
-  - [ ] 4.4 Write the property test that loss and low-confidence frames never produce an air-pen stroke (P37)
+  - [x] 4.4 Write the property test that loss and low-confidence frames never produce an air-pen stroke (P37)
     - Include streams with a loss interval in the middle of a stroke.
     - _Requirements: 3.7, 3.8, 3.11_
-  - [ ] 4.5 Write the property test for touch and air-pen equivalence (P36)
+  - [x] 4.5 Write the property test for touch and air-pen equivalence (P36)
     - Build one stroke through the touch model and one through the air-pen core from synthetic frames that invert the mapping; assert same keys, only `source` differs, identical normalised strokes.
     - _Requirements: 3.4, 4.15_
 
