@@ -169,27 +169,27 @@
     - Generators cover both modes and the gap flag, with finite numbers only. P13 also covers the Author Mode saved-file round trip, since it uses the same serializer.
     - _Requirements: 9.4, 9.5, 24.13_
 
-- [ ] 8. Lesson engine (pure)
-  - [ ] 8.1 Implement the result reducer
+- [x] 8. Lesson engine (pure)
+  - [x] 8.1 Implement the result reducer
     - `correct`, `mistake` and `uncertain` handling, mistake codes, pass criteria (consecutive correct, or N correct of M attempts). `uncertain` returns the same state reference. Snapshots are deeply readonly.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6_
-  - [ ] 8.2 Implement next-item selection
+  - [x] 8.2 Implement next-item selection
     - Only the first level with an unpassed item is eligible. Unpassed Weak_Items first, then manifest order. Passed items are never offered again. Report completion when all items are passed.
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.8, 17.11_
-  - [ ] 8.3 Implement support adaptation with `runCorrect` and `runMistake` counters
+  - [x] 8.3 Implement support adaptation with `runCorrect` and `runMistake` counters
     - Fire once on equality, reset counters on change, emit `{from, to, reason}`.
     - _Requirements: 17.5, 17.6, 17.7, 17.9_
-  - [ ] 8.4 Implement undo and redo with bounded history
+  - [x] 8.4 Implement undo and redo with bounded history
     - History of `UNDO_DEPTH` snapshots, redo cleared by a new action, "nothing to undo/redo" notices on empty history.
     - _Requirements: 17.12, 18.1, 18.2, 18.3, 18.5, 18.6, 18.7_
-  - [ ] 8.5 Write unit tests for streaks, mistakes, pass criteria, support triggers and empty history
+  - [x] 8.5 Write unit tests for streaks, mistakes, pass criteria, support triggers and empty history
     - _Requirements: 16.1, 16.2, 16.4, 17.5, 17.6, 17.7, 18.3, 18.7_
-  - [ ] 8.6 Write the property test for the no-skip rule (P11)
+  - [x] 8.6 Write the property test for the no-skip rule (P11)
     - Random manifests and random sequences of results, abandons, undo and redo.
     - _Requirements: 17.3, 17.4, 17.10_
-  - [ ] 8.7 Write the property test that undo restores the prior state (P12)
+  - [x] 8.7 Write the property test that undo restores the prior state (P12)
     - _Requirements: 18.1, 18.4, 17.12_
-  - [ ] 8.8 Write the property tests for passed items, redo and the uncertain/paused no-change rule (P23, P24, P25)
+  - [x] 8.8 Write the property tests for passed items, redo and the uncertain/paused no-change rule (P23, P24, P25)
     - P23 also asserts that no `result` action is dispatched while the gate is Paused.
     - _Requirements: 7.5, 16.3, 17.11, 17.12, 18.5, 18.6_
 

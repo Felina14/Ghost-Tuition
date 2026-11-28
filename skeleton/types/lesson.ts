@@ -70,6 +70,8 @@ export interface ItemProgress {
   readonly passed: boolean;
   readonly mistakeCodes: readonly string[];
   readonly abandoned: boolean;
+  /** Outcomes of the most recent attempts, oldest first, bounded by the item's pass window. Used by `correctOf`. */
+  readonly recent: readonly boolean[];
 }
 
 export interface LessonState {
