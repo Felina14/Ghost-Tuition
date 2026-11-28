@@ -30,21 +30,21 @@
   - [x] 1.5 Verify `npm test` and `npm run build` pass
     - _Requirements: 28.16_
 
-- [ ] 2. Constants and shared types
-  - [ ] 2.1 Create `skeleton/constants.ts` with every constant from the design's constants table
+- [x] 2. Constants and shared types
+  - [x] 2.1 Create `skeleton/constants.ts` with every constant from the design's constants table
     - Include landmark indices (`POSE_LEFT_SHOULDER = 11`, `POSE_RIGHT_SHOULDER = 12`, `HAND_WRIST = 0`, `HAND_MIDDLE_MCP = 9`).
     - Each constant has a rationale comment copied from the design.
     - _Requirements: 3.9, 4.3, 5.14, 7.8, 13.6, 14.2, 17.9, 18.2, 20.8, 21.10, 26.1_
-  - [ ] 2.2 Define the frame types in `skeleton/types/`
+  - [x] 2.2 Define the frame types in `skeleton/types/`
     - `Side`, `Point3`, `Landmark`, `LandmarkFrame` (Raw_Frame), `NormalisedFrame` (body and hand variants), `NormaliseResult`, `RequiredPartName`, `PartStatus`.
     - _Requirements: 1.1, 1.5, 1.7, 4.1, 4.2, 5.2_
-  - [ ] 2.3 Define the judging types
+  - [x] 2.3 Define the judging types
     - `CheckStatus`, `MistakeEvent`, `CheckResult` (discriminated union), `Checker<TTarget>`, `AppEvent`, `InterpreterInput`, `Interpreter<S>`, `JsonValue`, `JsonObject`.
     - _Requirements: 11.1, 11.4, 11.5, 11.6, 12.1, 12.10, 25.2_
-  - [ ] 2.4 Define the Recording, manifest and lesson types
+  - [x] 2.4 Define the Recording, manifest and lesson types
     - `Recording`, `LessonManifest`, `Item`, `Level`, `PassCriteria`, `Citation`, `LessonState`, `ItemProgress`, `Action`.
     - _Requirements: 8.5, 8.6, 9.1, 15.1, 16.6_
-  - [ ] 2.5 Define the voice event types in `skeleton/voice/events.ts` (type-only, no runtime code)
+  - [x] 2.5 Define the voice event types in `skeleton/voice/events.ts` (type-only, no runtime code)
     - `VoiceEvent` (lesson-start, mistake, success, question), client-to-relay and relay-to-client message unions, protocol version 1.
     - Add a test that the file contains only type exports, so the relay can `import type` from it.
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 21.11_
