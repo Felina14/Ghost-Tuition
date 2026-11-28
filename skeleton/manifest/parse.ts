@@ -1,0 +1,230 @@
+import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
+import type { JsonObject } from '../types/judging';
+import type { Citation, Item, LessonManifest, Level, PassCriteria } from '../types/lesson';
+import { validateLandmarkerMode, type ManifestError } from './validate';
+
+export interface ManifestContext {
+  /** Recording paths found at build time, written as they appear in `item.recording`. */
+  readonly recordingPaths: ReadonlySet<string>;
+}
+
+export type ParseManifestResult =
+  | { readonly ok: true; readonly manifest: LessonManifest }
+  | { readonly ok: false; readonly errors: readonly ManifestError[] };
+
+type Obj = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
+
+const ROOT_KEYS = ['id', 'title', 'description', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'supportLevels', 'items', 'levels'];
+const ITEM_KEYS = ['id', 'label', 'recording', 'citation', 'attemptWindowMs', 'pass', 'target'];
+const CITATION_KEYS = ['source', 'url', 'variant'];
+
+/** Reports unknown keys, so a typo such as `requiresCitations` is an error and never silently ignored. */
+function unknownKeys(o: Obj, allowed: readonly string[], prefix: string, errors: ManifestError[]): void {
+  for (const key of Object.keys(o)) {
+    if (!allowed.includes(key)) errors.push({ path: prefix + key, message: `Unknown field "${key}"` });
+  }
+}
+
+function parseCitation(v: unknown, path: string, errors: ManifestError[]): Citation | undefined {
+  if (!isObj(v)) {
+    errors.push({ path, message: 'citation must be an object with a source' });
+    return undefined;
+  }
+  unknownKeys(v, CITATION_KEYS, `${path}.`, errors);
+  let ok = true;
+  if (!isNonEmptyStr(v['source'])) {
+    errors.push({ path: `${path}.source`, message: 'citation.source must be a non-empty string' });
+    ok = false;
+  }
+  for (const k of ['url', 'variant']) {
+    if (v[k] !== undefined && !isNonEmptyStr(v[k])) {
+      errors.push({ path: `${path}.${k}`, message: `citation.${k} must be a non-empty string` });
+      ok = false;
+    }
+  }
+  if (!ok) return undefined;
+  return { source: v['source'] as string, ...(v['url'] !== undefined ? { url: v['url'] as string } : {}), ...(v['variant'] !== undefined ? { variant: v['variant'] as string } : {}) };
+}
+
+function parsePass(v: unknown, path: string, errors: ManifestError[]): PassCriteria | undefined {
+  if (!isObj(v)) {
+    errors.push({ path, message: 'pass must be { consecutiveCorrect: n } or { correctOf: { correct, attempts } }' });
+    return undefined;
+  }
+  const keys = Object.keys(v);
+  if (keys.length === 1 && keys[0] === 'consecutiveCorrect') {
+    if (isPosInt(v['consecutiveCorrect'])) return { consecutiveCorrect: v['consecutiveCorrect'] };
+    errors.push({ path: `${path}.consecutiveCorrect`, message: 'consecutiveCorrect must be an integer of at least 1' });
+    return undefined;
+  }
+  if (keys.length === 1 && keys[0] === 'correctOf') {
+    const c = v['correctOf'];
+    if (isObj(c) && Object.keys(c).length === 2 && isPosInt(c['correct']) && isPosInt(c['attempts'])) {
+      if (c['correct'] <= c['attempts']) return { correctOf: { correct: c['correct'], attempts: c['attempts'] } };
+      errors.push({ path: `${path}.correctOf`, message: 'correctOf.correct must not exceed correctOf.attempts' });
+      return undefined;
+    }
+    errors.push({ path: `${path}.correctOf`, message: 'correctOf must be { correct, attempts } with integers of at least 1' });
+    return undefined;
+  }
+  errors.push({ path, message: 'pass must have exactly one of consecutiveCorrect or correctOf' });
+  return undefined;
+}
+
+function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | undefined {
+  if (!isObj(v)) {
+    errors.push({ path, message: 'item must be an object' });
+    return undefined;
+  }
+  const before = errors.length;
+  unknownKeys(v, ITEM_KEYS, `${path}.`, errors);
+  for (const k of ['id', 'label', 'recording']) {
+    if (!isNonEmptyStr(v[k])) errors.push({ path: `${path}.${k}`, message: `${k} must be a non-empty string` });
+  }
+  const citation = v['citation'] === undefined ? undefined : parseCitation(v['citation'], `${path}.citation`, errors);
+  if (v['attemptWindowMs'] !== undefined && !(typeof v['attemptWindowMs'] === 'number' && Number.isFinite(v['attemptWindowMs']) && v['attemptWindowMs'] > 0)) {
+    errors.push({ path: `${path}.attemptWindowMs`, message: 'attemptWindowMs must be a positive number' });
+  }
+  const pass = v['pass'] === undefined ? (errors.push({ path: `${path}.pass`, message: 'pass is required' }), undefined) : parsePass(v['pass'], `${path}.pass`, errors);
+  if (v['target'] !== undefined && !isObj(v['target'])) errors.push({ path: `${path}.target`, message: 'target must be an object' });
+  if (errors.length > before || !pass) return undefined;
+  return {
+    id: v['id'] as string,
+    label: v['label'] as string,
+    recording: v['recording'] as string,
+    ...(citation ? { citation } : {}),
+    ...(v['attemptWindowMs'] !== undefined ? { attemptWindowMs: v['attemptWindowMs'] as number } : {}),
+    pass,
+    ...(v['target'] !== undefined ? { target: v['target'] as JsonObject } : {}),
+  };
+}
+
+function parseLevel(v: unknown, path: string, errors: ManifestError[]): Level | undefined {
+  if (!isObj(v)) {
+    errors.push({ path, message: 'level must be an object' });
+    return undefined;
+  }
+  const before = errors.length;
+  unknownKeys(v, ['id', 'items'], `${path}.`, errors);
+  if (!isNonEmptyStr(v['id'])) errors.push({ path: `${path}.id`, message: 'id must be a non-empty string' });
+  const ids = v['items'];
+  if (!Array.isArray(ids)) errors.push({ path: `${path}.items`, message: 'items must be a list of item ids' });
+  else ids.forEach((x, i) => { if (!isStr(x)) errors.push({ path: `${path}.items[${i}]`, message: 'item id must be a string' }); });
+  if (errors.length > before) return undefined;
+  return { id: v['id'] as string, items: [...(ids as string[])] };
+}
+
+/**
+ * Parses lesson.json text and collects all errors, not just the first (Req 15.2). Order of checks:
+ * JSON syntax, schema, landmarkers, mode, mode versus landmarker, requiredHands, duplicate item
+ * ids, level references, recording paths, citations.
+ */
+export function parseManifest(text: string, ctx: ManifestContext): ParseManifestResult {
+  let doc: unknown;
+  try {
+    doc = JSON.parse(text);
+  } catch (error) {
+    return { ok: false, errors: [{ path: '', message: `Malformed JSON: ${error instanceof Error ? error.message : String(error)}` }] };
+  }
+  if (!isObj(doc)) return { ok: false, errors: [{ path: '', message: 'lesson.json must be a JSON object' }] };
+
+  const errors: ManifestError[] = [];
+
+  // 1. Schema.
+  unknownKeys(doc, ROOT_KEYS, '', errors);
+  for (const k of ['id', 'title', 'description']) {
+    if (!isNonEmptyStr(doc[k])) errors.push({ path: k, message: `${k} must be a non-empty string` });
+  }
+  if (typeof doc['order'] !== 'number' || !Number.isFinite(doc['order'])) errors.push({ path: 'order', message: 'order must be a number' });
+  if (doc['requiresCitation'] !== undefined && typeof doc['requiresCitation'] !== 'boolean') {
+    errors.push({ path: 'requiresCitation', message: 'requiresCitation must be true or false' });
+  }
+  const levels: { index: number; level: Level }[] = [];
+  const items: { index: number; item: Item }[] = [];
+  let itemsOk = true;
+  let levelsOk = true;
+  const supportLevels = doc['supportLevels'];
+  if (!Array.isArray(supportLevels) || supportLevels.length === 0 || !supportLevels.every(isNonEmptyStr)) {
+    errors.push({ path: 'supportLevels', message: 'supportLevels must be a non-empty list of names, most support first' });
+  }
+  if (!Array.isArray(doc['items'])) {
+    errors.push({ path: 'items', message: 'items must be a list' });
+    itemsOk = false;
+  } else {
+    doc['items'].forEach((raw: unknown, i) => {
+      const it = parseItem(raw, `items[${i}]`, errors);
+      if (it) items.push({ index: i, item: it });
+      else itemsOk = false;
+    });
+  }
+  if (!Array.isArray(doc['levels'])) {
+    errors.push({ path: 'levels', message: 'levels must be a list' });
+    levelsOk = false;
+  } else {
+    doc['levels'].forEach((raw: unknown, i) => {
+      const lv = parseLevel(raw, `levels[${i}]`, errors);
+      if (lv) levels.push({ index: i, level: lv });
+      else levelsOk = false;
+    });
+  }
+
+  // 2. Landmarkers, mode, mode versus landmarker.
+  errors.push(...validateLandmarkerMode(doc['landmarkers'], doc['normalisation']));
+
+  // 3. requiredHands.
+  const rh = doc['requiredHands'];
+  if (rh !== undefined) {
+    if (!Array.isArray(rh)) errors.push({ path: 'requiredHands', message: 'requiredHands must be a list of "left" and "right"' });
+    else {
+      rh.forEach((v: unknown, i) => {
+        if (v !== 'left' && v !== 'right') errors.push({ path: `requiredHands[${i}]`, message: `Invalid requiredHands value ${JSON.stringify(v) ?? String(v)}. Use "left" or "right"` });
+      });
+      const lm = doc['landmarkers'];
+      if (!(Array.isArray(lm) && lm.includes('hands'))) errors.push({ path: 'requiredHands', message: 'requiredHands requires the `hands` landmarker' });
+    }
+  }
+
+  // 4. Item and level semantics, on the parts that parsed.
+  const seen = new Set<string>();
+  items.forEach(({ index, item }) => {
+    if (seen.has(item.id)) errors.push({ path: `items[${index}].id`, message: `Duplicate item id "${item.id}"` });
+    seen.add(item.id);
+  });
+  levels.forEach(({ index, level }) => {
+    level.items.forEach((id, k) => {
+      if (!seen.has(id) && itemsOk) errors.push({ path: `levels[${index}].items[${k}]`, message: `Level "${level.id}" references unknown item "${id}"` });
+    });
+  });
+  items.forEach(({ index, item }) => {
+    if (!ctx.recordingPaths.has(item.recording)) {
+      errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" lists recording "${item.recording}", which is not included in the build` });
+    }
+  });
+  if (doc['requiresCitation'] === true) {
+    items.forEach(({ index, item }) => {
+      if (!item.citation) errors.push({ path: `items[${index}].citation`, message: `Item "${item.id}" has no source citation, and this manifest requires one` });
+    });
+  }
+
+  if (errors.length > 0 || !itemsOk || !levelsOk) return { ok: false, errors };
+
+  const manifest: LessonManifest = {
+    id: doc['id'] as string,
+    title: doc['title'] as string,
+    description: doc['description'] as string,
+    order: doc['order'] as number,
+    landmarkers: doc['landmarkers'] as LandmarkerName[],
+    normalisation: doc['normalisation'] as NormalisationMode,
+    ...(rh !== undefined ? { requiredHands: rh as Side[] } : {}),
+    ...(doc['requiresCitation'] !== undefined ? { requiresCitation: doc['requiresCitation'] as boolean } : {}),
+    supportLevels: supportLevels as string[],
+    items: items.map((x) => x.item),
+    levels: levels.map((x) => x.level),
+  };
+  return { ok: true, manifest };
+}

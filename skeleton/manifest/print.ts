@@ -1,0 +1,45 @@
+import type { Citation, Item, LessonManifest, Level, PassCriteria } from '../types/lesson';
+
+function pass(p: PassCriteria): unknown {
+  return 'consecutiveCorrect' in p
+    ? { consecutiveCorrect: p.consecutiveCorrect }
+    : { correctOf: { correct: p.correctOf.correct, attempts: p.correctOf.attempts } };
+}
+
+function citation(c: Citation): unknown {
+  return { source: c.source, ...(c.url !== undefined ? { url: c.url } : {}), ...(c.variant !== undefined ? { variant: c.variant } : {}) };
+}
+
+function item(i: Item): unknown {
+  return {
+    id: i.id,
+    label: i.label,
+    recording: i.recording,
+    ...(i.citation ? { citation: citation(i.citation) } : {}),
+    ...(i.attemptWindowMs !== undefined ? { attemptWindowMs: i.attemptWindowMs } : {}),
+    pass: pass(i.pass),
+    ...(i.target ? { target: i.target } : {}),
+  };
+}
+
+function level(l: Level): unknown {
+  return { id: l.id, items: [...l.items] };
+}
+
+/** Canonical lesson.json text: fixed key order, 2-space indent, trailing newline (Req 15.13). */
+export function printManifest(m: LessonManifest): string {
+  const doc = {
+    id: m.id,
+    title: m.title,
+    description: m.description,
+    order: m.order,
+    landmarkers: [...m.landmarkers],
+    normalisation: m.normalisation,
+    ...(m.requiredHands ? { requiredHands: [...m.requiredHands] } : {}),
+    ...(m.requiresCitation !== undefined ? { requiresCitation: m.requiresCitation } : {}),
+    supportLevels: [...m.supportLevels],
+    items: m.items.map(item),
+    levels: m.levels.map(level),
+  };
+  return `${JSON.stringify(doc, null, 2)}\n`;
+}

@@ -134,21 +134,21 @@
     - Frame streams of only low-confidence, undetected, non-normalisable or Paused frames through gate, collector and `runChecker` with a Checker that always answers `correct`.
     - _Requirements: 7.4, 7.7, 11.9_
 
-- [ ] 6. Manifest parser and printer (pure)
-  - [ ] 6.1 Implement `parseManifest(text, ctx)` collecting all errors with field paths
+- [x] 6. Manifest parser and printer (pure)
+  - [x] 6.1 Implement `parseManifest(text, ctx)` collecting all errors with field paths
     - Check order: JSON syntax, schema, landmarkers, mode, mode versus landmarker, `requiredHands`, duplicate item ids, level references, recording paths, citations.
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.11, 15.12_
-  - [ ] 6.2 Implement `printManifest` (canonical key order, 2-space indent, trailing newline)
+  - [x] 6.2 Implement `printManifest` (canonical key order, 2-space indent, trailing newline)
     - _Requirements: 15.13_
-  - [ ] 6.3 Implement the shared landmarker and mode validation function
+  - [x] 6.3 Implement the shared landmarker and mode validation function
     - Used by the parser and later by Author Mode with no App selected.
     - _Requirements: 15.7, 15.8, 15.9, 15.10, 15.11, 24.3_
-  - [ ] 6.4 Write unit tests with one example per error rule
+  - [x] 6.4 Write unit tests with one example per error rule
     - Each error names the field path, item, level, identifier or value as the requirement says.
     - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.11, 15.12_
-  - [ ] 6.5 Write the property test for the manifest round trip (P15)
+  - [x] 6.5 Write the property test for the manifest round trip (P15)
     - _Requirements: 15.14_
-  - [ ] 6.6 Write the property test that invalid landmarker or mode combinations are rejected (P20)
+  - [x] 6.6 Write the property test that invalid landmarker or mode combinations are rejected (P20)
     - Unknown landmarker name, `hand` mode without `hands`, `body` mode without `pose`.
     - _Requirements: 15.8, 15.10, 15.11_
 
