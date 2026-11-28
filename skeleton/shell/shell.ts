@@ -37,6 +37,14 @@ export interface AuthorMount {
   unmount(): void;
 }
 
+/** What Author Mode gets from the Shell: a place to draw, the Apps to choose from, a Tracker factory and a way back. */
+export interface AuthorMountContext {
+  readonly container: HTMLElement;
+  readonly registry: Registry;
+  readonly createTracker: (config: TrackerConfig, callbacks: TrackerCallbacks) => Tracker;
+  readonly leave: () => void;
+}
+
 export type TrackerCallbacks = Pick<TrackerDeps, 'onDeliver' | 'onGateEffect' | 'onRawFrame' | 'onError' | 'onPerformanceMode'>;
 
 export interface ShellDeps {
@@ -47,7 +55,7 @@ export interface ShellDeps {
   readonly createTracker: (config: TrackerConfig, callbacks: TrackerCallbacks) => Tracker;
   readonly mountLesson: (ctx: LessonMountContext) => LessonMount;
   /** Author Mode arrives with its own task. Without it the home screen says it is not available. */
-  readonly mountAuthor?: (ctx: { container: HTMLElement }) => AuthorMount;
+  readonly mountAuthor?: (ctx: AuthorMountContext) => AuthorMount;
   readonly hasNonCameraPath?: (appId: string) => boolean;
   readonly getRegistration?: (appId: string) => AppRegistration | undefined;
 }
@@ -201,7 +209,7 @@ export function createShell(deps: ShellDeps): Shell {
     root.append(backButton());
     const container = doc.createElement('div');
     root.append(container);
-    author = deps.mountAuthor({ container });
+    author = deps.mountAuthor({ container, registry: deps.registry, createTracker: deps.createTracker, leave: () => shell.showHome() });
   }
 
   const onKey = (e: KeyboardEvent): void => {

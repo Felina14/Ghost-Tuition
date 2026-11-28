@@ -1,0 +1,379 @@
+import type { Clock } from '../clock';
+import type { GateEffect, GateState } from '../gate/gate';
+import type { Avatar } from '../avatar/renderer';
+import { renderPlayerControls, type PlayerControls } from '../player/controls';
+import { createPlayer, type Player } from '../player/player';
+import type { AuthorMount, AuthorMountContext, TrackerCallbacks } from '../shell/shell';
+import type { TimerHost } from '../tracker/camera';
+import { requiredParts } from '../tracker/confidence';
+import type { Tracker } from '../tracker/tracker';
+import { renderCalibration, renderExplanation, renderUnavailable, unavailableView, type CalibrationPanel } from '../tracker/ui';
+import type { LandmarkerName, NormalisationMode } from '../types/frame';
+import type { LessonManifest } from '../types/lesson';
+import { configOfApp, configOfChoice, downloadText, type AuthorConfig, type DownloadDocument, type DownloadWindow } from './logic';
+import { createAuthorRecording, type AuthorRecording, type CapturedRecording } from './recording';
+
+export type AuthorAvatar = Pick<Avatar, 'setBones' | 'setLearner' | 'onGateEffect' | 'start' | 'stop'>;
+
+export interface AuthorScreenDeps extends AuthorMountContext {
+  readonly doc: Document;
+  readonly win: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'> & DownloadWindow;
+  readonly clock: Clock;
+  readonly timers: TimerHost;
+  readonly reducedMotion: () => boolean;
+  /** Makes the Avatar for the preview canvas, in the mode being recorded. */
+  readonly makeAvatar: (canvas: HTMLCanvasElement, mode: NormalisationMode) => AuthorAvatar;
+  /** Defaults to a local file download. Tests replace it. */
+  readonly download?: (fileName: string, text: string) => void;
+}
+
+const LANDMARKERS: readonly LandmarkerName[] = ['pose', 'hands', 'face'];
+
+function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
+  const e = doc.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (className) e.className = className;
+  return e;
+}
+
+/**
+ * Author Mode (Req 24): choose an App or no App, go through the camera permission and Calibration,
+ * name an item, record, preview with the Player and save the recording as a local file. Every
+ * control is a native element in reading order, so it works with the keyboard alone (Req 24.12).
+ * Nothing is uploaded: saving builds a Blob and a temporary download link.
+ */
+export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
+  const { doc, container } = deps;
+  let generation = 0;
+  let tracker: Tracker | null = null;
+  let avatar: AuthorAvatar | null = null;
+  let player: Player | null = null;
+  let playerControls: PlayerControls | null = null;
+  let frameHandle: number | null = null;
+  let view: 'setup' | 'explanation' | 'unavailable' | 'calibrating' | 'recording' = 'setup';
+
+  const backHome = (): HTMLButtonElement => {
+    const b = el(doc, 'button', 'Back to home');
+    b.type = 'button';
+    b.addEventListener('click', () => deps.leave());
+    return b;
+  };
+  const backToSetup = (): HTMLButtonElement => {
+    const b = el(doc, 'button', 'Back to Author Mode set-up');
+    b.type = 'button';
+    b.addEventListener('click', () => showSetup());
+    return b;
+  };
+
+  function cleanup(): void {
+    generation++;
+    tracker?.leave();
+    tracker = null;
+    playerControls?.destroy();
+    playerControls = null;
+    player = null;
+    if (frameHandle !== null) deps.win.cancelAnimationFrame(frameHandle);
+    frameHandle = null;
+    avatar?.stop();
+    avatar = null;
+  }
+
+  // ---- 1. Set-up: an App or no App (Req 24.1 to 24.3) ----------------------------------------
+  function showSetup(): void {
+    cleanup();
+    view = 'setup';
+    container.replaceChildren();
+    const form = el(doc, 'form');
+    form.noValidate = true;
+    const h = el(doc, 'h2', 'Author Mode');
+    h.tabIndex = -1;
+    form.append(h, el(doc, 'p', 'Record a reference movement with your camera, preview it, and save it as a recording file on your computer. Nothing is uploaded.'));
+
+    const appLabel = el(doc, 'label', 'Which App is this recording for? ');
+    const select = el(doc, 'select');
+    select.name = 'app';
+    select.append(Object.assign(el(doc, 'option', 'No App: I will choose the body parts and mode myself'), { value: '' }));
+    for (const a of deps.registry.apps) select.append(Object.assign(el(doc, 'option', a.title), { value: a.id }));
+    appLabel.append(select);
+
+    const free = el(doc, 'div');
+    const lm = el(doc, 'fieldset');
+    lm.append(el(doc, 'legend', 'Body parts to track'));
+    const boxes = LANDMARKERS.map((name) => {
+      const label = el(doc, 'label', `${name === 'pose' ? 'Body (pose)' : name === 'hands' ? 'Hands' : 'Face'} `);
+      const box = el(doc, 'input');
+      box.type = 'checkbox';
+      box.name = 'landmarker';
+      box.value = name;
+      label.append(box);
+      lm.append(label);
+      return box;
+    });
+    const modes = el(doc, 'fieldset');
+    modes.append(el(doc, 'legend', 'How to measure positions'));
+    const radios = (['body', 'hand'] as const).map((m) => {
+      const label = el(doc, 'label', m === 'body' ? 'Relative to the shoulders (body) ' : 'Relative to each hand (hand) ');
+      const r = el(doc, 'input');
+      r.type = 'radio';
+      r.name = 'mode';
+      r.value = m;
+      label.append(r);
+      modes.append(label);
+      return r;
+    });
+    free.append(lm, modes);
+
+    const errors = el(doc, 'ul');
+    errors.setAttribute('role', 'alert');
+    const go = el(doc, 'button', 'Continue');
+    go.type = 'submit';
+
+    const syncFree = (): void => void (free.hidden = select.value !== '');
+    select.addEventListener('change', syncFree);
+    syncFree();
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      errors.replaceChildren();
+      const app = deps.registry.apps.find((a) => a.id === select.value);
+      if (app) {
+        start(configOfApp(app.manifest), app.manifest);
+        return;
+      }
+      const chosen = boxes.filter((b) => b.checked).map((b) => b.value);
+      const mode = radios.find((r) => r.checked)?.value;
+      const result = configOfChoice(chosen, mode);
+      if (!result.ok) {
+        for (const err of result.errors) errors.append(el(doc, 'li', err.message));
+        return;
+      }
+      start(result.config, null);
+    });
+    form.append(appLabel, free, errors, go);
+    container.append(backHome(), form);
+    h.focus();
+  }
+
+  // ---- 2. Permission, Calibration, recording ---------------------------------------------------
+  function start(config: AuthorConfig, manifest: LessonManifest | null): void {
+    cleanup();
+    const mine = generation;
+    const required = requiredParts(config.declared, config.requiredHands, config.mode);
+    let panel: CalibrationPanel | null = null;
+    let rec: AuthorRecording | null = null;
+    let ui: RecordingUi | null = null;
+    const guard = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A): void => {
+      if (mine === generation) fn(...a);
+    };
+    const message = (title: string, text: string): void => {
+      view = 'unavailable';
+      renderUnavailable(doc, container, { title, message: text }, { retry: () => start(config, manifest) });
+      container.append(backToSetup());
+    };
+    const callbacks: TrackerCallbacks = {
+      onDeliver: guard((f) => rec?.onDeliver(f)),
+      onRawFrame: guard((f) => {
+        panel?.update(f.parts);
+        avatar?.setLearner(f);
+      }),
+      onError: guard((_k, m) => message('Tracking could not start', `The tracking models could not be loaded (${m}). Check your connection and try again.`)),
+      onGateEffect: guard((effect: GateEffect, state: GateState) => {
+        switch (effect.type) {
+          case 'showExplanation':
+            view = 'explanation';
+            renderExplanation(doc, container, { confirm: () => void tracker?.confirmCamera() });
+            container.append(backToSetup());
+            return;
+          case 'showUnavailable': {
+            const v = unavailableView(effect.reason, false);
+            message(v.title, v.message);
+            return;
+          }
+          case 'startTracker': {
+            view = 'calibrating';
+            container.replaceChildren();
+            container.append(backToSetup());
+            const cal = el(doc, 'div');
+            const body = el(doc, 'div');
+            container.append(cal, body);
+            panel = renderCalibration(doc, cal, required);
+            const canvas = el(doc, 'canvas');
+            canvas.width = 960;
+            canvas.height = 420;
+            canvas.style.width = '100%';
+            canvas.style.maxWidth = '960px';
+            canvas.setAttribute('role', 'img');
+            canvas.setAttribute('aria-label', 'Your skeleton as the camera sees it, and the recording preview');
+            avatar = deps.makeAvatar(canvas, config.mode);
+            avatar.start();
+            rec = createAuthorRecording({ clock: deps.clock, timers: deps.timers, mode: config.mode, manifest, gateActive: () => tracker?.state().phase === 'Active' });
+            ui = buildRecordingUi(body, canvas, rec, manifest);
+            break;
+          }
+          case 'ready':
+            view = 'recording';
+            cal_remove();
+            ui?.setReady(true);
+            break;
+          default:
+            break;
+        }
+        rec?.onGateEffect(effect);
+        avatar?.onGateEffect(effect, state);
+      }),
+    };
+    const cal_remove = (): void => {
+      panel = null;
+      container.querySelector('section[aria-label="Calibration"]')?.parentElement?.remove();
+    };
+    tracker = deps.createTracker({ declared: config.declared, mode: config.mode, ...(config.requiredHands ? { requiredHands: config.requiredHands } : {}), nonCameraPath: false }, callbacks);
+    tracker.launch();
+  }
+
+  // ---- 3. The recording panel (Req 24.4 to 24.10) --------------------------------------------
+  interface RecordingUi {
+    setReady(ready: boolean): void;
+  }
+
+  function buildRecordingUi(body: HTMLElement, canvas: HTMLCanvasElement, rec: AuthorRecording, manifest: LessonManifest | null): RecordingUi {
+    const nameLabel = el(doc, 'label', 'Item name ');
+    const name = el(doc, 'input');
+    name.type = 'text';
+    name.name = 'item';
+    name.autocomplete = 'off';
+    if (manifest) {
+      const list = el(doc, 'datalist');
+      list.id = 'bones-author-items';
+      for (const item of manifest.items) list.append(Object.assign(el(doc, 'option'), { value: item.id }));
+      name.setAttribute('list', list.id);
+      nameLabel.append(name, list);
+    } else nameLabel.append(name);
+
+    const startButton = el(doc, 'button', 'Start recording');
+    startButton.type = 'button';
+    const stopButton = el(doc, 'button', 'Stop recording');
+    stopButton.type = 'button';
+    const error = el(doc, 'p');
+    error.setAttribute('role', 'alert');
+    const status = el(doc, 'p');
+    status.setAttribute('role', 'status');
+    const gap = el(doc, 'p', undefined, 'bones-gap-warning');
+    gap.hidden = true;
+
+    const preview = el(doc, 'section');
+    preview.setAttribute('aria-label', 'Preview');
+    preview.hidden = true;
+    const previewHeading = el(doc, 'h3', 'Preview');
+    previewHeading.tabIndex = -1;
+    const playerHost = el(doc, 'div');
+    const save = el(doc, 'button', 'Save recording');
+    save.type = 'button';
+    const again = el(doc, 'button', 'Record again');
+    again.type = 'button';
+    preview.append(previewHeading, playerHost, save, again);
+
+    body.append(nameLabel, startButton, stopButton, error, status, gap, canvas, preview);
+
+    let ready = false;
+    let captured: CapturedRecording | null = null;
+    const refresh = (): void => {
+      startButton.setAttribute('aria-disabled', String(!ready || rec.recording()));
+      stopButton.setAttribute('aria-disabled', String(!rec.recording()));
+    };
+    const guarded = (b: HTMLButtonElement, fn: () => void): void =>
+      b.addEventListener('click', () => {
+        if (b.getAttribute('aria-disabled') === 'true') return;
+        fn();
+      });
+
+    guarded(startButton, () => {
+      error.textContent = '';
+      const r = rec.begin(name.value);
+      if (!r.ok) {
+        error.textContent = r.error;
+        name.focus();
+        return;
+      }
+      captured = null;
+      preview.hidden = true;
+      gap.hidden = true;
+      playerControls?.destroy();
+      playerControls = null;
+      player = null;
+      avatar?.setBones(null);
+      status.textContent = `Recording "${r.itemName}"…`;
+      refresh();
+    });
+
+    guarded(stopButton, () => {
+      const r = rec.finish();
+      refresh();
+      if (!r.ok) {
+        error.textContent = r.error;
+        status.textContent = '';
+        return;
+      }
+      captured = r.captured;
+      error.textContent = '';
+      status.textContent = `Captured ${r.captured.frameCount} frames, ${(r.captured.durationMs / 1000).toFixed(1)} seconds, for "${r.captured.itemName}".`;
+      if (r.captured.hasGap) {
+        gap.hidden = false;
+        gap.replaceChildren(el(doc, 'span', '⚠', 'bones-gap-icon'), doc.createTextNode(' This recording contains a gap: tracking was lost while recording, so part of the movement is missing.'));
+        gap.firstElementChild?.setAttribute('aria-hidden', 'true');
+      } else gap.hidden = true;
+      player = createPlayer(r.captured.recording, { clock: deps.clock, reducedMotion: deps.reducedMotion(), onFrame: (f) => avatar?.setBones(f) });
+      playerControls?.destroy();
+      playerHost.replaceChildren();
+      playerControls = renderPlayerControls(doc, playerHost, player);
+      preview.hidden = false;
+      if (frameHandle === null) {
+        const loop = (): void => {
+          player?.tick();
+          frameHandle = deps.win.requestAnimationFrame(loop);
+        };
+        frameHandle = deps.win.requestAnimationFrame(loop);
+      }
+      previewHeading.focus();
+    });
+
+    save.addEventListener('click', () => {
+      if (!captured) return;
+      (deps.download ?? ((f, t) => downloadText(doc as unknown as DownloadDocument, deps.win, f, t)))(captured.fileName, captured.text);
+      status.textContent = `Saved as ${captured.fileName} in your downloads.`;
+    });
+    again.addEventListener('click', () => {
+      captured = null;
+      preview.hidden = true;
+      gap.hidden = true;
+      status.textContent = '';
+      avatar?.setBones(null);
+      name.focus();
+    });
+
+    refresh();
+    return {
+      setReady(r) {
+        ready = r;
+        status.textContent = r ? 'Ready. Type the item name, then start recording.' : '';
+        refresh();
+      },
+    };
+  }
+
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape' && view === 'explanation') {
+      e.preventDefault();
+      showSetup();
+    }
+  };
+  doc.addEventListener('keydown', onKey);
+  showSetup();
+
+  return {
+    unmount() {
+      doc.removeEventListener('keydown', onKey);
+      cleanup();
+      container.replaceChildren();
+    },
+  };
+}

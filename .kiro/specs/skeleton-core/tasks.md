@@ -380,21 +380,21 @@
     - _Requirements: 23.3, 27.1_
 
 - [ ] 20. Author mode (browser)
-  - [ ] 20.1 Build the Author Mode setup screen
+  - [x] 20.1 Build the Author Mode setup screen
     - Choose an App or no App. With an App, use its landmarkers, Required_Parts and mode for permission and Calibration. With no App, the author chooses landmarkers and mode, validated by the shared function from Task 6.3.
     - _Requirements: 24.1, 24.2, 24.3_
-  - [ ] 20.2 Implement item-name handling
+  - [x] 20.2 Implement item-name handling
     - Trim whitespace. Reject an empty name ("Item name is required") and, when an App is selected, a name not in its manifest (error names the item name). Do not start recording on rejection.
     - _Requirements: 24.4, 24.5, 24.6_
-  - [ ] 20.3 Connect record, stop, preview and gap warning
+  - [x] 20.3 Connect record, stop, preview and gap warning
     - Recorder from Task 7.3, Player from Task 17. Gap warning uses text and an icon in addition to colour.
     - _Requirements: 24.7, 24.8, 24.9_
-  - [ ] 20.4 Implement save as a local file download
+  - [x] 20.4 Implement save as a local file download
     - `Blob` plus temporary `<a download>`. File name is the lowercased trimmed item name with `[^a-z0-9._-]` replaced by `-`, plus `.json`. Nothing is uploaded.
     - _Requirements: 24.10, 24.11_
-  - [ ] 20.5 Make every Author Mode control keyboard-operable with a visible focus indicator
+  - [x] 20.5 Make every Author Mode control keyboard-operable with a visible focus indicator
     - _Requirements: 24.12, 27.1_
-  - [ ] 20.6 Write unit tests for name trimming, rejection rules and file-name derivation
+  - [x] 20.6 Write unit tests for name trimming, rejection rules and file-name derivation
     - Include a test that the save path makes no network call.
     - _Requirements: 24.4, 24.5, 24.6, 24.10, 24.11_
   - [ ] 20.7 Record, preview and save a real recording on camera, then re-parse the file **(needs human)**
