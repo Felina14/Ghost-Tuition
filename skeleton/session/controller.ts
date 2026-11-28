@@ -1,0 +1,293 @@
+import { collectorStep, IDLE_COLLECTOR, type CollectorState } from '../checker/collector';
+import { runChecker } from '../checker/run';
+import { DEFAULT_ATTEMPT_WINDOW_MS } from '../constants';
+import { pauseStatus, type GateEffect, type GateState } from '../gate/gate';
+import { createHost, hostStep, type InterpreterHost } from '../interpreter/host';
+import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
+import type { DeliveredFrame } from '../tracker/runner';
+import type { NormalisedFrame } from '../types/frame';
+import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judging';
+import type { Action, Item, LessonManifest, LessonState } from '../types/lesson';
+
+/** What the session needs from the Voice_Coach. */
+export interface CoachLike {
+  startLesson(lessonId: string, item: string, paused: boolean): void;
+  handleEffect(effect: LessonEffect, paused: boolean): void;
+  ask(item: string, text: string, paused: boolean): void;
+}
+
+/** What the session needs from the Avatar. */
+export interface AvatarLike {
+  showResult(result: CheckResult): void;
+  clearResult(): void;
+  onGateEffect(effect: GateEffect, state: GateState): void;
+}
+
+/** A Checker bound to an App: it judges the frames of one attempt for one item. */
+export interface CheckerBinding {
+  readonly name: string;
+  run(frames: readonly NormalisedFrame[], item: Item): CheckResult;
+}
+
+/** Binds a Checker with the function that finds its target for an item. Every call goes through `runChecker`. */
+export function bindChecker<TTarget>(name: string, checker: Checker<TTarget>, targetFor: (item: Item) => TTarget): CheckerBinding {
+  return { name, run: (frames, item) => runChecker(name, checker, frames, targetFor(item)) };
+}
+
+/** An Interpreter bound to an App. `create` makes a fresh host, once per lesson session (Req 12.5). */
+export interface InterpreterBinding {
+  create(): InterpreterHost<unknown>;
+}
+
+export function bindInterpreter<S>(name: string, interpreter: Interpreter<S>): InterpreterBinding {
+  return { create: () => createHost(name, interpreter) as unknown as InterpreterHost<unknown> };
+}
+
+export interface SessionDeps {
+  readonly manifest: LessonManifest;
+  /** The gate's current state (the Tracker's runner). The session never decides Pause_Status itself. */
+  readonly gateState: () => GateState;
+  /** Same time base as the frame timestamps. Used only to time key presses. */
+  readonly now: () => number;
+  readonly coach: CoachLike;
+  readonly avatar: AvatarLike;
+  readonly checker?: CheckerBinding;
+  readonly interpreter?: InterpreterBinding;
+  /** The App's rule that turns a validated App_Event into a Check_Result, or null when the event does not end an attempt. */
+  readonly onAppEvent?: (event: AppEvent, item: Item | null) => CheckResult | null;
+}
+
+export interface SessionView {
+  readonly lesson: LessonState;
+  readonly currentItem: Item | null;
+  readonly started: boolean;
+  readonly paused: boolean;
+  /** An attempt is waiting for its first frame or is collecting frames (Checker apps). */
+  readonly attemptInProgress: boolean;
+  /** A result is on screen. */
+  readonly hasResult: boolean;
+  readonly canStart: boolean;
+  readonly notice: SessionNotice | null;
+}
+
+export interface SessionController {
+  /** From the gate runner: a frame the gate delivered (only while Active). */
+  onDeliver(frame: DeliveredFrame): void;
+  /** From the gate runner: every effect except deliver. */
+  onGateEffect(effect: GateEffect, state: GateState): void;
+  /** Starts the lesson (voice lesson-start, Interpreter resumes). Called by `ready` for camera Apps, directly for non-camera Apps. */
+  begin(): void;
+  /** The learner presses Start for a Checker-based attempt. Ignored unless the gate is Active. */
+  startAttempt(): void;
+  /** Starts the current attempt again and clears the result. */
+  retry(): void;
+  /** A key press for the Interpreter, delivered with its timestamp in Active only (Req 12.8). */
+  key(key: string): void;
+  undo(): void;
+  redo(): void;
+  abandon(): void;
+  /** A question from the text box. Needs no microphone (Req 20.9). */
+  ask(text: string): void;
+  view(): SessionView;
+  subscribe(listener: () => void): () => void;
+}
+
+/**
+ * Connects the gate, attempt collector, Checker, Interpreter host, Lesson_Engine, Avatar and
+ * Voice_Coach for one lesson session. It makes no judgement itself: the Checker or the App's event
+ * rule produces every Check_Result, and the engine applies it. A result is only accepted while the
+ * gate is Active, so Calibrating and Paused never change the lesson (Req 3.4, 7.4, 7.5).
+ */
+export function createSessionController(deps: SessionDeps): SessionController {
+  const { manifest, coach, avatar } = deps;
+  let lesson: LessonSession = createSession(manifest);
+  let collector: CollectorState = IDLE_COLLECTOR;
+  let armed = false; // Start pressed; the attempt begins with the next delivered frame
+  let needResume = false; // the gate resumed; the collector restarts with the next delivered frame
+  let started = false;
+  let hasResult = false;
+  let notice: SessionNotice | null = null;
+  let host: InterpreterHost<unknown> | null = deps.interpreter ? deps.interpreter.create() : null; // a new host per session
+  const listeners = new Set<() => void>();
+
+  const gate = (): GateState => deps.gateState();
+  const active = (): boolean => gate().phase === 'Active';
+  const paused = (): boolean => pauseStatus(gate()) === 'Paused';
+  const currentItem = (): Item | null => manifest.items.find((i) => i.id === lesson.state.currentItem) ?? null;
+  const notify = (): void => listeners.forEach((l) => l());
+  const windowFor = (item: Item): number => item.attemptWindowMs ?? DEFAULT_ATTEMPT_WINDOW_MS;
+
+  // The Interpreter is suspended until the gate is Active (Calibrating) and after loss (Paused).
+  if (host && !active()) host = hostStep(host, { kind: 'suspend' }).host;
+
+  function apply(action: Action): void {
+    const out = stepSession(lesson, action, manifest);
+    lesson = out.session;
+    notice = out.notice ?? null;
+    for (const effect of out.effects) coach.handleEffect(effect, paused());
+  }
+
+  function dispatchResult(result: CheckResult): void {
+    const item = lesson.state.currentItem;
+    if (!active() || item === null) return; // never judged outside Active
+    avatar.showResult(result);
+    hasResult = true;
+    apply({ type: 'result', item, result });
+    notify();
+  }
+
+  function resetAttempt(): void {
+    collector = IDLE_COLLECTOR;
+    armed = false;
+    needResume = false;
+  }
+
+  function resetGesture(): void {
+    if (host && host.phase !== 'Suspended') host = hostStep(hostStep(host, { kind: 'suspend' }).host, { kind: 'resume' }).host;
+  }
+
+  const controller: SessionController = {
+    onDeliver(frame) {
+      if (!active()) return;
+      const { raw, normalised } = frame;
+      if (deps.checker) {
+        const item = currentItem();
+        if (item) {
+          const cfg = { windowMs: windowFor(item) };
+          if (armed) {
+            collector = collectorStep(IDLE_COLLECTOR, { kind: 'start', t: raw.t }, cfg).state;
+            armed = false;
+          }
+          if (needResume && collector.phase === 'paused') {
+            collector = collectorStep(collector, { kind: 'resume', t: raw.t }, cfg).state;
+          }
+          needResume = false;
+          if (collector.phase === 'collecting') {
+            const out = collectorStep(collector, { kind: 'frame', t: raw.t, frame: normalised }, cfg);
+            collector = out.state;
+            if (out.complete) dispatchResult(deps.checker.run(out.complete, item));
+          }
+        }
+      }
+      if (host && deps.onAppEvent) {
+        const out = hostStep(host, { kind: 'frame', t: raw.t, normalised, raw });
+        host = out.host;
+        for (const event of out.events) {
+          const result = deps.onAppEvent(event, currentItem());
+          if (result) dispatchResult(result);
+        }
+      } else if (host) {
+        host = hostStep(host, { kind: 'frame', t: raw.t, normalised, raw }).host;
+      }
+      notify();
+    },
+
+    onGateEffect(effect, state) {
+      avatar.onGateEffect(effect, state);
+      switch (effect.type) {
+        case 'ready':
+          controller.begin();
+          break;
+        case 'pause':
+          // Clear attempt buffers and reset the Interpreter gesture, with no event (Req 7.6, 12.11).
+          collector = collectorStep(collector, { kind: 'pause' }, { windowMs: DEFAULT_ATTEMPT_WINDOW_MS }).state;
+          if (host) host = hostStep(host, { kind: 'suspend' }).host;
+          break;
+        case 'resume':
+          needResume = collector.phase === 'paused';
+          if (host) host = hostStep(host, { kind: 'resume' }).host;
+          break;
+        default:
+          break;
+      }
+      notify();
+    },
+
+    begin() {
+      if (started) return;
+      started = true;
+      if (host && active()) host = hostStep(host, { kind: 'resume' }).host;
+      coach.startLesson(manifest.id, lesson.state.currentItem ?? '', paused());
+      notify();
+    },
+
+    startAttempt() {
+      if (!deps.checker || !active() || !started || lesson.state.currentItem === null || collector.phase === 'collecting') return;
+      avatar.clearResult();
+      hasResult = false;
+      armed = true;
+      notify();
+    },
+
+    retry() {
+      if (!active() || !started) return;
+      avatar.clearResult();
+      hasResult = false;
+      resetAttempt();
+      if (deps.checker && lesson.state.currentItem !== null) armed = true;
+      resetGesture();
+      notify();
+    },
+
+    key(key) {
+      if (!host || !active()) return;
+      const t = deps.now();
+      const out = hostStep(host, { kind: 'key', t, key });
+      host = out.host;
+      for (const event of out.events) {
+        const result = deps.onAppEvent?.(event, currentItem());
+        if (result) dispatchResult(result);
+      }
+      notify();
+    },
+
+    undo() {
+      apply({ type: 'undo' });
+      resetAttempt();
+      avatar.clearResult();
+      hasResult = false;
+      notify();
+    },
+
+    redo() {
+      apply({ type: 'redo' });
+      resetAttempt();
+      avatar.clearResult();
+      hasResult = false;
+      notify();
+    },
+
+    abandon() {
+      const item = lesson.state.currentItem;
+      if (item === null) return;
+      apply({ type: 'abandon', item });
+      resetAttempt();
+      avatar.clearResult();
+      hasResult = false;
+      notify();
+    },
+
+    ask(text) {
+      coach.ask(lesson.state.currentItem ?? '', text, paused());
+    },
+
+    view() {
+      return {
+        lesson: lesson.state,
+        currentItem: currentItem(),
+        started,
+        paused: paused(),
+        attemptInProgress: armed || collector.phase === 'collecting' || collector.phase === 'paused',
+        hasResult,
+        canStart: deps.checker !== undefined && active() && started && lesson.state.currentItem !== null && !(armed || collector.phase === 'collecting'),
+        notice,
+      };
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+  return controller;
+}

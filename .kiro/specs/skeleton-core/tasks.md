@@ -352,14 +352,14 @@
     - Play, pause, replay, speed select, step buttons. Native elements, keyboard operable, visible focus, labelled.
     - _Requirements: 27.1_
 
-- [ ] 18. Lesson runtime wiring (browser)
-  - [ ] 18.1 Connect the gate, attempt collector, Checker host, Interpreter host, Lesson_Engine, Avatar and Voice_Coach in one session controller
+- [x] 18. Lesson runtime wiring (browser)
+  - [x] 18.1 Connect the gate, attempt collector, Checker host, Interpreter host, Lesson_Engine, Avatar and Voice_Coach in one session controller
     - A new Interpreter host per session. Gate `Paused` resets the Interpreter and attempt collector. Engine effects feed the Voice_Coach and the Avatar overlays.
     - _Requirements: 3.4, 3.5, 7.3, 7.4, 7.5, 7.6, 12.5, 12.11, 16.1, 16.2, 16.3_
-  - [ ] 18.2 Build the lesson controls
+  - [x] 18.2 Build the lesson controls
     - Start, pause, retry, undo, redo, speed, replay, voice toggle, text question input. Native elements, keyboard operable, visible focus.
     - _Requirements: 18.1, 18.5, 20.4, 20.9, 27.1_
-  - [ ] 18.3 Write an integration test with fake tracker input and a fixture Checker
+  - [x] 18.3 Write an integration test with fake tracker input and a fixture Checker
     - Calibrate, run an attempt, pause on loss, resume, and confirm the engine state is unchanged during the pause.
     - _Requirements: 3.4, 7.4, 7.5, 7.6_
 
