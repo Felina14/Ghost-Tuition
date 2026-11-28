@@ -12,6 +12,13 @@ export interface SessionRecap {
   /** Item labels attempted but not passed, manifest order. */
   readonly practise: readonly string[];
   readonly totals: { readonly attempts: number; readonly mistakes: number };
+  /** The mistake codes of each item to practise, for a recap that names the usual fault. Labels and fixed codes only. */
+  readonly practiseDetail?: readonly PractiseDetail[];
+}
+
+export interface PractiseDetail {
+  readonly label: string;
+  readonly codes: readonly string[];
 }
 
 /** What an App's recap generator returns. `creativeStyle` asks for a creative text through the relay. */

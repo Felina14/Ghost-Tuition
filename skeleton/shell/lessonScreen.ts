@@ -9,7 +9,6 @@ import { PEN_KEY, TALK_KEY } from '../constants';
 import { DEFAULT_COACH, DEFAULT_PEN_HAND } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
 import { createPlayer, type Player } from '../player/player';
-import { parseRecording } from '../recorder/parse';
 import { bindChecker, bindInterpreter, createSessionController, type SessionController } from '../session/controller';
 import { renderLessonControls, type LessonControls } from '../session/controls';
 import { pauseStatus } from '../gate/gate';
@@ -30,8 +29,9 @@ import { createCaptionPanel } from '../voice/captionPanel';
 import { createVoiceClient, type SocketLike } from '../voice/client';
 import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '../voice/mic';
 import type { Clock } from '../clock';
-import type { Item } from '../types/lesson';
+import type { Item, Recording } from '../types/lesson';
 import { bundledRecordings } from './discovery';
+import { demonstrationPaths, loadTakes } from './takes';
 import type { LessonChrome, LessonMount, LessonMountContext } from './shell';
 import type { GateState } from '../gate/gate';
 import type { SessionView } from '../session/controller';
@@ -102,11 +102,6 @@ function initialCommitted(interpreter: { initial(): unknown; committed(state: ne
 
 let lessonCounter = 0;
 
-/** `/apps/demo/lesson.json` and `recordings/hello.json` give `/apps/demo/recordings/hello.json`. */
-function recordingPath(appPath: string, recording: string): string {
-  return `${appPath.slice(0, appPath.lastIndexOf('/'))}/${recording}`;
-}
-
 /**
  * The real lesson screen: canvas with the Avatar, caption panel, lesson controls, the demonstration Player, the
  * session controller, the Voice_Coach and the recap, plus the input slots the App declares in `inputs`: the Touch_Canvas,
@@ -121,6 +116,15 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
   return (ctx) => {
     const m = ctx.app.manifest;
     const reg = ctx.registration;
+    // The takes of each item, parsed once (a bad file is reported once, naming its path).
+    const takeCache = new Map<string, readonly Recording[]>();
+    const takesOf = (item: Item): readonly Recording[] => {
+      const cached = takeCache.get(item.id);
+      if (cached) return cached;
+      const loaded = loadTakes(ctx.app.id, ctx.app.path, item, recordings).takes;
+      takeCache.set(item.id, loaded);
+      return loaded;
+    };
     // The coach comes from the manifest (default `bones`). Its display name replaces "Bones" wherever the coach speaks.
     const coachId = m.coach ?? DEFAULT_COACH;
     const coachName = getCoachSkin(coachId).displayName;
@@ -295,7 +299,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       now: () => clock.now(),
       coach,
       avatar,
-      ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item)) } : {}),
+      ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item, takesOf(item))) } : {}),
       ...(reg?.interpreter ? { interpreter: bindInterpreter(ctx.app.id, reg.interpreter) } : {}),
       ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item) => reg.strokeChecker!.targetFor(item) } } : {}),
       ...(reg?.transcriptChecker ? { transcriptChecker: { checker: reg.transcriptChecker.checker, targetFor: (item: Item) => reg.transcriptChecker!.targetFor(item) } } : {}),
@@ -437,23 +441,23 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       controls?.destroy();
       controlsHost.replaceChildren();
       player = null;
-      if (item && item.recording !== undefined) {
-        const text = recordings[recordingPath(ctx.app.path, item.recording)];
-        const parsed = text === undefined ? null : parseRecording(text);
-        if (parsed && parsed.ok) {
-          player = createPlayer(parsed.recording, { clock, reducedMotion: reduced.current(), onFrame: (f) => avatar.setBones(f) });
+      if (item && demonstrationPaths(item).length > 0) {
+        // The demonstration plays the first take that loads (the take picker is a later addition).
+        const first = takesOf(item)[0];
+        if (first) {
+          player = createPlayer(first, { clock, reducedMotion: reduced.current(), onFrame: (f) => avatar.setBones(f) });
           player.autoplay();
           // If the recording cannot be fully graded, say so now, in words, and point at the demonstration (requirement 2.10).
           const features = reg?.features?.(item);
           if (features) {
-            const text = ungradableCaption(gradeability(framesOfRecording(parsed.recording), features), coachName);
+            const text = ungradableCaption(gradeability(framesOfRecording(first), features), coachName);
             if (text) {
               captionPanel.show(text, 'local');
               bubble.setText(text);
             }
           }
         } else {
-          diagnostic('lesson', ctx.app.id, `recording for item "${item.id}" could not be loaded`);
+          diagnostic('lesson', ctx.app.id, `no recording for item "${item.id}" could be loaded`);
         }
       }
       playerItem = item?.id ?? null;

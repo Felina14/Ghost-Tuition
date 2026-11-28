@@ -1,5 +1,6 @@
 import type { HandFlag, HandFlags, NormalisationMode, Point3 } from '../types/frame';
-import type { Recording, RecordingFrame } from '../types/lesson';
+import { MAX_TAKES_PER_ITEM, SIGNER_LABEL_MAX_CHARS } from '../constants';
+import type { Recording, RecordingFrame, RecordingMeta } from '../types/lesson';
 
 export interface RecordingError {
   /** Field path including the frame and landmark position, for example `frames[3].hands.left[7].x`. */
@@ -80,6 +81,22 @@ function readFrame(v: unknown, i: number, mode: NormalisationMode, previousT: nu
   return { t, ...(pose ? { pose } : {}), ...(hands ? { hands } : {}), ...(face ? { face } : {}), ...(handFlags ? { handFlags } : {}) };
 }
 
+/** The optional `meta` of a recording: a take number 1 to MAX_TAKES_PER_ITEM and a short signer label. Unknown keys are ignored, as older parsers do. */
+function readMeta(v: unknown): RecordingMeta | undefined {
+  if (v === undefined) return undefined;
+  if (!isObj(v)) throw new Fail('meta', 'meta must be an object');
+  const take = v['take'];
+  const signer = v['signer'];
+  if (take !== undefined && !(typeof take === 'number' && Number.isInteger(take) && take >= 1 && take <= MAX_TAKES_PER_ITEM)) {
+    throw new Fail('meta.take', `meta.take must be a whole number from 1 to ${MAX_TAKES_PER_ITEM}`);
+  }
+  if (signer !== undefined && !(typeof signer === 'string' && signer.trim().length > 0 && Array.from(signer.trim()).length <= SIGNER_LABEL_MAX_CHARS)) {
+    throw new Fail('meta.signer', `meta.signer must be a non-empty label of at most ${SIGNER_LABEL_MAX_CHARS} characters`);
+  }
+  if (take === undefined && signer === undefined) return undefined;
+  return { ...(take !== undefined ? { take: take as number } : {}), ...(signer !== undefined ? { signer: (signer as string).trim() } : {}) };
+}
+
 /**
  * Parses Recording JSON text (Req 9.2). Returns the first error, naming the field path and the
  * frame and landmark position (Req 9.3): malformed JSON, unsupported formatVersion, unknown mode,
@@ -108,7 +125,8 @@ export function parseRecording(text: string): ParseRecordingResult {
       previousT = f.t;
       frames.push(f);
     });
-    return { ok: true, recording: { formatVersion: 1, frameRate: rate, mode, hasGap: doc['hasGap'], frames } };
+    const meta = readMeta(doc['meta']);
+    return { ok: true, recording: { formatVersion: 1, frameRate: rate, mode, hasGap: doc['hasGap'], frames, ...(meta ? { meta } : {}) } };
   } catch (error) {
     if (error instanceof Fail) return { ok: false, error: { path: error.path, message: error.message } };
     throw error;

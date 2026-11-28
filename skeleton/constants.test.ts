@@ -11,6 +11,22 @@ describe('constants', () => {
     expect(c.DTW_MAX_TIME_SCALE).toBe(2);
   });
 
+  it('has the take and note constants (app-sign K1, K5 to K9)', () => {
+    expect([c.MAX_TAKES_PER_ITEM, c.SIGNER_LABEL_MAX_CHARS, c.MAX_LESSON_NOTES, c.NOTE_MAX_CHARS, c.MAX_ITEM_NOTICES, c.RECAP_MAX_CODES_PER_ITEM]).toEqual([5, 40, 4, 160, 3, 10]);
+    expect(c.PLAYBACK_SPEED_MIN).toBeLessThan(c.PLAYBACK_SPEED_MAX);
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const start = lines.findIndex((l) => l.startsWith('// Several recordings per item'));
+    expect(start).toBeGreaterThan(0);
+    let count = 0;
+    lines.slice(start).forEach((line, i) => {
+      if (!line.startsWith('export const ')) return;
+      count += 1;
+      const doc = lines[start + i - 1] ?? '';
+      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
+    });
+    expect(count).toBe(6);
+  });
+
   it('documents every exported constant with a rationale comment', () => {
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     lines.forEach((line, i) => {
@@ -55,9 +71,11 @@ describe('constants', () => {
   it('gives every skeleton-extensions constant a rationale comment of at least a sentence', () => {
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Input slots, coach skin and recap'));
+    const end = lines.findIndex((l) => l.startsWith('// Several recordings per item'));
     expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
     let count = 0;
-    lines.slice(start).forEach((line, i) => {
+    lines.slice(start, end).forEach((line, i) => {
       if (!line.startsWith('export const ')) return;
       count += 1;
       const doc = lines[start + i - 1] ?? '';

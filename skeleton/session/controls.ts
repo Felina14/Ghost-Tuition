@@ -34,7 +34,7 @@ export function lessonControlsModel(view: SessionView, voiceOn: boolean, coachNa
     voice: { label: voiceOn ? 'Voice: on' : 'Voice: off', pressed: voiceOn },
     question: { label: askLabel(coachName), submitLabel: 'Ask' },
     notice: view.notice ?? '',
-    demo: { available: view.currentItem?.recording !== undefined, speeds: SPEED_CHOICES.map((value) => ({ value, label: `${value}×` })) },
+    demo: { available: view.currentItem?.recording !== undefined || (view.currentItem?.recordings?.length ?? 0) > 0, speeds: SPEED_CHOICES.map((value) => ({ value, label: `${value}×` })) },
   };
 }
 

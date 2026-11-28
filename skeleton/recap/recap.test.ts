@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MAX_RECAP_CHARS } from '../constants';
+import { MAX_RECAP_CHARS, RECAP_MAX_CODES_PER_ITEM } from '../constants';
 import { diagnostic, setDiagnosticSink } from '../diagnostic';
 import type { Item, ItemProgress, LessonManifest, LessonState } from '../types/lesson';
 import type { RecapGenerator, SessionRecap } from '../types/recap';
@@ -175,5 +175,44 @@ describe('P50 recap generator faults fall back to the default text', () => {
         expect(resolveRequest(r, gen, () => undefined)).toEqual({ plainText, ...(creativeStyle !== undefined ? { creativeStyle } : {}) });
       }),
     );
+  });
+});
+
+describe('SessionRecap.practiseDetail (app-sign K9)', () => {
+  it('lists the mistake codes of each item to practise, in manifest order, and leaves the other fields as before', () => {
+    const m = manifestOf(['a', 'b', 'c', 'd']);
+    const recap = buildRecap(
+      stateOf(m, [
+        progress({ attempts: 2, mistakes: 1, passed: true, mistakeCodes: ['x'] }),
+        progress({ attempts: 3, mistakes: 2, mistakeCodes: ['p', 'q'] }),
+        progress(),
+        progress({ attempts: 1, abandoned: true }),
+      ]),
+      m,
+    );
+    expect(recap.learned).toEqual(['a']);
+    expect(recap.practise).toEqual(['b', 'd']);
+    expect(recap.practiseDetail).toEqual([{ label: 'b', codes: ['p', 'q'] }, { label: 'd', codes: [] }]);
+    expect(Object.isFrozen(recap.practiseDetail)).toBe(true);
+  });
+
+  it('is absent when nothing is to be practised, and keeps at most RECAP_MAX_CODES_PER_ITEM codes per item', () => {
+    const m = manifestOf(['a', 'b']);
+    expect('practiseDetail' in buildRecap(stateOf(m, [progress({ attempts: 1, passed: true })]), m)).toBe(false);
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom('c1', 'c2', 'c3'), { maxLength: 40 }), (codes) => {
+        const r = buildRecap(stateOf(m, [progress({ attempts: codes.length + 1, mistakes: codes.length, mistakeCodes: codes })]), m);
+        const kept = r.practiseDetail?.[0]?.codes ?? [];
+        expect(kept).toEqual(codes.slice(0, RECAP_MAX_CODES_PER_ITEM));
+        expect(kept.length).toBeLessThanOrEqual(RECAP_MAX_CODES_PER_ITEM);
+      }),
+    );
+  });
+
+  it('does not change the default Plain_Recap text', () => {
+    const m = manifestOf(['a', 'b']);
+    const withDetail = buildRecap(stateOf(m, [progress({ attempts: 1, passed: true }), progress({ attempts: 2, mistakes: 2, mistakeCodes: ['p'] })]), m);
+    const { practiseDetail: _d, ...without } = withDetail;
+    expect(defaultPlainText(withDetail)).toBe(defaultPlainText(without));
   });
 });

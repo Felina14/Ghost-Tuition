@@ -15,42 +15,42 @@
 
 ## Tasks
 
-- [ ] 1. Skeleton additions, pure parts (generic, no sign words)
-  - [ ] 1.1 Export what the App needs through `skeleton/index.ts` (K0)
+- [x] 1. Skeleton additions, pure parts (generic, no sign words)
+  - [x] 1.1 Export what the App needs through `skeleton/index.ts` (K0)
     - `parseRecording`, `framesOfRecording`, `diagnostic`, and the constants `POSE_LEFT_WRIST`, `POSE_RIGHT_WRIST`, `POSE_LEFT_ELBOW`, `POSE_RIGHT_ELBOW`, `MIN_FEATURE_VISIBLE_FRAMES`, `POSE_CONTACT_DISTANCE`, `HAND_OVERLAP_SETTLE_MS`, `MAX_TAKES_PER_ITEM` (added in 1.2). Extend `publicApi.test.ts` so only these additions are new and no camera, MediaPipe, audio or socket handle is exposed.
     - _Requirements: 15.1, 15.3, 15.4_
-  - [ ] 1.2 Several recordings per Item in the manifest (K1)
+  - [x] 1.2 Several recordings per Item in the manifest (K1)
     - Add `MAX_TAKES_PER_ITEM = 5` with its rationale. `Item.recordings?: readonly string[]`; the parser and printer accept 0 to 5 paths (more is an error naming the path), `recording` stays valid, and an Item may not set both. `Recording` gets an optional `meta: {take?: number; signer?: string}` that older parsers ignore and the Recording_Serializer prints in a fixed position. `Citation.url` stays optional.
     - Unit tests from a table of valid and invalid manifests, with `parse(print(m))` equal to `m`.
     - _Requirements: 2.2, 5.3, 5.7, 15.1_
-  - [ ] 1.3 Write the property tests for the manifest and recording fields (SP1)
+  - [x] 1.3 Write the property tests for the manifest and recording fields (SP1)
     - SP1: for random valid manifests with `recordings` of 0 to 5 paths and recordings with and without `meta`, parse then print then parse is equal; 6 or more paths, a bad `signer` type, and an Item with both fields are rejected naming the field path; manifests without `recordings` behave exactly as before.
     - _Requirements: 5.3, 5.7, 15.4_
-  - [ ] 1.4 Pass the loaded Takes to the Checker's `targetFor` (K1b)
+  - [x] 1.4 Pass the loaded Takes to the Checker's `targetFor` (K1b)
     - `AppRegistration.checker.targetFor(item, takes)` where `takes` is the array of parsed Recordings in the order of `item.recordings` (or the one `recording`). The second argument is optional; existing Apps and their tests are unchanged. A Take that fails to parse is dropped with a diagnostic naming the path.
     - _Requirements: 5.1, 15.1, 15.4_
-  - [ ] 1.5 Implement `closestTake(attempt, takes, config)` (K2) and export it
+  - [x] 1.5 Implement `closestTake(attempt, takes, config)` (K2) and export it
     - Runs `compareSequence` against every take, returns `{index, distance, comparison}` for the smallest distance plus `distances[]`. Ties go to the lowest index of the takes sorted by a caller-given stable key, so the order of the takes never matters. A take with no distance counts as infinity; if every take has none, the result says so.
     - _Requirements: 5.1, 5.4, 15.1_
-  - [ ] 1.6 Write the property test for `closestTake` (SP2)
+  - [x] 1.6 Write the property test for `closestTake` (SP2)
     - SP2 ✱: for random synthetic takes and attempts, the result equals a naive loop over the takes sorted by key, and is the same for every permutation of the takes; the chosen distance is the minimum of `distances`.
     - _Requirements: 5.4, 15.5_
-  - [ ] 1.7 Implement `takeDistances(groups, config)` (K4) and export it
+  - [x] 1.7 Implement `takeDistances(groups, config)` (K4) and export it
     - A symmetric take-to-take distance matrix between named groups: `d(a, b)` is the mean of `compareSequence(a, b)` and `compareSequence(b, a)` distances; pairs with no distance are skipped and counted; a group never pairs with itself.
     - _Requirements: 14.1, 14.8, 15.1_
-  - [ ] 1.8 Write the property test for `takeDistances` (SP3)
+  - [x] 1.8 Write the property test for `takeDistances` (SP3)
     - SP3 ✱: for random synthetic groups the matrix is symmetric, has no self-pairs, lists each pair once, and each value equals an independent two-direction average.
     - _Requirements: 14.8, 15.5_
-  - [ ] 1.9 Parse `demoSpeeds`, `lessonNotes`, `Item.notices`, `Item.prompt` and `Level.unavailable` (K5, K6, K7, K8)
+  - [x] 1.9 Parse `demoSpeeds`, `lessonNotes`, `Item.notices`, `Item.prompt` and `Level.unavailable` (K5, K6, K7, K8)
     - Optional fields with validation: `demoSpeeds` keys must be declared support levels and values within `[PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_MAX]`; `lessonNotes` strings with a length cap; `notices` entries `{icon: IconId, text}`; `prompt` a non-empty string with a length cap; `unavailable` a non-empty string. Errors name the field path. The printer keeps a fixed key order and round-trips.
     - _Requirements: 3.3, 9.3, 11.6, 11.8, 13.1, 13.2, 15.1_
-  - [ ] 1.10 Write the property test for these manifest fields (SP4)
+  - [x] 1.10 Write the property test for these manifest fields (SP4)
     - SP4: random valid manifests round-trip; one injected violation per rule is rejected naming its path.
     - _Requirements: 15.4_
-  - [ ] 1.11 Add `SessionRecap.practiseDetail` (K9)
+  - [x] 1.11 Add `SessionRecap.practiseDetail` (K9)
     - Optional `{label, codes: string[]}[]`, filled by the recap builder from each practise Item's `mistakeCodes` (labels and fixed codes only, no learner text). Existing recap tests and the default Plain_Recap are unchanged.
     - _Requirements: 15.1, 17.2_
-  - [ ] 1.12 Verify K5 against the session controller and record the finding
+  - [x] 1.12 Verify K5 against the session controller and record the finding
     - Read `skeleton/session/controller.ts` and the slot router: can one Item take a result from the frame slot or the transcript slot, and can an Item speak a `prompt` when it starts? Write the finding at the top of task 9.4 (build it generically, or note the fallback of Decision 20: two Items per question). Do not guess.
     - _Requirements: 11.1, 11.3, 15.1_
 
@@ -182,6 +182,10 @@
     - The shell loads every path of `recordings`; the demonstration plays the first Take by default and offers "Show another signer" to pick another Take by number; the Player speed follows `demoSpeeds` for the current support level (clamped, learner control kept); item `notices` and manifest `lessonNotes` are shown with icon and text on the lesson screen and the card; the current Item's citation (`source`, `url`, `variant`) is shown as a visible link with text; a Level with `unavailable` shows its text and does not start. The demonstration stays available in every session state.
     - _Requirements: 2.8, 3.3, 5.6, 6.9, 9.3, 11.6, 13.1, 13.2, 19.7_
   - [ ] 9.4 Prompt line and dual-slot Items (K5), from the finding in task 1.12
+    - **Finding from task 1.12 (read from `skeleton/session/controller.ts`, `skeleton/slots/router.ts`, `skeleton/voice/events.ts`):**
+      (1) A result from either slot already reaches the current Item. `onDeliver` runs the frame Checker only while an attempt is collecting, and `onTranscript` goes through `deliverTranscript` to the transcript Checker, and both call the same `dispatchResult` on the current Item. An App may register both a `checker` and a `transcriptChecker`.
+      (2) Gap: a Transcript result does not reset a frame attempt that is armed or collecting (`resetAttempt` is not called), so a later frame result could land for the same or the next Item. Fix generically: a result from any slot ends the attempt (reset the collector). A property test is needed for this.
+      (3) Gap: no Item prompt exists. `Item.prompt` is parsed (task 1.9) but nothing shows it. The coach's `lesson_start` Voice_Event carries only ids, and the relay phrases structured events, so speaking a fixed question needs a new generic `prompt` Voice_Event (text spoken as given) and a relay change in `/server`, or the fallback: show the prompt as a caption in the coach bubble with no new voice event (Decision 20 of design.md does not cover this, so decide when building).
     - Build `Item.prompt` (caption plus voice when the Item starts) and a result from either the frame slot or the transcript slot ending the attempt, generically. If the session controller makes that unsafe, apply Decision 20 instead (two Items per question) and update `lesson.json` and P26 accordingly. Every spoken prompt has its caption.
     - _Requirements: 11.1, 11.3, 11.7, 11.8, 19.1_
   - [ ] 9.5 Confusion view in Author_Mode (K4)

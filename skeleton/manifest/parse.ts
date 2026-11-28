@@ -1,11 +1,13 @@
 import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
 import type { JsonObject } from '../types/judging';
-import type { Citation, Item, LessonManifest, Level, PassCriteria, ZoneGuideSpec } from '../types/lesson';
+import type { Citation, Item, ItemNotice, LessonManifest, Level, PassCriteria, ZoneGuideSpec } from '../types/lesson';
 import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
 import type { SpeechLanguage } from '../types/transcript';
 import type { IconId } from '../ui/icons';
-import { allowsNoLandmarkers, validateCardFields, validateInputFields, validateLandmarkerMode, validateZoneFields, type ManifestError } from './validate';
+import { MAX_TAKES_PER_ITEM } from '../constants';
+import type { AnyIconId } from '../ui/icons';
+import { allowsNoLandmarkers, noteProblem, validateCardFields, validateInputFields, validateLandmarkerMode, validateNoteFields, validateNotices, validateZoneFields, type ManifestError } from './validate';
 
 export interface ManifestContext {
   /** Recording paths found at build time, written as they appear in `item.recording`. */
@@ -23,8 +25,8 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'items', 'levels'];
-const ITEM_KEYS = ['id', 'label', 'recording', 'citation', 'attemptWindowMs', 'pass', 'target'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'demoSpeeds', 'lessonNotes', 'items', 'levels'];
+const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
 /** Reports unknown keys, so a typo such as `requiresCitations` is an error and never silently ignored. */
@@ -92,6 +94,32 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
   }
   // `recording` is optional here; whether it is required depends on the App's landmarkers (checked in parseManifest).
   if (v['recording'] !== undefined && !isNonEmptyStr(v['recording'])) errors.push({ path: `${path}.recording`, message: 'recording must be a non-empty string' });
+  let recordings: string[] | undefined;
+  if (v['recordings'] !== undefined) {
+    const list = v['recordings'];
+    if (!Array.isArray(list)) errors.push({ path: `${path}.recordings`, message: 'recordings must be a list of recording paths' });
+    else {
+      if (v['recording'] !== undefined) errors.push({ path: `${path}.recordings`, message: 'An item lists `recording` or `recordings`, not both' });
+      if (list.length > MAX_TAKES_PER_ITEM) errors.push({ path: `${path}.recordings`, message: `recordings must list at most ${MAX_TAKES_PER_ITEM} takes, not ${list.length}` });
+      const seenPaths = new Set<string>();
+      list.forEach((r: unknown, i) => {
+        if (!isNonEmptyStr(r)) errors.push({ path: `${path}.recordings[${i}]`, message: 'recording path must be a non-empty string' });
+        else if (seenPaths.has(r)) errors.push({ path: `${path}.recordings[${i}]`, message: `Duplicate recording "${r}"` });
+        else seenPaths.add(r);
+      });
+      recordings = list.filter(isNonEmptyStr);
+    }
+  }
+  if (v['prompt'] !== undefined) {
+    const problem = noteProblem(v['prompt']);
+    if (problem) errors.push({ path: `${path}.prompt`, message: `prompt ${problem}` });
+  }
+  let notices: ItemNotice[] | undefined;
+  if (v['notices'] !== undefined) {
+    const problems = validateNotices(v['notices'], `${path}.notices`);
+    errors.push(...problems);
+    if (problems.length === 0) notices = (v['notices'] as { icon: AnyIconId; text: string }[]).map((n) => ({ icon: n.icon, text: n.text }));
+  }
   const citation = v['citation'] === undefined ? undefined : parseCitation(v['citation'], `${path}.citation`, errors);
   if (v['attemptWindowMs'] !== undefined && !(typeof v['attemptWindowMs'] === 'number' && Number.isFinite(v['attemptWindowMs']) && v['attemptWindowMs'] > 0)) {
     errors.push({ path: `${path}.attemptWindowMs`, message: 'attemptWindowMs must be a positive number' });
@@ -103,6 +131,9 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
     id: v['id'] as string,
     label: v['label'] as string,
     ...(v['recording'] !== undefined ? { recording: v['recording'] as string } : {}),
+    ...(recordings !== undefined ? { recordings } : {}),
+    ...(v['prompt'] !== undefined ? { prompt: v['prompt'] as string } : {}),
+    ...(notices !== undefined ? { notices } : {}),
     ...(citation ? { citation } : {}),
     ...(v['attemptWindowMs'] !== undefined ? { attemptWindowMs: v['attemptWindowMs'] as number } : {}),
     pass,
@@ -116,13 +147,17 @@ function parseLevel(v: unknown, path: string, errors: ManifestError[]): Level | 
     return undefined;
   }
   const before = errors.length;
-  unknownKeys(v, ['id', 'items'], `${path}.`, errors);
+  unknownKeys(v, ['id', 'items', 'unavailable'], `${path}.`, errors);
   if (!isNonEmptyStr(v['id'])) errors.push({ path: `${path}.id`, message: 'id must be a non-empty string' });
   const ids = v['items'];
   if (!Array.isArray(ids)) errors.push({ path: `${path}.items`, message: 'items must be a list of item ids' });
   else ids.forEach((x, i) => { if (!isStr(x)) errors.push({ path: `${path}.items[${i}]`, message: 'item id must be a string' }); });
+  if (v['unavailable'] !== undefined) {
+    const problem = noteProblem(v['unavailable']);
+    if (problem) errors.push({ path: `${path}.unavailable`, message: `unavailable ${problem}` });
+  }
   if (errors.length > before) return undefined;
-  return { id: v['id'] as string, items: [...(ids as string[])] };
+  return { id: v['id'] as string, items: [...(ids as string[])], ...(v['unavailable'] !== undefined ? { unavailable: v['unavailable'] as string } : {}) };
 }
 
 /** Copies the validated zones so the manifest never shares objects with the parsed JSON. */
@@ -192,6 +227,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   errors.push(...validateInputFields(doc));
   errors.push(...validateCardFields(doc));
   errors.push(...validateZoneFields(doc));
+  errors.push(...validateNoteFields(doc));
 
   // 3. requiredHands.
   const rh = doc['requiredHands'];
@@ -219,9 +255,12 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   });
   const declaresLandmarker = Array.isArray(doc['landmarkers']) && doc['landmarkers'].length > 0;
   items.forEach(({ index, item }) => {
-    if (item.recording === undefined && declaresLandmarker) {
+    if (item.recording === undefined && item.recordings === undefined && declaresLandmarker) {
       errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" has no recording, and this App declares a landmarker, so it needs a demonstration` });
     }
+    (item.recordings ?? []).forEach((r, k) => {
+      if (!ctx.recordingPaths.has(r)) errors.push({ path: `items[${index}].recordings[${k}]`, message: `Item "${item.id}" lists recording "${r}", which is not included in the build` });
+    });
     if (item.recording !== undefined && !ctx.recordingPaths.has(item.recording)) {
       errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" lists recording "${item.recording}", which is not included in the build` });
     }
@@ -253,6 +292,8 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
     supportLevels: supportLevels as string[],
+    ...(doc['demoSpeeds'] !== undefined ? { demoSpeeds: { ...(doc['demoSpeeds'] as Record<string, number>) } } : {}),
+    ...(doc['lessonNotes'] !== undefined ? { lessonNotes: [...(doc['lessonNotes'] as string[])] } : {}),
     items: items.map((x) => x.item),
     levels: levels.map((x) => x.level),
   };

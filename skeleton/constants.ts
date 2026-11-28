@@ -230,3 +230,18 @@ export const TALK_KEY = 't';
 export const BONES_SWAY_PX = 2;
 /** One slow sway every four seconds: calm and far below any flashing rate. */
 export const BONES_SWAY_PERIOD_MS = 4000;
+
+// Several recordings per item, and manifest notes (the several-takes additions, K1 and K5 to K9).
+
+/** Most reference recordings (takes) one item may list. Two or three takes already show that people differ; five is enough to cover different signers and still small to record and bundle (about 1 MB each as JSON at 20 Hz for a few seconds). More would slow the closest-take search without adding variety. */
+export const MAX_TAKES_PER_ITEM = 5;
+/** Longest signer label on a recording, in characters. A role such as "Volunteer" or "Teacher" is under 20; 40 leaves room for another language and stops a name or a sentence from being stored in a file. */
+export const SIGNER_LABEL_MAX_CHARS = 40;
+/** Most lines a manifest may show as lesson notes. Two short notes (what the App is, and what it checks) are enough; four leaves a little room and stops the lesson screen from filling with text. */
+export const MAX_LESSON_NOTES = 4;
+/** Longest lesson note, notice or item prompt, in characters. One clear sentence is about 100 to 120 characters; 160 fits two lines on a 320 px screen and stops a bad shape from filling the panel. */
+export const NOTE_MAX_CHARS = 160;
+/** Most notices one item may carry. One or two short notices (for example "not yet reviewed") are enough, and each is shown with an icon and text. */
+export const MAX_ITEM_NOTICES = 3;
+/** Most mistake codes a recap keeps per item to practise. A lesson item is passed or set aside after a handful of attempts, so ten covers a normal session and bounds the size of the recap. */
+export const RECAP_MAX_CODES_PER_ITEM = 10;

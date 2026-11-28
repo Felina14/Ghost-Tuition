@@ -2,7 +2,7 @@ import { registerChecker } from '../checker/registry';
 import { registerInterpreter } from '../interpreter/registry';
 import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judging';
 import type { RecapGenerator } from '../types/recap';
-import type { Item } from '../types/lesson';
+import type { Item, Recording } from '../types/lesson';
 import type { FeatureSpec } from '../checker/features';
 
 /**
@@ -10,8 +10,11 @@ import type { FeatureSpec } from '../checker/features';
  * Interpreter, and whether it can be used without the camera. The Skeleton does the rest.
  */
 export interface AppRegistration<TTarget = unknown, TState = unknown> {
-  /** Judges attempts from frames. `targetFor` finds what to compare an item with, for example its reference recording. */
-  readonly checker?: { readonly checker: Checker<TTarget>; targetFor(item: Item): TTarget };
+  /**
+   * Judges attempts from frames. `targetFor` finds what to compare an item with. `takes` are the item's reference recordings, parsed, in the
+   * order of `item.recordings` (or the one `recording`); a take that could not be loaded is left out. A `targetFor` that takes only the item still works.
+   */
+  readonly checker?: { readonly checker: Checker<TTarget>; targetFor(item: Item, takes: readonly Recording[]): TTarget };
   /** Judges a normalised stroke attempt (touch or air-pen). Registered in the `stroke` slot. */
   readonly strokeChecker?: { readonly checker: Checker<TTarget, 'stroke'>; targetFor(item: Item): TTarget };
   /** Judges a spoken or typed answer. Registered in the `transcript` slot. The Transcript is an input, never a verdict. */

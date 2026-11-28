@@ -1,5 +1,5 @@
-import { MAX_AUDIENCE_CHARS, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS } from '../constants';
-import { ICON_IDS } from '../ui/icons';
+import { MAX_AUDIENCE_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS } from '../constants';
+import { ICON_IDS, UI_ICON_IDS } from '../ui/icons';
 
 export interface ManifestError {
   /** Field path such as `items[2].recording`. The empty string is the document root. */
@@ -196,5 +196,66 @@ export function validateZoneFields(doc: Readonly<Record<string, unknown>>): Mani
       if (problem) errors.push({ path: 'zones.line.label', message: `Line label ${problem}` });
     }
   }
+  return errors;
+}
+
+/** A text field of a note, notice or prompt: a non-empty string of at most NOTE_MAX_CHARS characters after trimming. Returns the problem or null. */
+export function noteProblem(v: unknown): string | null {
+  if (typeof v !== 'string' || v.trim().length === 0) return 'must be a non-empty string';
+  if (Array.from(v.trim()).length > NOTE_MAX_CHARS) return `must be at most ${NOTE_MAX_CHARS} characters, not ${Array.from(v.trim()).length}`;
+  return null;
+}
+
+/**
+ * Validates the optional root fields `demoSpeeds` and `lessonNotes` (K6, K7). `demoSpeeds` maps declared support levels to a
+ * speed within [PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_MAX]; `lessonNotes` is a list of at most MAX_LESSON_NOTES notes. Every error names its field path.
+ */
+export function validateNoteFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
+  const errors: ManifestError[] = [];
+  const speeds = doc['demoSpeeds'];
+  if (speeds !== undefined) {
+    if (typeof speeds !== 'object' || speeds === null || Array.isArray(speeds)) errors.push({ path: 'demoSpeeds', message: 'demoSpeeds must be an object mapping a support level to a speed' });
+    else {
+      const levels = Array.isArray(doc['supportLevels']) ? (doc['supportLevels'] as unknown[]) : [];
+      for (const [key, value] of Object.entries(speeds as Record<string, unknown>)) {
+        if (!levels.includes(key)) errors.push({ path: `demoSpeeds.${key}`, message: `"${key}" is not a declared support level` });
+        if (!(typeof value === 'number' && Number.isFinite(value) && value >= PLAYBACK_SPEED_MIN && value <= PLAYBACK_SPEED_MAX)) {
+          errors.push({ path: `demoSpeeds.${key}`, message: `Speed must be a number from ${PLAYBACK_SPEED_MIN} to ${PLAYBACK_SPEED_MAX}, not ${show(value)}` });
+        }
+      }
+    }
+  }
+  const notes = doc['lessonNotes'];
+  if (notes !== undefined) {
+    if (!Array.isArray(notes)) errors.push({ path: 'lessonNotes', message: 'lessonNotes must be a list of short notes' });
+    else {
+      if (notes.length > MAX_LESSON_NOTES) errors.push({ path: 'lessonNotes', message: `lessonNotes must list at most ${MAX_LESSON_NOTES} notes, not ${notes.length}` });
+      notes.forEach((n: unknown, i) => {
+        const problem = noteProblem(n);
+        if (problem) errors.push({ path: `lessonNotes[${i}]`, message: `Lesson note ${problem}` });
+      });
+    }
+  }
+  return errors;
+}
+
+/** Validates an item's `notices` list (K7): at most MAX_ITEM_NOTICES entries `{icon, text}` with a known icon id. */
+export function validateNotices(value: unknown, path: string): ManifestError[] {
+  const errors: ManifestError[] = [];
+  if (!Array.isArray(value)) return [{ path, message: 'notices must be a list of { icon, text }' }];
+  if (value.length > MAX_ITEM_NOTICES) errors.push({ path, message: `notices must list at most ${MAX_ITEM_NOTICES} entries, not ${value.length}` });
+  const icons: readonly string[] = [...ICON_IDS, ...UI_ICON_IDS];
+  value.forEach((n: unknown, i) => {
+    const at = `${path}[${i}]`;
+    if (typeof n !== 'object' || n === null || Array.isArray(n)) {
+      errors.push({ path: at, message: 'notice must be an object with icon and text' });
+      return;
+    }
+    const o = n as Record<string, unknown>;
+    for (const key of Object.keys(o)) if (key !== 'icon' && key !== 'text') errors.push({ path: `${at}.${key}`, message: `Unknown field "${key}"` });
+    if (!(typeof o['icon'] === 'string' && icons.includes(o['icon']))) errors.push({ path: `${at}.icon`, message: `Invalid icon ${show(o['icon'])}. Use one of: ${icons.join(', ')}` });
+    const problem = noteProblem(o['text']);
+    if (problem) errors.push({ path: `${at}.text`, message: `Notice text ${problem}` });
+  });
   return errors;
 }

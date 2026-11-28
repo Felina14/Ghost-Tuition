@@ -1,6 +1,6 @@
 import type { HandFlags, LandmarkerName, NormalisationMode, NormalisedFrame, Side } from './frame';
 import type { CoachSkinId } from './coach';
-import type { IconId } from '../ui/icons';
+import type { AnyIconId, IconId } from '../ui/icons';
 import type { SpeechLanguage } from './transcript';
 import type { CheckResult, JsonObject } from './judging';
 
@@ -22,6 +22,14 @@ export interface RecordingFrame {
   readonly handFlags?: HandFlags;
 }
 
+/** Optional facts about a take. A parser that does not know them ignores them. */
+export interface RecordingMeta {
+  /** The take number, 1 to MAX_TAKES_PER_ITEM. */
+  readonly take?: number;
+  /** A role such as "Volunteer" or "Teacher", never a personal name. */
+  readonly signer?: string;
+}
+
 export interface Recording {
   readonly formatVersion: 1;
   readonly frameRate: number;
@@ -29,6 +37,7 @@ export interface Recording {
   /** True when frames were discarded while paused. */
   readonly hasGap: boolean;
   readonly frames: readonly RecordingFrame[];
+  readonly meta?: RecordingMeta;
 }
 
 export interface Citation {
@@ -46,15 +55,32 @@ export interface Item {
   readonly label: string;
   /** Path of the recording file, relative to the app folder. Absent for Apps that declare no landmarker, since they have nothing to demonstrate. */
   readonly recording?: string;
+  /**
+   * Paths of several reference recordings (takes) of the same item, 0 to MAX_TAKES_PER_ITEM, relative to the app folder. An item lists
+   * `recording` or `recordings`, never both. An empty list says the item has no take yet.
+   */
+  readonly recordings?: readonly string[];
+  /** Text the coach says, with its caption, when the item starts (for example a question). */
+  readonly prompt?: string;
+  /** Short notes shown with the item, each with an icon and text (never colour alone). */
+  readonly notices?: readonly ItemNotice[];
   readonly citation?: Citation;
   readonly attemptWindowMs?: number;
   readonly pass: PassCriteria;
   readonly target?: JsonObject;
 }
 
+/** A short note about an item, shown with an icon from the Skeleton's fixed set (any shell icon, for example a warning) and its text. */
+export interface ItemNotice {
+  readonly icon: AnyIconId;
+  readonly text: string;
+}
+
 export interface Level {
   readonly id: string;
   readonly items: readonly ItemId[];
+  /** A reason the level cannot start yet. The shell shows this text and does not start the level. */
+  readonly unavailable?: string;
 }
 
 /**
@@ -97,6 +123,10 @@ export interface LessonManifest {
   readonly practiceTest?: boolean;
   /** Ordered from most support to least support. */
   readonly supportLevels: readonly string[];
+  /** Demonstration speed for a support level, within the Player's range. A level that is not listed plays at normal speed. */
+  readonly demoSpeeds?: Readonly<Record<string, number>>;
+  /** Short notes shown on the lesson screen, for example what the App is and what it checks. */
+  readonly lessonNotes?: readonly string[];
   readonly items: readonly Item[];
   readonly levels: readonly Level[];
 }

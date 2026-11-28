@@ -1,4 +1,4 @@
-import type { Citation, Item, LessonManifest, Level, PassCriteria } from '../types/lesson';
+import type { Citation, Item, ItemNotice, LessonManifest, Level, PassCriteria } from '../types/lesson';
 
 function pass(p: PassCriteria): unknown {
   return 'consecutiveCorrect' in p
@@ -15,6 +15,9 @@ function item(i: Item): unknown {
     id: i.id,
     label: i.label,
     ...(i.recording !== undefined ? { recording: i.recording } : {}),
+    ...(i.recordings !== undefined ? { recordings: [...i.recordings] } : {}),
+    ...(i.prompt !== undefined ? { prompt: i.prompt } : {}),
+    ...(i.notices !== undefined ? { notices: i.notices.map((n: ItemNotice) => ({ icon: n.icon, text: n.text })) } : {}),
     ...(i.citation ? { citation: citation(i.citation) } : {}),
     ...(i.attemptWindowMs !== undefined ? { attemptWindowMs: i.attemptWindowMs } : {}),
     pass: pass(i.pass),
@@ -23,7 +26,7 @@ function item(i: Item): unknown {
 }
 
 function level(l: Level): unknown {
-  return { id: l.id, items: [...l.items] };
+  return { id: l.id, items: [...l.items], ...(l.unavailable !== undefined ? { unavailable: l.unavailable } : {}) };
 }
 
 /** Canonical lesson.json text: fixed key order, 2-space indent, trailing newline (Req 15.13). */
@@ -47,6 +50,8 @@ export function printManifest(m: LessonManifest): string {
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
     ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),
     supportLevels: [...m.supportLevels],
+    ...(m.demoSpeeds ? { demoSpeeds: { ...m.demoSpeeds } } : {}),
+    ...(m.lessonNotes ? { lessonNotes: [...m.lessonNotes] } : {}),
     items: m.items.map(item),
     levels: m.levels.map(level),
   };

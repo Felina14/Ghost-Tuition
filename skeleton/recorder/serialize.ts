@@ -19,7 +19,7 @@ function frame(f: RecordingFrame): Record<string, unknown> {
 }
 
 /**
- * Canonical Recording JSON (Req 9.1): keys in a fixed order, numbers at full double precision,
+ * Canonical Recording JSON (Req 9.1): keys in a fixed order (the optional `meta` last), numbers at full double precision,
  * compact text with a trailing newline. Equal Recordings always give equal text (Req 9.5).
  */
 export function serializeRecording(r: Recording): string {
@@ -29,5 +29,6 @@ export function serializeRecording(r: Recording): string {
     mode: r.mode,
     hasGap: r.hasGap,
     frames: r.frames.map(frame),
+    ...(r.meta && (r.meta.take !== undefined || r.meta.signer !== undefined) ? { meta: { ...(r.meta.take !== undefined ? { take: r.meta.take } : {}), ...(r.meta.signer !== undefined ? { signer: r.meta.signer } : {}) } } : {}),
   })}\n`;
 }

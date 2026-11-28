@@ -13,6 +13,8 @@ export type { PartContribution, SequenceComparison, SequenceConfig, SequenceStat
 export type { LandmarkSource, PartSpec } from './checker/landmarks';
 export { contactFromPose, featureKind, gradeability, isFeatureVisible, judgeFeatures, visibleFrames } from './checker/features';
 export type { ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability } from './checker/features';
+export { closestTake, symmetricDistance, takeDistances } from './checker/takes';
+export type { ClosestTakeResult, CrossDistance, TakeDistance, TakeDistanceMatrix, TakeGroup, TakeInput, WithinDistance } from './checker/takes';
 export { createPlayer } from './player/player';
 export type { Player, PlayerOptions, PlayerState } from './player/player';
 export type { Clock } from './clock';
@@ -29,10 +31,25 @@ export type { AttemptRecord, ParseOutcome, PracticeFile, PracticeTally, Verdict 
 // Counter board (task 15): the pure layout an App's touch hit test shares with the drawing, and the types of the board it commits.
 export { columnAtX, columnCenterX, columnWidth, counterAt, counterPositions, lowerCounterY, upperCounterY } from './board/layout';
 export type { BoardColumn, BoardMode, BoardState, CounterColumn, CounterKind, CounterPos, CounterRef } from './board/types';
+// Recordings: the parser an App's tools and tests use to read a take file, and the frames of a Recording as the Checker sees them.
+export { parseRecording } from './recorder/parse';
+export type { ParseRecordingResult, RecordingError } from './recorder/parse';
+export { framesOfRecording } from './recorder/frames';
+// Reports a problem in an App-supplied module through the Skeleton's diagnostic sink.
+export { diagnostic } from './diagnostic';
 // Constants Apps may read. Camera, tracker and relay settings are deliberately not exported.
 export {
   POSE_LEFT_SHOULDER,
   POSE_RIGHT_SHOULDER,
+  POSE_LEFT_ELBOW,
+  POSE_RIGHT_ELBOW,
+  POSE_LEFT_WRIST,
+  POSE_RIGHT_WRIST,
+  POSE_CONTACT_DISTANCE,
+  MIN_FEATURE_VISIBLE_FRAMES,
+  HAND_OVERLAP_SETTLE_MS,
+  MAX_TAKES_PER_ITEM,
+  SIGNER_LABEL_MAX_CHARS,
   HAND_WRIST,
   HAND_MIDDLE_MCP,
   CONFIDENCE_THRESHOLD,

@@ -25,8 +25,10 @@ export function checkSignManifest(manifest, recordingExists) {
       if (!nonEmpty(c.url)) errors.push(`${id}: citation has no entry URL or reference (url)`);
       if (!nonEmpty(c.variant)) warnings.push(`${id}: citation does not name the variant used`);
     }
-    if (!nonEmpty(item?.recording)) errors.push(`${id}: no reference recording`);
-    else if (!recordingExists(item.recording)) errors.push(`${id}: recording "${item.recording}" does not exist`);
+    // One `recording`, or a `recordings` list of takes (an empty list is no reference recording).
+    const paths = nonEmpty(item?.recording) ? [item.recording] : Array.isArray(item?.recordings) ? item.recordings.filter(nonEmpty) : [];
+    if (paths.length === 0) errors.push(`${id}: no reference recording`);
+    for (const path of paths) if (!recordingExists(path)) errors.push(`${id}: recording "${path}" does not exist`);
   });
   return { errors, warnings };
 }

@@ -80,6 +80,12 @@ describe('sign lesson check', () => {
       }),
     );
   });
+  it('accepts a list of takes, and reports an empty list and a missing take', () => {
+    const { recording: _one, ...rest } = good;
+    expect(checkSignManifest({ items: [{ ...rest, recordings: ['recordings/hello.json'] }] }, exists)).toEqual({ errors: [], warnings: [] });
+    expect(checkSignManifest({ items: [{ ...rest, recordings: [] }] }, exists).errors).toEqual(['hello: no reference recording']);
+    expect(checkSignManifest({ items: [{ ...rest, recordings: ['recordings/hello.json', 'recordings/gone.json'] }] }, exists).errors).toEqual(['hello: recording "recordings/gone.json" does not exist']);
+  });
   it('rejects a manifest with no items array', () => {
     expect(checkSignManifest({}, exists).errors).toHaveLength(1);
   });
