@@ -174,7 +174,7 @@
     - Types, `InputSlot`, the `strokeChecker`, `transcriptChecker` and `recap` registration fields, `normaliseStrokes`, `normaliseTranscript`, and the constants Apps may read (`MIN_STROKE_EXTENT`, `MAX_TRANSCRIPT_CHARS`, `MAX_RECAP_CHARS`, `MAX_PUSH_TO_TALK_MS`). No pointer handler, canvas context, camera stream, MediaPipe object, audio context, microphone stream or WebSocket.
     - _Requirements: 1.7, 1.8, 1.9, 15.1_
 
-- [ ] 9. Checkpoint: pure logic complete
+- [x] 9. Checkpoint: pure logic complete
   - Run `npm test` and `npm run build`. All tests pass, P1 to P32 still pass, P33 to P47, P49 to P53 and P57 exist (P48 comes with the push-to-talk state machine, P54 to P56 with the relay), and no test needs a camera, microphone or network. Ask the user if questions arise.
   - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.11, 16.12_
 
