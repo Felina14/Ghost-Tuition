@@ -154,19 +154,19 @@
     - _Requirements: 4.6, 13.2, 17.3, 17.4, 17.8, 18.1, 18.4, 18.5, 18.6, 18.7, 18.8_
 
 - [ ] 11. Lesson content (`lesson.json`)
-  - [ ] 11.1 Write the manifest header
+  - [x] 11.1 Write the manifest header
     - `id`, `title`, `description` with the practice-companion note, `icon: beads`, `audience`, `coach: bones`, `landmarkers: ["hands"]`, `normalisation: hand`, `requiredHands: ["right"]`, `inputs: ["touch","air","voice"]`, `penHand: right`, `speechLanguages: ["en"]`, the four `supportLevels`, `order: 1`, `featured: true` and `practiceTest: true` (the flags are parsed by tasks 13.1 and 14.1). No `recording`, no `citation`, no `requiresCitation`.
     - _Requirements: 1.2, 1.3, 1.4, 1.6_
-  - [ ] 11.2 Write Level 1: ten Items, digits 1 to 9 then 0
+  - [x] 11.2 Write Level 1: ten Items, digits 1 to 9 then 0
     - `kind: show`, `rods: 1`, `start: 0`, `pass: {consecutiveCorrect: 2}`, `demo` steps in plain words. `digit-0` starts at 7. Other Rods locked.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
-  - [ ] 11.3 Write Level 2: twelve direct addition and subtraction Problems on two rods
+  - [x] 11.3 Write Level 2: twelve direct addition and subtraction Problems on two rods
     - Six additions and six subtractions with operands, start and answer in 0..99, tagged `direct`, no five or ten complement, no value below 0 or above 99, fixed in the file.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
-  - [ ] 11.4 Write Level 3: six five-complement Items on rod 0
+  - [x] 11.4 Write Level 3: six five-complement Items on rod 0
     - `kind: complement`, a `method` list for the demo and captions only, at most 8 Items, no ten complement.
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5_
-  - [ ] 11.5 Write the property test and checks for the manifest (A11)
+  - [x] 11.5 Write the property test and checks for the manifest (A11)
     - Parses with the Skeleton's Manifest_Parser, `parse(print(m)) = m`, every Item id in exactly one Level, every `answer` equals its operation (independent evaluator), Level 2 Problems are `direct` and within 0..99 (checked per digit), Level 1 order, Level 3 size, and mutated copies fail. Needs S5 for the `demo` field; until then mark the parse check `it.todo` naming S5.
     - _Requirements: 1.5, 1.8, 10.1, 10.3, 11.3, 11.4, 12.3, 20.12_
   - [ ] 11.6 Teacher review of the technique hints and the five-complement demo wording **(needs human)**

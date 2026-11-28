@@ -1,0 +1,747 @@
+{
+  "id": "abacus",
+  "title": "Phantom Abacus",
+  "description": "Learn the soroban with Bones: move the beads, then calculate in your head. A practice companion, not a replacement for a teacher.",
+  "icon": "beads",
+  "audience": "Children and adults learning soroban mental maths",
+  "order": 1,
+  "featured": true,
+  "practiceTest": true,
+  "coach": "bones",
+  "landmarkers": [
+    "hands"
+  ],
+  "normalisation": "hand",
+  "requiredHands": [
+    "right"
+  ],
+  "inputs": [
+    "touch",
+    "air",
+    "voice"
+  ],
+  "penHand": "right",
+  "speechLanguages": [
+    "en-US"
+  ],
+  "supportLevels": [
+    "visible",
+    "faded",
+    "outline",
+    "invisible"
+  ],
+  "levels": [
+    {
+      "id": "digits",
+      "items": [
+        "digit-1",
+        "digit-2",
+        "digit-3",
+        "digit-4",
+        "digit-5",
+        "digit-6",
+        "digit-7",
+        "digit-8",
+        "digit-9",
+        "digit-0"
+      ]
+    },
+    {
+      "id": "add-sub",
+      "items": [
+        "p-11-plus-22",
+        "p-21-plus-13",
+        "p-32-plus-52",
+        "p-14-plus-25",
+        "p-23-plus-61",
+        "p-67-plus-22",
+        "p-33-minus-21",
+        "p-48-minus-25",
+        "p-79-minus-54",
+        "p-86-minus-31",
+        "p-47-minus-36",
+        "p-99-minus-44"
+      ]
+    },
+    {
+      "id": "five-complement",
+      "items": [
+        "c-1-plus-4",
+        "c-2-plus-4",
+        "c-3-plus-4",
+        "c-4-plus-3",
+        "c-3-plus-3",
+        "c-4-plus-4"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "digit-1",
+      "label": "Show 1",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push 1 bottom bead up to the beam with your thumb"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 1,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-2",
+      "label": "Show 2",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push 2 bottom beads up to the beam with your thumb"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 2,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-3",
+      "label": "Show 3",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push 3 bottom beads up to the beam with your thumb"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 3,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-4",
+      "label": "Show 4",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push 4 bottom beads up to the beam with your thumb"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 4,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-5",
+      "label": "Show 5",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push the top bead down to the beam with your index finger"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 5,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-6",
+      "label": "Show 6",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push the top bead down to the beam with your index finger",
+        "Push 1 bottom bead up to the beam with your thumb"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 6,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-7",
+      "label": "Show 7",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push the top bead down to the beam with your index finger",
+        "Push 2 bottom beads up to the beam with your thumb"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 7,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-8",
+      "label": "Show 8",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push the top bead down to the beam with your index finger",
+        "Push 3 bottom beads up to the beam with your thumb"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 8,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-9",
+      "label": "Show 9",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus is empty",
+        "Push the top bead down to the beam with your index finger",
+        "Push 4 bottom beads up to the beam with your thumb"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 0,
+        "answer": 9,
+        "rods": 1
+      }
+    },
+    {
+      "id": "digit-0",
+      "label": "Show 0",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 7",
+        "Pull the top bead up with your index finger",
+        "Pull the 2 bottom beads down with your index finger"
+      ],
+      "target": {
+        "kind": "show",
+        "operands": [],
+        "start": 7,
+        "answer": 0,
+        "rods": 1
+      }
+    },
+    {
+      "id": "p-11-plus-22",
+      "label": "11 + 22",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 11",
+        "Push 2 bottom beads up on the tens rod with your thumb",
+        "Push 2 bottom beads up on the ones rod with your thumb"
+      ],
+      "target": {
+        "kind": "add",
+        "operands": [
+          11,
+          22
+        ],
+        "start": 11,
+        "answer": 33,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-21-plus-13",
+      "label": "21 + 13",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 21",
+        "Push 1 bottom bead up on the tens rod with your thumb",
+        "Push 3 bottom beads up on the ones rod with your thumb"
+      ],
+      "target": {
+        "kind": "add",
+        "operands": [
+          21,
+          13
+        ],
+        "start": 21,
+        "answer": 34,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-32-plus-52",
+      "label": "32 + 52",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 32",
+        "Push the top bead down on the tens rod with your index finger",
+        "Push 2 bottom beads up on the ones rod with your thumb"
+      ],
+      "target": {
+        "kind": "add",
+        "operands": [
+          32,
+          52
+        ],
+        "start": 32,
+        "answer": 84,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-14-plus-25",
+      "label": "14 + 25",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 14",
+        "Push 2 bottom beads up on the tens rod with your thumb",
+        "Push the top bead down on the ones rod with your index finger"
+      ],
+      "target": {
+        "kind": "add",
+        "operands": [
+          14,
+          25
+        ],
+        "start": 14,
+        "answer": 39,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-23-plus-61",
+      "label": "23 + 61",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 23",
+        "Push the top bead down on the tens rod with your index finger",
+        "Push 1 bottom bead up on the tens rod with your thumb",
+        "Push 1 bottom bead up on the ones rod with your thumb"
+      ],
+      "target": {
+        "kind": "add",
+        "operands": [
+          23,
+          61
+        ],
+        "start": 23,
+        "answer": 84,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-67-plus-22",
+      "label": "67 + 22",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 67",
+        "Push 2 bottom beads up on the tens rod with your thumb",
+        "Push 2 bottom beads up on the ones rod with your thumb"
+      ],
+      "target": {
+        "kind": "add",
+        "operands": [
+          67,
+          22
+        ],
+        "start": 67,
+        "answer": 89,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-33-minus-21",
+      "label": "33 - 21",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 33",
+        "Pull 2 bottom beads down on the tens rod with your index finger",
+        "Pull 1 bottom bead down on the ones rod with your index finger"
+      ],
+      "target": {
+        "kind": "subtract",
+        "operands": [
+          33,
+          21
+        ],
+        "start": 33,
+        "answer": 12,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-48-minus-25",
+      "label": "48 - 25",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 48",
+        "Pull 2 bottom beads down on the tens rod with your index finger",
+        "Pull the top bead up on the ones rod with your index finger"
+      ],
+      "target": {
+        "kind": "subtract",
+        "operands": [
+          48,
+          25
+        ],
+        "start": 48,
+        "answer": 23,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-79-minus-54",
+      "label": "79 - 54",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 79",
+        "Pull the top bead up on the tens rod with your index finger",
+        "Pull 4 bottom beads down on the ones rod with your index finger"
+      ],
+      "target": {
+        "kind": "subtract",
+        "operands": [
+          79,
+          54
+        ],
+        "start": 79,
+        "answer": 25,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-86-minus-31",
+      "label": "86 - 31",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 86",
+        "Pull 3 bottom beads down on the tens rod with your index finger",
+        "Pull 1 bottom bead down on the ones rod with your index finger"
+      ],
+      "target": {
+        "kind": "subtract",
+        "operands": [
+          86,
+          31
+        ],
+        "start": 86,
+        "answer": 55,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-47-minus-36",
+      "label": "47 - 36",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 47",
+        "Pull 3 bottom beads down on the tens rod with your index finger",
+        "Pull the top bead up on the ones rod with your index finger",
+        "Pull 1 bottom bead down on the ones rod with your index finger"
+      ],
+      "target": {
+        "kind": "subtract",
+        "operands": [
+          47,
+          36
+        ],
+        "start": 47,
+        "answer": 11,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "p-99-minus-44",
+      "label": "99 - 44",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 99",
+        "Pull 4 bottom beads down on the tens rod with your index finger",
+        "Pull 4 bottom beads down on the ones rod with your index finger"
+      ],
+      "target": {
+        "kind": "subtract",
+        "operands": [
+          99,
+          44
+        ],
+        "start": 99,
+        "answer": 55,
+        "rods": 2,
+        "tags": [
+          "direct"
+        ]
+      }
+    },
+    {
+      "id": "c-1-plus-4",
+      "label": "1 + 4",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 1",
+        "To add 4 you do not have enough bottom beads. Add 5, then take away 1.",
+        "Push the top bead down with your index finger (+5)",
+        "Pull 1 bottom bead down with your index finger (-1)"
+      ],
+      "target": {
+        "kind": "complement",
+        "operands": [
+          1,
+          4
+        ],
+        "start": 1,
+        "answer": 5,
+        "rods": 1,
+        "tags": [
+          "five-complement"
+        ],
+        "method": [
+          "set the top bead (+5)",
+          "remove 1 bottom bead (-1)"
+        ]
+      }
+    },
+    {
+      "id": "c-2-plus-4",
+      "label": "2 + 4",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 2",
+        "To add 4 you do not have enough bottom beads. Add 5, then take away 1.",
+        "Push the top bead down with your index finger (+5)",
+        "Pull 1 bottom bead down with your index finger (-1)"
+      ],
+      "target": {
+        "kind": "complement",
+        "operands": [
+          2,
+          4
+        ],
+        "start": 2,
+        "answer": 6,
+        "rods": 1,
+        "tags": [
+          "five-complement"
+        ],
+        "method": [
+          "set the top bead (+5)",
+          "remove 1 bottom bead (-1)"
+        ]
+      }
+    },
+    {
+      "id": "c-3-plus-4",
+      "label": "3 + 4",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 3",
+        "To add 4 you do not have enough bottom beads. Add 5, then take away 1.",
+        "Push the top bead down with your index finger (+5)",
+        "Pull 1 bottom bead down with your index finger (-1)"
+      ],
+      "target": {
+        "kind": "complement",
+        "operands": [
+          3,
+          4
+        ],
+        "start": 3,
+        "answer": 7,
+        "rods": 1,
+        "tags": [
+          "five-complement"
+        ],
+        "method": [
+          "set the top bead (+5)",
+          "remove 1 bottom bead (-1)"
+        ]
+      }
+    },
+    {
+      "id": "c-4-plus-3",
+      "label": "4 + 3",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 4",
+        "To add 3 you do not have enough bottom beads. Add 5, then take away 2.",
+        "Push the top bead down with your index finger (+5)",
+        "Pull 2 bottom beads down with your index finger (-2)"
+      ],
+      "target": {
+        "kind": "complement",
+        "operands": [
+          4,
+          3
+        ],
+        "start": 4,
+        "answer": 7,
+        "rods": 1,
+        "tags": [
+          "five-complement"
+        ],
+        "method": [
+          "set the top bead (+5)",
+          "remove 2 bottom beads (-2)"
+        ]
+      }
+    },
+    {
+      "id": "c-3-plus-3",
+      "label": "3 + 3",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 3",
+        "To add 3 you do not have enough bottom beads. Add 5, then take away 2.",
+        "Push the top bead down with your index finger (+5)",
+        "Pull 2 bottom beads down with your index finger (-2)"
+      ],
+      "target": {
+        "kind": "complement",
+        "operands": [
+          3,
+          3
+        ],
+        "start": 3,
+        "answer": 6,
+        "rods": 1,
+        "tags": [
+          "five-complement"
+        ],
+        "method": [
+          "set the top bead (+5)",
+          "remove 2 bottom beads (-2)"
+        ]
+      }
+    },
+    {
+      "id": "c-4-plus-4",
+      "label": "4 + 4",
+      "pass": {
+        "consecutiveCorrect": 2
+      },
+      "demo": [
+        "The abacus shows 4",
+        "To add 4 you do not have enough bottom beads. Add 5, then take away 1.",
+        "Push the top bead down with your index finger (+5)",
+        "Pull 1 bottom bead down with your index finger (-1)"
+      ],
+      "target": {
+        "kind": "complement",
+        "operands": [
+          4,
+          4
+        ],
+        "start": 4,
+        "answer": 8,
+        "rods": 1,
+        "tags": [
+          "five-complement"
+        ],
+        "method": [
+          "set the top bead (+5)",
+          "remove 1 bottom bead (-1)"
+        ]
+      }
+    }
+  ]
+}
