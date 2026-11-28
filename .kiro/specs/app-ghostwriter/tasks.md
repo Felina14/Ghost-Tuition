@@ -93,14 +93,14 @@
     - Each accepted form, with case changes, punctuation, extra spaces and Tamil text in composed and decomposed Unicode (the reference builds the NFD form with `String.prototype.normalize`), gives `correct`. Any other text gives `uncertain`. `speech` and `typed` give equal results. The result is never `mistake`.
     - _Requirements: 8.2, 8.3, 8.4, 18.10_
 
-- [ ] 5. Recap (pure)
-  - [ ] 5.1 Implement `recap.ts`: the Chant and the recap generator
+- [x] 5. Recap (pure)
+  - [x] 5.1 Implement `recap.ts`: the Chant and the recap generator
     - Return `{plainText, creativeStyle: 'rhyme', beatBpm: BEAT_BPM}`. Labels come from `learned`, or `practise` when nothing was learned, in manifest order, at most `MAX_CHANT_LABELS`, cut to `RECAP_LABEL_MAX_CHARS`. Fixed opening, one fixed rhyme line per label chosen by index (no randomness), fixed closing, a kind practise form, a fixed greeting for no labels. Stop adding words when the text would pass `MAX_RECAP_CHARS`. Compute `CHANT_VOCABULARY` from the fixed lines with one tokenizer and check it matches `constants.ts`.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.8, 11.3_
-  - [ ] 5.2 Write the property test that the Chant uses only session words, with an independent tokenizer (P13)
+  - [x] 5.2 Write the property test that the Chant uses only session words, with an independent tokenizer (P13)
     - Random recaps with 0 to 30 labels, Latin, Tamil and mixed, with spaces and punctuation. Every token of the output is in the tokens of the labels used plus `CHANT_VOCABULARY`. Output is at most `MAX_RECAP_CHARS`, identical for identical input, and the request has `creativeStyle: 'rhyme'` and `beatBpm`. A second hand-written tokenizer in the test is the reference.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.8, 18.12_
-  - [ ] 5.3 Write the property test that the recap never changes state (P14)
+  - [x] 5.3 Write the property test that the recap never changes state (P14)
     - The input is deep-frozen; the generator returns without error; a Lesson_State around it is deeply equal before and after.
     - _Requirements: 10.9, 18.13_
 

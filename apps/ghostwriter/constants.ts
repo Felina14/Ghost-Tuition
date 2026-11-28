@@ -21,7 +21,9 @@ export const ATTEMPT_MAX_STROKES = 8;
 export const BEAT_BPM = 90;
 /** Most words the Chant names. Six words keep the Chant under MAX_RECAP_CHARS (400) with the fixed lines, and keep it short enough for a 4 to 8 year old to follow. */
 export const MAX_CHANT_LABELS = 6;
-/** The only words the Chant may contain besides the session's labels: the words of its fixed lines, lower case, as the Chant tokenizer (letters, marks and numbers) splits them. A starting list; task 5 checks it against the fixed lines and keeps the two equal. */
+/** Longest label the Chant names, in code points. The same size as the Skeleton's own recap label cut (40), which Apps cannot read. A longer label is left out whole, never cut in the middle of a word, so the Chant only holds words that were passed. */
+export const CHANT_LABEL_MAX_CHARS = 40;
+/** The only words the Chant may contain besides the session's labels: the words of its fixed lines, lower case, as the Chant tokenizer (letters, marks and numbers) splits them. Equal to the words of the fixed lines in recap.ts, which a test checks. */
 export const CHANT_VOCABULARY: readonly string[] = [
   'again', 'and', 'are', 'at', 'back', 'boo', 'come', 'for', 'friendly', 'from', 'ghost', 'hello', 'hip', 'hooray', 'i', 'it', 'just',
   'let', 'look', 'me', 'some', 'soon', 'through', 'too', 'tried', 'true', 'try', 'us', 'was', 'we', 'with', 'words', 'write', 'wrote', 'you', 'your',
