@@ -163,6 +163,13 @@ export const BOARD_LABEL_MAX_CHARS = 40;
 /** How long counters take to slide when the board shows a described move. Long enough to follow with the eye (more than a third of a second), short enough not to hold the learner up; a jump under Reduced_Motion. */
 export const BOARD_MOVE_MS = 600;
 
+// Zone guide (the zone-guide addition, tasks.md task 17).
+
+/** Most bands a manifest can declare over the camera preview. Eight bands are still 35 px wide on a 320 px screen, enough for a short label to wrap inside; a manifest needs a handful, so the cap only stops a bad shape from drawing a wall of text. */
+export const ZONE_MAX_BANDS = 8;
+/** Longest band or line label, in characters. "Hundreds" is 8; 24 leaves room for another language and still wraps inside a band on a phone. */
+export const ZONE_LABEL_MAX_CHARS = 24;
+
 // Prompt tokens (the prompt-token addition, tasks.md task 16).
 
 /** Longest prompt text a token shows, in characters. A short sum such as "12 + 13" is 7; 40 fits a longer phrase on one line next to the ghost on a 320 px screen and stops a bad shape from filling the panel. */

@@ -49,6 +49,7 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
     expect(m.requiredHands).toEqual(['right']);
     expect(m.inputs).toEqual(['touch', 'air', 'voice']);
     expect(m.penHand).toBe('right');
+    expect(m.zones).toEqual({ bands: ['Ones', 'Tens', 'Hundreds'], line: { at: 0.5, label: 'Beam' } });
     expect(m.speechLanguages).toEqual(['en-US']);
     expect(m.supportLevels).toEqual(['visible', 'faded', 'outline', 'invisible']);
     expect(m.items).toHaveLength(28);

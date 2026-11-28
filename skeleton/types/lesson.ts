@@ -57,6 +57,16 @@ export interface Level {
   readonly items: readonly ItemId[];
 }
 
+/**
+ * Labelled vertical bands over the camera preview, and one optional horizontal line, so the learner sees where each zone is.
+ * Bands have equal widths and are listed in camera-image order, the image's left first (so the learner's right first for a front camera).
+ */
+export interface ZoneGuideSpec {
+  readonly bands: readonly string[];
+  /** A line across the preview, `at` of the way down from the top of the camera image (greater than 0, less than 1), with its label. */
+  readonly line?: { readonly at: number; readonly label: string };
+}
+
 export interface LessonManifest {
   readonly id: string;
   readonly title: string;
@@ -77,6 +87,8 @@ export interface LessonManifest {
   readonly inputs?: readonly InputKind[];
   /** Which hand holds the air pen. Only with the `air` input. Defaults to `right`. */
   readonly penHand?: Side;
+  /** Labelled bands and a line drawn over the camera preview. Only for an App that declares a landmarker. */
+  readonly zones?: ZoneGuideSpec;
   /** Languages the learner may speak in. Required with the `voice` input. */
   readonly speechLanguages?: readonly SpeechLanguage[];
   /** The coach character. Defaults to `bones`. */

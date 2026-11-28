@@ -21,6 +21,17 @@
     "voice"
   ],
   "penHand": "right",
+  "zones": {
+    "bands": [
+      "Ones",
+      "Tens",
+      "Hundreds"
+    ],
+    "line": {
+      "at": 0.5,
+      "label": "Beam"
+    }
+  },
   "speechLanguages": [
     "en-US"
   ],

@@ -150,7 +150,7 @@ describe('constants', () => {
     expect(c.BOARD_BEAM_Y + 4 * c.BOARD_COUNTER_H).toBeLessThanOrEqual(1);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Counter board'));
-    const end = lines.findIndex((l) => l.startsWith('// Prompt tokens'));
+    const end = lines.findIndex((l) => l.startsWith('// Zone guide'));
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
     let count = 0;
@@ -182,5 +182,23 @@ describe('constants', () => {
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     }
     expect(count).toBe(3);
+  });
+
+  it('has the zone-guide constants with their values and a rationale comment of at least a sentence each', () => {
+    expect([c.ZONE_MAX_BANDS, c.ZONE_LABEL_MAX_CHARS]).toEqual([8, 24]);
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const start = lines.findIndex((l) => l.startsWith('// Zone guide'));
+    const end = lines.findIndex((l) => l.startsWith('// Prompt tokens'));
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    let count = 0;
+    for (let i = start; i < end; i++) {
+      const line = lines[i] as string;
+      if (!line.startsWith('export const ')) continue;
+      count += 1;
+      const doc = lines[i - 1] ?? '';
+      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
+    }
+    expect(count).toBe(2);
   });
 });

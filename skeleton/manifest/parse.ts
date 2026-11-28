@@ -1,11 +1,11 @@
 import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
 import type { JsonObject } from '../types/judging';
-import type { Citation, Item, LessonManifest, Level, PassCriteria } from '../types/lesson';
+import type { Citation, Item, LessonManifest, Level, PassCriteria, ZoneGuideSpec } from '../types/lesson';
 import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
 import type { SpeechLanguage } from '../types/transcript';
 import type { IconId } from '../ui/icons';
-import { allowsNoLandmarkers, validateCardFields, validateInputFields, validateLandmarkerMode, type ManifestError } from './validate';
+import { allowsNoLandmarkers, validateCardFields, validateInputFields, validateLandmarkerMode, validateZoneFields, type ManifestError } from './validate';
 
 export interface ManifestContext {
   /** Recording paths found at build time, written as they appear in `item.recording`. */
@@ -23,7 +23,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'citation', 'attemptWindowMs', 'pass', 'target'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -125,6 +125,11 @@ function parseLevel(v: unknown, path: string, errors: ManifestError[]): Level | 
   return { id: v['id'] as string, items: [...(ids as string[])] };
 }
 
+/** Copies the validated zones so the manifest never shares objects with the parsed JSON. */
+function copyZones(z: ZoneGuideSpec): ZoneGuideSpec {
+  return { bands: z.bands.map((b) => b.trim()), ...(z.line ? { line: { at: z.line.at, label: z.line.label.trim() } } : {}) };
+}
+
 /**
  * Parses lesson.json text and collects all errors, not just the first (Req 15.2). Order of checks:
  * JSON syntax, schema, landmarkers, mode, mode versus landmarker, requiredHands, duplicate item
@@ -186,6 +191,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   errors.push(...validateLandmarkerMode(doc['landmarkers'], doc['normalisation'], { allowEmpty: allowsNoLandmarkers(doc['inputs']) }));
   errors.push(...validateInputFields(doc));
   errors.push(...validateCardFields(doc));
+  errors.push(...validateZoneFields(doc));
 
   // 3. requiredHands.
   const rh = doc['requiredHands'];
@@ -242,6 +248,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['requiresCitation'] !== undefined ? { requiresCitation: doc['requiresCitation'] as boolean } : {}),
     ...(doc['inputs'] !== undefined ? { inputs: doc['inputs'] as InputKind[] } : {}),
     ...(doc['penHand'] !== undefined ? { penHand: doc['penHand'] as Side } : {}),
+    ...(doc['zones'] !== undefined ? { zones: copyZones(doc['zones'] as ZoneGuideSpec) } : {}),
     ...(doc['speechLanguages'] !== undefined ? { speechLanguages: doc['speechLanguages'] as SpeechLanguage[] } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),

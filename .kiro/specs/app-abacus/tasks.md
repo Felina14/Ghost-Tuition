@@ -298,22 +298,22 @@
 
 - [ ] 17. Zone guide in the Skeleton (generic, addition S3)
   - A manifest can declare labelled vertical bands over the camera preview, and one optional horizontal line, so the learner sees where each zone is. Bands are listed in camera-image order, the image's left first, and are drawn where the learner sees them in the mirrored preview, so a mirrored picture never changes which band is which.
-  - [ ] 17.1 Parse and print `zones`
+  - [x] 17.1 Parse and print `zones`
     - Optional manifest field `zones: { bands: string[], line?: { at: number, label: string } }`. `bands` has 2 to `ZONE_MAX_BANDS` (8) labels of 1 to `ZONE_LABEL_MAX_CHARS` (24) characters, in equal widths. `line.at` is greater than 0 and less than 1, measured from the top of the camera image. `zones` is allowed only for an App that declares a landmarker. Errors name the field path. The printer prints `zones` after `penHand`, and parse then print then parse gives an equal manifest. Add the two constants with rationale comments. Property test with one injected violation at a time, and the round trip.
     - _Requirements: 1.3, 19.2_
-  - [ ] 17.2 Model the guide (pure `zoneGuide(zones, mirrored)`)
+  - [x] 17.2 Model the guide (pure `zoneGuide(zones, mirrored)`)
     - For each band: its index, its label and the x range in the camera image (`[i/n, (i+1)/n]`), and the x range where it is drawn (the same, or `[1 - hi, 1 - lo]` when the preview is mirrored). The line keeps its `at` whatever the mirroring. Property test against a hand-written table: every drawn range lies in 0 to 1, the ranges tile 0 to 1 without gaps or overlap, the label of band `i` always goes with the raw range `i`, mirroring twice gives the original, and the raw index is never changed by mirroring.
     - _Requirements: 3.4, 20.7_
-  - [ ] 17.3 Draw the guide over the camera preview
+  - [x] 17.3 Draw the guide over the camera preview
     - Labelled bands with a visible outline and the text label inside (never colour alone), and a horizontal line with its label. Static, behind the learner's skeleton, `pointer-events: none`, tokens only, readable at 320 px, no flashing. A visually hidden description for assistive technology: "Zone 1 of 3: Ones. Zone 2 of 3: Tens. Zone 3 of 3: Hundreds. Line: Beam, half way down." Shown only when the camera preview is shown. jsdom tests for the labels, the outline, the hidden text, the mirrored positions, `pointer-events`, and the token-only CSS.
     - _Requirements: 3.4, 17.1, 18.4_
-  - [ ] 17.4 Mount the guide on the lesson screen
+  - [x] 17.4 Mount the guide on the lesson screen
     - Draw it over the preview in the learner's panel when the manifest has `zones` and the preview is shown, none otherwise, removed on unmount. Tests with fixture manifests and made-up ids.
     - _Requirements: 3.4, 19.2_
-  - [ ] 17.5 Make the App declare its zones
+  - [x] 17.5 Make the App declare its zones
     - Add `"zones": { "bands": ["Ones", "Tens", "Hundreds"], "line": { "at": 0.5, "label": "Beam" } }` to `apps/abacus/lesson.json`. Add an App test that the line sits at `BEAM_Y_AIR`, that there is one band per rod, and that the bands are the three equal thirds `rodAtRawX` uses. Extend the host manifest test so the Skeleton parser reads `zones`.
     - _Requirements: 3.4, 19.2_
-  - [ ] 17.6 Keep the Skeleton free of App words
+  - [x] 17.6 Keep the Skeleton free of App words
     - Extend the neutral-words scan of task 15.8 to the new files, and run `node scripts/check-boundaries.mjs`.
     - _Requirements: 1.10, 19.6_
   - [ ] 17.7 Look at the bands and the line on a real camera preview **(needs human)**

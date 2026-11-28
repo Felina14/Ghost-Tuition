@@ -40,6 +40,7 @@ import { speechBubble } from '../ui/components/bubble';
 import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
 import { cameraPlaceholder, cameraPreview } from '../ui/components/preview';
+import { renderZoneGuide } from '../zones/render';
 import { stage } from '../ui/components/stage';
 import { topBar } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
@@ -178,6 +179,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     learnerCanvas.setAttribute('role', 'img');
     learnerCanvas.setAttribute('aria-label', 'Your skeleton as the camera sees it');
     if (preview) youStack.append(preview.element);
+    // The zone guide sits between the camera image and the learner skeleton, only where the preview is. The preview is always mirrored by CSS.
+    const zoneGuide = preview && m.zones ? renderZoneGuide(doc, m.zones, true) : null;
+    if (zoneGuide) {
+      zoneGuide.setHidden(true); // the preview has no stream yet
+      youStack.append(zoneGuide.element);
+    }
     youStack.append(learnerCanvas);
     if (!hasCamera) youStack.append(cameraPlaceholder(doc, reg?.nonCameraPath || m.landmarkers.length === 0 ? 'No camera needed here. Use the controls below.' : 'The camera is off.'));
     const calibrationHost = doc.createElement('div');
@@ -541,7 +548,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
 
     // The preview shows the tracker's own stream. It is checked on every frame because the tracker may reopen the
     // camera at a lower resolution (the frame-rate ladder), which gives a new stream.
-    const syncPreview = (): void => preview?.setStream(ctx.cameraStream?.() ?? null);
+    const syncPreview = (): void => {
+      const stream = ctx.cameraStream?.() ?? null;
+      preview?.setStream(stream);
+      // The preview shows nothing without a stream, so the guide is hidden with it.
+      zoneGuide?.setHidden(stream === null);
+    };
 
     const refreshItem = (): void => {
       const v = controller.view();
@@ -601,6 +613,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         offBar();
         overlay.destroy();
         preview?.destroy();
+        zoneGuide?.destroy();
         ownStage?.remove();
         doc.removeEventListener('keydown', onKey);
         win.cancelAnimationFrame(frameHandle);

@@ -1,4 +1,4 @@
-import { MAX_AUDIENCE_CHARS } from '../constants';
+import { MAX_AUDIENCE_CHARS, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS } from '../constants';
 import { ICON_IDS } from '../ui/icons';
 
 export interface ManifestError {
@@ -140,6 +140,61 @@ export function validateCardFields(doc: Readonly<Record<string, unknown>>): Mani
   if (audience !== undefined) {
     if (typeof audience !== 'string' || audience.trim().length === 0) errors.push({ path: 'audience', message: 'audience must be a non-empty string' });
     else if (audience.trim().length > MAX_AUDIENCE_CHARS) errors.push({ path: 'audience', message: `audience must be at most ${MAX_AUDIENCE_CHARS} characters, not ${audience.trim().length}` });
+  }
+  return errors;
+}
+
+/**
+ * Validates the optional `zones` guide: 2 to ZONE_MAX_BANDS band labels of 1 to ZONE_LABEL_MAX_CHARS characters, and an
+ * optional line whose `at` is above 0 and below 1. Zones need a declared landmarker, since they are drawn over the camera.
+ * Every error names its field path.
+ */
+export function validateZoneFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
+  const errors: ManifestError[] = [];
+  const zones = doc['zones'];
+  if (zones === undefined) return errors;
+  const labelProblem = (v: unknown): string | null => {
+    if (typeof v !== 'string' || v.trim().length === 0) return 'must be a non-empty string';
+    if (v.trim().length > ZONE_LABEL_MAX_CHARS) return `must be at most ${ZONE_LABEL_MAX_CHARS} characters, not ${v.trim().length}`;
+    return null;
+  };
+  if (typeof zones !== 'object' || zones === null || Array.isArray(zones)) {
+    return [{ path: 'zones', message: 'zones must be an object with bands and an optional line' }];
+  }
+  const z = zones as Record<string, unknown>;
+  for (const key of Object.keys(z)) {
+    if (key !== 'bands' && key !== 'line') errors.push({ path: `zones.${key}`, message: `Unknown field "${key}"` });
+  }
+  const landmarkers = doc['landmarkers'];
+  if (!(Array.isArray(landmarkers) && landmarkers.length > 0)) {
+    errors.push({ path: 'zones', message: 'zones need a declared landmarker, since they are drawn over the camera preview' });
+  }
+  const bands = z['bands'];
+  if (!Array.isArray(bands)) errors.push({ path: 'zones.bands', message: 'zones.bands must be a list of band labels' });
+  else {
+    if (bands.length < 2 || bands.length > ZONE_MAX_BANDS) {
+      errors.push({ path: 'zones.bands', message: `zones.bands must list 2 to ${ZONE_MAX_BANDS} labels, not ${bands.length}` });
+    }
+    bands.forEach((b: unknown, i) => {
+      const problem = labelProblem(b);
+      if (problem) errors.push({ path: `zones.bands[${i}]`, message: `Band label ${problem}` });
+    });
+  }
+  const line = z['line'];
+  if (line !== undefined) {
+    if (typeof line !== 'object' || line === null || Array.isArray(line)) {
+      errors.push({ path: 'zones.line', message: 'zones.line must be an object with at and label' });
+    } else {
+      const l = line as Record<string, unknown>;
+      for (const key of Object.keys(l)) {
+        if (key !== 'at' && key !== 'label') errors.push({ path: `zones.line.${key}`, message: `Unknown field "${key}"` });
+      }
+      if (!(typeof l['at'] === 'number' && Number.isFinite(l['at']) && l['at'] > 0 && l['at'] < 1)) {
+        errors.push({ path: 'zones.line.at', message: 'zones.line.at must be a number above 0 and below 1' });
+      }
+      const problem = labelProblem(l['label']);
+      if (problem) errors.push({ path: 'zones.line.label', message: `Line label ${problem}` });
+    }
   }
   return errors;
 }
