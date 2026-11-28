@@ -95,17 +95,17 @@
     - After a `context` input the beads equal the Item's `start`, the move count is 0, no gesture is open, `rods-reset` is emitted for `start` and `retry`, and a `support` context keeps the beads.
     - _Requirements: 2.7, 7.6_
 
-- [ ] 6. Rules: from events to Check_Results (pure)
-  - [ ] 6.1 Implement `rules.ts` `onAppEvent(event, item)`
+- [x] 6. Rules: from events to Check_Results (pure)
+  - [x] 6.1 Implement `rules.ts` `onAppEvent(event, item)`
     - Wrong finger gives the technique mistake with the exact `bodyPart`, `expected`, `actual` and `hint`. `wrong-rod` names the Rod to use. `out-of-range` and `ambiguous` give `uncertain` with their captions. `attempt-end-input` compares the value with `answer` by exact integer equality. `bead-moved` without a technique error and `rods-reset` give `null`. A `null` item or invalid target gives `uncertain` and a diagnostic.
     - _Requirements: 7.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.10, 9.1, 9.2, 9.3_
-  - [ ] 6.2 Write the property test for value judging (A7)
+  - [x] 6.2 Write the property test for value judging (A7)
     - `correct` exactly when `valueOf(state) = answer`, and two histories that reach the same state give the same result.
     - _Requirements: 7.5, 20.8_
-  - [ ] 6.3 Write the property test that doubt gives `uncertain` (A18)
+  - [x] 6.3 Write the property test that doubt gives `uncertain` (A18)
     - Rejected events, malformed targets and unparsable answers are never `mistake` and never `correct`.
     - _Requirements: 8.6, 8.7, 9.3_
-  - [ ] 6.4 Write the property test for the closed result set (A19)
+  - [x] 6.4 Write the property test for the closed result set (A19)
     - Statuses are only the three allowed values. A `mistake` has a code from the closed set and non-empty `bodyPart`, `expected`, `actual` and `hint`.
     - _Requirements: 9.1, 9.2_
 

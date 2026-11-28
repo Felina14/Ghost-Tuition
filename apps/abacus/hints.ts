@@ -5,6 +5,15 @@ import type { Finger, RodIndex } from './types';
 /** The closed set of mistake codes (Req 9.2). */
 export type MistakeCode = 'wrong-finger-remove' | 'wrong-finger-set' | 'wrong-finger-upper' | 'wrong-rod' | 'wrong-value' | 'wrong-answer';
 
+/** Every mistake code, in one list: the closed set of requirement 9.2. */
+export const MISTAKE_CODES: readonly MistakeCode[] = ['wrong-finger-remove', 'wrong-finger-set', 'wrong-finger-upper', 'wrong-rod', 'wrong-value', 'wrong-answer'];
+
+/** Captions for results that are uncertain, never a mistake (Req 8.6, 8.7). The Skeleton shows them with the result. */
+export const UNCERTAIN_CAPTIONS = {
+  'out-of-range': 'That bead is already there',
+  ambiguous: 'I could not tell which finger moved',
+} as const;
+
 export const HINTS = {
   /** Removing lower beads with a finger other than the index. Requirement 8.2 gives the thumb text. */
   'wrong-finger-remove': {
