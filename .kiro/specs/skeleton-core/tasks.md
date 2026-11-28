@@ -255,13 +255,13 @@
   - [x] 11.4 Write unit tests for empty set, parse failure and duplicate id
     - _Requirements: 22.5, 22.6, 23.5, 23.6_
 
-- [ ] 12. Boundary check script
-  - [ ] 12.1 Implement `scripts/check-boundaries.mjs`
+- [x] 12. Boundary check script
+  - [x] 12.1 Implement `scripts/check-boundaries.mjs`
     - Under `/apps/**`: flag `skeleton/<anything but index>` imports, `@mediapipe/*`, `getUserMedia`, `navigator.mediaDevices`, `AudioContext`, `WebSocket`, and `/server` imports. Under `/skeleton/**`: flag imports of `/apps/` (except `shell/discovery.ts`), `_planning/`, `@aws-sdk`, `AWS_` strings, `any` in `index.ts` types, and any App id read from `apps/*/lesson.json`. Report file and import.
     - _Requirements: 21.2, 25.2, 25.3, 25.4, 25.5, 25.6, 25.8_
-  - [ ] 12.2 Run the script from the `build` script and from a Vitest test
+  - [x] 12.2 Run the script from the `build` script and from a Vitest test
     - _Requirements: 25.8_
-  - [ ] 12.3 Write the property test that the check flags every forbidden import in a synthetic file set (P32)
+  - [x] 12.3 Write the property test that the check flags every forbidden import in a synthetic file set (P32)
     - _Requirements: 25.8_
 
 - [ ] 13. Checkpoint: pure logic complete
