@@ -65,12 +65,12 @@
     - _Req 12.2, 12.5, 12.8, 13.1, 13.2_
   - [x] 2.7 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 3. Manifest fields `icon` and `audience`
-  - [ ] 3.1 Types and validation
+- [x] 3. Manifest fields `icon` and `audience`
+  - [x] 3.1 Types and validation
     - Add `icon?: IconId` and `audience?: string` to `LessonManifest`; add both to `ROOT_KEYS`; validate against `ICON_IDS` and `MAX_AUDIENCE_CHARS = 80` (constant in `skeleton/constants.ts` with a comment); print both from `printManifest`. Export `IconId` from the Public_API.
     - Tests: P8 (round trip with and without the fields, with fast-check); unknown icon and over-long or empty audience are rejected with a path; existing manifests still parse.
     - _Req 12.3, 12.4, 12.6, 21.2, 21.4_
-  - [ ] 3.2 Home model
+  - [x] 3.2 Home model
     - `HomeApp` gains `icon` and `audience`; `buildHomeModel` fills them with the default icon when absent. Update `shell.test.ts` where it builds a `HomeApp`.
     - _Req 12.5_
 

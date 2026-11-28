@@ -1,3 +1,4 @@
+import { DEFAULT_ICON, type IconId } from '../ui/icons';
 import type { AppFailure, Registry } from './registry';
 
 export const PRACTICE_NOTICE = 'Bones is a practice companion, not a replacement for human teachers.';
@@ -7,6 +8,10 @@ export interface HomeApp {
   readonly id: string;
   readonly title: string;
   readonly description: string;
+  /** The card icon: the manifest's, or the default (visual-design Req 12.5). */
+  readonly icon: IconId;
+  /** Who it is for, exactly as the manifest says, or null for no audience line. */
+  readonly audience: string | null;
   /** The App offers a way to practise without the camera (Req 23.4). */
   readonly nonCameraPath: boolean;
   /** The App declares no landmarkers (touch or voice only): it has no camera flow at all (Req 1.4, 1.5). */
@@ -22,7 +27,7 @@ export interface HomeModel {
 
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
 export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean): HomeModel {
-  const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 }));
+  const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 }));
   return { apps, failures: registry.failures, notice: PRACTICE_NOTICE, emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
 }
 

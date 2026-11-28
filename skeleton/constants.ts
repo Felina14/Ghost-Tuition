@@ -83,6 +83,8 @@ export const PLAYBACK_SPEED_MAX = 2;
 export const SUCCESS_GLOW_MS = 800;
 /** Small shadowBlur radius to hold the render rate (theme.md). */
 export const GLOW_BLUR_PX = 8;
+/** The longest `audience` line ("who it is for") a manifest may give, counted after trimming. A card shows it in one or two lines next to an icon at 320px width; 80 characters fits two lines of a phone card without cutting words. */
+export const MAX_AUDIENCE_CHARS = 80;
 /** Caps canvas fill cost on high-density displays. */
 export const RENDER_MAX_DPR = 1.5;
 /** First rung of the frame-rate ladder: 480x360 has about 40% fewer pixels than 640x480, which cuts detection time without changing the models. */

@@ -1,5 +1,6 @@
 import type { HandFlags, LandmarkerName, NormalisationMode, NormalisedFrame, Side } from './frame';
 import type { CoachSkinId } from './coach';
+import type { IconId } from '../ui/icons';
 import type { SpeechLanguage } from './transcript';
 import type { CheckResult, JsonObject } from './judging';
 
@@ -60,6 +61,10 @@ export interface LessonManifest {
   readonly id: string;
   readonly title: string;
   readonly description: string;
+  /** The icon on the App's home card, from the Skeleton's fixed set. Defaults to the default icon. */
+  readonly icon?: IconId;
+  /** Who the App is for, one short line on its home card (at most MAX_AUDIENCE_CHARS characters). Absent: no line. */
+  readonly audience?: string;
   readonly order: number;
   readonly landmarkers: readonly LandmarkerName[];
   /** Absent only for Apps with no landmarker (touch or voice only), which have nothing to normalise. */

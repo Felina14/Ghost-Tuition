@@ -1,3 +1,6 @@
+import { MAX_AUDIENCE_CHARS } from '../constants';
+import { ICON_IDS } from '../ui/icons';
+
 export interface ManifestError {
   /** Field path such as `items[2].recording`. The empty string is the document root. */
   readonly path: string;
@@ -118,6 +121,25 @@ export function validateInputFields(doc: Readonly<Record<string, unknown>>): Man
   const coach = doc['coach'];
   if (coach !== undefined && !(typeof coach === 'string' && (COACH_SKINS as readonly string[]).includes(coach))) {
     errors.push({ path: 'coach', message: `Invalid coach ${show(coach)}. Use "bones" or "ghost"` });
+  }
+  return errors;
+}
+
+/**
+ * Validates the optional home-card fields `icon` and `audience` (visual-design Req 12.3, 12.4). `icon` must be one of
+ * the Skeleton's icon ids, so an App can never supply a drawing. `audience` must be a non-empty string of at most
+ * MAX_AUDIENCE_CHARS characters after trimming. Both may be absent.
+ */
+export function validateCardFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
+  const errors: ManifestError[] = [];
+  const icon = doc['icon'];
+  if (icon !== undefined && !(typeof icon === 'string' && (ICON_IDS as readonly string[]).includes(icon))) {
+    errors.push({ path: 'icon', message: `Invalid icon ${show(icon)}. Use one of: ${ICON_IDS.join(', ')}` });
+  }
+  const audience = doc['audience'];
+  if (audience !== undefined) {
+    if (typeof audience !== 'string' || audience.trim().length === 0) errors.push({ path: 'audience', message: 'audience must be a non-empty string' });
+    else if (audience.trim().length > MAX_AUDIENCE_CHARS) errors.push({ path: 'audience', message: `audience must be at most ${MAX_AUDIENCE_CHARS} characters, not ${audience.trim().length}` });
   }
   return errors;
 }

@@ -48,3 +48,5 @@ export {
   MAX_PUSH_TO_TALK_MS,
 } from './constants';
 export type * from './types';
+// The icon ids an App may name in its manifest (`icon`). The drawings stay inside the Skeleton.
+export type { IconId } from './ui/icons';

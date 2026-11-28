@@ -4,7 +4,8 @@ import type { Citation, Item, LessonManifest, Level, PassCriteria } from '../typ
 import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
 import type { SpeechLanguage } from '../types/transcript';
-import { allowsNoLandmarkers, validateInputFields, validateLandmarkerMode, type ManifestError } from './validate';
+import type { IconId } from '../ui/icons';
+import { allowsNoLandmarkers, validateCardFields, validateInputFields, validateLandmarkerMode, type ManifestError } from './validate';
 
 export interface ManifestContext {
   /** Recording paths found at build time, written as they appear in `item.recording`. */
@@ -22,7 +23,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'speechLanguages', 'coach', 'supportLevels', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'speechLanguages', 'coach', 'supportLevels', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'citation', 'attemptWindowMs', 'pass', 'target'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -182,6 +183,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   // 2. Landmarkers, mode, mode versus landmarker. A touch or voice App without `air` may list none (Req 1.4).
   errors.push(...validateLandmarkerMode(doc['landmarkers'], doc['normalisation'], { allowEmpty: allowsNoLandmarkers(doc['inputs']) }));
   errors.push(...validateInputFields(doc));
+  errors.push(...validateCardFields(doc));
 
   // 3. requiredHands.
   const rh = doc['requiredHands'];
@@ -228,6 +230,8 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     id: doc['id'] as string,
     title: doc['title'] as string,
     description: doc['description'] as string,
+    ...(doc['icon'] !== undefined ? { icon: doc['icon'] as IconId } : {}),
+    ...(doc['audience'] !== undefined ? { audience: doc['audience'] as string } : {}),
     order: doc['order'] as number,
     landmarkers: doc['landmarkers'] as LandmarkerName[],
     ...(doc['normalisation'] !== undefined ? { normalisation: doc['normalisation'] as NormalisationMode } : {}),

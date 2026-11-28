@@ -32,6 +32,8 @@ export function printManifest(m: LessonManifest): string {
     id: m.id,
     title: m.title,
     description: m.description,
+    ...(m.icon !== undefined ? { icon: m.icon } : {}),
+    ...(m.audience !== undefined ? { audience: m.audience } : {}),
     order: m.order,
     landmarkers: [...m.landmarkers],
     ...(m.normalisation !== undefined ? { normalisation: m.normalisation } : {}),

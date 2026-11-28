@@ -357,3 +357,14 @@ describe('an App with no landmarkers (Req 1.4, 1.5)', () => {
     expect(h.log.launched).toBe(2);
   });
 });
+
+describe('home model: card fields (visual-design Req 12.5)', () => {
+  it('passes the manifest icon and audience through, and defaults the icon and leaves the audience null', () => {
+    const reg = registryOf(manifest('a', { order: 1, icon: 'hands', audience: 'For families' }), manifest('b', { order: 2 }));
+    const model = buildHomeModel(reg, () => false);
+    expect(model.apps.map((a) => [a.id, a.icon, a.audience])).toEqual([
+      ['a', 'hands', 'For families'],
+      ['b', 'spark', null],
+    ]);
+  });
+});
