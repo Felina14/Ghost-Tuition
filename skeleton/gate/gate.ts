@@ -83,14 +83,19 @@ export function pauseStatus(state: GateState): PauseStatus {
   return state.phase === 'Paused' ? 'Paused' : 'Active';
 }
 
-/** Good: every Required_Part detected and confidence at or above the threshold. */
+/**
+ * Good: every Required_Part detected and confidence at or above the threshold. A held part (a hand kept from an earlier frame) is
+ * detected, so it keeps an Active lesson going through a short dropout; calibration and resume pass `allowHeld = false`, because
+ * they must rest on real detections (hand-overlap-tracking, requirement 2.3).
+ */
 export function isGoodFrame(
   required: readonly RequiredPartName[],
   parts: Readonly<Record<RequiredPartName, PartStatus>>,
   confidence: number,
+  allowHeld = true,
 ): boolean {
   if (required.length === 0 || isLowConfidence(confidence) || Number.isNaN(confidence)) return false;
-  return required.every((name) => parts[name].detected);
+  return required.every((name) => parts[name].detected && (allowHeld || parts[name].held !== true));
 }
 
 const NONE: readonly GateEffect[] = [];
@@ -141,7 +146,7 @@ export function gateStep(state: GateState, input: GateInput): GateResult {
     case 'Calibrating': {
       if (input.kind === 'tick') return state.holdSince === null ? unchanged(state) : { state: { ...state, holdSince: null }, effects: NONE };
       if (input.kind !== 'frame') return unchanged(state);
-      if (!isGoodFrame(state.required, input.parts, input.confidence)) {
+      if (!isGoodFrame(state.required, input.parts, input.confidence, false)) {
         return state.holdSince === null ? unchanged(state) : { state: { ...state, holdSince: null }, effects: NONE };
       }
       const holdSince = state.holdSince ?? input.t;
@@ -171,7 +176,7 @@ export function gateStep(state: GateState, input: GateInput): GateResult {
     case 'Paused': {
       if (input.kind === 'tick') return state.holdSince === null ? unchanged(state) : { state: { ...state, holdSince: null }, effects: NONE };
       if (input.kind !== 'frame') return unchanged(state);
-      if (!isGoodFrame(state.required, input.parts, input.confidence)) {
+      if (!isGoodFrame(state.required, input.parts, input.confidence, false)) {
         return state.holdSince === null ? unchanged(state) : { state: { ...state, holdSince: null }, effects: NONE };
       }
       const holdSince = state.holdSince ?? input.t;

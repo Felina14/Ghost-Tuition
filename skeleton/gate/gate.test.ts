@@ -313,3 +313,86 @@ describe('P29 calibration hold resets and no delivery outside Active', () => {
     );
   });
 });
+
+// ---- hand-overlap-tracking, task 4.6: held parts (requirement 2.3, property P-H4) ----
+describe('held parts', () => {
+  const heldFrame = (t: number): GateInput => ({
+    kind: 'frame', t, confidence: 1, normalisable: true,
+    parts: { ...partsOf(true), leftHand: { detected: true, confidence: 1, held: true } },
+  });
+  const times = fc.array(fc.integer({ min: 1, max: 400 }), { minLength: 1, maxLength: 60 }).map((steps) => {
+    let t = 5000;
+    return steps.map((dt) => (t += dt));
+  });
+
+  it('P-H4: held frames never advance the calibration hold, however long they last', () => {
+    fc.assert(
+      fc.property(times, (ts) => {
+        const r = run(calibrating(), ts.map(heldFrame));
+        expect(r.state.phase).toBe('Calibrating');
+        expect(r.state.holdSince).toBeNull();
+        expect(r.effects.flat().some((e) => e.type === 'ready')).toBe(false);
+      }),
+    );
+  });
+
+  it('P-H4: held frames never advance the resume hold, however long they last', () => {
+    fc.assert(
+      fc.property(times, (ts) => {
+        const r = run(paused(), ts.map(heldFrame));
+        expect(r.state.phase).toBe('Paused');
+        expect(r.state.holdSince).toBeNull();
+        expect(r.effects.flat().some((e) => e.type === 'resume')).toBe(false);
+      }),
+    );
+  });
+
+  it('P-H4: in Calibrating and Paused a held frame behaves exactly like a frame with the part missing', () => {
+    const kind = fc.constantFrom('good', 'held', 'bad');
+    fc.assert(
+      fc.property(fc.array(kind, { minLength: 1, maxLength: 40 }), fc.array(fc.integer({ min: 1, max: 300 }), { minLength: 40, maxLength: 40 }), fc.constantFrom(calibrating, paused), (kinds, dts, start) => {
+        let t = 9000;
+        const withHeld: GateInput[] = [];
+        const withBad: GateInput[] = [];
+        kinds.forEach((k, i) => {
+          t += dts[i] as number;
+          withHeld.push(k === 'good' ? good(t) : k === 'held' ? heldFrame(t) : bad(t));
+          withBad.push(k === 'good' ? good(t) : bad(t));
+        });
+        // Compared step by step while the gate is still in its starting phase: once a run of good frames makes it Active,
+        // a held frame is good there (see the test below) and the two runs rightly differ.
+        let a = start();
+        let b = start();
+        const phase = a.phase;
+        for (let i = 0; i < withHeld.length && a.phase === phase && b.phase === phase; i++) {
+          const ra = gateStep(a, withHeld[i] as GateInput);
+          const rb = gateStep(b, withBad[i] as GateInput);
+          expect(ra.state).toEqual(rb.state);
+          expect(ra.effects).toEqual(rb.effects);
+          a = ra.state;
+          b = rb.state;
+        }
+      }),
+    );
+  });
+
+  it('a held part is good in Active: it delivers the frame and clears the loss timer', () => {
+    const lost = run(active(), [bad(2000)]).state;
+    expect(lost.lowSince).toBe(2000);
+    const r = gateStep(lost, heldFrame(2100));
+    expect(r.state.phase).toBe('Active');
+    expect(r.state.lowSince).toBeNull();
+    expect(r.effects).toEqual([{ type: 'deliver', t: 2100 }]);
+  });
+
+  it('in Active, any mix of good and held frames never pauses', () => {
+    fc.assert(
+      fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 60 }), times, (heldOrNot, ts) => {
+        const inputs = ts.map((t, i) => (heldOrNot[i % heldOrNot.length] ? heldFrame(t) : good(t)));
+        const r = run(active(), inputs);
+        expect(r.state.phase).toBe('Active');
+        expect(r.effects.flat().some((e) => e.type === 'pause')).toBe(false);
+      }),
+    );
+  });
+});

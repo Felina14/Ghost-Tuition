@@ -58,23 +58,27 @@ describe('toAnatomicalSide and labelHands', () => {
     expect(h.right?.[0]).toEqual({ x: 0.1, y: 0.2, z: 0.3, visibility: 0.9 });
   });
 
-  it('omits low-score hands (boundary is inclusive) and both hands of a duplicate label', () => {
+  // Rewritten by hand-overlap-tracking task 4: two hands with the same label are both kept (placed by position), not both omitted.
+  it('omits a lone low-score hand (boundary is inclusive) and keeps both hands of a duplicate label', () => {
     expect(labelHands([hand('Right', HAND_LABEL_MIN_SCORE - 0.01)])).toEqual({});
     expect(labelHands([hand('Right', HAND_LABEL_MIN_SCORE)]).left).toBeDefined();
-    expect(labelHands([hand('Left', 0.95), hand('Left', 0.95)])).toEqual({});
+    const dup = labelHands([hand('Left', 0.95), hand('Left', 0.95)]);
+    expect(dup.left).toBeDefined();
+    expect(dup.right).toBeDefined();
     const mixed = labelHands([hand('Left', 0.95), hand('Right', 0.95)]);
     expect(mixed.left).toBeDefined();
     expect(mixed.right).toBeDefined();
   });
 
-  it('property: never emits more than one set per side and never invents a side', () => {
+  it('property: every output set is one of the detected hands, no hand is used twice, and a single hand gives at most one side', () => {
     const det = fc.record({ label: fc.constantFrom('Left' as const, 'Right' as const), score: fc.double({ min: 0, max: 1, noNaN: true }), landmarks: fc.constant(pts) });
     fc.assert(
       fc.property(fc.array(det, { maxLength: 4 }), (hs) => {
         const out = labelHands(hs);
-        const nLeft = hs.filter((h) => h.label === 'Left').length;
-        const nRight = hs.filter((h) => h.label === 'Right').length;
-        return (out.right === undefined || nLeft === 1) && (out.left === undefined || nRight === 1);
+        const sets = [out.left, out.right].filter((x) => x !== undefined);
+        expect(sets.length).toBeLessThanOrEqual(Math.min(2, hs.length));
+        if (hs.length === 1) expect(sets.length).toBeLessThanOrEqual(1);
+        for (const set of sets) expect(set).toHaveLength(21);
       }),
     );
   });

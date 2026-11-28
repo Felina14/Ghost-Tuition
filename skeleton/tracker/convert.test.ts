@@ -45,13 +45,20 @@ describe('toLandmarkFrame', () => {
     expect(g.hands?.right).toBeUndefined();
   });
 
-  it('omits an ambiguous hand: duplicate labels drop both, a low score drops that hand, an unknown label is skipped', () => {
+  // Rewritten by hand-overlap-tracking task 4: a duplicate label no longer drops both hands (skeleton-core decision 5 is superseded).
+  it('keeps both hands of a duplicate label and flags them; a lone low-score hand is omitted; an unknown label is skipped', () => {
     const dup = toLandmarkFrame({ ...base, hands: handResult({ label: 'Left', score: 0.99, x: 0.2 }, { label: 'Left', score: 0.99, x: 0.6 }) });
-    expect(dup.hands).toBeUndefined();
-    expect(dup.parts.leftHand.detected || dup.parts.rightHand.detected).toBe(false);
+    expect(dup.hands?.left?.[0]?.x).toBe(0.6); // no pose: the larger x is the anatomical left hand
+    expect(dup.hands?.right?.[0]?.x).toBe(0.2);
+    expect(dup.handFlags).toEqual({ left: 'duplicate-label', right: 'duplicate-label' });
+    expect(dup.parts.leftHand.detected && dup.parts.rightHand.detected).toBe(true);
+    const lone = toLandmarkFrame({ ...base, hands: handResult({ label: 'Right', score: HAND_LABEL_MIN_SCORE - 0.01, x: 0.2 }) });
+    expect(lone.hands).toBeUndefined();
+    // With two hands, position places both whatever their scores are.
     const weak = toLandmarkFrame({ ...base, hands: handResult({ label: 'Right', score: HAND_LABEL_MIN_SCORE - 0.01, x: 0.2 }, { label: 'Left', score: 0.9, x: 0.7 }) });
-    expect(weak.hands?.left).toBeUndefined();
-    expect(weak.hands?.right).toBeDefined();
+    expect(weak.hands?.left?.[0]?.x).toBe(0.7);
+    expect(weak.hands?.right?.[0]?.x).toBe(0.2);
+    expect(weak.handFlags).toBeUndefined();
     expect(toLandmarkFrame({ ...base, hands: handResult({ label: 'Unknown', score: 0.99, x: 0.2 }) }).hands).toBeUndefined();
   });
 
@@ -105,15 +112,14 @@ describe('toLandmarkFrame', () => {
   });
 });
 
-// ---- hand-overlap-tracking, task 1: bug-condition tests (expected failures until the fix, tasks 4 to 5) ----
-// Each `it.fails` documents the defect named in .kiro/specs/hand-overlap-tracking/bugfix.md. When the fix makes it pass,
-// convert it to a normal `it` (task 8.1).
+// ---- hand-overlap-tracking, task 1: bug-condition tests, now passing since the fix of task 4 ----
+// Each documents the defect named in .kiro/specs/hand-overlap-tracking/bugfix.md.
 describe('hand-overlap-tracking: duplicate handedness labels (bug condition)', () => {
   const HANDS_ONLY: LandmarkerName[] = ['pose', 'hands'];
   const handsBase = { t: 500, aspect: 4 / 3, declared: HANDS_ONLY, required: requiredParts(HANDS_ONLY, undefined, 'body') };
 
-  // Defect 1.1 and 1.5: today `labelHands` drops both hands when the labels are equal, even with the pose wrists next to them.
-  it.fails('1.1: two hands labelled "Left" with pose wrists on them keep both hands, each next to its own pose wrist', () => {
+  // Defect 1.1 and 1.5: `labelHands` used to drop both hands when the labels are equal, even with the pose wrists next to them.
+  it('1.1: two hands labelled "Left" with pose wrists on them keep both hands, each next to its own pose wrist', () => {
     // Anatomical left (pose index 15) is on the image's right in the un-mirrored video.
     const pose = poseWithWrists({ left: { x: 0.56, y: 0.5 }, right: { x: 0.44, y: 0.5 } });
     const hands = handResultOf({ label: 'Left', score: 0.99, x: 0.56 }, { label: 'Left', score: 0.99, x: 0.44 });
@@ -125,7 +131,7 @@ describe('hand-overlap-tracking: duplicate handedness labels (bug condition)', (
   });
 
   // Defect 1.1: same case with no pose. The hand with the larger x is the anatomical left hand (un-mirrored image).
-  it.fails('1.2: two hands both labelled "Right" and no pose are placed by position: larger x is left', () => {
+  it('1.2: two hands both labelled "Right" and no pose are placed by position: larger x is left', () => {
     const hands = handResultOf({ label: 'Right', score: 0.99, x: 0.3 }, { label: 'Right', score: 0.99, x: 0.6 });
     const f = toLandmarkFrame({ ...base, declared: ['hands'], required: requiredParts(['hands'], undefined, 'hand'), hands });
     expect(f.hands?.left?.[0]?.x).toBeCloseTo(0.6, 6);

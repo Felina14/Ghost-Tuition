@@ -339,7 +339,7 @@ describe('no video or landmarks leave the browser (Req 1.6)', () => {
 });
 
 // ---- hand-overlap-tracking, task 1: bug-condition tests (expected failures until the fix, tasks 4 to 5) ----
-// `it.fails` marks a test that must fail today; the fix task converts it to a normal `it` (task 8.1).
+// These were expected failures before the tracker fix (task 4) and are normal tests now.
 describe('hand-overlap-tracking: hands in the tracker pipeline', () => {
   const handConfig: TrackerConfig = { declared: ['hands'], mode: 'hand', nonCameraPath: false };
 
@@ -359,7 +359,7 @@ describe('hand-overlap-tracking: hands in the tracker pipeline', () => {
   const pauses = (w: ReturnType<typeof world>) => w.log.effects.filter((e) => e.type === 'pause').length;
 
   // Defects 1.1 and 1.2: duplicate labels drop both hands, so 300 ms later the gate pauses although both hands are in view.
-  it.fails('1.3: a second of duplicate-label frames (overlapping hands) never pauses the lesson', async () => {
+  it('1.3: a second of duplicate-label frames (overlapping hands) never pauses the lesson', async () => {
     const { w, t } = await activeHandTracker();
     const live = liveHands(w);
     let now = CALIBRATION_HOLD_DURATION_MS;
@@ -405,7 +405,7 @@ describe('hand-overlap-tracking: hands in the tracker pipeline', () => {
 
   // P-H3. Pure gaps shorter than HAND_HOLD_MS pass today (they are under the debounce). The cases that fail today are the ones
   // where the gap follows duplicate-label frames (up to 2 s of overlap), which is the real-world shape of the bug.
-  it.fails('P-H3: a hand gap shorter than HAND_HOLD_MS never enters Paused_State, also after sustained overlap', async () => {
+  it('P-H3: a hand gap shorter than HAND_HOLD_MS never enters Paused_State, also after sustained overlap', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.record({

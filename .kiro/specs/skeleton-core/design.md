@@ -556,7 +556,7 @@ Diagnostics go to `console.warn` through one `diagnostic(scope, name, message)` 
 2. **Normalisation corrects aspect ratio but ignores rotation.** Learners are assumed upright. Tilt handling is left out.
 3. **`body` mode normalises hands and face relative to the shoulders too; `hand` mode delivers hands only.**
 4. **Frame confidence is the minimum over Required_Parts.** Face detection counts as 1 or 0 because the face landmarker gives no per-landmark visibility; hand visibility is the handedness score.
-5. **Hands with a duplicate label are both omitted.** No cross-checking against pose wrists.
+5. **Hands with a duplicate label are both omitted.** No cross-checking against pose wrists. *Superseded by hand-overlap-tracking.*
 6. **Handedness label is swapped because the video is fed un-mirrored.** Confirmed on a real camera during implementation.
 7. **Model and wasm files load from pinned public URLs with env overrides**, not committed to git.
 8. **Recording uses a fixed 20 Hz sampler.** Learner sequences for DTW are sampled the same way, so no timestamp resampling is needed in the Sequence_Helper.

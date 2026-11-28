@@ -1,5 +1,5 @@
 import { HAND_MIDDLE_MCP, HAND_WRIST, MIN_SHOULDER_DISTANCE, MIN_WRIST_MCP_DISTANCE, POSE_LEFT_SHOULDER, POSE_RIGHT_SHOULDER } from '../constants';
-import type { HandsOf, LandmarkFrame, NormalisationMode, NormaliseResult, Point3, Side } from '../types/frame';
+import type { HandFlags, HandsOf, LandmarkFrame, NormalisationMode, NormaliseResult, Point3, Side } from '../types/frame';
 
 const NOT_NORMALISABLE: NormaliseResult = { ok: false, reason: 'not-normalisable' };
 
@@ -28,6 +28,11 @@ function normaliseHandsBody(hands: HandsOf<Point3>, aspect: number, origin: Poin
   if (hands.left) out.left = transform(hands.left, aspect, origin, unit);
   if (hands.right) out.right = transform(hands.right, aspect, origin, unit);
   return out.left || out.right ? out : undefined;
+}
+
+/** The flags of the sides that are still present after normalisation. A side that was dropped no longer has landmarks to flag. */
+function flagsFor(flags: HandFlags, hands: HandsOf<Point3> | undefined): HandFlags {
+  return { ...(flags.left && hands?.left ? { left: flags.left } : {}), ...(flags.right && hands?.right ? { right: flags.right } : {}) };
 }
 
 /**
@@ -62,8 +67,10 @@ export function normalise(frame: LandmarkFrame, mode: NormalisationMode): Normal
         t: frame.t,
         confidence: frame.confidence,
         pose,
+        poseVisibility: frame.pose.map((p) => p.visibility),
         ...(hands ? { hands } : {}),
         ...(face ? { face } : {}),
+        ...(frame.handFlags ? { handFlags: flagsFor(frame.handFlags, hands) } : {}),
       },
     };
   }
@@ -80,5 +87,5 @@ export function normalise(frame: LandmarkFrame, mode: NormalisationMode): Normal
     out[side] = transform(pts, aspect, w, unit);
   }
   if (!out.left && !out.right) return NOT_NORMALISABLE;
-  return { ok: true, frame: { mode: 'hand', t: frame.t, confidence: frame.confidence, hands: out } };
+  return { ok: true, frame: { mode: 'hand', t: frame.t, confidence: frame.confidence, hands: out, ...(frame.handFlags ? { handFlags: flagsFor(frame.handFlags, out) } : {}) } };
 }

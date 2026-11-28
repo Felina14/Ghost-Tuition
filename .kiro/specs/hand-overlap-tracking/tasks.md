@@ -107,26 +107,30 @@
     - _Requirements: 2.9_
     - **Completion comment (task 3).** Constants are in `skeleton/constants.ts` in a block before the skeleton-extensions section (so the existing "exactly 18" count there is unchanged); tests in `skeleton/constants.test.ts`. Types: `HandFlag`, `HandFlags`, `PartStatus.held`, `handFlags` and `poseVisibility` on the frames in `skeleton/types/frame.ts`; `UnseenFeature`, `unseen` on `uncertain` and `Checker.occlusionAware` in `skeleton/types/judging.ts`; `hasHandFlags` in `skeleton/types/handFlags.ts` (internal, not exported from `skeleton/index.ts`); `FeatureSpec`, `FeatureKind`, `FeatureVerdict` and `ContactState` exported as types from `skeleton/index.ts` (they live in the `features.ts` stub until 5.1). `validateCheckResult` accepts `unseen` on `uncertain` only (`skeleton/checker/validateUnseen.test.ts`). `tests/fixtures/handTestSupport.ts` now imports the constants directly instead of using fallbacks.
 
-- [ ] 4. Fix: tracker (label resolution, hold, overlap settle)
-  - [ ] 4.1 Implement `resolveHands` in `skeleton/tracker/hands.ts` (tiers: pose wrists, previous frame, label and horizontal order; then duplicate-label and overlap flags)
+- [x] 4. Fix: tracker (label resolution, hold, overlap settle)
+  - [x] 4.1 Implement `resolveHands` in `skeleton/tracker/hands.ts` (tiers: pose wrists, previous frame, label and horizontal order; then duplicate-label and overlap flags)
     - Pure and deterministic. Keep `labelHands` as a wrapper. Remove the "both omitted" rule. Delete the not-implemented stubs created in 1.8 once the real helper modules exist (task 5).
     - Unit tests for each tier, the margin boundary, the IoU boundary, more than two detections, and the case that no side ever holds two hands.
     - _Requirements: 2.1, 2.4, 3.1, 3.3_
-  - [ ] 4.2 Add a note "Superseded by hand-overlap-tracking" to decision 5 in `.kiro/specs/skeleton-core/design.md`
+  - [x] 4.2 Add a note "Superseded by hand-overlap-tracking" to decision 5 in `.kiro/specs/skeleton-core/design.md`
     - Only that one line.
     - _Requirements: 2.1_
-  - [ ] 4.3 Implement `holdStep` in `skeleton/tracker/handHold.ts`
+  - [x] 4.3 Implement `holdStep` in `skeleton/tracker/handHold.ts`
     - Records every live frame, flagged or not. Unit tests: hold at `HAND_HOLD_MS - 1` ms, release at exactly `HAND_HOLD_MS`, held frames do not refresh the last-live time (P-H5), non-increasing timestamps are not held, record is cleared after release, a hand lost during overlap is held.
     - _Requirements: 2.2_
-  - [ ] 4.4 Implement `createFrameConverter()` in `skeleton/tracker/convert.ts`, give `toLandmarkFrame` the optional context, and mark held parts (`held: true`), `handFlags` and the `HAND_OVERLAP_SETTLE_MS` settle rule
+  - [x] 4.4 Implement `createFrameConverter()` in `skeleton/tracker/convert.ts`, give `toLandmarkFrame` the optional context, and mark held parts (`held: true`), `handFlags` and the `HAND_OVERLAP_SETTLE_MS` settle rule
     - `frameLoop` creates one converter per loop and uses it. The no-context path stays as it is for existing tests. Unit test the settle boundary (flag until exactly `HAND_OVERLAP_SETTLE_MS` after the last overlapping frame).
     - _Requirements: 2.1, 2.2, 2.8, 3.6, 3.7_
-  - [ ] 4.5 `normalise` copies `handFlags` and `poseVisibility`
+  - [x] 4.5 `normalise` copies `handFlags` and `poseVisibility`
     - In `hand` mode `handFlags` only for sides that survive normalisation. Existing normalisation tests stay unchanged and pass.
     - _Requirements: 2.3, 2.7, 2.8, 3.6_
-  - [ ] 4.6 Gate: `isGoodFrame` rejects held Required_Parts in `Calibrating` and `Paused` only
+  - [x] 4.6 Gate: `isGoodFrame` rejects held Required_Parts in `Calibrating` and `Paused` only
     - Property P-H4 in `skeleton/gate/gate.test.ts`: held frames never advance the calibration or resume hold. Existing gate tests must still pass.
     - _Requirements: 2.3, 3.2_
+    - **Completion comment (task 4).** `resolveHands`, `boxIou` (`skeleton/tracker/hands.ts`), `holdStep` (`handHold.ts`), `convertFrame`, `createFrameConverter` and `toLandmarkFrame(input, state?)` (`convert.ts`, used per loop by `frameLoop.ts`), `normalise` (flags and `poseVisibility`) and the gate rule (`isGoodFrame(..., allowHeld)`, false in Calibrating and Paused) are implemented. Unit and property tests: `resolveHands.test.ts`, `handHold.test.ts` (P-H5), `convertHands.test.ts`, `normaliseFlags.test.ts`, and the "held parts" block in `gate.test.ts` (P-H4).
+    - Converted from `it.fails` to normal tests (they now pass): 1.1 and 1.2 (`convert.test.ts`), 1.3 and P-H3 (`tracker.test.ts`), P-H2 (`hands.test.ts`). Still `it.fails`, because their fix is in later tasks: 1.4 and P-H1 (5.4), P-H7, P-H8, P-H9 and the caption test (5.1, 6.1), P-H10 (6.4).
+    - Existing tests that encoded the old rule were rewritten: `convert.test.ts` ("keeps both hands of a duplicate label and flags them; ..."), `mirror.test.ts` (the duplicate-label expectation and the "never emits more than one set per side" property, which assumed a duplicate label drops hands).
+    - skeleton-core `design.md` decision 5 now carries "Superseded by hand-overlap-tracking."
 
 - [ ] 5. Fix: occlusion-aware feature helpers (generic)
   - [ ] 5.1 Implement `skeleton/checker/features.ts`: `featureKind`, `isFeatureVisible`, `visibleFrames`, `judgeFeatures`, `contactFromPose`, `gradeability`

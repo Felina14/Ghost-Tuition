@@ -9,7 +9,7 @@ import { requiredParts } from './confidence';
 import { toLandmarkFrame } from './convert';
 
 // hand-overlap-tracking, task 1.6: P-H2. With visible pose wrists, each hand goes to the side of its nearest pose wrist,
-// whatever MediaPipe's label says (requirements 1.5, 2.4). Expected failure until the fix (task 4.1); convert to `it` in task 8.1.
+// whatever MediaPipe's label says (requirements 1.5, 2.4). Was an expected failure until the fix (task 4.1).
 
 const DECLARED: LandmarkerName[] = ['pose', 'hands'];
 const ASPECT = 4 / 3;
@@ -19,7 +19,7 @@ const score = fc.double({ min: 0, max: 1, noNaN: true });
 const offset = fc.record({ dx: fc.double({ min: -0.03, max: 0.03, noNaN: true }), dy: fc.double({ min: -0.03, max: 0.03, noNaN: true }) });
 
 describe('P-H2: label resolution never swaps anatomy when pose wrists are present', () => {
-  it.fails('each hand is output on the side of its nearest pose wrist, for any labels and scores', () => {
+  it('each hand is output on the side of its nearest pose wrist, for any labels and scores', () => {
     fc.assert(
       fc.property(
         fc.record({

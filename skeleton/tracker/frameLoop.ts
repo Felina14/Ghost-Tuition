@@ -2,7 +2,7 @@ import { DEGRADED_FACE_FRAME_STRIDE } from '../constants';
 import { diagnostic } from '../diagnostic';
 import type { LandmarkFrame, LandmarkerName, RequiredPartName } from '../types/frame';
 import type { FrameScheduler } from './camera';
-import { toLandmarkFrame } from './convert';
+import { createFrameConverter } from './convert';
 import type { FaceResultLike, HandResultLike, Landmarkers, PoseResultLike } from './landmarkers';
 
 export interface FrameLoopDeps {
@@ -37,6 +37,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
   let frameNo = 0;
   let lastFace: FaceResultLike | undefined;
   const reported = new Set<string>();
+  const convert = createFrameConverter(); // one per loop, so a restarted loop starts with no held hands
 
   const safe = <T>(kind: string, run: () => T): T | undefined => {
     try {
@@ -71,7 +72,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
         }
         frameNo++;
         const aspect = video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3;
-        deps.onFrame(toLandmarkFrame({ t, aspect, declared: deps.declared, required: deps.required, pose, hands, face }));
+        deps.onFrame(convert({ t, aspect, declared: deps.declared, required: deps.required, pose, hands, face }));
       } finally {
         busy = false;
       }
