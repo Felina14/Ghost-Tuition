@@ -28,29 +28,39 @@ export type SupportLevel = 'visible' | 'faded' | 'outline' | 'invisible';
 
 export type Tip3 = readonly [number, number, number];
 
-/** Tracking of one fingertip inside an open gesture. */
-export interface TipTrack {
-  /** Normalised (wrist-relative) tip position at gesture start. */
-  readonly startNorm: Tip3;
-  /** Raw image y at gesture start. */
-  readonly startRawY: number;
-  /** Largest distance of the normalised tip from startNorm so far. */
-  readonly peakDisp: number;
-  /** Raw image y at the frame of peakDisp. */
-  readonly peakRawY: number;
-  /** Latest normalised tip position. */
-  readonly lastNorm: Tip3;
-}
-
-/** The In_Progress_Gesture of the air detector. Plain JSON. */
+/** The In_Progress_Gesture of the air detector. Plain JSON. Arrays have one entry per tracked fingertip: thumb, index, middle, ring, pinky ("other" is the largest of the last three). */
 export interface AirGesture {
   readonly startT: number;
   readonly lastT: number;
-  /** Rod chosen from the raw x of the first moving fingertip. */
-  readonly zone: RodIndex;
-  /** Time since which every finger has been at rest, or null while one is moving. */
+  /** Raw image x of each fingertip at gesture start. The rod is read from the finger the gesture turns out to move. */
+  readonly startRawX: readonly number[];
+  /** Normalised (wrist-relative) fingertip positions at gesture start (the last rest pose). */
+  readonly starts: readonly Tip3[];
+  /** Raw image y of each fingertip at gesture start. */
+  readonly startRawY: readonly number[];
+  /** Largest distance of each normalised fingertip from its start position so far. */
+  readonly peak: readonly number[];
+  /** Raw image y of each fingertip at the frame of its peak. */
+  readonly peakRawY: readonly number[];
+  /** Time since which every fingertip has been at rest, or null while one is moving. */
   readonly restSinceT: number | null;
-  readonly tips: { readonly thumb: TipTrack; readonly index: TipTrack; readonly other: TipTrack };
+}
+
+/** The last rest pose: normalised and raw image positions of the five tracked fingertips. */
+export interface AirBaseline {
+  readonly norm: readonly Tip3[];
+  readonly rawX: readonly number[];
+  readonly rawY: readonly number[];
+}
+
+/** Everything the air detector remembers between frames. Plain JSON. */
+export interface AirState {
+  /** The previous accepted frame: time, normalised fingertips and raw wrist position. */
+  readonly prev: { readonly t: number; readonly norm: readonly Tip3[]; readonly wrist: readonly [number, number] } | null;
+  readonly baseline: AirBaseline | null;
+  readonly gesture: AirGesture | null;
+  /** Attempt-end hold: when the hand became still, and whether the hold event was already given. */
+  readonly hold: { readonly sinceT: number | null; readonly fired: boolean };
 }
 
 export interface AbacusState {
@@ -64,8 +74,8 @@ export interface AbacusState {
   readonly selected: RodIndex;
   /** Accepted moves in this attempt, for the hold rule. */
   readonly moves: number;
-  readonly gesture: AirGesture | null;
-  readonly hold: { readonly sinceT: number | null; readonly ref: readonly [number, number] | null };
+  /** The air detector's memory, including the In_Progress_Gesture. */
+  readonly air: AirState;
   readonly lastT: number;
 }
 

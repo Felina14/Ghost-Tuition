@@ -61,14 +61,14 @@
     - Every finger, bead and direction combination. A move with no `finger` never gives a technique mistake.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.10, 20.9_
 
-- [ ] 4. Air gesture detection (pure)
-  - [ ] 4.1 Add test helpers in `tests/helpers.ts`
+- [x] 4. Air gesture detection (pure)
+  - [x] 4.1 Add test helpers in `tests/helpers.ts`
     - `handFrame({tips, wristRaw, flags, confidence})` builds a matching `LandmarkFrame` and hand-mode `NormalisedFrame`, with a controllable displacement per fingertip and a controllable raw wrist position. `gestureFrames(finger, dx, dy, zone)` makes a stream for one push or pull.
     - _Requirements: 3.1_
-  - [ ] 4.2 Implement `airGesture.ts`
+  - [x] 4.2 Implement `airGesture.ts`
     - Baseline at rest, open at `GESTURE_START_MOVE`, per-finger peak displacement from the wrist-relative frame, close after `GESTURE_SETTLE_MS` or drop at `GESTURE_TIMEOUT_MS`. Decide the finger by `FINGER_MOVE_MIN` and `FINGER_DOMINANCE_MARGIN`, the Rod from the raw x at gesture start, the bead from the raw y against `BEAM_Y_AIR`, the direction and count from raw y travel. At most one event per gesture. Hold-still detection after at least one move. State is plain JSON.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 7.4_
-  - [ ] 4.3 Write the property test for the finger decision (A17)
+  - [x] 4.3 Write the property test for the finger decision (A17)
     - The chosen finger is the one with the largest peak when it passes both thresholds, otherwise a single `ambiguous` rejection and no state change. One gesture gives at most one event. Direction and bead follow the table. A whole-hand translation with fixed finger shape emits nothing.
     - _Requirements: 3.1, 3.2, 3.3, 3.5, 3.6, 3.7_
 
