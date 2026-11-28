@@ -79,9 +79,18 @@ describe('golden values: compareSequence on fully visible frames (recorded befor
     expect(r).toEqual({ status: 'mismatch', distance: null, reason: 'timing', contributions: [] });
   });
 
-  it('too short and missing landmarks stay uncertain', () => {
+  it('too short and a target with missing landmarks stay uncertain', () => {
     expect(compareSequence(seq(3, 0.2), seq(14, 0.2), { parts }).reason).toBe('too-short');
+    const noHands = (frames: NormalisedFrame[]): NormalisedFrame[] => frames.map((f) => (f.mode === 'body' ? { mode: 'body' as const, t: f.t, confidence: f.confidence, pose: f.pose } : f));
+    expect(compareSequence(seq(12, 0.2), noHands(seq(14, 0.2)), { parts }).reason).toBe('missing-landmarks');
+  });
+
+  // Changed on purpose by hand-overlap-tracking task 5.3 (design.md, "Feature helpers"): a learner whose frames lack a part is no longer a
+  // blanket `missing-landmarks`; the part counts as not seen, and the result is `uncertain` with reason `unseen` naming it. Before the fix
+  // this was `missing-landmarks`. Every case where all parts are present and visible is unchanged.
+  it('a learner with no hands at all is uncertain and the part is named as not seen', () => {
     const noHands = seq(12, 0.2).map((f) => (f.mode === 'body' ? { mode: 'body' as const, t: f.t, confidence: f.confidence, pose: f.pose } : f));
-    expect(compareSequence(noHands, seq(14, 0.2), { parts }).reason).toBe('missing-landmarks');
+    const r = compareSequence(noHands, seq(14, 0.2), { parts });
+    expect(r).toMatchObject({ status: 'uncertain', distance: null, reason: 'unseen', unseen: [{ feature: 'left hand', bodyPart: 'left hand' }] });
   });
 });

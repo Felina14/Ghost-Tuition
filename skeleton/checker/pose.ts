@@ -1,6 +1,6 @@
 import { DEFAULT_POSE_TOLERANCE, UNCERTAIN_MARGIN } from '../constants';
 import type { NormalisedFrame, Point3 } from '../types/frame';
-import { dist, partPoints, type PartSpec } from './landmarks';
+import { dist, isPartVisible, partPoints, type PartSpec } from './landmarks';
 
 export type PartVerdict = 'match' | 'uncertain' | 'mismatch';
 
@@ -43,7 +43,8 @@ function centroid(points: readonly Point3[]): string {
 /**
  * Static_Pose_Helper. Per configured part, the distance is the mean Euclidean distance between
  * actual and target landmarks. d <= tol is a match; tol < d <= tol + UNCERTAIN_MARGIN is uncertain;
- * larger is a mismatch. A part that cannot be measured (missing landmarks) is uncertain. Overall:
+ * larger is a mismatch. A part that cannot be measured (missing landmarks, or a hand part whose hand is held, overlapping or has a
+ * duplicate label, or pose landmarks below CONFIDENCE_THRESHOLD) is uncertain; the other parts are judged as before. Overall:
  * any mismatch wins, then any uncertain, else match. With no configured parts the result is uncertain.
  */
 export function comparePose(frame: NormalisedFrame, target: NormalisedFrame, config: PoseConfig): PoseComparison {
@@ -51,7 +52,7 @@ export function comparePose(frame: NormalisedFrame, target: NormalisedFrame, con
   const mismatches: PartMismatch[] = [];
   for (const spec of config.parts) {
     const tolerance = spec.tolerance ?? config.defaultTolerance ?? DEFAULT_POSE_TOLERANCE;
-    const actual = partPoints(frame, spec);
+    const actual = isPartVisible(frame, spec) ? partPoints(frame, spec) : undefined; // a part that was not really seen is not measured
     const expected = partPoints(target, spec);
     if (!actual || !expected) {
       parts.push({ part: spec.name, distance: null, tolerance, verdict: 'uncertain' });

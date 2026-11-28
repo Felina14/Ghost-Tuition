@@ -9,8 +9,8 @@ import type { Checker, CheckResult } from '../types/judging';
 import { runChecker } from './run';
 
 // hand-overlap-tracking, task 1.4 and 1.5: a checker that does not declare `occlusionAware` must get `uncertain` for a window
-// that contains a held, overlapping or duplicate-label hand (requirement 2.3, property P-H1). Expected failures until the
-// fix (tasks 4.4 and 5.4); convert `it.fails` to `it` in task 8.1.
+// that contains a held, overlapping or duplicate-label hand (requirement 2.3, property P-H1). These were expected failures until
+// the fix (tasks 4.4 and 5.4) and are normal tests now.
 
 const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'c', bodyPart: 'right hand', expected: 'open', actual: 'closed', hint: 'open it' } };
 const alwaysCorrect: Checker<null> = { check: () => ({ status: 'correct' }) };
@@ -18,7 +18,7 @@ const alwaysMistake: Checker<null> = { check: () => MISTAKE };
 
 describe('overlapping hands and a checker that is not occlusion-aware', () => {
   // Defect 1.4: two hands with different labels that sit on top of each other are delivered as normal frames today.
-  it.fails('1.4: frames from two overlapping hands (IoU above HAND_OVERLAP_IOU) are judged uncertain, not correct', () => {
+  it('1.4: frames from two overlapping hands (IoU above HAND_OVERLAP_IOU) are judged uncertain, not correct', () => {
     const declared = ['hands'] as const;
     const required = requiredParts(declared, undefined, 'hand');
     const frames: NormalisedFrame[] = [];
@@ -63,7 +63,7 @@ const hand0: readonly Point3[] = Array.from({ length: 21 }, (_, i) => ({ x: i * 
 const windowArb: fc.Arbitrary<NormalisedFrame[]> = fc.integer({ min: 1, max: 8 }).chain((n) => fc.tuple(...Array.from({ length: n }, (_, i) => frameArb(i * 50))).map((f) => f));
 
 describe('P-H1: no correct or mistake from a checker that is not occlusion-aware, when a frame has an unreliable hand', () => {
-  it.fails('windows with a held, overlapping or duplicate-label hand are uncertain for an always-correct and an always-mistake checker', () => {
+  it('windows with a held, overlapping or duplicate-label hand are uncertain for an always-correct and an always-mistake checker', () => {
     fc.assert(
       fc.property(windowArb, fc.nat(), flag, flagSides, (frames, at, kind, sides) => {
         const i = at % frames.length;
@@ -87,5 +87,33 @@ describe('P-H1: no correct or mistake from a checker that is not occlusion-aware
         }
       }),
     );
+  });
+});
+
+describe('runChecker calls a checker that is occlusion-aware, and does not call one that is not', () => {
+  const flagged = (): NormalisedFrame[] => [withHandFlags({ mode: 'hand', t: 0, confidence: 0.9, hands: { right: Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 })) } }, { right: 'held' })];
+
+  it('an unaware checker is not called for a window with a flagged hand', () => {
+    let calls = 0;
+    const checker: Checker<null> = { check: () => (calls++, { status: 'correct' }) };
+    expect(runChecker('unaware', checker, flagged(), null)).toEqual({ status: 'uncertain' });
+    expect(calls).toBe(0);
+  });
+
+  it('an aware checker is called with the flagged frames, and its result is validated and returned', () => {
+    const seen: NormalisedFrame[][] = [];
+    const checker: Checker<null> = { occlusionAware: true, check: (frames) => (seen.push([...frames]), { status: 'uncertain', unseen: [{ feature: 'handshape', bodyPart: 'right hand' }] }) };
+    expect(runChecker('aware', checker, flagged(), null)).toEqual({ status: 'uncertain', unseen: [{ feature: 'handshape', bodyPart: 'right hand' }] });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toHaveLength(1);
+    const bad: Checker<null> = { occlusionAware: true, check: () => ({ status: 'correct', unseen: [] }) as unknown as CheckResult };
+    expect(runChecker('aware-bad', bad, flagged(), null)).toEqual({ status: 'uncertain' }); // an invalid result is still uncertain
+  });
+
+  it('strokes and transcripts are not affected by the frame guard', () => {
+    const strokes: Checker<null, 'stroke'> = { check: () => ({ status: 'correct' }) };
+    expect(runChecker('s', strokes, { strokes: [] }, null)).toEqual({ status: 'correct' });
+    const words: Checker<null, 'transcript'> = { check: () => ({ status: 'correct' }) };
+    expect(runChecker('t', words, { text: 'x', language: 'en-IN', source: 'typed', timestamp: 0 }, null)).toEqual({ status: 'correct' });
   });
 });

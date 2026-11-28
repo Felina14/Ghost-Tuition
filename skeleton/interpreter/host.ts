@@ -1,4 +1,5 @@
 import { diagnostic } from '../diagnostic';
+import { hasHandFlags } from '../types/handFlags';
 import type { AppEvent, Interpreter, InterpreterInput } from '../types/judging';
 import { validateAppEvent } from './validate';
 
@@ -38,7 +39,8 @@ function safeReset<S>(host: InterpreterHost<S>, state: S): { state: S; faulted: 
 
 /**
  * The host state machine (design.md, "Host state machine"). The gate decides what is delivered;
- * the host additionally refuses a frame marked low-confidence as a second line of defence.
+ * the host additionally refuses a frame marked low-confidence, and one with a held, overlapping or duplicate-label hand
+ * (interpreters have no feature helpers, so they ignore unreliable frames), as a second line of defence.
  *
  * - frame/key while Fresh, Idle or InGesture: `step`, validate events, keep valid ones.
  * - frame/key while Suspended: ignored, no events.
@@ -59,7 +61,7 @@ export function hostStep<S>(host: InterpreterHost<S>, input: HostInput): HostRes
     return host.phase === 'Suspended' ? { host: { ...host, phase: 'Idle' }, events: [], faulted: false } : same();
   }
   if (host.phase === 'Suspended') return same();
-  if (input.kind === 'frame' && input.raw.lowConfidence) return same();
+  if (input.kind === 'frame' && (input.raw.lowConfidence || hasHandFlags(input.raw))) return same();
 
   let stepped: { readonly state: S; readonly events: readonly AppEvent[] };
   try {

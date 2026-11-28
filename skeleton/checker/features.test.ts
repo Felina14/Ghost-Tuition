@@ -23,12 +23,11 @@ import type { ContactState, FeatureSpec, FeatureVerdict } from './features';
 import type { PartSpec } from './landmarks';
 import { comparePose } from './pose';
 
-// hand-overlap-tracking, tasks 1.8 and 1.9: P-H7 (occluded or held frames never decide handshape), P-H8 (pose-derived features
-// ignore hand flags) and P-H9 (a feature that was never seen gives `uncertain`, naming it). The helpers do not exist yet:
-// `skeleton/checker/features.ts` is a stub that throws, so the `it.fails` tests below fail today with "not implemented".
-// To prove that the properties themselves are satisfiable, each one is also run against a small reference implementation
-// that lives in this file ("test sanity" tests, normal `it`). After task 5.1, convert the `it.fails` tests to `it` (task 8.1)
-// and keep or drop the sanity tests.
+// hand-overlap-tracking, tasks 1.8 and 1.9: P-H7 (occluded or held frames never decide handshape), P-H8 (pose-derived features ignore
+// hand flags) and P-H9 (a feature that was never seen gives `uncertain`, naming it). Before task 5.1 these ran against a stub that
+// threw ("not implemented") and were expected failures; they now run against `skeleton/checker/features.ts`. Each property is also run
+// against a small reference implementation that lives in this file ("test sanity" tests), which proves that the property itself is
+// satisfiable. Only the caption test is still an expected failure (it needs task 6.1).
 
 interface Impl {
   readonly judgeFeatures: (
@@ -186,12 +185,12 @@ describe('P-H7: occluded or held frames never decide handshape', () => {
     handshapeProperty(referenceImpl);
   });
 
-  it.fails('the skeleton helper `judgeFeatures` never lets flagged frames decide a hand-derived feature', () => {
+  it('the skeleton helper `judgeFeatures` never lets flagged frames decide a hand-derived feature', () => {
     handshapeProperty(real);
   });
 
   // Defect 1.4 through an existing helper: a held right hand whose (stale or garbage) landmarks equal the target is a "match" today.
-  it.fails('comparePose does not match a hand part from a held or occluded hand', () => {
+  it('comparePose does not match a hand part from a held or occluded hand', () => {
     const pts = ALL(21).map((i) => ({ x: i / 10, y: 0.2, z: 0 }));
     const frame = withHandFlags(handFrame(0, { right: pts }), { right: 'held' });
     const target = handFrame(0, { right: pts });
@@ -261,7 +260,7 @@ describe('P-H8: pose-derived features are judged identically with or without han
   it('test sanity: the property holds for the reference implementation', () => {
     poseProperty(referenceImpl);
   });
-  it.fails('the skeleton helpers judge location, contact and movement from the pose, whatever the hands are', () => {
+  it('the skeleton helpers judge location, contact and movement from the pose, whatever the hands are', () => {
     poseProperty(real);
   });
 });
@@ -303,7 +302,7 @@ describe('P-H9: a feature that was never seen gives uncertain, naming it', () =>
     unseenProperty(referenceImpl);
   });
 
-  it.fails('the skeleton helper reports exactly the unseen features and never a mistake or correct then', () => {
+  it('the skeleton helper reports exactly the unseen features and never a mistake or correct then', () => {
     unseenProperty(real);
   });
 

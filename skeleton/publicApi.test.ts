@@ -3,7 +3,7 @@ import * as api from './index';
 import { MAX_PUSH_TO_TALK_MS, MAX_RECAP_CHARS, MAX_TRANSCRIPT_CHARS, MIN_STROKE_EXTENT } from './constants';
 import { normaliseStrokes } from './strokes/normalise';
 import { normaliseTranscript } from './transcript/normalise';
-import type { AppRegistration, ContactState, FeatureKind, FeatureSpec, FeatureVerdict, HandFlag, HandFlags, UnseenFeature, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId } from './index';
+import type { AppRegistration, ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability, HandFlag, HandFlags, UnseenFeature, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId } from './index';
 
 describe('public API surface (8.4)', () => {
   it('exports the input helpers and the constants an App may read', () => {
@@ -33,6 +33,7 @@ describe('public API surface (8.4)', () => {
     expect(Object.keys(api).sort()).toEqual(
       [
         'registerApp', 'registerChecker', 'registerInterpreter', 'comparePose', 'compareSequence', 'createPlayer',
+        'judgeFeatures', 'contactFromPose', 'gradeability', 'featureKind', 'isFeatureVisible', 'visibleFrames',
         'normaliseStrokes', 'normaliseTranscript',
         'POSE_LEFT_SHOULDER', 'POSE_RIGHT_SHOULDER', 'HAND_WRIST', 'HAND_MIDDLE_MCP', 'CONFIDENCE_THRESHOLD', 'DEFAULT_POSE_TOLERANCE',
         'UNCERTAIN_MARGIN', 'DTW_MATCH_THRESHOLD', 'DTW_BAND_FRACTION', 'DTW_MIN_TIME_SCALE', 'DTW_MAX_TIME_SCALE', 'MIN_SEQUENCE_FRAMES',

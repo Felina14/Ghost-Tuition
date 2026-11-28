@@ -1,3 +1,4 @@
+import { CONFIDENCE_THRESHOLD } from '../constants';
 import type { NormalisedFrame, Point3 } from '../types/frame';
 
 export type LandmarkSource = 'pose' | 'face' | 'leftHand' | 'rightHand';
@@ -40,4 +41,26 @@ export function partPoints(frame: NormalisedFrame, part: PartSpec): Point3[] | u
 
 export function dist(a: Point3, b: Point3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+/**
+ * Whether the part was really seen in this frame (hand-overlap-tracking, design.md "Feature helpers"). The landmarks must exist, and:
+ * a hand part needs a hand with no flag (not held, overlapping or duplicate-label); a pose part needs every used pose landmark at
+ * or above CONFIDENCE_THRESHOLD in `poseVisibility`; a face part needs the face (the face landmarker has no per-landmark visibility).
+ * A body frame without `poseVisibility` (a recording made before the field existed) counts its pose landmarks as visible.
+ */
+export function isPartVisible(frame: NormalisedFrame, part: PartSpec): boolean {
+  if (!partPoints(frame, part)) return false;
+  switch (part.source) {
+    case 'leftHand':
+      return frame.handFlags?.left === undefined;
+    case 'rightHand':
+      return frame.handFlags?.right === undefined;
+    case 'pose': {
+      const visibility = frame.mode === 'body' ? frame.poseVisibility : undefined;
+      return visibility === undefined || part.indices.every((i) => (visibility[i] ?? 0) >= CONFIDENCE_THRESHOLD);
+    }
+    case 'face':
+      return true;
+  }
 }

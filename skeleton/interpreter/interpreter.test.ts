@@ -142,6 +142,26 @@ describe('Interpreter host table', () => {
     expect(r.host.state).toBe(0);
   });
 
+  // hand-overlap-tracking task 5.5: a frame with a held, overlapping or duplicate-label hand is ignored like a low-confidence one.
+  it('a raw frame with a flagged hand is never given to the Interpreter and does not change the gesture', () => {
+    const flagged = (t: number, flag: 'held' | 'overlap' | 'duplicate-label'): InterpreterInput => {
+      const f = frameIn(t, 0.2);
+      return f.kind === 'frame' ? { ...f, raw: { ...f.raw, handFlags: { right: flag } } } : f;
+    };
+    for (const flag of ['held', 'overlap', 'duplicate-label'] as const) {
+      const r = hostStep(createHost('chatty', chattyInterpreter()), flagged(0, flag));
+      expect(r.events).toEqual([]);
+      expect(r.host.state).toBe(0);
+      expect(r.host.phase).toBe('Fresh');
+    }
+    // A gesture in progress is neither advanced nor reset by a flagged frame; the next clear frame carries on.
+    const start = hostStep(createHost('hold', hold), frameIn(0, 0.2));
+    expect(start.host.phase).toBe('InGesture');
+    const skipped = hostStep(start.host, flagged(150, 'overlap'));
+    expect(skipped.host).toBe(start.host);
+    expect(hostStep(skipped.host, frameIn(300, 0.2)).events).toHaveLength(1);
+  });
+
   it('a throwing Interpreter: no event, gesture reset, diagnostic naming it, back to Idle', () => {
     const boom: Interpreter<number> = { ...chattyInterpreter(), step: () => { throw new Error('boom'); }, resetGesture: () => 0 };
     const { value, lines } = capture(() => hostStep({ ...createHost('demo-app', boom), state: 7 }, frameIn(0, 0)));

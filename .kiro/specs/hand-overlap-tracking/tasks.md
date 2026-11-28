@@ -132,22 +132,26 @@
     - Existing tests that encoded the old rule were rewritten: `convert.test.ts` ("keeps both hands of a duplicate label and flags them; ..."), `mirror.test.ts` (the duplicate-label expectation and the "never emits more than one set per side" property, which assumed a duplicate label drops hands).
     - skeleton-core `design.md` decision 5 now carries "Superseded by hand-overlap-tracking."
 
-- [ ] 5. Fix: occlusion-aware feature helpers (generic)
-  - [ ] 5.1 Implement `skeleton/checker/features.ts`: `featureKind`, `isFeatureVisible`, `visibleFrames`, `judgeFeatures`, `contactFromPose`, `gradeability`
+- [x] 5. Fix: occlusion-aware feature helpers (generic)
+  - [x] 5.1 Implement `skeleton/checker/features.ts`: `featureKind`, `isFeatureVisible`, `visibleFrames`, `judgeFeatures`, `contactFromPose`, `gradeability`
     - Follow the visibility rules and the `judgeFeatures` steps in `design.md`. `judge` receives only visible frames. Export from `skeleton/index.ts`. Replace the stubs from 1.8, 1.9. Tests 1.8 and 1.9 must now pass without changing their assertions.
     - _Requirements: 2.7 to 2.9, 2.10_
-  - [ ] 5.2 Make `comparePose` visibility-aware
+  - [x] 5.2 Make `comparePose` visibility-aware
     - A part not visible in the frame is `uncertain`; visible parts are judged as before. Golden tests from 2.5 still pass.
     - _Requirements: 2.8, 3.10_
-  - [ ] 5.3 Make `compareSequence` visibility-aware
+  - [x] 5.3 Make `compareSequence` visibility-aware
     - Per-pair cost averages only parts visible in the learner frame; pairs with no visible part are left out; a part with fewer than `MIN_FEATURE_VISIBLE_FRAMES` visible aligned pairs is reported unseen. With every part visible the result equals the naive full-matrix reference as before.
     - _Requirements: 2.7 to 2.9, 3.10_
-  - [ ] 5.4 `runChecker`: blanket `uncertain` for flagged windows only when the checker is not `occlusionAware`
+  - [x] 5.4 `runChecker`: blanket `uncertain` for flagged windows only when the checker is not `occlusionAware`
     - An aware checker is always called and its result validated as before.
     - _Requirements: 2.3, 3.9_
-  - [ ] 5.5 `hostStep` ignores frames whose `raw.handFlags` is set, next to the `lowConfidence` check
+  - [x] 5.5 `hostStep` ignores frames whose `raw.handFlags` is set, next to the `lowConfidence` check
     - Add a test in `skeleton/interpreter/interpreter.test.ts`: a flagged frame produces no event and does not change the gesture.
     - _Requirements: 2.3_
+    - **Completion comment (task 5).** `skeleton/checker/features.ts` is now real (`featureKind`, `isFeatureVisible`, `visibleFrames`, `judgeFeatures`, `contactFromPose`, `gradeability`), exported from `skeleton/index.ts` together with the types (`publicApi.test.ts` lists the new runtime names). `isPartVisible` in `checker/landmarks.ts` is the single visibility rule, used by the features, `comparePose` and `compareSequence`. `runChecker` returns `uncertain` for flagged windows unless the checker declares `occlusionAware`; `hostStep` ignores flagged frames.
+    - Converted from `it.fails` to normal tests (they now pass, assertions unchanged): 1.4 and P-H1 (`handFlags.test.ts`), P-H7, the `comparePose` held-hand example, P-H8 and P-H9 (`features.test.ts`). Still `it.fails`: the caption test (task 6.1) and P-H10 (task 6.4).
+    - New tests: `featureHelpers.test.ts` (unit tests of every helper and boundary), `visibility.test.ts` (`comparePose` and `compareSequence`), the aware and unaware `runChecker` cases in `handFlags.test.ts`, and the flagged-frame case in `interpreter.test.ts`.
+    - One golden changed on purpose: a learner whose frames lack a hand part used to give `missing-landmarks`; it now gives `uncertain` with reason `unseen` naming the part (`goldens.test.ts`). A target with missing landmarks is still `missing-landmarks`. Results with every part present and visible are unchanged.
 
 - [ ] 6. Fix: coach notice and demonstration
   - [ ] 6.1 Add `unseenCaption(unseen, coachName)` and the ungradable-item caption to `skeleton/coach/text.ts`

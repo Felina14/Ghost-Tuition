@@ -11,7 +11,8 @@ export type { PartComparison, PartMismatch, PartVerdict, PoseComparison, PoseCon
 export { compareSequence } from './checker/sequence';
 export type { PartContribution, SequenceComparison, SequenceConfig, SequenceStatus } from './checker/sequence';
 export type { LandmarkSource, PartSpec } from './checker/landmarks';
-export type { ContactState, FeatureKind, FeatureSpec, FeatureVerdict } from './checker/features';
+export { contactFromPose, featureKind, gradeability, isFeatureVisible, judgeFeatures, visibleFrames } from './checker/features';
+export type { ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability } from './checker/features';
 export { createPlayer } from './player/player';
 export type { Player, PlayerOptions, PlayerState } from './player/player';
 export type { Clock } from './clock';

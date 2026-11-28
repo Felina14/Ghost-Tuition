@@ -3,11 +3,13 @@ import {
   DTW_MATCH_THRESHOLD,
   DTW_MAX_TIME_SCALE,
   DTW_MIN_TIME_SCALE,
+  MIN_FEATURE_VISIBLE_FRAMES,
   MIN_SEQUENCE_FRAMES,
   UNCERTAIN_MARGIN,
 } from '../constants';
 import type { NormalisedFrame, Point3 } from '../types/frame';
-import { dist, partPoints, type PartSpec } from './landmarks';
+import type { UnseenFeature } from '../types/judging';
+import { dist, isPartVisible, partPoints, type PartSpec } from './landmarks';
 
 export interface SequenceConfig {
   /** The landmark subset to compare. Parts also name the contributions on a mismatch. */
@@ -31,7 +33,9 @@ export interface SequenceComparison {
   /** DTW distance, or null when no distance was computed. */
   readonly distance: number | null;
   /** Why the result is not a plain distance verdict. */
-  readonly reason?: 'too-short' | 'missing-landmarks' | 'empty-target' | 'no-parts' | 'timing';
+  readonly reason?: 'too-short' | 'missing-landmarks' | 'empty-target' | 'no-parts' | 'timing' | 'unseen';
+  /** Set with reason `unseen`: the parts that were visible in fewer than MIN_FEATURE_VISIBLE_FRAMES learner frames. */
+  readonly unseen?: readonly UnseenFeature[];
   /** Set on a mismatch that came from the distance. */
   readonly contributions: readonly PartContribution[];
 }
@@ -89,9 +93,12 @@ function hasAll(frames: readonly NormalisedFrame[], parts: readonly PartSpec[]):
 }
 
 /**
- * Sequence_Helper. Frame distance is the mean Euclidean distance over the configured landmarks.
+ * Sequence_Helper. Frame distance is the mean Euclidean distance over the configured landmarks that were visible in the learner's
+ * frame (`isPartVisible`: a hand part needs an unflagged hand, a pose part visible pose landmarks). A learner frame in which no part
+ * was visible is left out. With every part visible in every frame this is the plain mean over all landmarks.
  * Rules, in order: no configured parts, empty target, learner shorter than MIN_SEQUENCE_FRAMES, or
- * missing landmarks give `uncertain`; a frame-count ratio outside [DTW_MIN_TIME_SCALE,
+ * target frames missing landmarks give `uncertain`; a part visible in fewer than MIN_FEATURE_VISIBLE_FRAMES learner frames gives
+ * `uncertain` with reason `unseen` and the parts named; a frame-count ratio outside [DTW_MIN_TIME_SCALE,
  * DTW_MAX_TIME_SCALE] is a `mismatch` with reason `timing`; otherwise the DTW distance decides:
  * <= threshold match, <= threshold + UNCERTAIN_MARGIN uncertain, else mismatch with contributions.
  */
@@ -110,23 +117,38 @@ export function compareSequence(
   if (parts.length === 0) return none('uncertain', 'no-parts');
   if (target.length === 0) return none('uncertain', 'empty-target');
   if (learner.length < MIN_SEQUENCE_FRAMES) return none('uncertain', 'too-short');
-  if (!hasAll(learner, parts) || !hasAll(target, parts)) return none('uncertain', 'missing-landmarks');
+  if (!hasAll(target, parts)) return none('uncertain', 'missing-landmarks');
+
+  // Which parts were really seen in which learner frames.
+  const seen = learner.map((f) => parts.map((p) => isPartVisible(f, p)));
+  const unseenParts = parts.filter((_p, k) => seen.filter((row) => row[k]).length < MIN_FEATURE_VISIBLE_FRAMES);
+  if (unseenParts.length > 0) {
+    return { ...none('uncertain', 'unseen'), unseen: unseenParts.map((p) => ({ feature: p.name, bodyPart: p.name })) };
+  }
   const ratio = learner.length / target.length;
   if (ratio < DTW_MIN_TIME_SCALE || ratio > DTW_MAX_TIME_SCALE) return none('mismatch', 'timing');
 
-  const total = parts.reduce((s, p) => s + p.indices.length, 0);
-  // Per-part mean distance of one cell, weighted by that part's share of the landmarks.
+  // Learner frames in which no part was seen are left out of the alignment.
+  const kept = learner.map((_f, i) => i).filter((i) => (seen[i] as boolean[]).some(Boolean));
+  const lengths = parts.map((p) => p.indices.length);
+  /** Landmarks of the parts visible in learner frame `i`: the divisor of that frame's cost. */
+  const visibleTotal = (i: number): number => lengths.reduce((s, n, k) => ((seen[i] as boolean[])[k] ? s + n : s), 0);
+  // Per-part mean distance of one cell, weighted by that part's share of the visible landmarks.
   const partCost = (i: number, j: number, k: number): number => {
+    if (!(seen[i] as boolean[])[k]) return 0;
     const part = parts[k] as PartSpec;
     const a = partPoints(learner[i] as NormalisedFrame, part) as Point3[];
     const b = partPoints(target[j] as NormalisedFrame, part) as Point3[];
     let sum = 0;
     for (let x = 0; x < a.length; x++) sum += dist(a[x] as Point3, b[x] as Point3);
-    return sum / total; // already weighted: sum over parts of this equals the mean over all landmarks
+    return sum / visibleTotal(i); // already weighted: sum over parts of this equals the mean over all visible landmarks
   };
-  const cost = (i: number, j: number): number => parts.reduce((s, _p, k) => s + partCost(i, j, k), 0);
+  const cost = (ki: number, j: number): number => {
+    const i = kept[ki] as number;
+    return parts.reduce((s, _p, k) => s + partCost(i, j, k), 0);
+  };
 
-  const { distance, path } = dtw(learner.length, target.length, cost, config.bandFraction ?? DTW_BAND_FRACTION);
+  const { distance, path } = dtw(kept.length, target.length, cost, config.bandFraction ?? DTW_BAND_FRACTION);
   if (!Number.isFinite(distance)) return none('uncertain', undefined);
   const threshold = config.matchThreshold ?? DTW_MATCH_THRESHOLD;
   if (distance <= threshold) return { status: 'match', distance, contributions: [] };
@@ -134,15 +156,16 @@ export function compareSequence(
 
   // Re-walk the path, giving each cell the weight of the step that entered it (2 for diagonal).
   const sums = parts.map(() => 0);
-  path.forEach(([i, j], idx) => {
+  path.forEach(([ki, j], idx) => {
+    const i = kept[ki] as number;
     const prev = path[idx - 1];
-    const diagonal = prev === undefined || (i - prev[0] === 1 && j - prev[1] === 1);
+    const diagonal = prev === undefined || (ki - prev[0] === 1 && j - prev[1] === 1);
     const weight = diagonal ? 2 : 1;
     parts.forEach((_p, k) => {
       sums[k] = (sums[k] as number) + weight * partCost(i, j, k);
     });
   });
-  const denom = learner.length + target.length;
+  const denom = kept.length + target.length;
   return {
     status: 'mismatch',
     distance,
