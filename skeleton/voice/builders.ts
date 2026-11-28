@@ -36,3 +36,19 @@ export function voiceEventMessage(id: string, event: VoiceEvent): ClientMessage 
 export function helloMessage(clientId: string): ClientMessage {
   return { v: 1, type: 'hello', clientId };
 }
+
+export function pingMessage(t: number): ClientMessage {
+  return { v: 1, type: 'ping', t };
+}
+
+export function audioStartMessage(id: string): ClientMessage {
+  return { v: 1, type: 'audio_start', id, sampleRate: 16000, format: 'pcm_s16le' };
+}
+
+export function audioChunkMessage(id: string, seq: number, data: string): ClientMessage {
+  return { v: 1, type: 'audio_chunk', id, seq, data };
+}
+
+export function audioEndMessage(id: string): ClientMessage {
+  return { v: 1, type: 'audio_end', id };
+}

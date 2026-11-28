@@ -6,18 +6,25 @@ import { createPlayer, type Player } from '../player/player';
 import { parseRecording } from '../recorder/parse';
 import { bindChecker, bindInterpreter, createSessionController, type SessionController } from '../session/controller';
 import { renderLessonControls, type LessonControls } from '../session/controls';
-import { createVoiceCoach } from '../voice/coach';
+import { pauseStatus } from '../gate/gate';
+import { createAudioOutput, type AudioContextLike } from '../voice/audio';
+import { MIC_EXPLANATION } from '../voice/builders';
+import { createCaptionPanel } from '../voice/captionPanel';
+import { createVoiceClient, type SocketLike } from '../voice/client';
+import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '../voice/mic';
 import type { Clock } from '../clock';
 import type { Item } from '../types/lesson';
 import { bundledRecordings } from './discovery';
 import type { LessonMount, LessonMountContext } from './shell';
 
 export interface LessonScreenEnv {
-  readonly win: Window;
+  readonly win: Window & typeof globalThis;
   readonly doc: Document;
   readonly clock: Clock;
   /** Recording texts by full path. Defaults to the ones bundled at build time. */
   readonly recordings?: Readonly<Record<string, string>>;
+  /** The Relay's WebSocket URL (from the Vite env), or null for text-only captions. */
+  readonly relayUrl?: string | null;
 }
 
 /** `/apps/sign/lesson.json` and `recordings/hello.json` give `/apps/sign/recordings/hello.json`. */
@@ -52,14 +59,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     canvas.style.maxWidth = '960px';
     canvas.style.height = 'auto';
     const itemLine = doc.createElement('p');
-    const captions = doc.createElement('div');
-    captions.className = 'bones-captions';
-    captions.setAttribute('aria-label', 'Captions');
-    captions.setAttribute('role', 'log');
+    const captionPanel = createCaptionPanel(doc);
     const heard = doc.createElement('p');
     heard.setAttribute('role', 'status');
     const controlsHost = doc.createElement('div');
-    wrap.append(heading, canvas, itemLine, captions, heard, controlsHost);
+    wrap.append(heading, canvas, itemLine, captionPanel.element, heard, controlsHost);
     ctx.container.append(wrap);
 
     const live = createLiveRegion(doc);
@@ -68,24 +72,29 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const avatar = createAvatar({ canvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation });
 
     let voiceOn = true;
-    const coach = createVoiceCoach({
+    const audio = createAudioOutput(() => new win.AudioContext() as unknown as AudioContextLike);
+    const timers = { setInterval: (f: () => void, ms: number) => win.setInterval(f, ms), clearInterval: (h: number) => win.clearInterval(h) };
+    const client = createVoiceClient({
+      relayUrl: env.relayUrl ?? null,
+      createSocket: (url) => new win.WebSocket(url) as unknown as SocketLike,
       now: () => clock.now(),
-      send: () => false, // no Relay client in this build: nothing can be sent
-      connect: () => undefined,
-      closeSocket: () => undefined,
-      newId: () => String(Math.random()),
-      showCaption: (text) => {
-        const p = doc.createElement('p');
-        p.textContent = text;
-        captions.append(p);
-        while (captions.childElementCount > 20) captions.firstElementChild?.remove();
-      },
+      timers,
+      newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
+      clientId: win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2),
+      isPaused: () => pauseStatus(ctx.gateState()) === 'Paused',
+      showCaption: (text, source, meta) => captionPanel.show(text, source, meta),
       showNote: (text) => void (heard.textContent = text),
-      playAudio: () => undefined,
+      playAudio: (m) => audio.play(m),
       onVoiceEventSent: () => void (heard.textContent = 'Bones heard that'),
     });
-    coach.socketError(); // text-only until the Relay client exists
-    const tickTimer = win.setInterval(() => coach.tick(), 500);
+    const coach = client.coach;
+    client.start();
+    const ptt = createPushToTalk({
+      capture: createBrowserMicCapture(win),
+      send: (m) => client.send(m),
+      newId: () => String(Math.random()).slice(2),
+    });
+    const talk = renderTalkControl(doc, controlsHost, ptt, MIC_EXPLANATION);
 
     const controller: SessionController = createSessionController({
       manifest: m,
@@ -120,7 +129,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       controls = renderLessonControls(doc, controlsHost, {
         controller,
         ...(player ? { player } : {}),
-        toggleVoice: () => (voiceOn = !voiceOn),
+        toggleVoice: () => {
+          voiceOn = !voiceOn;
+          coach.setVoiceOn(voiceOn); // off: audio is discarded, captions continue
+          if (!voiceOn) audio.flush();
+          return voiceOn;
+        },
         initialVoiceOn: voiceOn,
       });
     };
@@ -159,7 +173,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       unmount() {
         doc.removeEventListener('keydown', onKey);
         win.cancelAnimationFrame(frameHandle);
-        win.clearInterval(tickTimer);
+        client.stop();
+        audio.flush();
+        ptt.dispose();
+        talk.destroy();
         avatar.stop();
         offView();
         controls?.destroy();

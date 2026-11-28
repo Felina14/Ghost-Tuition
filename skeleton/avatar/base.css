@@ -96,3 +96,19 @@ button[aria-disabled='true'] {
   cursor: not-allowed;
   border-style: dashed;
 }
+
+/* Caption_Panel: shared text colours on the surface colour, AA contrast (tokens.test.ts). */
+.bones-captions {
+  background: var(--bones-surface);
+  color: var(--bones-text);
+  border: 2px solid var(--bones-border);
+  border-radius: var(--bones-radius);
+  padding: var(--bones-space-3) var(--bones-space-4);
+  min-height: 3em;
+  max-height: 10em;
+  overflow-y: auto;
+}
+
+.bones-caption {
+  margin: var(--bones-space-1) 0;
+}

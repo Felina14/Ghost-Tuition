@@ -14,7 +14,7 @@ export interface CoachDeps {
   closeSocket(): void;
   newId(): string;
   /** Shows a caption. `local` captions come from the event fields, `relay` captions from the Relay. */
-  showCaption(text: string, source: 'local' | 'relay'): void;
+  showCaption(text: string, source: 'local' | 'relay', meta?: { readonly utteranceId: string; readonly final: boolean }): void;
   /** Short on-screen note, for example when a question is dropped by the cooldown. */
   showNote(text: string): void;
   /** Plays Relay audio. Not called when voice is off or not in Voice mode. */
@@ -98,7 +98,7 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
           feed({ kind: 'ack', id: message.id });
           break;
         case 'caption':
-          deps.showCaption(message.text, 'relay');
+          deps.showCaption(message.text, 'relay', { utteranceId: message.utteranceId, final: message.final });
           break;
         case 'audio':
           if (acceptsAudio(modeState)) deps.playAudio(message);

@@ -97,3 +97,11 @@ export const TARGET_MIN_FPS = 20;
 export const BENCH_DURATION_MS = 60000;
 /** Pinned @mediapipe/tasks-vision version for the wasm files. A test checks it equals the installed package version. */
 export const MEDIAPIPE_VERSION = '1.2.3';
+/** Keep-alive interval for the relay socket. Well under the usual 60 s idle timeout of load balancers and App Runner, so an idle lesson keeps its connection. */
+export const PING_INTERVAL_MS = 20000;
+/** Microphone audio is sent as 16 kHz mono 16-bit PCM, the input format the relay protocol fixes (design.md, "Message schema"). */
+export const MIC_SAMPLE_RATE = 16000;
+/** Length of one microphone chunk: short enough for low latency, long enough that message overhead stays small (about 4.3 KB of base64). */
+export const MIC_CHUNK_MS = 100;
+/** The relay's speech output is 24 kHz mono 16-bit PCM (design.md, "Message schema"). */
+export const SPEECH_SAMPLE_RATE = 24000;

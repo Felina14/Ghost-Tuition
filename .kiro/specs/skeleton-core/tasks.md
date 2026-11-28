@@ -401,19 +401,19 @@
     - _Requirements: 24.7, 24.8, 24.9, 24.10, 24.13_
 
 - [ ] 21. Voice client (browser)
-  - [ ] 21.1 Implement the WebSocket client using `SocketLike`
+  - [x] 21.1 Implement the WebSocket client using `SocketLike`
     - `hello`, `voice_event`, `ping`, handling of `ready`, `ack`, `caption`, `audio`, `speech_end`, `user_transcript`, `unavailable`, `error`, `pong`. Own runtime validator for incoming messages. Voice relay URL comes from a Vite env variable. No AWS credentials or SDK.
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 21.1, 21.2, 21.4, 21.11_
-  - [ ] 21.2 Implement the Caption_Panel
+  - [x] 21.2 Implement the Caption_Panel
     - Shows relay captions and local fallback captions, `aria-live`, readable contrast.
     - _Requirements: 21.4, 21.5, 27.2, 19.9_
-  - [ ] 21.3 Implement audio output and the voice toggle
+  - [x] 21.3 Implement audio output and the voice toggle
     - Schedule 24 kHz PCM chunks, discard audio when voice is off, keep captions.
     - _Requirements: 27.5_
-  - [ ] 21.4 Implement the microphone explanation and push-to-talk capture
+  - [x] 21.4 Implement the microphone explanation and push-to-talk capture
     - Explanation shown before the browser prompt. `AudioWorklet` capture to 16 kHz mono PCM, chunks of about 100 ms. Text input path used when permission is not granted.
     - _Requirements: 20.4, 20.9, 20.10_
-  - [ ] 21.5 Write unit tests for message validation and for the client with a fake socket
+  - [x] 21.5 Write unit tests for message validation and for the client with a fake socket
     - Malformed relay messages are ignored without changing lesson state.
     - _Requirements: 20.5, 21.4, 21.6, 21.7_
   - [ ] 21.6 Test voice and push-to-talk against the real relay in a browser **(needs human)**

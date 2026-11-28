@@ -8,6 +8,7 @@ import { systemClock } from '../skeleton/clock';
 import { discoverRegistry } from '../skeleton/shell/discovery';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { createShell } from '../skeleton/shell/shell';
+import { resolveRelayUrl } from '../skeleton/voice/client';
 import { mountAuthorScreen } from '../skeleton/author/screen';
 import { createAvatar } from '../skeleton/avatar/renderer';
 import { createLiveRegion } from '../skeleton/a11y/liveRegion';
@@ -24,7 +25,7 @@ if (root) {
     doc: document,
     root,
     registry: discoverRegistry(),
-    mountLesson: createLessonMount({ win: window, doc: document, clock: systemClock }),
+    mountLesson: createLessonMount({ win: window, doc: document, clock: systemClock, relayUrl: resolveRelayUrl(import.meta.env as Record<string, unknown>) }),
     mountAuthor: (ctx) => {
       const reduced = watchReducedMotion(window, () => undefined);
       const screen = mountAuthorScreen({
