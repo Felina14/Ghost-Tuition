@@ -67,3 +67,7 @@ export const MAX_HINT_CHARS = 100;
 export const NOT_REVIEWED_TEXT = 'Not yet reviewed by a signer';
 /** The id of the Level that asks "What did I say?" (Req 11). The release check ties its `unavailable` text to whether any sign it asks about has been reviewed. */
 export const CONVERSATION_LEVEL = 'conversation';
+/** The sentence that says what Bones Sign is and is not (Req 13.1). It is the last line of every recap and appears word for word on the card and the lesson screen. */
+export const PRACTICE_COMPANION_TEXT = 'Bones Sign is a practice companion, not a replacement for Deaf teachers.';
+/** Longest sign name the recap prints, in characters. A gloss is a word or two; 24 leaves room for "thank you question" and still lets six names and their notes fit in the recap's 400 characters. */
+export const RECAP_LABEL_CHARS = 24;

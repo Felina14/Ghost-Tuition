@@ -163,11 +163,11 @@
     - `scripts/sign-release-check.ts` and `scripts/sign-confusion.ts` read `apps/sign/lesson.json` and `apps/sign/recordings/*.json` with Node `fs` and the Skeleton's `parseRecording`, print a table (and JSON for the confusion script), and exit 1 on a failed release check. `npm run sign:release-check` and `npm run sign:confusion`. No network call, no secret. With no Takes yet, both print a clear "nothing to compare" or "all Signs pending" message.
     - _Requirements: 3.2, 14.4, 21.2_
 
-- [ ] 8. Recap (pure)
-  - [ ] 8.1 Implement `recap.ts`
+- [x] 8. Recap (pure)
+  - [x] 8.1 Implement `recap.ts`
     - A `RecapGenerator` returning `plainText` with no `creativeStyle`: "You practised", "Keep practising" (each with at most `MAX_RECAP_ITEMS` labels in manifest order, and the most common fault in plain words from `practiseDetail`, ties by the fixed priority), and the disclaimer as the last line, never cut by the length limit. Kind text when nothing was learned. No "verified", "reviewed", "certified", "fluent", "sentence" or "correct sign" anywhere.
     - _Requirements: 13.1, 13.4, 17.1 to 17.6_
-  - [ ] 8.2 Write the recap property test (P23)
+  - [x] 8.2 Write the recap property test (P23)
     - P23: identical input gives identical text; no `creativeStyle`; non-empty; within `MAX_RECAP_CHARS`; always ends with the disclaimer; each passed Sign appears under "practised" and none under "keep practising"; the blacklist words never appear.
     - _Requirements: 13.4, 17.1 to 17.6, 20.2_
 
