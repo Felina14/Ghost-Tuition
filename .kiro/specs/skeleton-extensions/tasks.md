@@ -261,13 +261,13 @@
     - Needs a microphone, AWS credentials on the relay, and a Region where `ta-IN` streaming is available. Check the transcript, the partial preview, the keyboard control and the typed fallback.
     - _Requirements: 6.1, 6.5, 6.7, 6.8, 6.12_
 
-- [ ] 15. Lesson runtime wiring (browser)
-  - [ ] 15.1 Wire the slots into `lessonScreen` for each declared input
+- [x] 15. Lesson runtime wiring (browser)
+  - [x] 15.1 Wire the slots into `lessonScreen` for each declared input
     - Start the Touch_Canvas, the air-pen controller or Push_To_Talk only for the declared `inputs`. Route strokes, Done and Transcripts through `slots/` to the Checker or Interpreter, then through the existing glue to the Lesson_Engine and Voice_Coach. Cameraless Apps skip the camera flow, Calibration and the loss watchdog.
     - _Requirements: 1.4, 1.5, 1.6, 4.2, 4.6, 9.1_
-  - [ ] 15.2 Pass the manifest `coach` to the Avatar and to the Voice_Coach
+  - [x] 15.2 Pass the manifest `coach` to the Avatar and to the Voice_Coach
     - _Requirements: 10.1, 10.14_
-  - [ ] 15.3 Write an integration test with fake sources and a generic fixture Checker and Interpreter
+  - [x] 15.3 Write an integration test with fake sources and a generic fixture Checker and Interpreter
     - Touch-only cameraless App, an air-pen App, a voice App; judging results are unchanged when the relay is absent.
     - _Requirements: 1.5, 1.6, 15.9_
 

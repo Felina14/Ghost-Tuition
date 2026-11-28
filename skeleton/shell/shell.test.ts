@@ -297,3 +297,63 @@ describe('public API (skeleton/index.ts)', () => {
     expect(registerApp).toBe(api.registerApp);
   });
 });
+
+// ---- Apps with no landmarkers have no camera flow (skeleton-extensions task 15.1) -------------------------------
+
+describe('an App with no landmarkers (Req 1.4, 1.5)', () => {
+  const cameraless = (id: string): LessonManifest => manifest(id, { landmarkers: [], normalisation: undefined, inputs: ['touch'], items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }] });
+  const reg = (): Registry => buildRegistry({ '/apps/c/lesson.json': printManifest(cameraless('c')), '/apps/k/lesson.json': printManifest(manifest('k')) }, { recordingPaths: new Set(['/apps/k/recordings/i1.json']) });
+
+  it('the home screen offers one plain Start button and no camera buttons, while camera Apps are unchanged', () => {
+    const root = page();
+    renderHome(document, root, buildHomeModel(reg(), () => true), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
+    const items = [...root.querySelectorAll('.bones-app-list > li')];
+    const labels = items.map((li) => [...li.querySelectorAll('button')].map((b) => b.textContent));
+    expect(labels).toContainEqual(['Start']);
+    expect(labels).toContainEqual(['Start with the camera', 'Practise without the camera']);
+    const own = items.find((li) => li.textContent?.includes('Title c')) as Element;
+    expect(own.querySelector('button')?.getAttribute('aria-label')).toBe('Start Title c');
+    expect(own.textContent).not.toMatch(/camera/i);
+  });
+
+  it('starting it mounts the lesson at once with no Tracker, no camera explanation and no Calibration', () => {
+    const h = shellHarness({ reg: reg() });
+    h.press('Start Title c');
+    expect(h.log.configs).toEqual([]); // no Tracker was ever created
+    expect(h.log.launched).toBe(0);
+    expect(h.log.mounts).toHaveLength(1);
+    expect(h.log.mounts[0]).toMatchObject({ camera: false });
+    expect(h.log.mounts[0]!.gateState().phase).toBe('Active');
+    expect(h.log.started).toBe(1);
+    expect(h.shell.view()).toBe('lesson');
+    expect(h.root.textContent).not.toMatch(/camera/i);
+    expect(h.root.querySelector('section[aria-label="Calibration"]')).toBeNull();
+  });
+
+  it('even a request to use the camera starts it without one, and a camera App still asks first', () => {
+    const h = shellHarness({ reg: reg() });
+    h.press('Start Title k with the camera');
+    expect(h.log.configs).toHaveLength(1);
+    expect(h.shell.view()).not.toBe('lesson');
+  });
+
+  it('"Practise again" restarts the same App by the same path (no camera flow)', () => {
+    const h = shellHarness({ reg: reg() });
+    h.press('Start Title c');
+    h.log.mounts[0]!.newSession();
+    expect(h.log.mounts).toHaveLength(2);
+    expect(h.log.mounts[1]).toMatchObject({ camera: false });
+    expect(h.log.unmounted).toBe(1);
+    expect(h.log.configs).toEqual([]);
+  });
+
+  it('a camera App\'s "Practise again" goes through the camera flow again', () => {
+    const h = shellHarness({ reg: reg() });
+    h.press('Start Title k with the camera');
+    h.cb().onGateEffect({ type: 'startTracker' }, gate('Calibrating'));
+    expect(h.log.mounts).toHaveLength(1);
+    h.log.mounts[0]!.newSession();
+    expect(h.log.configs).toHaveLength(2);
+    expect(h.log.launched).toBe(2);
+  });
+});

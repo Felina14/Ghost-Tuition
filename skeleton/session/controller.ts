@@ -8,6 +8,9 @@ import type { DeliveredFrame } from '../tracker/runner';
 import type { NormalisedFrame } from '../types/frame';
 import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judging';
 import type { Action, Item, LessonManifest, LessonState } from '../types/lesson';
+import type { Stroke } from '../types/stroke';
+import type { Transcript } from '../types/transcript';
+import { deliverDone, deliverStroke, deliverTranscript, type SlotApp, type SlotContext, type SlotOutcome } from '../slots/router';
 
 /** What the session needs from the Voice_Coach. */
 export interface CoachLike {
@@ -53,6 +56,12 @@ export interface SessionDeps {
   readonly avatar: AvatarLike;
   readonly checker?: CheckerBinding;
   readonly interpreter?: InterpreterBinding;
+  /**
+   * The App's stroke and transcript Checkers, as registered. Strokes, Done and Transcripts reach them through the slot
+   * router only (Req 9.1). The Checker's target comes from `targetFor(item)`.
+   */
+  readonly strokeChecker?: SlotApp['strokeChecker'];
+  readonly transcriptChecker?: SlotApp['transcriptChecker'];
   /** The App's rule that turns a validated App_Event into a Check_Result, or null when the event does not end an attempt. */
   readonly onAppEvent?: (event: AppEvent, item: Item | null) => CheckResult | null;
 }
@@ -88,6 +97,15 @@ export interface SessionController {
   abandon(): void;
   /** A question from the text box. Needs no microphone (Req 20.9). */
   ask(text: string): void;
+  /** A completed Stroke (touch or air-pen) for the App's Interpreter, if it has one (Req 4.6). */
+  onStroke(stroke: Stroke): void;
+  /**
+   * The learner pressed Done with this attempt (Req 4.2). It is normalised and judged by the stroke Checker and/or
+   * given to the Interpreter as the end of the attempt. Returns what the controls need to tell the learner.
+   */
+  onDone(attempt: readonly Stroke[]): Pick<SlotOutcome, 'notice' | 'ignored'>;
+  /** A spoken or typed answer. It reaches the App's transcript Checker or Interpreter and nothing else (Req 9.1). */
+  onTranscript(transcript: Transcript): Pick<SlotOutcome, 'ignored'>;
   view(): SessionView;
   subscribe(listener: () => void): () => void;
 }
@@ -146,7 +164,42 @@ export function createSessionController(deps: SessionDeps): SessionController {
     if (host && host.phase !== 'Suspended') host = hostStep(hostStep(host, { kind: 'suspend' }).host, { kind: 'resume' }).host;
   }
 
+  // Strokes, Done and Transcripts go through the slot router. The router checks the gate and the slot, calls the Checker or
+  // the Interpreter through the same guards as frames, and returns what to apply. Only a Check_Result, or an App_Event
+  // turned into one by the App's rule, can change the lesson (Req 9.1, 9.4).
+  const slotApp: SlotApp = {
+    id: manifest.id,
+    ...(deps.strokeChecker ? { strokeChecker: deps.strokeChecker } : {}),
+    ...(deps.transcriptChecker ? { transcriptChecker: deps.transcriptChecker } : {}),
+  };
+  const slotContext = (): SlotContext => ({ app: slotApp, phase: gate().phase, host, item: currentItem() });
+  function applyOutcome(out: SlotOutcome): void {
+    host = out.host;
+    if (out.result) dispatchResult(out.result);
+    for (const event of out.events) {
+      const result = deps.onAppEvent?.(event, currentItem());
+      if (result) dispatchResult(result);
+    }
+    notify();
+  }
+
   const controller: SessionController = {
+    onStroke(stroke) {
+      applyOutcome(deliverStroke(slotContext(), stroke, deps.now()));
+    },
+
+    onDone(attempt) {
+      const out = deliverDone(slotContext(), attempt, deps.now());
+      applyOutcome(out);
+      return { notice: out.notice, ignored: out.ignored };
+    },
+
+    onTranscript(transcript) {
+      const out = deliverTranscript(slotContext(), transcript);
+      applyOutcome(out);
+      return { ignored: out.ignored };
+    },
+
     onDeliver(frame) {
       if (!active()) return;
       const { raw, normalised } = frame;

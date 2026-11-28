@@ -78,6 +78,9 @@ export function renderTalkControl(doc: Document, root: HTMLElement, deps: TalkCo
   wrap.setAttribute('role', 'group');
   wrap.setAttribute('aria-label', 'Speak your answer');
 
+  // Visible words say what this button is for, so it is not mistaken for the one that asks the coach a question.
+  const purpose = doc.createElement('strong');
+  purpose.textContent = 'Say your answer: ';
   const langLabel = doc.createElement('label');
   langLabel.textContent = 'Language ';
   const select = doc.createElement('select');
@@ -116,7 +119,7 @@ export function renderTalkControl(doc: Document, root: HTMLElement, deps: TalkCo
 
   const note = doc.createElement('p');
   note.setAttribute('role', 'status');
-  wrap.append(langLabel, button, keyHint, explain, note);
+  wrap.append(purpose, langLabel, button, keyHint, explain, note);
   root.append(wrap);
 
   const selected = (): SpeechLanguage => (languages.find((l) => l === select.value) ?? languages[0]) as SpeechLanguage;

@@ -9,6 +9,8 @@ export interface HomeApp {
   readonly description: string;
   /** The App offers a way to practise without the camera (Req 23.4). */
   readonly nonCameraPath: boolean;
+  /** The App declares no landmarkers (touch or voice only): it has no camera flow at all (Req 1.4, 1.5). */
+  readonly cameraless: boolean;
 }
 
 export interface HomeModel {
@@ -20,7 +22,7 @@ export interface HomeModel {
 
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
 export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean): HomeModel {
-  const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, nonCameraPath: hasNonCameraPath(a.id) }));
+  const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 }));
   return { apps, failures: registry.failures, notice: PRACTICE_NOTICE, emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
 }
 
@@ -67,12 +69,13 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     for (const app of model.apps) {
       const li = el(doc, 'li');
       const h = el(doc, 'h3', app.title);
-      const start = el(doc, 'button', 'Start with the camera');
+      // An App with no landmarkers never asks for the camera: one plain Start button (Req 1.4, 1.5).
+      const start = el(doc, 'button', app.cameraless ? 'Start' : 'Start with the camera');
       start.type = 'button';
-      start.setAttribute('aria-label', `Start ${app.title} with the camera`);
-      start.addEventListener('click', () => handlers.onSelectApp(app.id, true));
+      start.setAttribute('aria-label', app.cameraless ? `Start ${app.title}` : `Start ${app.title} with the camera`);
+      start.addEventListener('click', () => handlers.onSelectApp(app.id, !app.cameraless));
       li.append(h, el(doc, 'p', app.description), start);
-      if (app.nonCameraPath) {
+      if (app.nonCameraPath && !app.cameraless) {
         const alt = el(doc, 'button', 'Practise without the camera');
         alt.type = 'button';
         alt.setAttribute('aria-label', `Practise ${app.title} without the camera`);

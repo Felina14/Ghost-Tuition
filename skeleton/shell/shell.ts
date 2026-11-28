@@ -195,7 +195,8 @@ export function createShell(deps: ShellDeps): Shell {
   function selectApp(appId: string, camera: boolean): void {
     const app = deps.registry.apps.find((a) => a.id === appId);
     if (!app) return;
-    if (camera) startCamera(app);
+    // An App with no landmarkers has no camera flow, Calibration or loss watchdog, whatever the caller asked (Req 1.4, 1.5).
+    if (camera && app.manifest.landmarkers.length > 0) startCamera(app);
     else startNoCamera(app);
   }
 
