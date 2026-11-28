@@ -117,11 +117,11 @@
     - For every `n` in 0..999, digits and a test-only English number writer (with "and", hyphens, capitals and a trailing full stop) parse to `n`. Out-of-grammar tokens, numbers above 999 and over-long phrases give `null`. Same text from `speech` and `typed` gives equal results.
     - _Requirements: 14.3, 14.4, 14.7, 20.10_
 
-- [ ] 8. Recap generator (pure)
-  - [ ] 8.1 Implement `recap.ts`
+- [x] 8. Recap generator (pure)
+  - [x] 8.1 Implement `recap.ts`
     - Returns `{plainText}` only, built from lesson id, coach, learned and practise labels and totals. At most six labels per list then "and more". Correct plurals. Kind text when nothing was learned. No `creativeStyle`. Output within `MAX_RECAP_CHARS`.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5_
-  - [ ] 8.2 Write the property test for the recap (A12)
+  - [x] 8.2 Write the property test for the recap (A12)
     - Same recap gives the same text, no `creativeStyle`, within the length limit, labels in manifest order, kind when nothing learned. Include unicode labels and 0 to 30 labels.
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 20.13_
 

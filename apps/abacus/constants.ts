@@ -40,3 +40,7 @@ export const TIP_THUMB = 4;
 export const TIP_INDEX = 8;
 /** MediaPipe hand model landmark indices of the middle, ring and pinky tips, grouped as one "other" candidate because the technique only separates thumb and index. Fixed by the model. */
 export const TIP_OTHERS: readonly [number, number, number] = [12, 16, 20];
+/** Most labels the recap names in each list before it says "and more". Six short Problems read well in one sentence and keep the text far below MAX_RECAP_CHARS for ordinary labels. */
+export const RECAP_LISTED_LABELS = 6;
+/** Longest label, in characters, the recap prints before cutting it with an ellipsis. Item labels here are short ("12 + 13"); the cut only guards the length limit against a strange manifest. */
+export const RECAP_LABEL_CHARS = 40;
