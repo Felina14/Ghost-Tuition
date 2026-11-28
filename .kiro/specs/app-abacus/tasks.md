@@ -248,33 +248,33 @@
     - The hero action is clear, one primary button, readable, matches the shared look, and the abacus card is first. Keyboard order is top bar, hero action, cards.
     - _Requirements: 22.3, 22.5, 22.8_
 
-- [ ] 15. Counter board in the Skeleton (generic, addition S1)
+- [x] 15. Counter board in the Skeleton (generic, addition S1)
   - The Skeleton draws a board of columns, each with one upper counter and up to four lower counters, from JSON that an App's Interpreter commits. The spec and Req 19.2.1 call it the "rod board"; in `/skeleton` it is the **counter board**. The contract, in neutral words, is the following. The Skeleton reads `interpreter.committed(state).board`, which is `{ columns: [{ upper: 0 | 1, lower: 0..4, value: number, label: string }], inUse: number, selected: number | null, highlight: number | null }`. Column 0 is drawn rightmost. `value` is the number the column stands for and `label` its text name, so the Skeleton never knows what a counter is worth. The mode is the current support level name when it is `visible`, `faded`, `outline` or `invisible`, and `visible` for any other name. The Skeleton reads `committed(state).live.text` for the live region.
-  - [ ] 15.1 Define the board types, constants and pure layout in `skeleton/board/`
+  - [x] 15.1 Define the board types, constants and pure layout in `skeleton/board/`
     - `BoardState`, `BoardColumn`, `BoardMode`, and one pure layout: a square board in width units, column `c` centred at `(columns - c - 0.5) / columns` (column 0 rightmost), the beam at `BOARD_BEAM_Y`, counter height `BOARD_COUNTER_H`, positions of the upper counter (set and away) and of lower counter `k` (raised and away), and `columnAtX`, `counterAt(state, x, y)` (the nearest counter within half a column and half a counter height, ties in a fixed order). Add `BOARD_BEAM_Y` (0.3) and `BOARD_COUNTER_H` (0.1) to `skeleton/constants.ts` with rationale comments, and extend the constants test. Export the layout and the types through `skeleton/index.ts`, pure functions and types only.
     - _Requirements: 5.2, 19.2, 19.3_
-  - [ ] 15.2 Write the property test for the layout against an independent reference
+  - [x] 15.2 Write the property test for the layout against an independent reference
     - For all states, every counter drawn at its position is found by `counterAt`, a point is never matched to a counter on another column, `counterAt` is `null` between decks, and the positions agree with a hand-written table for three columns. Column 0 is rightmost, and the layout is unchanged by whether the preview is mirrored.
     - _Requirements: 5.2, 20.7_
-  - [ ] 15.3 Read the board JSON strictly (pure `readBoard`)
+  - [x] 15.3 Read the board JSON strictly (pure `readBoard`)
     - Returns the board or `null` for any malformed shape (counts out of range, a column count outside 1 to 8, `inUse` out of range, non-integer or out-of-range `selected` and `highlight`, a missing or over-long `label`, a non-finite `value`). A `null` board draws nothing and writes one diagnostic naming the App. Property test with arbitrary JSON: never throws, valid shapes are returned unchanged, anything else is `null`.
     - _Requirements: 9.3, 19.4_
-  - [ ] 15.4 Model the four modes (pure `boardMode`)
+  - [x] 15.4 Model the four modes (pure `boardMode`)
     - `visible`: every counter drawn at full strength. `faded`: the board at 50% strength with each column's `value` printed as a number. `outline`: only an outline of the columns and counters, with the numbers. `invisible`: nothing drawn, and no live text. A table test per mode, and a contrast test computed from the shared tokens: text and numbers at least 4.5:1, shapes and outlines at least 3:1, against the background and the panel, in every mode, including the blended 50% colour.
     - _Requirements: 13.1, 13.2, 18.4, 18.5_
-  - [ ] 15.5 Draw the board (SVG, `skeleton/board/render.ts`)
+  - [x] 15.5 Draw the board (SVG, `skeleton/board/render.ts`)
     - Bone-white rounded counters with the soft glow token, columns not in use shown dimmed with the word "off", every column's `label` as text, the `selected` column with an outline and its text label (never colour alone), the `highlight` column marked by position and a short text, the numbers in `faded` and `outline`. `role="img"` with an accessible name built from the live text. Only shared tokens, no `--danger`, no flashing, static under `prefers-reduced-motion`. jsdom tests: the four modes, labels and numbers present, the outline and label for `selected`, unused columns, no colour literal in the CSS added, reduced motion.
     - _Requirements: 6.2, 13.2, 17.4, 18.4, 18.6, 18.7_
-  - [ ] 15.6 Play a described move (pure interpolation and a thin player)
+  - [x] 15.6 Play a described move (pure interpolation and a thin player)
     - `playMove(from, to, caption)` animates the counters sliding between two states with a caption, over `BOARD_MOVE_MS` (a constant with a rationale); under reduced motion it jumps to the end state and shows the caption. The interpolation is pure and tested (start, end, monotone, bounded). The player takes an injected scheduler, so tests need no real timer. Generic: it knows no Item and no step list (the demonstration steps come from Skeleton addition S5, which this spec does not build).
     - _Requirements: 7.1, 7.2, 13.6_
-  - [ ] 15.7 Mount the board on the lesson screen
+  - [x] 15.7 Mount the board on the lesson screen
     - When the App's Interpreter commits a `board`, show it in the learner's panel, in the same square box as the Touch_Canvas and under it, so that touch coordinates and drawing agree (the Touch_Canvas coordinates are the board's width units). Redraw after every event and every context or support change. Take the mode from the lesson's support level name. Announce `live.text` in the polite live region when it changes and is not empty. Show nothing when the App commits no `board`. Tests with a fixture Interpreter and made-up ids: shown only with a `board`, redrawn after events, the mode follows the support level, the live text is announced once per change, nothing for an App with no board, removed on unmount.
     - _Requirements: 5.1, 5.2, 13.1, 18.8, 19.2_
-  - [ ] 15.8 Keep the Skeleton free of App and device words
+  - [x] 15.8 Keep the Skeleton free of App and device words
     - Extend the public API test (the new names, no DOM handle). Add a test that scans every new non-test file under `skeleton/` for `abacus`, `soroban`, `\brods?\b` and `\bbeads?\b` (skipping `skeleton/ui/icons.ts`) and for the forbidden device names of the boundary check. Run `node scripts/check-boundaries.mjs`.
     - _Requirements: 1.10, 19.2, 19.6_
-  - [ ] 15.9 Make the App use the generic board
+  - [x] 15.9 Make the App use the generic board
     - In `apps/abacus`: change `committed(state).board` to the contract above (`columns` with `value` and `label` taken from `describeState` and `rodLabel`, `inUse`, `selected`, `highlight`), make `layout.ts` delegate to the exported Skeleton layout (one source of truth, keeping only the air constants), and drop `BEAM_Y` and `BEAD_H` from `constants.ts` (and the design's constants table) in favour of the Skeleton ones, with a test that the touch positions are unchanged. Update the App tests and keep A1 to A20 passing.
     - _Requirements: 5.2, 17.4, 19.2, 19.3_
 

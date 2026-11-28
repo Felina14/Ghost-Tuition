@@ -94,7 +94,7 @@ Checked against `skeleton/index.ts`, `skeleton/types/` and the manifest parser (
 
 | # | Addition | Status | Evidence |
 |---|---|---|---|
-| S1 | Rod board, with an exported layout function | **missing** | No rod board component or layout export in `skeleton/`. |
+| S1 | Rod board, with an exported layout function | built (task 15) | The Skeleton's counter board in `skeleton/board/`: it draws what the App commits as `board`, in the four modes, and exports its layout, which `layout.ts` uses. It is mounted on the lesson screen under the touch surface. The look check (10.5) is still to do. |
 | S2 | Prompt tokens (ghost numbers, Banish) | **missing** | No prompt-token component in `skeleton/`. |
 | S3 | Zone guide with a beam line | **missing** | No zone or band declaration in the manifest types or shell. |
 | S4 | `context` Interpreter_Input | **missing** | `InterpreterInput` has `frame`, `key`, `stroke`, `attempt-end`, `transcript` only. |

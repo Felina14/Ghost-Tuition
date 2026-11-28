@@ -26,6 +26,9 @@ export { tallyOf } from './practice/tally';
 export { attemptsToCsv, parseAttemptsCsv } from './practice/csv';
 export { attemptsToJson, parseAttemptsJson } from './practice/json';
 export type { AttemptRecord, ParseOutcome, PracticeFile, PracticeTally, Verdict } from './practice/types';
+// Counter board (task 15): the pure layout an App's touch hit test shares with the drawing, and the types of the board it commits.
+export { columnAtX, columnCenterX, columnWidth, counterAt, counterPositions, lowerCounterY, upperCounterY } from './board/layout';
+export type { BoardColumn, BoardMode, BoardState, CounterColumn, CounterKind, CounterPos, CounterRef } from './board/types';
 // Constants Apps may read. Camera, tracker and relay settings are deliberately not exported.
 export {
   POSE_LEFT_SHOULDER,
@@ -51,6 +54,8 @@ export {
   MAX_TRANSCRIPT_CHARS,
   MAX_RECAP_CHARS,
   MAX_PUSH_TO_TALK_MS,
+  BOARD_BEAM_Y,
+  BOARD_COUNTER_H,
 } from './constants';
 export type * from './types';
 // The icon ids an App may name in its manifest (`icon`). The drawings stay inside the Skeleton.

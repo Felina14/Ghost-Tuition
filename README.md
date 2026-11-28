@@ -67,8 +67,8 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 32966 |
-| `apps/abacus` | 4533 |
+| `skeleton` | 35668 |
+| `apps/abacus` | 4547 |
 <!-- stats:end -->
 
 ### Settings

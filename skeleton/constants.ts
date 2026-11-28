@@ -150,6 +150,19 @@ export const POSE_LEFT_WRIST = 15;
 /** Pose landmark index of the anatomical right wrist. Fixed by the MediaPipe pose model. */
 export const POSE_RIGHT_WRIST = 16;
 
+// Counter board (the counter-board addition, tasks.md task 15). The board is a square, in width units.
+
+/** Height of the beam, as a fraction of the board height. The upper deck gets 0.3 of the height and the four lower counters get 0.4 plus slack, so the top deck is smaller than the bottom one, as on a counting frame. */
+export const BOARD_BEAM_Y = 0.3;
+/** Height of one counter, as a fraction of the board height: one tenth, so four counters plus gaps fill the lower deck and a finger-sized touch target remains (about 36 px on a 360 px board, over the 24 px minimum). */
+export const BOARD_COUNTER_H = 0.1;
+/** Most columns a board draws. Eight columns of at least 36 px fit a 320 px wide screen; a manifest needs at most a few, so the cap only stops a bad shape from drawing hundreds of elements. */
+export const BOARD_MAX_COLUMNS = 8;
+/** Longest column label, in characters. A label such as "Column 2, hundreds" is 19; 40 leaves room for another language and still fits under a column on a phone when it wraps. */
+export const BOARD_LABEL_MAX_CHARS = 40;
+/** How long counters take to slide when the board shows a described move. Long enough to follow with the eye (more than a third of a second), short enough not to hold the learner up; a jump under Reduced_Motion. */
+export const BOARD_MOVE_MS = 600;
+
 // Practice-test mode (the practice-test spec, design.md, "Practice-test mode").
 
 /** Most Attempt_Records the practice log keeps. A long test session at about 10 attempts a minute for 1.5 hours is about 900 rows, and 1000 rows is under 100 KB as CSV, so memory and download size stay small. When the log is full it stops adding and says so; it never drops an earlier row. */

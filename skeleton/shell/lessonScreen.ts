@@ -43,6 +43,9 @@ import { cameraPlaceholder, cameraPreview } from '../ui/components/preview';
 import { stage } from '../ui/components/stage';
 import { topBar } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
+import { boardMode, modeStyle } from '../board/mode';
+import { readCommitted } from '../board/read';
+import { renderBoard, type BoardView } from '../board/render';
 import { MAX_PRACTICE_RECORDS } from '../constants';
 import { createBrowserDownloader } from '../practice/download';
 import { practiceEnabled } from '../practice/gate';
@@ -82,6 +85,16 @@ export function primaryActionFor(view: SessionView, hasChecker: boolean): Primar
 /** The first words in the speech bubble, before the coach has said anything. */
 export function openingLine(coachName: string): string {
   return `Hi! I'm ${coachName}. Watch me first, then copy me.`;
+}
+
+/** True when the App's Interpreter commits a valid board in its starting state. The decision is made once, at mount. */
+function hasBoardAtStart(interpreter: { initial(): unknown; committed(state: never): unknown }): boolean {
+  try {
+    const c = readCommitted(interpreter.committed(interpreter.initial() as never));
+    return c.board !== null;
+  } catch {
+    return false;
+  }
 }
 
 let lessonCounter = 0;
@@ -282,9 +295,45 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let answerTalk: AnswerTalkControl | null = null;
     let offRelay: (() => void) | null = null;
 
-    if (usesTouch) {
-      touch = mountTouchCanvas(doc, inputHost, { label: 'Write your answer here with your finger', store, initialActive: gateActive(), colors: { line: accent }, onStroke: (stroke) => controller.onStroke(stroke) });
+    // The counter board (tasks.md task 15): drawn when the App's Interpreter commits a `board`. The touch surface is placed over it in the
+    // same square, so touch points (width units) and the drawing share one coordinate system.
+    let board: BoardView | null = null;
+    if (reg?.interpreter && hasBoardAtStart(reg.interpreter)) {
+      board = renderBoard(doc);
+      inputHost.append(board.element);
     }
+    if (usesTouch) {
+      touch = mountTouchCanvas(doc, board ? board.stack : inputHost, {
+        label: 'Write your answer here with your finger',
+        store,
+        initialActive: gateActive(),
+        colors: { line: accent },
+        ...(board ? { pixelWidth: 600, pixelHeight: 600 } : {}),
+        onStroke: (stroke) => controller.onStroke(stroke),
+      });
+    }
+    let lastLive: string | null = null;
+    let invalidBoardReported = false;
+    const refreshBoard = (): void => {
+      if (!board) return;
+      const c = readCommitted(controller.committed());
+      if (c.board === null) {
+        board.element.hidden = true;
+        if (c.hasBoard && !invalidBoardReported) {
+          invalidBoardReported = true;
+          diagnostic('lesson', ctx.app.id, 'the board the Interpreter committed is not valid, so nothing is drawn');
+        }
+        return;
+      }
+      board.element.hidden = false;
+      const mode = boardMode(m.supportLevels[controller.view().lesson.supportLevel]);
+      board.update({ board: c.board, mode, liveText: c.liveText });
+      // Say what the board shows once per change, in every mode but the one where nothing is drawn.
+      if (lastLive !== null && lastLive !== c.liveText && c.liveText !== '' && modeStyle(mode).announce) live.announce(c.liveText);
+      lastLive = c.liveText;
+    };
+    refreshBoard();
+    const offBoard = controller.subscribe(refreshBoard);
     if (usesAir) {
       airPen = createAirPenController({ penHand: m.penHand ?? DEFAULT_PEN_HAND, store, initialActive: gateActive(), onStroke: (stroke) => controller.onStroke(stroke) });
       penControl = renderPenControl(doc, inputHost, airPen);
@@ -532,6 +581,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         recapPanel.destroy();
         controls?.destroy();
         reduced.stop();
+        offBoard();
+        board?.destroy();
         practicePanel?.destroy();
         wrap.remove();
       },

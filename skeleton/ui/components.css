@@ -60,6 +60,138 @@
   min-width: 0;
 }
 
+/* ---- Counter board (drawn when an App commits a board) ---------------------------------------------------- */
+
+.bones-board {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+}
+
+.bones-board-stack {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  background: var(--bones-surface);
+}
+
+.bones-board-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The touch surface sits over the drawing in the same square, so its coordinates are the board's. */
+.bones-board-stack > .bones-touch-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border: 0;
+  border-radius: var(--bones-radius-md);
+  background: transparent;
+}
+
+.bones-board-rail {
+  stroke: var(--bones-text-muted);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.bones-board-beam {
+  stroke: var(--bones-bone);
+  stroke-width: 5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.bones-board-counter {
+  fill: var(--bones-bone);
+  stroke: var(--bones-bone);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 var(--bones-glow-blur) var(--bones-glow));
+}
+
+.bones-board-column--off,
+.bones-board-counter--off {
+  opacity: 0.35;
+}
+
+/* Half strength: the shapes fade, the labels and numbers stay at full strength. */
+.bones-board--faded .bones-board-shapes {
+  opacity: 0.5;
+}
+
+/* Only an outline of the counters. */
+.bones-board--outline .bones-board-counter {
+  fill: none;
+  filter: none;
+}
+
+.bones-board--invisible .bones-board-svg,
+.bones-board--invisible .bones-board-labels {
+  display: none;
+}
+
+.bones-board-selected,
+.bones-board-highlight {
+  fill: none;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.bones-board-selected {
+  stroke: var(--bones-focus-color);
+  stroke-dasharray: 10 5;
+}
+
+.bones-board-highlight {
+  stroke: var(--bones-bone);
+  stroke-dasharray: 2 6;
+}
+
+.bones-board-labels {
+  display: flex;
+  flex-direction: row;
+  gap: var(--bones-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bones-board-label {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  color: var(--bones-text);
+  overflow-wrap: anywhere;
+}
+
+.bones-board-value {
+  display: block;
+  font-family: var(--bones-font-display);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.bones-board-flag {
+  display: block;
+  color: var(--bones-text-muted);
+}
+
+.bones-board-caption {
+  min-height: 1.5em;
+  text-align: center;
+  color: var(--bones-text);
+}
+
 /* ---- Practice-test region (only drawn when practice-test mode is on) ---------------------------------------- */
 
 .bones-practice {

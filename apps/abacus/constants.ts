@@ -1,4 +1,5 @@
-// Phantom Abacus constants (design.md "Named constants"). Every value is a starting value and a tuning point:
+// Phantom Abacus constants (design.md "Named constants"). The board geometry (the beam height and the counter height) is the Skeleton's:
+// BOARD_BEAM_Y and BOARD_COUNTER_H, so the drawing and the touch hit test have one source. Every value is a starting value and a tuning point:
 // the air-detection ones must be checked on a real camera. Each has a rationale comment directly above it.
 import { MIN_STROKE_EXTENT } from '../../skeleton/index';
 
@@ -20,10 +21,6 @@ export const DIRECTION_MIN_TRAVEL = 0.04;
 export const BEAD_PITCH_AIR = 0.06;
 /** Raw y of the beam in the camera image, the vertical middle, so no calibration is needed. Smaller y (higher up) is the upper region. The zone guide draws this line. */
 export const BEAM_Y_AIR = 0.5;
-/** Beam height on the board (board is square, in width units). The upper deck gets 0.3 of the height and the four lower beads get 0.4 plus slack, like a real soroban. */
-export const BEAM_Y = 0.3;
-/** One tenth of the board height: four beads plus gaps fill the lower deck, and a finger-sized touch target remains (about 36 px on a 360 px board, over the 24 px minimum). */
-export const BEAD_H = 0.1;
 /** A stroke shorter than the Skeleton's "not a shape" extent is a tap. Reusing the Skeleton constant keeps tap and stroke consistent. */
 export const TAP_MAX_EXTENT = MIN_STROKE_EXTENT;
 /** A deliberate "I am done" hold. Longer than the pauses between moves while thinking (about 0.5 to 1 s), shorter than losing interest. It counts only after at least one move in the attempt. */

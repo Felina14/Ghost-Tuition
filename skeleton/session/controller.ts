@@ -8,7 +8,7 @@ import type { AttemptObserver } from '../practice/types';
 import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
 import type { DeliveredFrame } from '../tracker/runner';
 import type { NormalisedFrame } from '../types/frame';
-import type { AppEvent, Checker, CheckResult, Interpreter, UnseenFeature } from '../types/judging';
+import type { AppEvent, Checker, CheckResult, Interpreter, JsonValue, UnseenFeature } from '../types/judging';
 import type { Action, Item, LessonManifest, LessonState } from '../types/lesson';
 import type { Stroke } from '../types/stroke';
 import type { Transcript } from '../types/transcript';
@@ -118,6 +118,8 @@ export interface SessionController {
   onDone(attempt: readonly Stroke[]): Pick<SlotOutcome, 'notice' | 'ignored'>;
   /** A spoken or typed answer. It reaches the App's transcript Checker or Interpreter and nothing else (Req 9.1). */
   onTranscript(transcript: Transcript): Pick<SlotOutcome, 'ignored'>;
+  /** What the App's Interpreter commits now (its display JSON), or null when the App has no Interpreter or it throws. Read only. */
+  committed(): JsonValue | null;
   view(): SessionView;
   subscribe(listener: () => void): () => void;
 }
@@ -361,6 +363,16 @@ export function createSessionController(deps: SessionDeps): SessionController {
 
     ask(text) {
       coach.ask(lesson.state.currentItem ?? '', text, paused());
+    },
+
+    committed() {
+      if (!host) return null;
+      try {
+        return host.interpreter.committed(host.state);
+      } catch (error) {
+        diagnostic('interpreter', host.name, `threw in committed: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+      }
     },
 
     view() {

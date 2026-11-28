@@ -188,8 +188,7 @@ All values are starting values and tuning points, to be checked on a real camera
 | `DIRECTION_MIN_TRAVEL` | 0.04 | Fingertip travel (Raw_Frame y in image height units for air, board width units for touch) below which no direction is claimed. About 4% of the image or board, which is above hand tremor (0.005 to 0.01) and half a bead pitch. |
 | `BEAD_PITCH_AIR` | 0.06 | Raw y travel that stands for one lower bead. A 4-bead push then spans 0.24 of the image height, which fits an arm's comfortable reach at about 50 cm from a laptop camera. |
 | `BEAM_Y_AIR` | 0.5 | The beam sits at the vertical middle of the camera image; the zone guide (S3) draws it. A middle line is the simplest option that needs no calibration. |
-| `BEAM_Y` | 0.3 | Beam height on the board, so the upper bead has 0.3 of the height and four lower beads have 0.4 of it plus slack, like a real soroban (upper deck smaller than the lower deck). |
-| `BEAD_H` | 0.1 | One tenth of the board height; four beads plus gaps fill the lower deck and a finger-sized touch target remains (about 36 px on a 360 px board, over the 24 px recommended minimum). |
+| `BEAM_Y`, `BEAD_H` | moved to the Skeleton | The beam height (0.3) and the counter height (0.1) are now `BOARD_BEAM_Y` and `BOARD_COUNTER_H` in `skeleton/constants.ts`, with the same values and rationale, so the drawing and the touch hit test have one source (tasks.md 15.1, 15.9). The App imports them and defines no copy. |
 | `TAP_MAX_EXTENT` | `MIN_STROKE_EXTENT` (0.03) | A stroke shorter than the Skeleton's "not a shape" extent is a tap. Reusing the Skeleton constant keeps tap and stroke consistent. |
 | `ATTEMPT_HOLD_MS` | 1500 | A deliberate "I am done" hold. Longer than the pauses between moves while thinking (about 0.5 to 1 s), shorter than losing interest. It only counts after at least one move in the attempt. |
 | `HOLD_STILL_EPS` | 0.01 | Raw y or x movement per frame below which the hand counts as held still. Equal to the top of hand tremor. |
@@ -389,7 +388,7 @@ Overrides only `--accent-warm` (the primary button colour stays amber; the abacu
 ## Data Models
 
 - **Item `target`** is a `JsonObject` as above. The Interpreter, `rules.ts` and the Checker each validate it with one shared `readTarget(item)` that returns `null` for any invalid shape (answer not an integer 0 to 999, `rods` not 1 to 3, `start` out of range), which leads to `uncertain`.
-- **Board JSON** for S1: `{rods: [{upper: 0|1, lower: 0..4}, ...], selected: 0|1|2|null, highlight: 0|1|2|null}` with rod 0 first. Only the Rods in use are drawn as active; the others are shown dimmed with an "off" label when `rods < 3`.
+- **Board JSON** for S1 (the Skeleton's counter board, tasks.md 15): `{columns: [{upper: 0|1, lower: 0..4, value, label}, ...], inUse, selected: 0|1|2|null, highlight: 0|1|2|null}` with rod 0 first, where `value` is the rod's number and `label` its name ("Rod 0: ones"). Only the Rods in use are drawn as active; the others are shown dimmed with an "off" label when `inUse < 3`.
 - **Live-region text** after each `bead-moved` (req 18.8) is built from the payload: `Rod 0, ones: 3. Rod 1, tens: 1. Total 13.` Only Rods in use are named.
 - **Demo steps** are plain strings in the Item's `demo` list (S5) and the same strings are the captions.
 

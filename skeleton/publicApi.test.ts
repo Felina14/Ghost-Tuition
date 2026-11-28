@@ -36,6 +36,7 @@ describe('public API surface (8.4)', () => {
         'judgeFeatures', 'contactFromPose', 'gradeability', 'featureKind', 'isFeatureVisible', 'visibleFrames',
         'normaliseStrokes', 'normaliseTranscript',
         'tallyOf', 'attemptsToCsv', 'parseAttemptsCsv', 'attemptsToJson', 'parseAttemptsJson',
+        'columnAtX', 'columnCenterX', 'columnWidth', 'counterAt', 'counterPositions', 'lowerCounterY', 'upperCounterY', 'BOARD_BEAM_Y', 'BOARD_COUNTER_H',
         'POSE_LEFT_SHOULDER', 'POSE_RIGHT_SHOULDER', 'HAND_WRIST', 'HAND_MIDDLE_MCP', 'CONFIDENCE_THRESHOLD', 'DEFAULT_POSE_TOLERANCE',
         'UNCERTAIN_MARGIN', 'DTW_MATCH_THRESHOLD', 'DTW_BAND_FRACTION', 'DTW_MIN_TIME_SCALE', 'DTW_MAX_TIME_SCALE', 'MIN_SEQUENCE_FRAMES',
         'RECORDING_FRAME_RATE_HZ', 'DEFAULT_ATTEMPT_WINDOW_MS', 'WEAK_ITEM_THRESHOLD', 'LOWER_SUPPORT_TRIGGER', 'RAISE_SUPPORT_TRIGGER',
@@ -96,5 +97,24 @@ describe('practice-test mode on the public API (app-abacus Req 21.12)', () => {
     const f: api.PracticeFile = { version: 1, appId: 'x', records: [r] };
     const o: api.ParseOutcome<number> = { ok: true, value: 1 };
     expect([t.attempts, f.records.length, o.ok]).toEqual([1, 1, true]);
+  });
+});
+
+describe('counter board on the public API (task 15.1)', () => {
+  it('exports the pure layout and two constants, and nothing that draws or holds a DOM node', () => {
+    for (const name of ['columnAtX', 'columnCenterX', 'columnWidth', 'counterAt', 'counterPositions', 'lowerCounterY', 'upperCounterY'] as const) expect(typeof api[name], name).toBe('function');
+    expect([api.BOARD_BEAM_Y, api.BOARD_COUNTER_H]).toEqual([0.3, 0.1]);
+    expect(Object.keys(api).filter((n) => /(render|board|view|mount|svg|element)/i.test(n) && !/^BOARD_/.test(n))).toEqual([]);
+  });
+
+  it('exposes the board types (compile-time check)', () => {
+    const column: api.BoardColumn = { upper: 0, lower: 2, value: 2, label: 'First' };
+    const board: api.BoardState = { columns: [column], inUse: 1, selected: null, highlight: 0 };
+    const mode: api.BoardMode = 'faded';
+    const ref: api.CounterRef | null = api.counterAt(board.columns, 0.5, api.lowerCounterY(1, true));
+    const kind: api.CounterKind = 'upper';
+    const pos: api.CounterPos[] = api.counterPositions(board.columns);
+    const plain: api.CounterColumn = column;
+    expect([mode, kind, pos.length, plain.lower, ref?.counter]).toEqual(['faded', 'upper', 5, 2, 'lower']);
   });
 });

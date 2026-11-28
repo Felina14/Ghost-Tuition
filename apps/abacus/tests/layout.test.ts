@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { BEAD_H, BEAM_Y, BEAM_Y_AIR } from '../constants';
+import { BOARD_BEAM_Y as BEAM_Y, BOARD_COUNTER_H as BEAD_H } from '../../../skeleton/index';
+import { BEAM_Y_AIR } from '../constants';
 import { beadAt, isUpperRegionRaw, lowerBeadY, rodAtBoardX, rodAtRawX, rodCenterX, upperBeadY } from '../layout';
 import { stateOf } from '../soroban';
 import type { RodIndex } from '../types';
@@ -46,6 +47,44 @@ describe('layout', () => {
     expect(isUpperRegionRaw(BEAM_Y_AIR - 0.01)).toBe(true);
     expect(isUpperRegionRaw(BEAM_Y_AIR)).toBe(false);
     expect(isUpperRegionRaw(0.9)).toBe(false);
+  });
+
+  it('keeps every touch position unchanged by the move to the Skeleton layout: the same answers as the original App formulas, on a grid', () => {
+    // The original App layout, copied here as an independent reference: three rods, beam 0.3, bead height 0.1.
+    const refUpper = (set: boolean): number => (set ? 0.3 - 0.05 : 0.3 - 0.2);
+    const refLower = (k: number, raised: boolean): number => (raised ? 0.3 + 0.1 * (k - 0.5) : 1 - 0.1 * (4.5 - k));
+    const refHit = (n: number, x: number, y: number): string | null => {
+      if (x < 0 || x > 1) return null;
+      const rod = 2 - Math.min(2, Math.floor(x * 3));
+      const s = stateOf(n)[rod]!;
+      let best: string | null = null;
+      let bestD = Infinity;
+      const tryIt = (name: string, cy: number): void => {
+        const d = Math.abs(y - cy);
+        if (d <= 0.05 && d < bestD) {
+          best = `${rod}:${name}`;
+          bestD = d;
+        }
+      };
+      tryIt('upper-1', refUpper(s.upper === 1));
+      for (let k = 1; k <= 4; k++) tryIt(`lower-${k}`, refLower(k, k <= s.lower));
+      return best;
+    };
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 999 }), (n) => {
+        for (let xi = 0; xi <= 24; xi++) {
+          for (let yi = 0; yi <= 24; yi++) {
+            const x = xi / 24;
+            const y = yi / 24;
+            // Skip points that sit within rounding of a counter's edge: both layouts agree everywhere else.
+            if ([0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95, 0.1, 0.9].some((e) => Math.abs(y - e) < 1e-9)) continue;
+            const hit = beadAt(stateOf(n), x, y);
+            expect(hit === null ? null : `${hit.rod}:${hit.bead}-${hit.index}`, `${n} ${x} ${y}`).toBe(refHit(n, x, y));
+          }
+        }
+      }),
+    );
+    for (const rod of [0, 1, 2] as const) expect(rodCenterX(rod)).toBeCloseTo((2 - rod + 0.5) / 3, 12);
   });
 
   it('keeps the deck within the board and beads apart', () => {

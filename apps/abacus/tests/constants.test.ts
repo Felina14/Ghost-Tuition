@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MIN_STROKE_EXTENT } from '../../../skeleton/index';
+import { BOARD_BEAM_Y, BOARD_COUNTER_H, MIN_STROKE_EXTENT } from '../../../skeleton/index';
 import * as c from '../constants';
 
 describe('abacus constants (A14)', () => {
@@ -27,8 +27,6 @@ describe('abacus constants (A14)', () => {
     expect(c.DIRECTION_MIN_TRAVEL).toBe(0.04);
     expect(c.BEAD_PITCH_AIR).toBe(0.06);
     expect(c.BEAM_Y_AIR).toBe(0.5);
-    expect(c.BEAM_Y).toBe(0.3);
-    expect(c.BEAD_H).toBe(0.1);
     expect(c.ATTEMPT_HOLD_MS).toBe(1500);
     expect(c.HOLD_STILL_EPS).toBe(0.01);
     expect(c.MAX_ANSWER).toBe(999);
@@ -43,6 +41,8 @@ describe('abacus constants (A14)', () => {
     expect(c.DIRECTION_MIN_TRAVEL).toBeLessThan(c.BEAD_PITCH_AIR);
     expect(c.BEAM_Y_AIR).toBeGreaterThan(0);
     expect(c.BEAM_Y_AIR).toBeLessThan(1);
-    expect(c.BEAM_Y + 4 * c.BEAD_H).toBeLessThanOrEqual(1);
+    // The board geometry is the Skeleton's, not the App's.
+    expect('BEAM_Y' in c || 'BEAD_H' in c).toBe(false);
+    expect(BOARD_BEAM_Y + 4 * BOARD_COUNTER_H).toBeLessThanOrEqual(1);
   });
 });

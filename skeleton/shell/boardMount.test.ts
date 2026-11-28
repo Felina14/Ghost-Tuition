@@ -1,0 +1,201 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setDiagnosticSink } from '../diagnostic';
+import type { GateState } from '../gate/gate';
+import type { Interpreter, JsonValue } from '../types/judging';
+import type { Item, LessonManifest } from '../types/lesson';
+import type { AppRegistration } from './appRegistry';
+import { createLessonMount } from './lessonScreen';
+import type { LessonMount, LessonMountContext } from './shell';
+
+// The counter board on the lesson screen (tasks.md 15.7). A fixture Interpreter with made-up ids; no App, camera, microphone or network.
+
+const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const items: Item[] = [{ id: 'i0', label: 'first', pass: { consecutiveCorrect: 1 } }];
+const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'fixture', title: 'Fixture', description: 'd', order: 0, landmarkers: [], supportLevels: ['full'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['i0'] }], ...over });
+
+/** Counts typed answers. Commits a one-column board whose lower count and value follow the count, and a live text. */
+function counter(commit: (n: number) => JsonValue = defaultCommit): Interpreter<{ n: number }> {
+  return {
+    eventTypes: ['x'],
+    initial: () => ({ n: 0 }),
+    step: (s, input) => (input.kind === 'transcript' ? { state: { n: s.n + 1 }, events: [{ type: 'x', payload: {} }] } : { state: s, events: [] }),
+    inProgress: () => false,
+    resetGesture: (s) => s,
+    committed: (s) => commit(s.n),
+  };
+}
+const defaultCommit = (n: number): JsonValue => ({
+  board: { columns: [{ upper: 0, lower: Math.min(n, 4), value: n, label: 'Column 0' }], inUse: 1, selected: n > 0 ? 0 : null, highlight: n > 0 ? 0 : null },
+  live: { text: `Count ${n}.` },
+});
+
+let mounts: LessonMount[] = [];
+let roots: HTMLElement[] = [];
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true })) as never);
+});
+afterEach(() => {
+  mounts.forEach((m) => m.unmount());
+  roots.forEach((r) => r.remove());
+  mounts = [];
+  roots = [];
+  vi.restoreAllMocks();
+});
+
+function fakeWindow() {
+  return { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined, devicePixelRatio: 1, setInterval: () => 1, clearInterval: () => undefined, crypto: { randomUUID: () => 'id' }, URL: { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }, Blob, matchMedia: undefined } as unknown as Window & typeof globalThis;
+}
+
+function mount(m: LessonManifest, interpreter: Interpreter<{ n: number }> | undefined) {
+  const container = document.createElement('div');
+  document.body.append(container);
+  roots.push(container);
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const ctx: LessonMountContext = {
+    app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
+    registration: (interpreter ? { interpreter } : {}) as unknown as AppRegistration,
+    camera: false,
+    container,
+    gateState: () => ACTIVE,
+    newSession: () => undefined,
+  };
+  const mounted = build(ctx);
+  mounts.push(mounted);
+  mounted.start();
+  const answer = (text = 'a'): void => {
+    const input = container.querySelector('form[aria-label="Type your answer"] input') as HTMLInputElement;
+    input.value = text;
+    (input.closest('form') as HTMLFormElement).requestSubmit();
+  };
+  const announced = (): string => [...container.querySelectorAll('.bones-sr-only[role="status"]')].map((e) => e.textContent ?? '').join('|');
+  return { mounted, container, answer, announced, svgName: () => container.querySelector('svg.bones-board-svg')?.getAttribute('aria-label') ?? null };
+}
+
+describe('the counter board on the lesson screen', () => {
+  it('is drawn when the Interpreter commits a board, with the touch surface over it in the same square', () => {
+    const t = mount(manifest(), counter());
+    const board = t.container.querySelector('figure.bones-board') as HTMLElement;
+    expect(board).not.toBeNull();
+    expect(board.hidden).toBe(false);
+    expect(board.querySelectorAll('rect.bones-board-counter')).toHaveLength(5);
+    const stack = board.querySelector('.bones-board-stack') as HTMLElement;
+    const canvas = stack.querySelector('canvas.bones-touch-canvas') as HTMLCanvasElement;
+    expect(canvas).not.toBeNull();
+    // A square touch surface: touch points are in width units, so a square box makes x and y share the board's units.
+    expect([canvas.width, canvas.height]).toEqual([600, 600]);
+    expect(board.closest('.bones-you-panel')).not.toBeNull();
+    expect(t.container.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
+  });
+
+  it('shows nothing for an App whose Interpreter commits no board, and keeps the touch surface where it was', () => {
+    for (const interpreter of [counter(() => ({ value: 1 })), counter(() => null), undefined]) {
+      const t = mount(manifest(), interpreter);
+      expect(t.container.querySelector('.bones-board')).toBeNull();
+      const canvas = t.container.querySelector('canvas.bones-touch-canvas') as HTMLCanvasElement;
+      expect(canvas.parentElement?.classList.contains('bones-board-stack')).toBe(false);
+      expect([canvas.width, canvas.height]).toEqual([800, 600]);
+    }
+  });
+
+  it('redraws after every event', () => {
+    const t = mount(manifest(), counter());
+    const values = (): string[] => [...t.container.querySelectorAll('.bones-board-name')].map((e) => e.textContent ?? '');
+    expect(t.svgName()).toBe('Count 0.');
+    t.answer();
+    expect(t.svgName()).toBe('Count 1. Selected: Column 0.');
+    expect(t.container.querySelectorAll('.bones-board-selected')).toHaveLength(1);
+    t.answer();
+    t.answer();
+    expect(t.svgName()).toBe('Count 3. Selected: Column 0.');
+    expect(values()).toEqual(['Column 0']);
+    const ys = [...t.container.querySelectorAll('rect.bones-board-counter')].map((r) => Number(r.getAttribute('y')));
+    expect(ys[1]).toBeLessThan(ys[4] as number); // lower counters 1 to 3 are raised under the beam, the fourth is away
+  });
+
+  it('takes the mode from the support level name, and visible for any other name', () => {
+    for (const [level, cls] of [['visible', 'visible'], ['faded', 'faded'], ['outline', 'outline'], ['invisible', 'invisible'], ['full', 'visible'], ['none', 'visible']] as const) {
+      const t = mount(manifest({ supportLevels: [level] }), counter());
+      expect((t.container.querySelector('figure.bones-board') as HTMLElement).className, level).toContain(`bones-board--${cls}`);
+      t.mounted.unmount();
+      mounts = mounts.filter((m) => m !== t.mounted);
+    }
+  });
+
+  it('writes the numbers in the faded and outline modes, and draws nothing in the invisible mode', () => {
+    const num = (level: string): { numbers: number; shapes: number } => {
+      const t = mount(manifest({ supportLevels: [level] }), counter());
+      t.answer();
+      const r = { numbers: t.container.querySelectorAll('.bones-board-value').length, shapes: t.container.querySelectorAll('svg.bones-board-svg *').length };
+      t.mounted.unmount();
+      mounts = mounts.filter((m) => m !== t.mounted);
+      return r;
+    };
+    expect(num('visible')).toEqual({ numbers: 0, shapes: expect.any(Number) });
+    expect(num('faded').numbers).toBe(1);
+    expect(num('outline').numbers).toBe(1);
+    expect(num('invisible')).toEqual({ numbers: 0, shapes: 0 });
+  });
+
+  it('announces the live text once per change, not at the start and not again when nothing changed', () => {
+    const t = mount(manifest(), counter());
+    expect(t.announced()).not.toContain('Count');
+    t.answer();
+    expect(t.announced()).toContain('Count 1.');
+    t.answer();
+    expect(t.announced()).toContain('Count 2.');
+    expect(t.announced()).not.toContain('Count 1.');
+  });
+
+  it('does not announce anything in the invisible mode, even though the Interpreter commits live text', () => {
+    const t = mount(manifest({ supportLevels: ['invisible'] }), counter());
+    t.answer();
+    t.answer();
+    expect(t.announced()).not.toContain('Count');
+  });
+
+  it('does not announce an empty live text', () => {
+    const t = mount(manifest(), counter((n) => ({ ...(defaultCommit(n) as Record<string, JsonValue>), live: { text: '' } })));
+    t.answer();
+    expect(t.announced()).toBe('');
+  });
+
+  it('hides an invalid board and says so once in a diagnostic, and shows it again when it is valid', () => {
+    const lines: string[] = [];
+    const before = setDiagnosticSink((l) => void lines.push(l));
+    try {
+      const t = mount(manifest(), counter((n) => (n === 1 || n === 2 ? { board: { columns: [] } } : defaultCommit(n))));
+      const fig = t.container.querySelector('figure.bones-board') as HTMLElement;
+      expect(fig.hidden).toBe(false);
+      t.answer();
+      expect(fig.hidden).toBe(true);
+      t.answer();
+      expect(fig.hidden).toBe(true);
+      expect(lines.filter((l) => l.includes('fixture') && l.includes('board'))).toHaveLength(1);
+      t.answer();
+      expect(fig.hidden).toBe(false);
+    } finally {
+      setDiagnosticSink(before);
+    }
+  });
+
+  it('survives an Interpreter that throws in committed, and removes the board when unmounted', () => {
+    const lines: string[] = [];
+    const before = setDiagnosticSink((l) => void lines.push(l));
+    try {
+      const bad = counter((n) => {
+        if (n > 0) throw new Error('boom');
+        return defaultCommit(n);
+      });
+      const t = mount(manifest(), bad);
+      expect(() => t.answer()).not.toThrow();
+      expect(lines.some((l) => l.includes('committed'))).toBe(true);
+      expect((t.container.querySelector('figure.bones-board') as HTMLElement).hidden).toBe(true);
+      t.mounted.unmount();
+      mounts = mounts.filter((m) => m !== t.mounted);
+      expect(t.container.querySelector('.bones-board')).toBeNull();
+    } finally {
+      setDiagnosticSink(before);
+    }
+  });
+});

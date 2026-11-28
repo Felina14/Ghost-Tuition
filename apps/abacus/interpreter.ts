@@ -1,11 +1,13 @@
 // The Phantom Abacus Interpreter (design.md "Interpreter", Req 3 to 6). A pure reducer: no clock, no randomness, no DOM.
 // Mid-air frames go through the air detector, touch strokes and keys are mapped on the board, and every move meets the same
 // rod check, clampCount and applyMove. Tracking loss and flagged hands never change the beads (Req 4).
+import { BOARD_COUNTER_H } from '../../skeleton/index';
 import type { AppEvent, Interpreter, InterpreterInput, JsonObject, JsonValue, Stroke } from '../../skeleton/index';
 import { advance, initialAir } from './airGesture';
 import { describeState } from './captions';
+import { rodLabel } from './hints';
 import type { AirEvent } from './airGesture';
-import { BEAD_H, DIRECTION_MIN_TRAVEL, TAP_MAX_EXTENT } from './constants';
+import { DIRECTION_MIN_TRAVEL, TAP_MAX_EXTENT } from './constants';
 import { beadAt } from './layout';
 import { applyMove, clampCount, stateOf, valueOf } from './soroban';
 import { readTargetObject } from './target';
@@ -129,7 +131,7 @@ function onStroke(s: AbacusState, stroke: Stroke, t: number): Step {
   if (Math.abs(dy) < DIRECTION_MIN_TRAVEL) return none(s);
   // Image y grows downward: a lower bead dragged up goes toward the beam, an upper bead dragged down does.
   if (hit.bead === 'upper') return doMove(s, { rod: hit.rod, bead: 'upper', direction: dy > 0 ? 'set' : 'remove', count: 1 }, t);
-  return doMove(s, { rod: hit.rod, bead: 'lower', direction: dy < 0 ? 'set' : 'remove', count: Math.max(1, Math.round(Math.abs(dy) / BEAD_H)) }, t);
+  return doMove(s, { rod: hit.rod, bead: 'lower', direction: dy < 0 ? 'set' : 'remove', count: Math.max(1, Math.round(Math.abs(dy) / BOARD_COUNTER_H)) }, t);
 }
 
 // ---- keys ----------------------------------------------------------------------------------------------------------
@@ -185,10 +187,12 @@ function step(state: AbacusState, input: InterpreterInput): Step {
 /** The JSON the Skeleton draws from: the beads, their value, the board, the ghost number text and the live-region text. */
 function committed(s: AbacusState): JsonValue {
   const rods = s.beads.map((r) => ({ upper: r.upper, lower: r.lower }));
+  // The board in the Skeleton's words: a column per rod, with the number it stands for and its name (Skeleton counter board, tasks.md 15).
+  const columns = s.beads.map((r, i) => ({ upper: r.upper, lower: r.lower, value: 5 * r.upper + r.lower, label: rodLabel(i as RodIndex) }));
   return {
     beads: rods,
     value: valueOf(s.beads),
-    board: { rods, inUse: s.rods, selected: s.selected, highlight: s.highlight },
+    board: { columns, inUse: s.rods, selected: s.selected, highlight: s.highlight },
     prompt: { text: s.prompt },
     // For the live region after each move. Empty in invisible mode, where the abacus is imagined and must not be told (Req 14.1, 18.8).
     live: { text: s.support === 'invisible' ? '' : describeState(s) },
