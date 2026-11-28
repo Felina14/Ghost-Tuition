@@ -81,21 +81,21 @@
   - [x] 3.11 Write example tests for `toAnatomicalSide` and the ambiguity filter
     - _Requirements: 1.4, 1.8_
 
-- [ ] 4. Session gate state machine (pure)
-  - [ ] 4.1 Implement `gateStep(state, input)` as a pure reducer
+- [x] 4. Session gate state machine (pure)
+  - [x] 4.1 Implement `gateStep(state, input)` as a pure reducer
     - States: Idle, Explaining, Calibrating, Active, Paused, Stopped. Inputs: confirmCamera, cameraDenied, noCamera, frame, tick, leave. Variables `lowSince` and `holdSince`. Effects: deliver, pause, resume, ready, stopCamera, announce.
     - Follow the transition table in design.md exactly. Time comes only from input timestamps.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.3, 3.4, 3.5, 3.10, 3.11, 7.1, 7.2, 7.3, 7.6, 7.9, 7.10_
-  - [ ] 4.2 Implement the `Pause_Status` selector and the pause message constant
+  - [x] 4.2 Implement the `Pause_Status` selector and the pause message constant
     - Message text: "Paused: come back into view".
     - _Requirements: 7.3, 7.9, 7.10_
-  - [ ] 4.3 Write unit tests for every row of the transition table
+  - [x] 4.3 Write unit tests for every row of the transition table
     - Include debounce boundary (exactly the window does not pause, one millisecond more does), resume hold boundary, and a frame that is good but not normalisable.
     - _Requirements: 3.3, 7.1, 7.6_
-  - [ ] 4.4 Write the property test for calibration hold reset and no delivery before Active (P29)
+  - [x] 4.4 Write the property test for calibration hold reset and no delivery before Active (P29)
     - Any dip below threshold restarts the full hold. No `deliver` effect in Calibrating, Paused, Idle, Explaining or Stopped.
     - _Requirements: 3.3, 3.4, 3.5, 3.10, 3.11, 7.4_
-  - [ ] 4.5 Write unit tests that undeclared landmarkers never cause loss
+  - [x] 4.5 Write unit tests that undeclared landmarkers never cause loss
     - _Requirements: 3.6, 3.7, 3.8, 7.2_
 
 - [ ] 5. Checker module (pure)
