@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CALIBRATION_HOLD_DURATION_MS, LOSS_DEBOUNCE_WINDOW_MS } from '../constants';
 import type { GateEffect } from '../gate/gate';
@@ -9,6 +10,7 @@ import type { FaceResultLike, HandResultLike, LandmarkerFactory, PoseResultLike 
 import { createTracker, type TrackerConfig } from './tracker';
 import { createGateRunner, type DeliveredFrame } from './runner';
 import { setDiagnosticSink } from '../diagnostic';
+import { HAND_HOLD_MS, NO_HANDS } from '../../tests/fixtures/handTestSupport';
 
 // ---- Fakes: no camera, no models, no timers ---------------------------------------------------
 
@@ -333,5 +335,112 @@ describe('no video or landmarks leave the browser (Req 1.6)', () => {
       const code = readFileSync(new URL(f, dir), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*') && !l.trim().startsWith('/*')).join('\n');
       expect(code, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|\bnew Image\b/);
     }
+  });
+});
+
+// ---- hand-overlap-tracking, task 1: bug-condition tests (expected failures until the fix, tasks 4 to 5) ----
+// `it.fails` marks a test that must fail today; the fix task converts it to a normal `it` (task 8.1).
+describe('hand-overlap-tracking: hands in the tracker pipeline', () => {
+  const handConfig: TrackerConfig = { declared: ['hands'], mode: 'hand', nonCameraPath: false };
+
+  async function activeHandTracker() {
+    const w = world();
+    const t = w.make(handConfig);
+    t.launch();
+    await t.confirmCamera();
+    w.scheduler.emit(0);
+    w.scheduler.emit(CALIBRATION_HOLD_DURATION_MS);
+    expect(t.state().phase).toBe('Active');
+    return { w, t };
+  }
+
+  const liveHands = (w: ReturnType<typeof world>): HandResultLike => w.results.hands;
+  const duplicateLabels = (hands: HandResultLike): HandResultLike => ({ ...hands, handedness: hands.handedness.map(() => [{ categoryName: 'Left', score: 0.99 }]) });
+  const pauses = (w: ReturnType<typeof world>) => w.log.effects.filter((e) => e.type === 'pause').length;
+
+  // Defects 1.1 and 1.2: duplicate labels drop both hands, so 300 ms later the gate pauses although both hands are in view.
+  it.fails('1.3: a second of duplicate-label frames (overlapping hands) never pauses the lesson', async () => {
+    const { w, t } = await activeHandTracker();
+    const live = liveHands(w);
+    let now = CALIBRATION_HOLD_DURATION_MS;
+    w.results.hands = duplicateLabels(live);
+    for (let i = 0; i < 31; i++) {
+      w.scheduler.emit((now += 33));
+      expect(t.state().phase).toBe('Active');
+    }
+    w.results.hands = live;
+    for (let i = 0; i < 10; i++) w.scheduler.emit((now += 33));
+    expect(pauses(w)).toBe(0);
+    expect(t.state().phase).toBe('Active');
+  });
+
+  // Guard, not a reproduction: a gap under HAND_HOLD_MS is also under the 300 ms debounce, so it passes today and after the fix.
+  it('1.3 guard: a hand missing for HAND_HOLD_MS - 1 ms does not pause', async () => {
+    const { w, t } = await activeHandTracker();
+    const live = liveHands(w);
+    let now = CALIBRATION_HOLD_DURATION_MS;
+    w.scheduler.emit((now += 33));
+    const lastLive = now;
+    w.results.hands = NO_HANDS;
+    while (now + 33 < lastLive + HAND_HOLD_MS - 1) {
+      w.scheduler.emit((now += 33));
+      expect(t.state().phase).toBe('Active');
+    }
+    w.results.hands = live;
+    for (let i = 0; i < 5; i++) w.scheduler.emit((now += 33));
+    expect(pauses(w)).toBe(0);
+  });
+
+  // Unchanged loss path (requirement 3.2): a gap of HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1 ms pauses, today and after the fix.
+  it('1.3 boundary: a hand missing for HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1 ms pauses', async () => {
+    const { w, t } = await activeHandTracker();
+    let now = CALIBRATION_HOLD_DURATION_MS;
+    w.scheduler.emit((now += 33));
+    const lastLive = now;
+    w.results.hands = NO_HANDS;
+    while (now < lastLive + HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1 + 33) w.scheduler.emit((now += 33));
+    expect(pauses(w)).toBe(1);
+    expect(t.state().phase).toBe('Paused');
+  });
+
+  // P-H3. Pure gaps shorter than HAND_HOLD_MS pass today (they are under the debounce). The cases that fail today are the ones
+  // where the gap follows duplicate-label frames (up to 2 s of overlap), which is the real-world shape of the bug.
+  it.fails('P-H3: a hand gap shorter than HAND_HOLD_MS never enters Paused_State, also after sustained overlap', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.record({
+          fps: fc.integer({ min: 20, max: 30 }),
+          jitter: fc.array(fc.integer({ min: -3, max: 3 }), { minLength: 200, maxLength: 200 }),
+          overlapMs: fc.integer({ min: 0, max: 2000 }),
+          liveFrames: fc.integer({ min: 2, max: 8 }),
+          gapFrames: fc.integer({ min: 1, max: 3 }),
+          recoverFrames: fc.integer({ min: 3, max: 10 }),
+        }),
+        async ({ fps, jitter, overlapMs, liveFrames, gapFrames, recoverFrames }) => {
+          const { w, t } = await activeHandTracker();
+          const live = liveHands(w);
+          const dt = Math.round(1000 / fps);
+          let now = CALIBRATION_HOLD_DURATION_MS;
+          let j = 0;
+          const next = () => (now += dt + (jitter[j++ % jitter.length] ?? 0));
+          const step = (hands: HandResultLike) => {
+            w.results.hands = hands;
+            const at = next();
+            w.scheduler.emit(at);
+            expect(t.state().phase).toBe('Active');
+            return at;
+          };
+          const overlapFrames = Math.floor(overlapMs / dt);
+          for (let i = 0; i < overlapFrames; i++) step(duplicateLabels(live));
+          let lastLive = now;
+          for (let i = 0; i < liveFrames; i++) lastLive = step(live);
+          for (let i = 0; i < gapFrames; i++) step(NO_HANDS);
+          const resumedAt = step(live);
+          fc.pre(resumedAt - lastLive < HAND_HOLD_MS);
+          for (let i = 0; i < recoverFrames; i++) step(live);
+          expect(pauses(w)).toBe(0);
+        },
+      ),
+    );
   });
 });

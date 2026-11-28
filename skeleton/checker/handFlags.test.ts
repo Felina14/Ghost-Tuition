@@ -1,0 +1,86 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { HAND_OVERLAP_IOU, handResultOf, withHandFlags, type TestHandFlag, type TestHandFlags } from '../../tests/fixtures/handTestSupport';
+import { requiredParts } from '../tracker/confidence';
+import { toLandmarkFrame } from '../tracker/convert';
+import { normalise } from '../tracker/normalise';
+import type { NormalisedFrame, Point3 } from '../types/frame';
+import type { Checker, CheckResult } from '../types/judging';
+import { runChecker } from './run';
+
+// hand-overlap-tracking, task 1.4 and 1.5: a checker that does not declare `occlusionAware` must get `uncertain` for a window
+// that contains a held, overlapping or duplicate-label hand (requirement 2.3, property P-H1). Expected failures until the
+// fix (tasks 4.4 and 5.4); convert `it.fails` to `it` in task 8.1.
+
+const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'c', bodyPart: 'right hand', expected: 'open', actual: 'closed', hint: 'open it' } };
+const alwaysCorrect: Checker<null> = { check: () => ({ status: 'correct' }) };
+const alwaysMistake: Checker<null> = { check: () => MISTAKE };
+
+describe('overlapping hands and a checker that is not occlusion-aware', () => {
+  // Defect 1.4: two hands with different labels that sit on top of each other are delivered as normal frames today.
+  it.fails('1.4: frames from two overlapping hands (IoU above HAND_OVERLAP_IOU) are judged uncertain, not correct', () => {
+    const declared = ['hands'] as const;
+    const required = requiredParts(declared, undefined, 'hand');
+    const frames: NormalisedFrame[] = [];
+    for (let i = 0; i < 6; i++) {
+      // Wrists 0.02 apart and the same fan-out: the boxes nearly coincide (IoU far above HAND_OVERLAP_IOU).
+      const raw = toLandmarkFrame({
+        t: i * 50,
+        aspect: 4 / 3,
+        declared: [...declared],
+        required,
+        hands: handResultOf({ label: 'Left', score: 0.95, x: 0.5 }, { label: 'Right', score: 0.95, x: 0.52 }),
+      });
+      const n = normalise(raw, 'hand');
+      expect(n.ok).toBe(true);
+      if (n.ok) frames.push(n.frame);
+    }
+    expect(HAND_OVERLAP_IOU).toBeLessThan(1);
+    expect(runChecker('always-correct', alwaysCorrect, frames, null)).toEqual({ status: 'uncertain' });
+  });
+});
+
+const coord = fc.double({ min: -2, max: 2, noNaN: true, noDefaultInfinity: true });
+const point: fc.Arbitrary<Point3> = fc.record({ x: coord, y: coord, z: coord });
+const hand: fc.Arbitrary<readonly Point3[]> = fc.array(point, { minLength: 21, maxLength: 21 });
+const flag: fc.Arbitrary<TestHandFlag> = fc.constantFrom('held', 'overlap', 'duplicate-label');
+const flagSides: fc.Arbitrary<(sides: TestHandFlag) => TestHandFlags> = fc.constantFrom(
+  (k: TestHandFlag) => ({ left: k }),
+  (k: TestHandFlag) => ({ right: k }),
+  (k: TestHandFlag) => ({ left: k, right: k }),
+);
+
+const frameArb = (t: number): fc.Arbitrary<NormalisedFrame> =>
+  fc.record({ left: fc.option(hand, { nil: undefined }), right: fc.option(hand, { nil: undefined }) }).map(({ left, right }) => ({
+    mode: 'hand' as const,
+    t,
+    confidence: 0.9,
+    hands: { ...(left ? { left } : { left: hand0 }), ...(right ? { right } : {}) },
+  }));
+const hand0: readonly Point3[] = Array.from({ length: 21 }, (_, i) => ({ x: i * 0.1, y: 0, z: 0 }));
+
+/** A window of 1 to 8 frames. */
+const windowArb: fc.Arbitrary<NormalisedFrame[]> = fc.integer({ min: 1, max: 8 }).chain((n) => fc.tuple(...Array.from({ length: n }, (_, i) => frameArb(i * 50))).map((f) => f));
+
+describe('P-H1: no correct or mistake from a checker that is not occlusion-aware, when a frame has an unreliable hand', () => {
+  it.fails('windows with a held, overlapping or duplicate-label hand are uncertain for an always-correct and an always-mistake checker', () => {
+    fc.assert(
+      fc.property(windowArb, fc.nat(), flag, flagSides, (frames, at, kind, sides) => {
+        const i = at % frames.length;
+        const flagged = frames.map((f, k) => (k === i ? withHandFlags(f, sides(kind)) : f));
+        expect(runChecker('always-correct', alwaysCorrect, flagged, null)).toEqual({ status: 'uncertain' });
+        expect(runChecker('always-mistake', alwaysMistake, flagged, null)).toEqual({ status: 'uncertain' });
+      }),
+    );
+  });
+
+  // Passes today and after: windows without flags pass the checker's own result through unchanged (requirements 3.6, 3.9).
+  it('flag-free windows pass the checker result through unchanged', () => {
+    fc.assert(
+      fc.property(windowArb, (frames) => {
+        expect(runChecker('always-correct', alwaysCorrect, frames, null)).toEqual({ status: 'correct' });
+        expect(runChecker('always-mistake', alwaysMistake, frames, null)).toEqual(MISTAKE);
+      }),
+    );
+  });
+});

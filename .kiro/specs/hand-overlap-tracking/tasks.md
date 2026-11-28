@@ -12,50 +12,58 @@
 
 ## Tasks
 
-- [ ] 1. Write the bug-condition tests that reproduce the bug (expected to FAIL before the fix)
-  - [ ] 1.1 Duplicate-label frame keeps both hands on the right sides
+- [x] 1. Write the bug-condition tests that reproduce the bug (expected to FAIL before the fix)
+  - [x] 1.1 Duplicate-label frame keeps both hands on the right sides
     - In `skeleton/tracker/convert.test.ts`: `toLandmarkFrame` with two hands both labelled `Left` (scores 0.99) and a pose whose wrists sit on the hands. Assert both `hands.left` and `hands.right` exist, each next to its own pose wrist, and both parts are detected.
     - Fails today because `labelHands` drops both hands (defect 1.1, 1.5).
     - _Requirements: 1.1, 1.5, 2.1, 2.4_
-  - [ ] 1.2 Same case without pose, resolved by position
+  - [x] 1.2 Same case without pose, resolved by position
     - `toLandmarkFrame` with two `Right`-labelled hands and no pose: the hand with the larger x is `left`, the other is `right`.
     - Fails today for the same reason.
     - _Requirements: 1.1, 2.1_
-  - [ ] 1.3 Sustained overlap pauses the lesson today
+  - [x] 1.3 Sustained overlap pauses the lesson today
     - In `skeleton/tracker/tracker.test.ts` using the existing `world()` fakes in a `hand`-mode tracker: reach Active, then feed two hands with duplicate labels for 1000 ms of frames at 30 fps, then restore normal labels. Assert no `pause` effect and the lesson stays Active.
     - Fails today: both hands are dropped, the frames are not good, and the gate pauses after `LOSS_DEBOUNCE_WINDOW_MS` (defect 1.1, 1.2).
     - Add the held-gap variant: one hand live, then absent for `HAND_HOLD_MS - 1` ms, then live. This passes today (the gap is under the 300 ms debounce); it is a guard, not a reproduction. Add also the boundary: a gap of `HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1` ms must pause (passes today and after).
     - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 3.2_
-  - [ ] 1.4 Overlapping hands are judged today by a checker that is not occlusion-aware
+  - [x] 1.4 Overlapping hands are judged today by a checker that is not occlusion-aware
     - Build a delivered, normalised frame sequence with two overlapping hands (IoU above `HAND_OVERLAP_IOU`) and run `runChecker` with a fixture checker that always answers `correct` and does not declare `occlusionAware`. Assert `uncertain`.
     - Fails today: the result is `correct` (defect 1.4).
     - _Requirements: 1.4, 2.3_
-  - [ ] 1.5 Property P-H1 (no `correct` or `mistake` from a checker that is not occlusion-aware)
+  - [x] 1.5 Property P-H1 (no `correct` or `mistake` from a checker that is not occlusion-aware)
     - Generate frames with held, overlapping and duplicate-label hands, wrap them in a window, run `runChecker` with an always-`correct` and an always-`mistake` fixture, neither declaring `occlusionAware`. Assert `uncertain`. Also assert frames with no flags still pass the checker's result through unchanged.
     - Fails today (no flags exist, so the fixtures answer `correct` or `mistake`). Types for `handFlags` may be added as a stub in the test file only if needed to compile; the assertion must fail on behaviour.
     - _Requirements: 2.3, 2.6_
-  - [ ] 1.6 Property P-H2 (no anatomy swap with pose wrists)
+  - [x] 1.6 Property P-H2 (no anatomy swap with pose wrists)
     - For generated pose wrists and hands near them, with any labels and scores, assert each hand is on the side of its nearest pose wrist, using an independent Euclidean reference computed in the test. Include a case where labels are swapped relative to geometry.
     - Fails today when labels are duplicated or swapped.
     - _Requirements: 1.5, 2.4, 2.6_
-  - [ ] 1.7 Property P-H3 (gap shorter than `HAND_HOLD_MS` never enters Paused_State)
+  - [x] 1.7 Property P-H3 (gap shorter than `HAND_HOLD_MS` never enters Paused_State)
     - Through `createTracker` with the fakes (or `createFrameLoop` into `createGateRunner`): generated frame rates (20 to 30 fps), jittered timestamps, a live hand, then a gap of 1 to `HAND_HOLD_MS - 1` ms that may be preceded by up to 2 s of duplicate-label frames, then live again, all other required parts good. Assert the gate phase is Active after every frame and no `pause` effect is emitted.
     - Gaps alone are under the 300 ms debounce, so the pure-gap cases pass today. The cases with preceding duplicate-label frames fail today, which makes this property a reproduction of the real bug.
     - _Requirements: 1.1, 1.2, 1.3, 2.2, 2.6_
-  - [ ] 1.8 Property P-H7 (occluded or held frames never decide handshape)
+  - [x] 1.8 Property P-H7 (occluded or held frames never decide handshape)
     - File `skeleton/checker/features.test.ts`. Generic fixtures: a hand-derived feature on the right hand (landmarks 0 to 20) with a judge that returns `match` or `mismatch` from the landmarks it receives. Generate windows of normalised frames in which some frames carry `handFlags` (`held`, `overlap`, `duplicate-label`) for that hand. Assert all four parts of P-H7: invariance when flagged frames' hand landmarks are replaced, equality with the reference that judges only the test's own clear-frame filter, `uncertain` naming the feature when fewer than `MIN_FEATURE_VISIBLE_FRAMES` clear frames exist, and that the judge never receives a flagged frame.
     - Fails today: there is no feature helper. Write the test against the planned module path with the planned signature; the test file fails to find `judgeFeatures` at runtime assertion time (import resolves to a stub that throws `not implemented`, created in this task and deleted by 4.1), so the failure is "not implemented", not a type error. Before the fix, also add one behavioural example through the existing `comparePose`: a flagged hand part with garbage landmarks still yields `match` today when the garbage equals the target (the bug), and must be `uncertain` after.
     - _Requirements: 1.4, 1.7, 2.8, 2.11_
-  - [ ] 1.9 Property P-H8 (pose-derived features ignore hand flags) and P-H9 (never seen gives `uncertain`, naming it)
+  - [x] 1.9 Property P-H8 (pose-derived features ignore hand flags) and P-H9 (never seen gives `uncertain`, naming it)
     - Same file. P-H8: a pose-derived feature (pose wrists and elbows, visible) and a contact feature (`contactFromPose`) give identical results with and without hand flags and with garbage hand landmarks; contact equals the reference distance computed in the test. P-H9: any visibility pattern across several features, any unseen feature gives `uncertain` with exactly the unseen features listed and never `correct` or `mistake` even when another feature mismatches; a result with `unseen` leaves the lesson engine reducer state equal; the caption is deterministic and contains every unseen `bodyPart`.
     - Fails today for the same reason (not implemented stubs).
     - _Requirements: 1.7, 1.8, 2.7, 2.9, 2.11_
-  - [ ] 1.10 Property P-H10 (the demonstration is always available)
+  - [x] 1.10 Property P-H10 (the demonstration is always available)
     - In `skeleton/session/session.test.ts` (or a new `controls.test.ts`): generate session views (not started, in attempt, paused, after each result kind including `uncertain` with `unseen`) and gradeability levels. Assert `lessonControlsModel(...).demo.available` is true whenever the item has a recording and the speed choices include `PLAYBACK_SPEED_MIN`.
     - Fails today: the model has no `demo` field.
     - _Requirements: 1.9, 2.10, 2.11_
-  - [ ] 1.11 Run the new tests and record the failures
+  - [x] 1.11 Run the new tests and record the failures
     - Run `npm test`. Confirm each of 1.1 to 1.10 that is meant to fail does fail for the stated reason, and the suite otherwise passes. Note the failing test names in the task's completion comment so the fix can be checked against them.
+    - **Completion comment (task 1).** Bug-condition tests are marked `it.fails` so `npm test` stays green (13 expected failures); task 8.1 converts them to normal `it`. Each fails for the stated reason (checked by running them unmarked): no hands after duplicate labels (`expected undefined to be close to ...`), `Paused` where `Active` was expected, `correct` where `uncertain` was expected, "not implemented" from the stub helpers, no `demo` entry in the controls model.
+      - `skeleton/tracker/convert.test.ts`: 1.1 and 1.2 (duplicate labels, with and without pose).
+      - `skeleton/tracker/tracker.test.ts`: 1.3 (a second of duplicate-label frames) and P-H3 (gap after sustained overlap). Normal tests there: the `HAND_HOLD_MS - 1` guard and the `HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1` boundary.
+      - `skeleton/checker/handFlags.test.ts`: 1.4 (overlapping hands judged `correct`) and P-H1. The flag-free pass-through is a separate normal test.
+      - `skeleton/tracker/hands.test.ts`: P-H2.
+      - `skeleton/checker/features.test.ts`: P-H7 (plus the `comparePose` held-hand example), P-H8, P-H9 and the caption test. Each property also runs against a reference implementation in the test file as a normal "test sanity" test. The guard that `uncertain` with `unseen` leaves the engine state unchanged is a normal test (reusable for 2.6).
+      - `skeleton/session/controls.test.ts`: P-H10.
+    - Stub created by 1.8: `skeleton/checker/features.ts` (types final, functions throw "not implemented"); task 5.1 replaces it. Test constants for this spec come from `tests/fixtures/handTestSupport.ts`, which reads them from `skeleton/constants.ts` with the design's start values as fallback until task 3.1 adds them (task 3.1 may then import them directly).
     - _Requirements: 1.1 to 1.9_
 
 - [ ] 2. Write preservation tests (expected to PASS before and after the fix)
@@ -158,7 +166,7 @@
 
 - [ ] 8. Verification
   - [ ] 8.1 Re-run every test from task 1: all must now pass
-    - Confirm the same named tests that failed in 1.11 now pass without edits to their assertions. If an assertion had to change, say why in the completion comment.
+    - Convert every `it.fails` from task 1 to a normal `it`, then confirm the same named tests that failed in 1.11 pass without edits to their assertions (remove the stub marker comment from `features.ts` if still present). If an assertion had to change, say why in the completion comment.
     - _Requirements: 2.1 to 2.11_
   - [ ] 8.2 Re-run every test from task 2: all must still pass
     - _Requirements: 3.1 to 3.11_

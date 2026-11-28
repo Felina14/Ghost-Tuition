@@ -4,6 +4,7 @@ import type { LandmarkerName, RequiredPartName } from '../types/frame';
 import type { FaceResultLike, HandResultLike, NormalizedLandmarkLike, PoseResultLike } from './landmarkers';
 import { toLandmarkFrame } from './convert';
 import { requiredParts } from './confidence';
+import { handResultOf, poseWithWrists } from '../../tests/fixtures/handTestSupport';
 
 // MediaPipe-shaped fixtures (field names as in @mediapipe/tasks-vision 1.2.3 results).
 const lm = (x: number, y = 0.5, z = 0, visibility?: number): NormalizedLandmarkLike => (visibility === undefined ? { x, y, z } : { x, y, z, visibility });
@@ -101,5 +102,33 @@ describe('toLandmarkFrame', () => {
     expect(f.hands).toBeUndefined();
     expect(f.face).toBeUndefined();
     expect(f.confidence).toBe(0);
+  });
+});
+
+// ---- hand-overlap-tracking, task 1: bug-condition tests (expected failures until the fix, tasks 4 to 5) ----
+// Each `it.fails` documents the defect named in .kiro/specs/hand-overlap-tracking/bugfix.md. When the fix makes it pass,
+// convert it to a normal `it` (task 8.1).
+describe('hand-overlap-tracking: duplicate handedness labels (bug condition)', () => {
+  const HANDS_ONLY: LandmarkerName[] = ['pose', 'hands'];
+  const handsBase = { t: 500, aspect: 4 / 3, declared: HANDS_ONLY, required: requiredParts(HANDS_ONLY, undefined, 'body') };
+
+  // Defect 1.1 and 1.5: today `labelHands` drops both hands when the labels are equal, even with the pose wrists next to them.
+  it.fails('1.1: two hands labelled "Left" with pose wrists on them keep both hands, each next to its own pose wrist', () => {
+    // Anatomical left (pose index 15) is on the image's right in the un-mirrored video.
+    const pose = poseWithWrists({ left: { x: 0.56, y: 0.5 }, right: { x: 0.44, y: 0.5 } });
+    const hands = handResultOf({ label: 'Left', score: 0.99, x: 0.56 }, { label: 'Left', score: 0.99, x: 0.44 });
+    const f = toLandmarkFrame({ ...handsBase, pose, hands });
+    expect(f.hands?.left?.[0]?.x).toBeCloseTo(0.56, 6);
+    expect(f.hands?.right?.[0]?.x).toBeCloseTo(0.44, 6);
+    expect(f.parts.leftHand.detected).toBe(true);
+    expect(f.parts.rightHand.detected).toBe(true);
+  });
+
+  // Defect 1.1: same case with no pose. The hand with the larger x is the anatomical left hand (un-mirrored image).
+  it.fails('1.2: two hands both labelled "Right" and no pose are placed by position: larger x is left', () => {
+    const hands = handResultOf({ label: 'Right', score: 0.99, x: 0.3 }, { label: 'Right', score: 0.99, x: 0.6 });
+    const f = toLandmarkFrame({ ...base, declared: ['hands'], required: requiredParts(['hands'], undefined, 'hand'), hands });
+    expect(f.hands?.left?.[0]?.x).toBeCloseTo(0.6, 6);
+    expect(f.hands?.right?.[0]?.x).toBeCloseTo(0.3, 6);
   });
 });
