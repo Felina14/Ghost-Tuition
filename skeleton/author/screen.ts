@@ -58,6 +58,7 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
   if (!deps.topBar) {
     const st = stage(doc, { view: 'author' });
     st.header.append(topBar(doc, { appName: 'Make your own lesson', controls: [{ id: 'back', label: 'Back to home', icon: 'back', onClick: () => deps.leave() }] }).element);
+    st.main.setAttribute('aria-label', 'Make your own lesson');
     container.append(st.root);
     host = st.main;
   }

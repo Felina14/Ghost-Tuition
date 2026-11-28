@@ -1,6 +1,7 @@
 import { GHOST_FILL_ALPHA } from '../../constants';
 import { svgEl } from '../dom';
-import { characterRoot, faceGroup, type CharacterOptions } from './face';
+import { ANIM_ATTR } from '../motion';
+import { characterRoot, drawsStill, faceGroup, type CharacterOptions } from './face';
 
 /** The hem has this many scallops, each 19 wide across the 76 wide body. */
 export const GHOST_SCALLOPS = 4;
@@ -19,7 +20,7 @@ const POSES = {
  */
 export function ghostSvg(doc: Document, opts: CharacterOptions): SVGSVGElement {
   const svg = characterRoot(doc, 'ghost', opts);
-  const motion = opts.reducedMotion !== true;
+  const motion = !drawsStill(doc, opts);
   const p = POSES[opts.expression];
 
   const scallops = Array.from({ length: GHOST_SCALLOPS }, () => 'a9.5 9.5 0 0 1 -19 0').join(' ');
@@ -34,7 +35,8 @@ export function ghostSvg(doc: Document, opts: CharacterOptions): SVGSVGElement {
   p.nubs.forEach(([x, y, tilt], i) => {
     const nub = svgEl(doc, 'ellipse', { cx: '0', cy: '0', rx: '5.5', ry: '9', class: 'bones-char-skin bones-char-edge' });
     const outer = svgEl(doc, 'g', { transform: `translate(${x} ${y}) rotate(${tilt})`, 'data-part': 'hand' });
-    const inner = svgEl(doc, 'g', { class: motion && opts.expression === 'happy' && i === 1 ? 'bones-hand bones-wave' : 'bones-hand' });
+    const waves = opts.expression === 'happy' && i === 1;
+    const inner = svgEl(doc, 'g', { class: motion && waves ? 'bones-hand bones-wave' : 'bones-hand', ...(waves ? { [ANIM_ATTR]: 'bones-wave' } : {}) });
     inner.append(nub);
     outer.append(inner);
     arms.append(outer);

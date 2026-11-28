@@ -14,6 +14,7 @@ import { createAvatar } from '../skeleton/avatar/renderer';
 import { createLiveRegion } from '../skeleton/a11y/liveRegion';
 import { watchReducedMotion } from '../skeleton/a11y/reducedMotion';
 import { startRouter } from '../skeleton/shell/route';
+import { watchMotion } from '../skeleton/ui/motion';
 import { renderStyleguide } from '../skeleton/shell/styleguide';
 
 // Host entry. Each App's index.ts registers its code with the Skeleton. Reading the manifests is
@@ -75,6 +76,8 @@ function showApp(root: HTMLElement): () => void {
 }
 
 if (root) {
+  // Loop animations follow prefers-reduced-motion for the whole page, live, with no reload (visual-design Req 6.6).
+  watchMotion(document, window);
   // `/styleguide` or `#/styleguide` shows the styleguide only: no Shell, Tracker, voice client or Relay is created.
   startRouter(window, {
     home: () => showApp(root),

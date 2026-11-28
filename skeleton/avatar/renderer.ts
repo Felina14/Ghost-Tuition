@@ -1,6 +1,6 @@
 import { expressionFor } from '../coach/expression';
 import { getCoachSkin } from '../coach/skins';
-import { GLOW_BLUR_PX, RENDER_MAX_DPR } from '../constants';
+import { GLOW_BLUR_PX, RENDER_MAX_DPR, STEADY_GLOW_ALPHA } from '../constants';
 import type { CoachSkinId } from '../types/coach';
 import type { GateEffect, GateState } from '../gate/gate';
 import { pauseStatus } from '../gate/gate';
@@ -231,7 +231,7 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     }
     const reduced = opts.reducedMotion();
     const overlay = selectOverlay({ paused, result, reducedMotion: reduced });
-    const gAlpha = overlay.glow === 'fade' ? glowAlpha(t - resultAt, reduced) : 0;
+    const gAlpha = overlay.glow === 'fade' ? glowAlpha(t - resultAt, reduced) : overlay.glow === 'steady' ? STEADY_GLOW_ALPHA : 0;
     // The learner area: the right half of the one canvas (split), or the whole learner canvas (panels).
     const half = panels ? 0 : cssW / 2;
     const top = panels ? 8 : 36;

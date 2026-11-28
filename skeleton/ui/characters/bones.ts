@@ -1,5 +1,5 @@
 import { svgEl } from '../dom';
-import { characterRoot, faceGroup, handGroup, type CharacterOptions } from './face';
+import { characterRoot, drawsStill, faceGroup, handGroup, type CharacterOptions } from './face';
 
 export interface BonesOptions extends CharacterOptions {
   /** Adds the small wave to the raised hand of the `happy` pose. Ignored by the other poses. */
@@ -20,7 +20,7 @@ const POSES = {
  */
 export function bonesSvg(doc: Document, opts: BonesOptions): SVGSVGElement {
   const svg = characterRoot(doc, 'bones', opts);
-  const motion = opts.reducedMotion !== true;
+  const motion = !drawsStill(doc, opts);
   const p = POSES[opts.expression];
 
   // Glow first, behind everything: two wide translucent strokes around the skull (cheap, no blur filter).
@@ -36,7 +36,7 @@ export function bonesSvg(doc: Document, opts: BonesOptions): SVGSVGElement {
 
   const arms = svgEl(doc, 'g', { 'data-part': 'arms', 'data-pose': p.pose });
   for (const [x1, y1, x2, y2] of [p.left, p.right]) arms.append(svgEl(doc, 'line', { x1: String(x1), y1: String(y1), x2: String(x2), y2: String(y2), class: 'bones-char-arm' }));
-  p.hands.forEach(([x, y], i) => arms.append(handGroup(doc, x as number, y as number, { wave: motion && opts.waving === true && opts.expression === 'happy' && i === 0 })));
+  p.hands.forEach(([x, y], i) => arms.append(handGroup(doc, x as number, y as number, { wave: opts.waving === true && opts.expression === 'happy' && i === 0, motion })));
 
   const head = svgEl(doc, 'g', { 'data-part': 'head' });
   head.append(

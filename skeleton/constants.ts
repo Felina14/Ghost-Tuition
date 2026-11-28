@@ -83,6 +83,8 @@ export const PLAYBACK_SPEED_MAX = 2;
 export const SUCCESS_GLOW_MS = 800;
 /** Small shadowBlur radius to hold the render rate (theme.md). */
 export const GLOW_BLUR_PX = 8;
+/** Strength of the steady success glow under Reduced_Motion (theme.md: "a steady glow plus a check icon, not a pulse"). 0.6 is clearly visible against the dark panel yet below the 1.0 peak of the fade, so it reads as calm, and it never changes over time. */
+export const STEADY_GLOW_ALPHA = 0.6;
 /** The longest `audience` line ("who it is for") a manifest may give, counted after trimming. A card shows it in one or two lines next to an icon at 320px width; 80 characters fits two lines of a phone card without cutting words. */
 export const MAX_AUDIENCE_CHARS = 80;
 /** Caps canvas fill cost on high-density displays. */

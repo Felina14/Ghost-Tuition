@@ -121,6 +121,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       st.header.append(bar.element);
       ctx.container.append(st.root);
       ownStage = st.root;
+      st.main.setAttribute('aria-label', m.title);
       chrome = { topBar: bar, main: st.main, footer: st.footer as HTMLElement };
     }
     const wrap = doc.createElement('div');

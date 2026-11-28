@@ -115,6 +115,8 @@ export function createShell(deps: ShellDeps): Shell {
     const s = stage(doc, { view: viewName, ...(opts.bottom ? { bottom: true } : {}), ...(opts.panels ? { layout: 'panels' as const } : {}) });
     const bar = topBar(doc, { appName, controls: [{ id: 'back', label: 'Back to home', icon: 'back', onClick: () => shell.showHome() }] });
     s.header.append(bar.element);
+    // Screens without an h1 name their main region instead (Req 20.3).
+    s.main.setAttribute('aria-label', appName);
     root.append(s.root);
     return { s, bar };
   };

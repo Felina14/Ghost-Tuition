@@ -146,9 +146,26 @@ No app ships in this repository yet. The four planned apps are Phantom Abacus, B
 - **Bones Sign** will check single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign will come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers**, and it will be reviewed by someone who signs before it is submitted. Its limits will be listed here.
 - **Air Braille** will teach the Braille code and writing, not tactile reading.
 
+## Design
+
+The look is set by `.kiro/steering/theme.md` and built in `skeleton/ui/` (spec `visual-design`). Apps never style the shell: they give a title, a one-line description, and optionally an `icon` id and an `audience` line in `lesson.json`.
+
+- **Tokens.** Every colour, radius, spacing step, shadow, glow and font stack is a CSS variable in `skeleton/ui/tokens.css`, named with a `--bones-` prefix (`--bones-bone`, `--bones-accent-warm`, `--bones-radius-lg`). Components read only these variables. An app theme may override `--bones-accent-warm` and the two decoration accents, nothing else. A test computes the WCAG contrast of every text, accent and border colour and checks the ratios printed in `theme.md`.
+- **Fonts.** One Google Fonts request loads Baloo Thambi 2 (headings, buttons, card titles; it has Tamil glyphs in the same rounded style), Noto Sans and Noto Sans Tamil (body text), with `display=swap`. The URL is in `index.html` and `skeleton/ui/fonts.ts`, and a test keeps them equal.
+- **Icons.** An app picks its home-card icon from a fixed set of shape names: `beads`, `hands`, `pencil`, `dots`, `body`, `mic`, `star`, `spark` (the default). To add one, add the id to `ICON_IDS` and its drawing to `PARTS` in `skeleton/ui/icons.ts`. Name the shape, never an app. The manifest parser rejects any other value.
+- **Characters.** Bones and the Ghost are inline SVG with happy, thinking and cheering faces. The face comes from the coach event (correct cheers, a mistake thinks, anything else stays happy), never from model text.
+- **Motion.** Every loop (the bob, blink and wave of the characters) runs only when `prefers-reduced-motion` allows it, and the page follows a change of the setting without a reload. Under reduced motion a success shows a steady glow with the check icon and the word "Correct" instead of a fading glow.
+- **Styleguide.** `/styleguide` shows every token, with its value and contrast, and every shared component, built with the same code the screens use. It needs no camera, microphone or network. On static hosting use `#/styleguide`, which works with no server rule. The path form `/styleguide` works with `npm run dev`. On S3 and CloudFront it needs a custom error response that returns `index.html` for a 403 or 404; that rule is not set up here.
+
+**Design limits**
+
+- The fonts load from Google Fonts. Offline, or with the fonts blocked, the page falls back to the system fonts. It stays usable but looks plainer, and Tamil then depends on the device's own Tamil font.
+- Tamil rendering at small sizes has not been checked on a low-end Android phone.
+- Everything a person has to look at is still open: the overall look, a friendly-not-scary check with an adult and a child, the 320px phone layout, how the camera image lines up with the learner skeleton, and the frame rate with the glow (spec `visual-design`, tasks marked "needs human").
+
 ## Accessibility
 
-Every control is a native element in reading order with a visible focus outline. Every spoken prompt has a caption. Colour is never the only signal: states use an icon, a label or an outline as well. `prefers-reduced-motion` replaces glows and flashes with a static icon and text, and stops demonstrations from playing by themselves. Text colours meet WCAG AA against the dark background (a test computes the contrast). Pause, resume, mistake and success are announced through a polite live region. Every feature has a non-camera or non-voice path where one is feasible.
+Every control is a native element in reading order with a visible focus outline. Every spoken prompt has a caption. Colour is never the only signal: states use an icon, a label or an outline as well. `prefers-reduced-motion` stops every loop and pulse and replaces the success fade with a steady glow plus a check icon and text, and stops demonstrations from playing by themselves. Text colours meet WCAG AA against the dark background (a test computes the contrast). Pause, resume, mistake and success are announced through a polite live region. Every feature has a non-camera or non-voice path where one is feasible.
 
 ## Licence
 

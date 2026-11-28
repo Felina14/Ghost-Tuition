@@ -28,8 +28,8 @@ describe('selectOverlay', () => {
   it('success: check icon and the word Correct, plus a fading glow', () => {
     expect(selectOverlay({ paused: false, result: ok, reducedMotion: false })).toMatchObject({ kind: 'success', icon: 'check', label: 'Correct', glow: 'fade', announce: 'Correct' });
   });
-  it('success under Reduced_Motion: the same icon and text, but no glow animation', () => {
-    expect(selectOverlay({ paused: false, result: ok, reducedMotion: true })).toMatchObject({ kind: 'success', icon: 'check', label: 'Correct', glow: 'none' });
+  it('success under Reduced_Motion: the same icon and text, and a steady glow instead of the fade (visual-design Req 6.4)', () => {
+    expect(selectOverlay({ paused: false, result: ok, reducedMotion: true })).toMatchObject({ kind: 'success', icon: 'check', label: 'Correct', glow: 'steady' });
   });
   it('paused: dimmed skeleton, pause icon and the banner text, and it wins over any result', () => {
     for (const result of [null, ok, mistake(), unc]) {
@@ -54,7 +54,7 @@ describe('selectOverlay', () => {
   });
 
   it('Reduced_Motion never selects an animated glow, whatever the state', () => {
-    fc.assert(fc.property(fc.boolean(), fc.constantFrom<CheckResult | null>(null, ok, unc, mistake()), (paused, r) => selectOverlay({ paused, result: r, reducedMotion: true }).glow === 'none'));
+    fc.assert(fc.property(fc.boolean(), fc.constantFrom<CheckResult | null>(null, ok, unc, mistake()), (paused, r) => selectOverlay({ paused, result: r, reducedMotion: true }).glow !== 'fade'));
   });
 });
 
@@ -236,13 +236,22 @@ describe('avatar renderer with a fake canvas', () => {
     expect(w.sets.filter((s) => s.prop === 'shadowBlur' && (s.value as number) > 0)).toHaveLength(0);
   });
 
-  it('under Reduced_Motion the glow is never drawn, but the icon and text still are', () => {
+  // visual-design Req 6.4 (theme.md wins over skeleton-core Req 19.5): under Reduced_Motion a success shows a steady glow,
+  // the same on every frame, beside the check icon and text. It never fades or pulses.
+  it('under Reduced_Motion the success glow is steady, never animated, and the icon and text are still drawn', () => {
     const w = fakeWorld(true);
     w.avatar.setLearner(rawFrame());
     w.avatar.start();
     w.avatar.showResult(ok);
-    w.tick(10);
-    expect(w.sets.filter((s) => s.prop === 'shadowBlur' && (s.value as number) > 0)).toHaveLength(0);
+    const glowAt = (t: number): unknown[] => {
+      w.sets.length = 0;
+      w.tick(t);
+      return w.sets.filter((s) => s.prop === 'shadowBlur' || s.prop === 'globalAlpha').map((s) => s.value);
+    };
+    const early = glowAt(10);
+    expect(w.sets.some((s) => s.prop === 'shadowBlur' && (s.value as number) > 0)).toBe(true);
+    expect(glowAt(SUCCESS_GLOW_MS / 2)).toEqual(early);
+    expect(glowAt(SUCCESS_GLOW_MS * 10)).toEqual(early);
     expect(w.calls.some((c) => c.startsWith('fillText(Correct'))).toBe(true);
   });
 

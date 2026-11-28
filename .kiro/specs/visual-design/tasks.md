@@ -145,16 +145,16 @@
   - [x] 6.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 7. Final checks
-  - [ ] 7.1 Cross-cutting tests
+  - [x] 7.1 Cross-cutting tests
     - P5 (no hard-coded colours in `components.css` and `skeleton/ui/**`), P9 (no App names), the boundary script, an axe-style structural pass on each screen in jsdom if a lightweight checker is already a dependency (otherwise the structural asserts already written: one `h1` or labelled `main`, heading order, landmarks, `lang`).
     - _Req 1.3, 20.3, 21.1, 21.3_
-  - [ ] 7.2 Reduced motion end to end
+  - [x] 7.2 Reduced motion end to end
     - A jsdom test with a fake `matchMedia` that toggles `reduce` while the home, lesson, overlay and recap are open: loop classes disappear, the success glow shows a steady glow with check icon and text, and no reload is needed.
     - _Req 6.3, 6.4, 6.6_
-  - [ ] 7.3 Documentation
+  - [x] 7.3 Documentation
     - Update the README with a short "Design" section (tokens, fonts, how to add an icon id, the `/styleguide` route, the hash form for static hosting, and a note that a CloudFront custom error response is needed for the path form, not applied here). List the design limits honestly (fonts load from Google Fonts, Tamil small-size rendering not yet checked on low-end Android).
     - _Req 19.1_
-  - [ ] 7.4 Final verification
+  - [x] 7.4 Final verification
     - Run `npm test`, `npx tsc --noEmit`, `npm run check-boundaries` and `npm run build`. Report anything that fails. Do not deploy.
     - _Req 22.5_
   - [ ] 7.5 **(needs human)** Design review

@@ -18,8 +18,11 @@ export interface Overlay {
   /** Draw the paused banner. */
   readonly banner: boolean;
   readonly dimLearner: boolean;
-  /** `fade` is the only animated glow. It never applies under Reduced_Motion. */
-  readonly glow: 'none' | 'fade';
+  /**
+   * `fade` is the only animated glow and never applies under Reduced_Motion. `steady` is its Reduced_Motion stand-in
+   * for a success: a constant glow beside the check icon and text (theme.md, visual-design Req 6.4).
+   */
+  readonly glow: 'none' | 'fade' | 'steady';
   /** What the ARIA live region says when this overlay appears (Req 27.6). */
   readonly announce: string | null;
 }
@@ -46,7 +49,7 @@ export function selectOverlay(input: OverlayInput): Overlay {
   if (!r) return NONE;
   switch (r.status) {
     case 'correct':
-      return { kind: 'success', icon: 'check', label: 'Correct', outline: 'none', target: null, banner: false, dimLearner: false, glow: input.reducedMotion ? 'none' : 'fade', announce: 'Correct' };
+      return { kind: 'success', icon: 'check', label: 'Correct', outline: 'none', target: null, banner: false, dimLearner: false, glow: input.reducedMotion ? 'steady' : 'fade', announce: 'Correct' };
     case 'mistake': {
       const text = `${r.mistake.bodyPart}: ${r.mistake.hint}`;
       return { kind: 'mistake', icon: 'cross', label: text, outline: 'solid', target: r.mistake.bodyPart, banner: false, dimLearner: false, glow: 'none', announce: text };
