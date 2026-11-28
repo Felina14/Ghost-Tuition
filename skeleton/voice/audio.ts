@@ -24,13 +24,16 @@ export function pcm16leToFloat32(bytes: Uint8Array): Float32Array {
   return out;
 }
 
-/** Floats to 16-bit little-endian PCM, clamped to [-1, 1]. */
+/**
+ * Floats to 16-bit little-endian PCM, clamped to [-1, 1]. The scale is 32768 in both directions, the same as
+ * `pcm16leToFloat32`, so a round trip is within one 16-bit step for every input; +1 clamps to 32767.
+ */
 export function float32ToPcm16le(samples: Float32Array): Uint8Array {
   const out = new Uint8Array(samples.length * 2);
   const view = new DataView(out.buffer);
   for (let i = 0; i < samples.length; i++) {
     const s = Math.max(-1, Math.min(1, samples[i] as number));
-    view.setInt16(i * 2, s < 0 ? Math.round(s * 32768) : Math.round(s * 32767), true);
+    view.setInt16(i * 2, Math.min(32767, Math.round(s * 32768)), true);
   }
   return out;
 }

@@ -48,27 +48,27 @@
   - [x] 2.5 Add unit tests from a table of invalid and valid manifests (independent reference, not a round trip)
     - _Requirements: 1.2, 1.3, 1.4, 6.3, 10.2_
 
-- [ ] 3. Strokes (pure)
-  - [ ] 3.1 Implement `normaliseStrokes(strokes)` in `skeleton/strokes/normalise.ts`
+- [x] 3. Strokes (pure)
+  - [x] 3.1 Implement `normaliseStrokes(strokes)` in `skeleton/strokes/normalise.ts`
     - Bounding box of all points of all strokes, subtract the minimum corner, divide by the longer side with one factor for x and y, keep stroke count, order, point counts and timestamps, drop `source`. Return `null` when there are no points or the longer side is below `MIN_STROKE_EXTENT`.
     - _Requirements: 4.7, 4.8, 4.9, 4.10_
-  - [ ] 3.2 Write the property tests for translation and scale invariance and for range (P33, P34, P35)
+  - [x] 3.2 Write the property tests for translation and scale invariance and for range (P33, P34, P35)
     - Generators: attempts of 1 to 5 strokes with 2 to 40 points and extent above `MIN_STROKE_EXTENT`; translations in [-1000, 1000]; scale in [0.1, 10] about any centre; tolerance `1e-9`.
     - P35: every coordinate in [0, 1], longer side equals 1, structure and timestamps preserved.
     - _Requirements: 4.8, 4.11, 4.12, 4.13_
-  - [ ] 3.3 Write the property test for determinism and the not-normalisable boundary (P44)
+  - [x] 3.3 Write the property test for determinism and the not-normalisable boundary (P44)
     - _Requirements: 4.9, 4.14_
-  - [ ] 3.4 Add unit tests that compare against a hand-written formula on fixed strokes (vertical line, diagonal, "L" shape)
+  - [x] 3.4 Add unit tests that compare against a hand-written formula on fixed strokes (vertical line, diagonal, "L" shape)
     - _Requirements: 4.7_
-  - [ ] 3.5 Implement the pure Stroke_Builder `appendPoint`
+  - [x] 3.5 Implement the pure Stroke_Builder `appendPoint`
     - Drop a point closer than `MIN_STROKE_POINT_DISTANCE` to the last kept point, always keep the first point, report `full` at `MAX_STROKE_POINTS`.
     - _Requirements: 2.7, 3.4_
-  - [ ] 3.6 Write the property test for the builder limits (P46)
+  - [x] 3.6 Write the property test for the builder limits (P46)
     - _Requirements: 2.7, 3.4_
-  - [ ] 3.7 Implement the attempt buffer reducer (`add`, `undoLast`, `clear`, `done`)
+  - [x] 3.7 Implement the attempt buffer reducer (`add`, `undoLast`, `clear`, `done`)
     - `done` returns the attempt and empties the buffer. `undoLast` and `clear` deliver nothing.
     - _Requirements: 4.1, 4.3, 4.4_
-  - [ ] 3.8 Write unit tests for the attempt buffer (order, undo, clear, done empties)
+  - [x] 3.8 Write unit tests for the attempt buffer (order, undo, clear, done empties)
     - _Requirements: 4.1, 4.3, 4.4_
 
 - [ ] 4. Pointer model and air-pen core (pure)
