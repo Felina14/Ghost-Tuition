@@ -1,12 +1,96 @@
 # Phantom Abacus
 
-Phantom Abacus teaches the soroban with Bones. It is a practice companion, not a replacement for a teacher.
-The spec is in `.kiro/specs/app-abacus/`. This file is filled in further as the tasks are done.
+Phantom Abacus teaches the soroban, the Japanese abacus, with Bones. Bones shows a move on an on-screen soroban, asks the learner to repeat it, checks it, names the mistake, lets the learner try again and moves on. The soroban has three rods. Each rod has one upper bead worth 5 and four lower beads worth 1 each. Over the lessons the abacus fades until the learner calculates on an imagined one.
+
+**Phantom Abacus is a practice companion, not a replacement for a teacher.** It checks whether the beads and the answer are right. It cannot see everything a teacher sees, such as posture, speed and habit. A teacher who knows the soroban should still guide the learner.
+
+The spec is in `.kiro/specs/app-abacus/` (`requirements.md`, `design.md`, `tasks.md`). The App uses only the Skeleton's public API (`skeleton/index.ts`): it holds the lesson, the judging code, a recap and a theme, and draws nothing itself.
+
+## What the learner does
+
+### Moving the beads
+
+| Way | How |
+|---|---|
+| **In the air** (camera) | Hold the right hand in front of the camera. The camera image is split into three vertical thirds, one per rod. The ones rod is on the learner's right, which is the **left** third of the unmirrored camera image. The middle of the image is the beam: a fingertip above it works the upper bead, below it works the lower beads. |
+| **Touch** (phone or tablet) | Tap a bead to move it and every bead between it and the beam, or drag a bead toward or away from the beam. |
+| **Keyboard** | `Left` and `Right` choose the rod (`Left` goes to a higher rod, as drawn). `Up` pushes one lower bead to the beam, `Down` pulls one away. `B` moves the upper bead. `Enter` checks the answer. `Backspace` puts the rods back to where the Problem starts. |
+
+Every part of a lesson works with the keyboard alone and with no camera or microphone.
+
+### How the technique is judged (mid-air only)
+
+The App follows real soroban technique:
+
+| Move | Finger |
+|---|---|
+| Push lower beads up to the beam (**set**) | thumb |
+| Pull lower beads down from the beam (**remove**) | index finger |
+| Move the upper bead, either way | index finger |
+
+The finger is decided from the wrist-relative hand, so moving the whole hand does not count as moving a finger. The rod, the bead and the direction are decided from where the fingertip is in the camera image. A wrong finger gets a short, kind hint such as "You used your thumb to remove. Use your index finger." A move on a rod the Problem does not use gets "Move your hand over the Rod for the ones." When the finger cannot be told apart, or a bead is already at its limit, the result is **uncertain**: it is never counted as a mistake. Touch and keyboard moves are never judged for technique.
+
+### The levels
+
+1. **Digits.** Show 1 to 9 on the ones rod, then 0 (clear the rod, starting from 7).
+2. **Add and subtract.** Twelve two-rod Problems, six additions and six subtractions, all with direct moves (no complement), staying between 0 and 99.
+3. **Five complement.** Six Problems on the ones rod where there are not enough bottom beads, such as 3 + 4: add 5 with the top bead, then take away 1.
+
+Each Problem needs two correct answers in a row. The answer is judged by the value of the beads, not by how they got there.
+
+### The four support modes
+
+The Skeleton's lesson engine lowers the support as the learner gets it right, and raises it after mistakes:
+
+1. **visible**: the full abacus.
+2. **faded**: the abacus at half strength, with the rod values written as numbers.
+3. **outline**: only an outline of the rods and beads, with the numbers.
+4. **invisible** (*anzan*, mental calculation): no abacus at all.
+
+### Invisible mode
+
+In invisible mode the App **never judges an imagined abacus**. The hand, touch and keys move nothing, and the abacus is not described aloud or in text. The learner gives the **answer** by voice (push to talk) or by typing it, and only that number is judged. A spoken or typed answer is read as digits ("42") or English number words up to "nine hundred ninety-nine" ("forty two", "one hundred and five"). Anything else is "uncertain" ("I did not catch a number. Try again") and does not count.
+
+### Ghost numbers and the recap
+
+Each Problem arrives as a little ghost carrying its number, and solving it banishes it. At the end of a session the Skeleton shows a short recap, written by this App as plain text from the Problems practised and the totals. No text leaves the browser for it.
+
+## Limits
+
+- **The air-gesture numbers are untuned.** Every threshold in `constants.ts` is a starting value from the design. They have not been checked on a real camera yet, so the mid-air finger, rod and direction detection may be too strict or too loose. A very slow, deliberate finger movement (under 0.02 of a palm length between two frames) is treated as drift and does nothing. Real accuracy numbers will be added here once they are measured (see task 15.6).
+- **Right hand only.** Left-handed learners use touch or the keyboard.
+- **English speech only.** Answers are understood in English (`en-US`) only, spoken or typed.
+- **Tracking loss in invisible mode.** The lesson still pauses when the camera loses the hand, even though invisible mode does not need the hand. Typing the answer works after the learner returns, and the non-camera path avoids the camera altogether.
+- **A typed answer also counts in the visible modes.** The Skeleton shows the typed-answer box at every support level, and the answer Checker does not know the support level.
+- **Not a sign of mastery.** Passing the levels shows the learner can work the beads and give answers. It does not replace a teacher's assessment.
+- **Not yet reviewed by a soroban teacher.** The hints, the demo wording and the level order should be checked by a person who teaches the soroban (task 11.6).
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `lesson.json` | The manifest: 28 Problems in three levels, the four support levels and the inputs. |
+| `soroban.ts` | The bead model: `stateOf`, `valueOf`, `applyMove`, `clampCount`. Each number from 0 to 999 has exactly one bead state. |
+| `layout.ts` | Board and camera geometry: rods, bead positions, the three camera thirds, the beam. |
+| `airGesture.ts` | Mid-air detection: finger, rod, bead, direction, count, and the hold-still end of an attempt. |
+| `interpreter.ts` | Turns frames, touch, keys and the lesson context into bead events. Holds the bead state. |
+| `technique.ts`, `hints.ts` | The thumb and index rules and the one table of hint texts. |
+| `rules.ts` | Turns an event into `correct`, `mistake` or `uncertain`. |
+| `checker.ts` | Judges a spoken or typed answer. |
+| `recap.ts`, `captions.ts` | The recap text, the live-region text for the beads, and the captions. |
+| `target.ts`, `types.ts`, `constants.ts` | The Item target reader, shared types, and every named threshold with its rationale. |
+| `theme.css`, `index.ts` | Decoration only, and the registration with the Skeleton. |
+| `tests/` | Vitest and fast-check tests for the above. The tests that need Skeleton internals are in the repository's `tests/` folder. |
+
+## Tests
+
+`npm test` runs everything. The judging code is pure and tested without a camera, a microphone, a network or any AWS credential. Properties include: the bead/number bijection for 0 to 999, every move keeping the state in range, set then remove restoring the state, tracking loss and flagged hand frames never changing the beads, and the same input always giving the same events.
+
+`npm run stats` prints the lines of code in `/skeleton` and in `apps/abacus` as separate rows. `lesson.json` is counted as code, so the App's row includes its 28 Problems.
 
 ## Skeleton needs
 
-Checked against `skeleton/index.ts`, `skeleton/types/` and the manifest parser (task 1.1). A missing item is a generic Skeleton feature
-to specify and build separately. The App draws nothing itself and works around nothing (requirement 19.3).
+Checked against `skeleton/index.ts`, `skeleton/types/` and the manifest parser (task 1.1). A missing item is a generic Skeleton feature to specify and build separately. The App draws nothing itself and works around nothing (requirement 19.3).
 
 | # | Addition | Status | Evidence |
 |---|---|---|---|
@@ -18,13 +102,11 @@ to specify and build separately. The App draws nothing itself and works around n
 | S6 | Practice-test mode (generic) | not built yet | Built in this spec, task 13. |
 | S7 | Featured App and hero action (generic) | not built yet | Built in this spec, task 14. |
 
-What this blocks (from `tasks.md`): task 9.3 (blocked on S1, S2, S3); the context cases of task 9.2 and the Interpreter's `context` input
-(S4); the manifest parse check of task 11.5 (S5). The pure logic of tasks 2 to 8 does not depend on any of them and can be built now.
-If S4 is not built, the design's fallback is to start every attempt at 0 and drop requirement 2.7 and 11.2; if S5 is not built, record a hand demonstration per Item in Author Mode (needs a person).
+What this blocks (from `tasks.md`): task 9.3 (blocked on S1, S2, S3); the context cases of task 9.2 and the Interpreter's `context` input (S4); the parse of `lesson.json` as it is (S5, and the `featured` and `practiceTest` flags of tasks 13 and 14). Until those exist, the Skeleton lists Phantom Abacus under "Apps that could not be loaded". If S4 is not built, the design's fallback is to start every attempt at 0 and drop requirements 2.7 and 11.2. If S5 is not built, a hand demonstration per Item has to be recorded in Author Mode (needs a person).
 
-## More Skeleton needs found while building the App
+### More Skeleton needs found while building the App
 
-Found in tasks 9 and 10. None of them is worked around with App code.
+None of them is worked around with App code.
 
 | # | Need | Status | Notes |
 |---|---|---|---|
@@ -32,7 +114,7 @@ Found in tasks 9 and 10. None of them is worked around with App code.
 | S9 | An App theme hook | **missing** | `theme.css` is scoped to `[data-app='abacus']`, but the lesson stage does not set a `data-app` attribute yet. Until it does (a generic attribute carrying the manifest id), the decoration does not show. Nothing breaks without it. |
 | S10 | Support level for the answer Checker | **missing** | The transcript Checker cannot tell the support level, and the typed-answer control is shown at every level. A correct typed answer therefore also counts when the beads are visible. It is still the right answer, so this is accepted for now. |
 
-## Notes for the manifest (task 11)
+### Notes for the manifest
 
-- `speechLanguages` must use a code the Skeleton knows (`en-US` or `en-IN`), not `en` as the design text shows.
+- `speechLanguages` uses `en-US`, a code the Skeleton knows, not `en` as the design text shows.
 - Captions and the live-region text are in `captions.ts` (`describeState`, `supportCaption`, `demoCaption`, `CAPTIONS`). The Skeleton reads the live-region text from `committed(state).live.text`, once it reads `committed` at all (S1).

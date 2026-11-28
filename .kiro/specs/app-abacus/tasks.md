@@ -173,14 +173,14 @@
     - A person who teaches soroban checks the finger technique, the hint texts, the demo steps and the Level order. Record the changes made.
     - _Requirements: 8.2, 8.3, 8.4, 12.1_
 
-- [ ] 12. Boundary, documentation and scripts
-  - [ ] 12.1 Write the boundary test (A13)
+- [x] 12. Boundary, documentation and scripts
+  - [x] 12.1 Write the boundary test (A13)
     - Scan `apps/abacus/**` for `@mediapipe`, `getUserMedia`, `mediaDevices`, `AudioContext`, `WebSocket`, `/server`, `Date`, `Math.random` and deep `skeleton/<internal>` paths (with synthetic bad files to prove the scan fires). Scan `/skeleton` for `abacus` and `soroban`.
     - _Requirements: 1.9, 1.10, 4.5, 19.1, 20.14_
-  - [ ] 12.2 Write `apps/abacus/README.md`
+  - [x] 12.2 Write `apps/abacus/README.md`
     - What the App does, the practice-companion statement, how technique is judged, the three levels and four support modes, keyboard keys and touch, invisible mode (never judges the imagined abacus), the Skeleton needs found, the limits (air constants untuned, right hand only, English speech only, pause on tracking loss in invisible mode).
     - _Requirements: 1.2, 6.1, 14.1, 19.2_
-  - [ ] 12.3 Check that `npm run stats` counts `apps/abacus` separately from `/skeleton`
+  - [x] 12.3 Check that `npm run stats` counts `apps/abacus` separately from `/skeleton`
     - _Requirements: 1.1_
 
 - [ ] 13. Practice-test mode in the Skeleton (generic)
