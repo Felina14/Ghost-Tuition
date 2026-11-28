@@ -65,4 +65,61 @@ describe('constants', () => {
     });
     expect(count).toBe(18); // the 16 of design.md plus the two sway constants of task 12.3
   });
+
+  it('has the hand-overlap-tracking constants with their start values and sane ranges', () => {
+    // Values from .kiro/specs/hand-overlap-tracking/design.md, "New named constants".
+    expect([c.POSE_LEFT_ELBOW, c.POSE_RIGHT_ELBOW, c.POSE_LEFT_WRIST, c.POSE_RIGHT_WRIST]).toEqual([13, 14, 15, 16]);
+    expect(c.HAND_HOLD_MS).toBe(250);
+    expect(c.HAND_POSE_WRIST_MAX_DIST).toBe(0.15);
+    expect(c.HAND_CONTINUITY_MAX_AGE_MS).toBe(1000);
+    expect(c.HAND_CONTINUITY_MAX_DX).toBe(0.25);
+    expect(c.HAND_ASSIGN_MARGIN).toBe(0.02);
+    expect(c.HAND_OVERLAP_IOU).toBe(0.15);
+    expect(c.HAND_OVERLAP_SETTLE_MS).toBe(100);
+    expect([c.HAND_NUM_HANDS, c.HAND_MIN_DETECTION_CONFIDENCE, c.HAND_MIN_PRESENCE_CONFIDENCE, c.HAND_MIN_TRACKING_CONFIDENCE]).toEqual([2, 0.5, 0.4, 0.3]);
+    expect(c.MIN_FEATURE_VISIBLE_FRAMES).toBe(3);
+    expect(c.POSE_CONTACT_DISTANCE).toBe(0.3);
+
+    // Positive durations and distances.
+    for (const v of [c.HAND_HOLD_MS, c.HAND_CONTINUITY_MAX_AGE_MS, c.HAND_OVERLAP_SETTLE_MS, c.HAND_POSE_WRIST_MAX_DIST, c.HAND_CONTINUITY_MAX_DX, c.HAND_ASSIGN_MARGIN, c.POSE_CONTACT_DISTANCE]) {
+      expect(v).toBeGreaterThan(0);
+    }
+    // Thresholds are probabilities or overlap ratios, strictly inside 0..1.
+    for (const v of [c.HAND_OVERLAP_IOU, c.HAND_MIN_DETECTION_CONFIDENCE, c.HAND_MIN_PRESENCE_CONFIDENCE, c.HAND_MIN_TRACKING_CONFIDENCE]) {
+      expect(v).toBeGreaterThan(0);
+      expect(v).toBeLessThan(1);
+    }
+    expect(Number.isInteger(c.HAND_NUM_HANDS) && c.HAND_NUM_HANDS === 2).toBe(true);
+    expect(Number.isInteger(c.MIN_FEATURE_VISIBLE_FRAMES) && c.MIN_FEATURE_VISIBLE_FRAMES >= 1).toBe(true);
+
+    // Relations that matter to behaviour.
+    expect(c.HAND_HOLD_MS).toBeLessThan(c.LOSS_DEBOUNCE_WINDOW_MS); // a short hold, added to the debounce, not a second pause timer
+    expect(c.HAND_HOLD_MS + c.LOSS_DEBOUNCE_WINDOW_MS).toBeLessThan(1000); // a really lost hand still pauses in under a second
+    expect(c.HAND_HOLD_MS).toBeGreaterThanOrEqual(3 * (1000 / c.RECORDING_FRAME_RATE_HZ) - 1); // several frames at the minimum rate
+    expect(c.HAND_OVERLAP_SETTLE_MS).toBeLessThanOrEqual(c.HAND_HOLD_MS);
+    expect(c.HAND_CONTINUITY_MAX_AGE_MS).toBeGreaterThan(c.HAND_HOLD_MS);
+    expect(c.HAND_ASSIGN_MARGIN).toBeLessThan(c.HAND_POSE_WRIST_MAX_DIST);
+    expect(c.HAND_MIN_TRACKING_CONFIDENCE).toBeLessThanOrEqual(c.MP_MIN_TRACKING_CONFIDENCE); // looser than the default, on purpose
+    expect(c.HAND_MIN_PRESENCE_CONFIDENCE).toBeLessThanOrEqual(c.MP_MIN_DETECTION_CONFIDENCE);
+    expect(c.HAND_MIN_DETECTION_CONFIDENCE).toBe(c.MP_MIN_DETECTION_CONFIDENCE); // palm detection stays at the default
+    expect(c.POSE_CONTACT_DISTANCE).toBeGreaterThan(c.UNCERTAIN_MARGIN); // the uncertain band is narrower than the contact distance
+    expect(c.MIN_FEATURE_VISIBLE_FRAMES / c.RECORDING_FRAME_RATE_HZ).toBeLessThan(0.5); // under half a second of a fast sign
+  });
+
+  it('gives every hand-overlap-tracking constant a rationale comment of at least a sentence', () => {
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const start = lines.findIndex((l) => l.startsWith('// Hands that overlap or drop out'));
+    const end = lines.findIndex((l) => l.startsWith('// Input slots, coach skin and recap'));
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    let count = 0;
+    for (let i = start; i < end; i++) {
+      const line = lines[i] as string;
+      if (!line.startsWith('export const ')) continue;
+      count += 1;
+      const doc = lines[i - 1] ?? '';
+      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
+    }
+    expect(count).toBe(17);
+  });
 });

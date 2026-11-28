@@ -17,9 +17,18 @@ export interface MistakeEvent {
   readonly hint: string;
 }
 
+/** A required feature that could not be seen during the attempt, for the "I couldn't see your ..." notice. */
+export interface UnseenFeature {
+  /** The feature's name, as the checker calls it. */
+  readonly feature: string;
+  /** What the learner would call it, for example "right hand". */
+  readonly bodyPart: string;
+}
+
 export type CheckResult =
   | { readonly status: 'correct' }
-  | { readonly status: 'uncertain' }
+  /** `unseen` is set when the result is uncertain because required features were not visible. It is not a mistake. */
+  | { readonly status: 'uncertain'; readonly unseen?: readonly UnseenFeature[] }
   | { readonly status: 'mistake'; readonly mistake: MistakeEvent };
 
 /** The kinds of input a Checker can judge: landmark frames, normalised strokes or a transcript. */
@@ -33,6 +42,11 @@ export interface InputBySlot {
 }
 
 export interface Checker<TTarget, TSlot extends InputSlot = 'frame'> {
+  /**
+   * Declares that the checker judges through the feature helpers and never reads hand landmarks from flagged frames itself.
+   * Without it, a window containing a held, overlapping or duplicate-label hand is `uncertain` without calling the checker.
+   */
+  readonly occlusionAware?: true;
   /** Pure and deterministic. */
   check(input: InputBySlot[TSlot], target: TTarget): CheckResult;
 }

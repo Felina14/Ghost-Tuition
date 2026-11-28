@@ -94,17 +94,18 @@
     - P-H6 only generates labels that agree with the learner's geometry (MediaPipe "Right" on the larger x, "Left" on the smaller x). When a label contradicts the geometry, the fix intentionally differs from the old rule (design.md, tier 3); P-H2 covers that case.
     - _Requirements: 3.1 to 3.11_
 
-- [ ] 3. Constants and types
-  - [ ] 3.1 Add the named constants to `skeleton/constants.ts`, each with a rationale comment from `design.md`
+- [x] 3. Constants and types
+  - [x] 3.1 Add the named constants to `skeleton/constants.ts`, each with a rationale comment from `design.md`
     - `HAND_HOLD_MS`, `HAND_POSE_WRIST_MAX_DIST`, `HAND_CONTINUITY_MAX_AGE_MS`, `HAND_CONTINUITY_MAX_DX`, `HAND_ASSIGN_MARGIN`, `HAND_OVERLAP_IOU`, `HAND_OVERLAP_SETTLE_MS`, `HAND_NUM_HANDS`, `HAND_MIN_DETECTION_CONFIDENCE`, `HAND_MIN_PRESENCE_CONFIDENCE`, `HAND_MIN_TRACKING_CONFIDENCE`, `MIN_FEATURE_VISIBLE_FRAMES`, `POSE_CONTACT_DISTANCE`, `POSE_LEFT_WRIST`, `POSE_RIGHT_WRIST`, `POSE_LEFT_ELBOW`, `POSE_RIGHT_ELBOW`.
     - Extend `skeleton/constants.test.ts` so every new constant has a comment-bearing export and a sane range (positive, thresholds within 0..1).
     - _Requirements: 2.2, 2.5, 2.8, 2.9_
-  - [ ] 3.2 Add the types
+  - [x] 3.2 Add the types
     - `HandFlag`, `HandFlags`, `handFlags?` on `LandmarkFrame` and `NormalisedFrame`, `poseVisibility?` on the body `NormalisedFrame`, `PartStatus.held?`, `hasHandFlags`, `UnseenFeature`, `unseen?` on the `uncertain` `CheckResult`, `occlusionAware?` on `Checker`, `FeatureSpec`. Export from `skeleton/index.ts`. Update `skeleton/publicApi.test.ts` if it snapshots the exports.
     - _Requirements: 2.2, 2.3, 2.7 to 2.9, 3.8_
-  - [ ] 3.3 Extend `validateCheckResult` for `unseen`
+  - [x] 3.3 Extend `validateCheckResult` for `unseen`
     - Accepted only on `uncertain`, at most 8 entries, two non-blank strings each; invalid input is reported through the existing invalid-result path. Unit tests including the rejection cases.
     - _Requirements: 2.9_
+    - **Completion comment (task 3).** Constants are in `skeleton/constants.ts` in a block before the skeleton-extensions section (so the existing "exactly 18" count there is unchanged); tests in `skeleton/constants.test.ts`. Types: `HandFlag`, `HandFlags`, `PartStatus.held`, `handFlags` and `poseVisibility` on the frames in `skeleton/types/frame.ts`; `UnseenFeature`, `unseen` on `uncertain` and `Checker.occlusionAware` in `skeleton/types/judging.ts`; `hasHandFlags` in `skeleton/types/handFlags.ts` (internal, not exported from `skeleton/index.ts`); `FeatureSpec`, `FeatureKind`, `FeatureVerdict` and `ContactState` exported as types from `skeleton/index.ts` (they live in the `features.ts` stub until 5.1). `validateCheckResult` accepts `unseen` on `uncertain` only (`skeleton/checker/validateUnseen.test.ts`). `tests/fixtures/handTestSupport.ts` now imports the constants directly instead of using fallbacks.
 
 - [ ] 4. Fix: tracker (label resolution, hold, overlap settle)
   - [ ] 4.1 Implement `resolveHands` in `skeleton/tracker/hands.ts` (tiers: pose wrists, previous frame, label and horizontal order; then duplicate-label and overlap flags)

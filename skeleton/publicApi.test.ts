@@ -3,7 +3,7 @@ import * as api from './index';
 import { MAX_PUSH_TO_TALK_MS, MAX_RECAP_CHARS, MAX_TRANSCRIPT_CHARS, MIN_STROKE_EXTENT } from './constants';
 import { normaliseStrokes } from './strokes/normalise';
 import { normaliseTranscript } from './transcript/normalise';
-import type { AppRegistration, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId } from './index';
+import type { AppRegistration, ContactState, FeatureKind, FeatureSpec, FeatureVerdict, HandFlag, HandFlags, UnseenFeature, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId } from './index';
 
 describe('public API surface (8.4)', () => {
   it('exports the input helpers and the constants an App may read', () => {
@@ -56,5 +56,17 @@ describe('public API surface (8.4)', () => {
     const reg: AppRegistration<null> = { transcriptChecker: { checker, targetFor: () => null }, strokeChecker: { checker: strokeChecker, targetFor: () => null }, recap };
     expect([stroke.source, normalised.strokes.length, slot, input.text, coach, typeof reg.recap]).toEqual(['air', 0, 'transcript', 'x', 'ghost', 'function']);
     expect(checker.check(t, null).status).toBe('correct');
+  });
+
+  it('exposes the types of the occlusion-aware checking helpers (compile-time check)', () => {
+    const feature: FeatureSpec = { name: 'handshape-right', bodyPart: 'right hand', parts: [{ name: 'right hand', source: 'rightHand', indices: [0, 1] }] };
+    const kind: FeatureKind = 'hand';
+    const verdict: FeatureVerdict = { status: 'uncertain' };
+    const contact: ContactState = 'unknown';
+    const flag: HandFlag = 'held';
+    const flags: HandFlags = { left: flag };
+    const unseen: UnseenFeature = { feature: feature.name, bodyPart: feature.bodyPart };
+    const checker: Checker<null> = { occlusionAware: true, check: () => ({ status: 'uncertain', unseen: [unseen] }) };
+    expect([kind, verdict.status, contact, flags.left, checker.occlusionAware]).toEqual(['hand', 'uncertain', 'unknown', 'held', true]);
   });
 });

@@ -23,7 +23,7 @@ export const CALIBRATION_HOLD_DURATION_MS = 1000;
 export const MIN_SHOULDER_DISTANCE = 0.05;
 /** A typical wrist-to-middle-MCP length at normal distance is 0.08 to 0.15 of image width. 0.02 still admits hands pointing toward the camera and rejects degenerate detections. */
 export const MIN_WRIST_MCP_DISTANCE = 0.02;
-/** Above the 0.5 detection default so left/right is not guessed; ambiguous hands are omitted (Req 1.8). */
+/** Above the 0.5 detection default so left/right is not guessed from the label alone. Since hand-overlap-tracking it only applies when neither the pose wrists nor the previous frame can place a hand; such a hand below this score is omitted (Req 1.8). */
 export const HAND_LABEL_MIN_SCORE = 0.7;
 /** In normalised units (shoulder widths in body mode, wrist-to-MCP lengths in hand mode). About 4x typical landmark jitter (0.05 to 0.08), so a held pose does not flicker. Apps can set a tolerance per body part. */
 export const DEFAULT_POSE_TOLERANCE = 0.3;
@@ -105,6 +105,44 @@ export const MIC_SAMPLE_RATE = 16000;
 export const MIC_CHUNK_MS = 100;
 /** The relay's speech output is 24 kHz mono 16-bit PCM (design.md, "Message schema"). */
 export const SPEECH_SAMPLE_RATE = 24000;
+
+// Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
+// Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
+
+/** About 5 frames at the 20 fps minimum, long enough for the tracker to re-acquire after palm detection re-runs (one to three frames at 20 to 30 fps) and for a short occlusion. Short enough that a stale hand is never shown or judged for long. It adds to LOSS_DEBOUNCE_WINDOW_MS, so a really lost hand pauses after about 550 ms. */
+export const HAND_HOLD_MS = 250;
+/** In image-width units after aspect correction. A hand's wrist and the pose wrist are normally within 0.05; 0.15 is the upper end of a wrist-to-MCP length (0.08 to 0.15), so a hand more than a hand-length from every pose wrist is not matched by pose. */
+export const HAND_POSE_WRIST_MAX_DIST = 0.15;
+/** The previous-frame reference for a hand is trusted for one second only; after that the hand may be anywhere. */
+export const HAND_CONTINUITY_MAX_AGE_MS = 1000;
+/** In image-width units. The largest horizontal wrist move since the last live frame that still counts as the same hand within HAND_CONTINUITY_MAX_AGE_MS; a quarter of the image in one second is a fast arm swing. */
+export const HAND_CONTINUITY_MAX_DX = 0.25;
+/** In image-width units, about 2x wrist landmark jitter (0.01). When the best and second-best side assignments differ by less, the pair is too close to call and both hands are flagged as overlapping. */
+export const HAND_ASSIGN_MARGIN = 0.02;
+/** Intersection over union of the two aspect-corrected hand bounding boxes. Hands side by side in a neutral pose share a thin border (under 0.05); at a sixth of their area the fingers occlude each other and landmarks are often swapped or distorted. A start value to tune on camera. */
+export const HAND_OVERLAP_IOU = 0.15;
+/** Two frames at 20 fps. After the boxes separate the tracker needs a frame or two to recover clean landmarks, and just before contact the IoU is under the threshold while fingers already hide each other, so hand frames near an overlap are not clear. */
+export const HAND_OVERLAP_SETTLE_MS = 100;
+/** A learner has two hands. More would only add ghost detections that label resolution would have to reject. */
+export const HAND_NUM_HANDS = 2;
+/** MediaPipe's default (0.5) for palm detection. Lowering it admits false palms (faces, fists on a table) that then compete in label resolution, so it stays. */
+export const HAND_MIN_DETECTION_CONFIDENCE = 0.5;
+/** Slightly under the 0.5 default. A lower presence threshold keeps the cheap tracker alive through partial occlusion by the other hand, so palm detection re-runs less often. Not much lower, because a very low value keeps tracking a distorted hand. */
+export const HAND_MIN_PRESENCE_CONFIDENCE = 0.4;
+/** MediaPipe defines it as the frame-to-frame bounding-box IoU needed to keep tracking. When hands meet the boxes jump and merge, and 0.5 declares tracking failed; 0.3 tolerates faster motion and partial overlap. The distortion risk is covered by the overlap flag. */
+export const HAND_MIN_TRACKING_CONFIDENCE = 0.3;
+/** At the 20 Hz sampling rate this is 150 ms of visibility. It rules out a one-frame glitch deciding a result, yet a fast sign of 0.5 s still has room to show every feature. */
+export const MIN_FEATURE_VISIBLE_FRAMES = 3;
+/** In shoulder widths (normalised units). With hands touching, the two pose wrists are typically 0.1 to 0.3 apart because the wrist landmark sits at the wrist, not at the touching fingers. Between this value and + UNCERTAIN_MARGIN the result is uncertain, as elsewhere. A start value to tune on camera. */
+export const POSE_CONTACT_DISTANCE = 0.3;
+/** Pose landmark index of the anatomical left elbow. Fixed by the MediaPipe pose model. */
+export const POSE_LEFT_ELBOW = 13;
+/** Pose landmark index of the anatomical right elbow. Fixed by the MediaPipe pose model. */
+export const POSE_RIGHT_ELBOW = 14;
+/** Pose landmark index of the anatomical left wrist. Fixed by the MediaPipe pose model. */
+export const POSE_LEFT_WRIST = 15;
+/** Pose landmark index of the anatomical right wrist. Fixed by the MediaPipe pose model. */
+export const POSE_RIGHT_WRIST = 16;
 
 // Input slots, coach skin and recap (skeleton-extensions design.md, "Named constants").
 // Stroke distances are in width units: touch CSS pixels divided by the canvas CSS width, air-pen image-width units.

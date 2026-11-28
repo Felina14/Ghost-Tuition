@@ -1,35 +1,35 @@
 // Test-only fixtures for the hand-overlap-tracking spec. They know nothing about any App.
-import * as constants from '../../skeleton/constants';
+import {
+  HAND_ASSIGN_MARGIN,
+  HAND_HOLD_MS,
+  HAND_OVERLAP_IOU,
+  HAND_OVERLAP_SETTLE_MS,
+  HAND_POSE_WRIST_MAX_DIST,
+  MIN_FEATURE_VISIBLE_FRAMES,
+  POSE_CONTACT_DISTANCE,
+  POSE_LEFT_WRIST,
+  POSE_RIGHT_WRIST,
+} from '../../skeleton/constants';
 import type { HandsOf, NormalisedFrame, Point3 } from '../../skeleton/types/frame';
 import type { HandResultLike, NormalizedLandmarkLike, PoseResultLike } from '../../skeleton/tracker/landmarkers';
 
-/**
- * The constants of this spec are added to `skeleton/constants.ts` by task 3.1. Until then the tests read them
- * through the module namespace and fall back to the design's start values, so the tests compile and run before the
- * fix and pick up the real values (and any tuned ones) afterwards. Task 3.1 may replace this with direct imports.
- */
-const c = constants as unknown as Readonly<Record<string, number | undefined>>;
-export const HAND_HOLD_MS: number = c['HAND_HOLD_MS'] ?? 250;
-export const HAND_OVERLAP_IOU: number = c['HAND_OVERLAP_IOU'] ?? 0.15;
-export const HAND_OVERLAP_SETTLE_MS: number = c['HAND_OVERLAP_SETTLE_MS'] ?? 100;
-export const HAND_POSE_WRIST_MAX_DIST: number = c['HAND_POSE_WRIST_MAX_DIST'] ?? 0.15;
-export const HAND_ASSIGN_MARGIN: number = c['HAND_ASSIGN_MARGIN'] ?? 0.02;
-export const MIN_FEATURE_VISIBLE_FRAMES: number = c['MIN_FEATURE_VISIBLE_FRAMES'] ?? 3;
-export const POSE_CONTACT_DISTANCE: number = c['POSE_CONTACT_DISTANCE'] ?? 0.3;
+// The constants of the hand-overlap-tracking spec live in `skeleton/constants.ts` (task 3.1). They are re-exported here so the tests of this
+// spec share one import.
+export { HAND_ASSIGN_MARGIN, HAND_HOLD_MS, HAND_OVERLAP_IOU, HAND_OVERLAP_SETTLE_MS, HAND_POSE_WRIST_MAX_DIST, MIN_FEATURE_VISIBLE_FRAMES, POSE_CONTACT_DISTANCE };
 
-export const POSE_LEFT_WRIST_INDEX = 15;
-export const POSE_RIGHT_WRIST_INDEX = 16;
+export const POSE_LEFT_WRIST_INDEX = POSE_LEFT_WRIST;
+export const POSE_RIGHT_WRIST_INDEX = POSE_RIGHT_WRIST;
 
 export type TestHandFlag = 'held' | 'overlap' | 'duplicate-label';
 export type TestHandFlags = { readonly left?: TestHandFlag; readonly right?: TestHandFlag };
 
-/** Adds `handFlags` (a field that exists after the fix) to a frame without depending on the new type. */
+/** Adds `handFlags` to a frame. The cast keeps the union spread simple. */
 export function withHandFlags(frame: NormalisedFrame, flags: TestHandFlags | undefined): NormalisedFrame {
   if (!flags || (!flags.left && !flags.right)) return frame;
   return { ...frame, handFlags: flags } as unknown as NormalisedFrame;
 }
 
-/** Adds `poseVisibility` (a field that exists after the fix) to a body frame. */
+/** Adds `poseVisibility` to a body frame. */
 export function withPoseVisibility(frame: NormalisedFrame, visibility: readonly number[]): NormalisedFrame {
   return { ...frame, poseVisibility: visibility } as unknown as NormalisedFrame;
 }
