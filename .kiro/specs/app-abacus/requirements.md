@@ -6,6 +6,8 @@ Phantom Abacus (`/apps/abacus`) teaches soroban mental maths the way an abacus t
 
 The App is only a `lesson.json`, an Interpreter, a Checker for typed or spoken answers, a recap generator, a theme and an `index.ts` registration. It uses only the Public_API in `skeleton/index.ts`, including the skeleton-extensions inputs (touch strokes, air pen, voice transcript), the Coach_Skin, the Session_Recap, the occlusion-aware tracking of hand-overlap-tracking and the shared tokens and components of visual-design. It follows all steering files: correctness (judgements are deterministic, tracking loss is never a mistake), accessibility, theme (the theme overrides any other style guidance), skeleton-boundary and structure.
 
+Two further needs are covered by generic Skeleton features that this App turns on: a hidden Practice_Test_Mode that records real attempt outcomes so accuracy can be measured on a camera (requirement 21), and a `featured` flag that makes Phantom Abacus the first card and the hero's primary action on the home screen (requirement 22).
+
 Bones Sign and the other Apps are out of scope. Anything that needs a real camera to verify is marked **(needs human)**.
 
 ## Glossary
@@ -26,6 +28,11 @@ Bones Sign and the other Apps are out of scope. Anything that needs a real camer
 - **Visibility_Mode**: One of the four Support_Levels: `visible`, `faded`, `outline`, `invisible`.
 - **Anzan**: Mental calculation on an imagined soroban. The App never judges the imagined abacus, only the Answer the learner gives.
 - **Skeleton_Additions**: The generic components requirement 19 lists as needed from `/skeleton` before this App can be built.
+- **Practice_Test_Mode**: A hidden Skeleton mode, on only when the App's manifest sets `practiceTest` and the page URL has the query `?test=1`. It records Attempt_Records and shows the Practice_Tally. It never changes judging.
+- **Attempt_Record**: One row of the practice log: `itemId`, `verdict` (`correct`, `mistake` or `uncertain`), `mistakeCode` (empty unless the verdict is `mistake`), `trackingLossCount`, `durationMs`, `timestamp` (milliseconds since the epoch).
+- **Practice_Tally**: The small on-screen count of attempts, `correct`, `mistake` and `uncertain` results.
+- **Featured_App**: The App whose manifest sets `featured` to true. If several do, the one that sorts first by `(order, id)`.
+- **Hero_Action**: The single primary action in the hero of the home screen.
 
 ## Requirements
 
@@ -45,6 +52,7 @@ Bones Sign and the other Apps are out of scope. Anything that needs a real camer
 8. THE App SHALL parse and print through the Skeleton's Manifest_Parser and Manifest_Printer without error, and parse then print then parse SHALL give an equal manifest.
 9. THE App SHALL import only from `skeleton/index.ts` and SHALL satisfy the forbidden-import rules of skeleton-boundary.md (no `@mediapipe/*`, `getUserMedia`, `AudioContext`, WebSocket, `/server`, or deep `skeleton/<internal>` imports).
 10. THE `/skeleton` SHALL contain no reference to `abacus`, `soroban`, rods or beads by name. Every Skeleton_Addition is generic (Requirement 19).
+11. THE `lesson.json` SHALL set `featured` to `true`, `order` to `1` and `practiceTest` to `true`, and these SHALL be the only things the App does to take part in Requirement 21 and Requirement 22 (no App code).
 
 ### Requirement 2: Soroban model
 
@@ -295,6 +303,7 @@ Bones Sign and the other Apps are out of scope. Anything that needs a real camer
 3. IF the Skeleton does not yet provide a Skeleton_Addition, THEN THE App SHALL NOT work around it with its own drawing code. The App's task list SHALL block on the addition.
 4. THE Skeleton SHALL deliver touch strokes, air-pen strokes, key presses, attempt-end and Transcripts to the App only as Interpreter_Inputs or as Transcripts passed to the Checker.
 5. THE App's tests SHALL run without a camera, a microphone, a network or an AWS credential, and the App SHALL contain no secret.
+6. THE Skeleton features of Requirement 21 (Practice_Test_Mode) and Requirement 22 (featured App on the home screen) SHALL be built in `/skeleton` behind `skeleton/index.ts` as generic features that every App can use, with no App name, App id or App-specific branch.
 
 ### Requirement 20: Property-based and unit tests
 
@@ -317,7 +326,45 @@ Bones Sign and the other Apps are out of scope. Anything that needs a real camer
 13. **Recap.** FOR ALL Session_Recaps, the recap generator SHALL return identical text for identical input, and SHALL return no `creativeStyle`.
 14. **Boundary.** A test SHALL scan `apps/abacus/**` for the forbidden imports of skeleton-boundary.md and for deep `skeleton/<internal>` paths, and a test SHALL scan `/skeleton` for the strings `abacus` and `soroban`.
 15. **Thresholds.** A test SHALL check that every named constant in `apps/abacus/constants.ts` has a comment.
-16. THE following SHALL be marked **(needs human)** and SHALL NOT be claimed as automatically verified: the real finger-to-event accuracy on a webcam, the Air_Zone placement on different cameras, the look at 320, 900 and 1280 px, and spoken-number recognition in noisy rooms.
+16. THE following SHALL be marked **(needs human)** and SHALL NOT be claimed as automatically verified: the real finger-to-event accuracy on a webcam, the Air_Zone placement on different cameras, the look at 320, 900 and 1280 px, spoken-number recognition in noisy rooms, and the real accuracy numbers recorded with Practice_Test_Mode (Requirement 21).
+17. **Practice-test mode never changes judging.** FOR ALL Check_Result sequences, Lesson_State, support changes, captions and Voice_Events SHALL be identical with Practice_Test_Mode on, off, or on with a failing recorder.
+18. **Practice-test export.** FOR ALL recorded attempts (including item ids with commas, quotes, line breaks and non-Latin text), parsing the exported CSV and parsing the exported JSON SHALL each give back the recorded attempts, in order, with equal fields. The Practice_Tally SHALL equal the counts of the records.
+19. **Featured order.** FOR ALL sets of manifests, the home model SHALL list the Featured_App first, the others by `(order, id)`, whatever the input order, and the Hero_Action SHALL start the Featured_App.
+
+### Requirement 21: Practice-test mode
+
+**User Story:** As Felina, I want to record what really happens on a camera and export it, so that I can measure real accuracy and put real numbers in the README.
+
+#### Acceptance Criteria
+
+1. THE Skeleton SHALL enable Practice_Test_Mode only WHEN the active App's manifest sets `practiceTest` to `true` AND the page URL has the query `test=1`. IN every other case it SHALL be off and SHALL show no control, text, tally or storage for it.
+2. THE toggle SHALL be hidden: no link, button or text on the home screen or in a lesson SHALL offer it or name it while it is off.
+3. WHILE Practice_Test_Mode is on, THE Skeleton SHALL record one Attempt_Record for every Check_Result that reaches the Lesson_Engine, with `itemId`, `verdict`, `mistakeCode` (the Mistake_Event `code` for a `mistake`, otherwise an empty string), `trackingLossCount`, `durationMs` and `timestamp`.
+4. THE `trackingLossCount` SHALL be the number of Tracking_Loss declarations between the start of the attempt and its result. THE `durationMs` SHALL be the time from the start of the attempt to the result, measured with the Skeleton's injected Clock, and SHALL include paused time. THE `timestamp` SHALL be the Clock's epoch milliseconds at the result. The attempt SHALL start when an Item attempt starts (including a retry) or when the previous result was recorded, whichever is later.
+5. THE recorder SHALL be a read-only observer. It SHALL NOT change any Check_Result, Lesson_State, Support_Level, caption, Voice_Event, gate state or Interpreter state, and an error inside the recorder SHALL be swallowed with a diagnostic and SHALL NOT reach the lesson.
+6. THE Skeleton SHALL show a small Practice_Tally (attempts, `correct`, `mistake`, `uncertain`) as labelled text with numbers, not by colour alone, in a region that does not cover the learner's panels, updated politely for assistive technology and without flashing.
+7. THE Skeleton SHALL offer "Download CSV" and "Download JSON" controls and a "Clear log" control, all keyboard-operable with visible focus. THE CSV SHALL have the header row `itemId,verdict,mistakeCode,trackingLossCount,durationMs,timestamp`, RFC 4180 quoting, UTF-8 and one row per Attempt_Record in recorded order. THE JSON SHALL be `{"version": 1, "appId": <string>, "records": [<Attempt_Record>...]}`. The download SHALL be made in the browser from a Blob, with no network call.
+8. FOR ALL recorded attempts, parsing the exported CSV and parsing the exported JSON SHALL each give records equal to the recorded ones, in the same order (round trip).
+9. THE records and exports SHALL hold only the six fields. They SHALL contain no landmark, video, audio, Transcript text, stroke or typed answer, and SHALL be kept in memory only: nothing is sent to any server and nothing is written to browser storage. The log is lost on reload unless the learner downloads it.
+10. THE Skeleton SHALL keep at most `MAX_PRACTICE_RECORDS` records. WHEN the log is full, THE Skeleton SHALL stop adding records and show the text "Log full: download and clear" in the tally region. It SHALL NOT drop earlier records.
+11. THE tracking loss during an attempt SHALL be counted and recorded, and SHALL NOT change the verdict (correctness.md).
+12. THE Skeleton SHALL expose the Attempt_Record type, the Practice_Tally type and the pure serialising and parsing functions through `skeleton/index.ts` for tests, and no DOM, Blob or storage handle.
+
+### Requirement 22: Featured App and opening experience
+
+**User Story:** As a first-time visitor, I want the home screen to open on Phantom Abacus, so that I can start learning straight away.
+
+#### Acceptance Criteria
+
+1. THE Lesson_Manifest SHALL accept an optional `featured` field, a boolean that defaults to `false`. IF `featured` is not a boolean, THEN THE Manifest_Parser SHALL return an error naming the field path. THE Manifest_Printer SHALL print `featured` when present, and parse then print then parse SHALL give an equal manifest.
+2. THE Registry SHALL list the Featured_App first and every other App after it in `(order, id)` order. WHEN more than one App sets `featured`, THE Registry SHALL treat the one that sorts first by `(order, id)` as the Featured_App, order the others normally, and report a diagnostic naming the ids. The order SHALL NOT depend on the order in which manifests are supplied.
+3. THE home screen SHALL show the Hero_Action in the hero WHEN a Featured_App exists: a single primary button whose text is a generic verb plus the App's title from its manifest ("Start <title>"), which starts the Featured_App exactly as its card does (with the camera for an App with landmarkers, directly for a cameraless App).
+4. WHEN no App is featured, THE home screen SHALL show no Hero_Action and SHALL be unchanged.
+5. THE Hero_Action SHALL be the only primary button on the home screen. THE Tab order SHALL be the top bar, the Hero_Action, then the cards in the order of Acceptance Criterion 2. THE Hero_Action SHALL be at least 56 px high, show the focus ring and have an accessible name that includes the title and, where it applies, that it uses the camera.
+6. THE Hero_Action SHALL NOT start the camera, the microphone or the voice relay until the learner activates it. The home screen SHALL NOT autoplay anything.
+7. IF the Featured_App failed to load, THEN THE home screen SHALL show no Hero_Action and SHALL list the App in the failures panel as before.
+8. THE `lesson.json` of this App SHALL set `featured: true` and `order: 1`, so that Phantom Abacus is the first card and the Hero_Action starts it.
+9. THE Skeleton SHALL contain no App name, id or App-specific text for this feature. The title and the description on the card and in the Hero_Action SHALL come only from the manifest.
 
 ## Decisions made without the user
 
@@ -341,3 +388,11 @@ Bones Sign and the other Apps are out of scope. Anything that needs a real camer
 18. **Hand overlap is handled by the Skeleton and by the Interpreter's own check.** The Skeleton already withholds held, overlap and duplicate-label frames as committing input. The Interpreter also ignores a flagged frame, so a direct test without the Skeleton still shows the rule.
 19. **The pass criterion is two correct in a row for every Item.** It is the simplest rule in the skeleton-core format.
 20. **No AWS resource, credential or deployment is part of this spec.** The voice path uses the existing relay from skeleton-extensions.
+21. **Practice-test mode is a generic Skeleton feature, enabled by the App's manifest and a hidden URL query.** Every App can use it, and an App needs no code. It needs both `practiceTest: true` and `?test=1`, so a visitor who guesses the query on another App sees nothing.
+22. **The log is in memory only, with a cap of 1000 records and an explicit download.** This is the simplest option that keeps learner data in the browser. Felina downloads after each test session. A full log stops adding (it never silently drops data).
+23. **One record per Check_Result, `uncertain` included.** Felina measures accuracy, so `uncertain` results must be counted too. Tracking-loss count is recorded but never changes a verdict.
+24. **Duration includes paused time.** The recorded `trackingLossCount` lets the analysis discount long attempts.
+25. **CSV is written with RFC 4180 quoting only.** Item ids come from the authored manifest and error codes are fixed, so no spreadsheet-formula guard is added. JSON is the lossless export.
+26. **Featured is a manifest flag, not a name.** The Registry and home read `featured` and `order`, so no App name appears in `/skeleton`. Phantom Abacus also sets `order: 1` so it is first even if the flag is later removed.
+27. **The hero action starts the Featured_App like its card, with the camera path.** It never autostarts: the camera and microphone need the learner's action and the permission explanation.
+28. **A broken Featured_App gives no hero action.** The home never offers a start button for an App that did not load.

@@ -10,6 +10,7 @@ Phantom Abacus is a small App on top of the Skeleton. It adds no tracking, drawi
 - `rules.ts`: `onAppEvent`, the pure rule that turns an event into a Check_Result, plus the table of technique hints.
 - `soroban.ts`: the pure Bead_State model (`stateOf`, `valueOf`, `applyMove`).
 - `recap.ts`: the recap generator.
+- Two manifest flags, `featured: true` and `practiceTest: true`, that switch on two generic Skeleton features (Practice_Test_Mode and the featured home card). The App has no code for either.
 - `theme.css`, `index.ts`, `constants.ts`, `tests/`.
 
 Design goals, in priority order:
@@ -79,6 +80,11 @@ Requirement 19.2 lists three generic additions. Writing this design shows the Ap
 | S4 | Lesson context input | The Interpreter must know the current Item's start value, rods in use and the support level | A new `Interpreter_Input` `{kind: 'context', t, itemId, target, supportLevel, reason}` where `reason` is `start`, `retry` or `support`. Delivered on every attempt start (including retry) and on every support change. Generic: carries the Item `target` object unchanged. |
 | S5 | Items without a recording | The App demonstrates on the rod board from a described list of steps, not from a hand recording | The Manifest_Parser accepts an Item with no `recording` when it has a `demo` list of step strings, and the shell plays the steps as captions with the rod board moves (S1). Replay and slow-motion controls apply to it. |
 
+| S6 | Practice-test mode (req 21, 19.2.6) | Record real attempt outcomes and export them, so accuracy can be measured | Built in this spec, inside `/skeleton`, as a generic feature. See "Practice-test mode". |
+| S7 | Featured App on the home screen (req 22) | First card and hero action | Built in this spec, inside `/skeleton`, as a generic feature. See "Featured App and hero action". |
+
+S6 and S7 are not blockers: they are part of the work of this spec (tasks 13 and 14), and they need nothing the Skeleton lacks.
+
 S4 and S5 are new input and manifest shapes. Both are small, generic and testable. If either is refused, the fallback is: S4: the Interpreter starts every attempt at value 0 and Level 2 asks the learner to set the first number themselves (this breaks requirement 11.2 and 2.7). S5: record a hand demonstration per Item in Author Mode (needs a person).
 
 ## Components and Interfaces
@@ -93,6 +99,8 @@ S4 and S5 are new input and manifest shapes. Both are small, generic and testabl
   "icon": "beads",
   "audience": "Children and adults learning soroban mental maths",   // 52 chars, limit 80
   "order": 1,
+  "featured": true,
+  "practiceTest": true,
   "coach": "bones",
   "landmarkers": ["hands"],
   "normalisation": "hand",
@@ -184,6 +192,9 @@ All values are starting values and tuning points, to be checked on a real camera
 | `ATTEMPT_HOLD_MS` | 1500 | A deliberate "I am done" hold. Longer than the pauses between moves while thinking (about 0.5 to 1 s), shorter than losing interest. It only counts after at least one move in the attempt. |
 | `HOLD_STILL_EPS` | 0.01 | Raw y or x movement per frame below which the hand counts as held still. Equal to the top of hand tremor. |
 | `MAX_ANSWER` | 999 | Three rods. |
+| `MAX_PRACTICE_RECORDS` (Skeleton, `skeleton/constants.ts`) | 1000 | A long test session at about 10 attempts a minute for 1.5 hours is about 900 rows. 1000 rows is under 100 KB as CSV, so memory and download size stay small. When full, the log stops adding and says so; it never drops earlier rows. |
+| `PRACTICE_QUERY` (Skeleton) | `test=1` | The hidden toggle. A fixed, unlisted value, so a visitor never meets it by accident. Not a secret and not security: it only hides a testing aid. |
+| `PRACTICE_CSV_COLUMNS` (Skeleton) | `itemId, verdict, mistakeCode, trackingLossCount, durationMs, timestamp` | The six fields of requirement 21.3, in one place so export and parser agree. |
 | `MAX_ANSWER_WORDS` | 6 | "nine hundred and ninety nine" is 5 to 6 tokens; the cap stops a long phrase from being parsed as an answer. |
 
 Existing constants reused from the Skeleton: `MIN_STROKE_EXTENT`, `CONFIDENCE_THRESHOLD`, `HAND_WRIST`, `MAX_TRANSCRIPT_CHARS`, `MAX_RECAP_CHARS`. Landmark indices of fingertips are fixed by the MediaPipe hand model (thumb tip 4, index tip 8, middle 12, ring 16, pinky 20) and are named constants `TIP_THUMB`, `TIP_INDEX`, `TIP_OTHERS`, with a comment that they are part of the model, like `HAND_WRIST`.
@@ -319,6 +330,56 @@ No `checker` (frame) is registered: all frame judging happens through the Interp
 
 The Skeleton owns the panel, controls, live region and the plain-text rendering.
 
+### Practice-test mode (Skeleton, Req 21)
+
+A generic Skeleton feature. It lives in `skeleton/practice/`, is reachable only through `skeleton/index.ts` (types and pure functions), and names no App.
+
+```
+skeleton/practice/
+  types.ts      # AttemptRecord, Verdict, PracticeTally, PracticeFile (types only, readonly)
+  log.ts        # createPracticeLog(clock, cap): pure-ish recorder (state in a closure, time from the Clock)
+  tally.ts      # tallyOf(records): PracticeTally (pure)
+  csv.ts        # attemptsToCsv, parseAttemptsCsv (pure, RFC 4180)
+  json.ts       # attemptsToJson, parseAttemptsJson (pure, versioned)
+  gate.ts       # practiceEnabled(manifest, search): boolean (pure)
+  panel.ts      # DOM: tally region, Download CSV / JSON, Clear log (doc and a Downloader are injected)
+```
+
+```ts
+export type Verdict = 'correct' | 'mistake' | 'uncertain';
+export interface AttemptRecord {
+  readonly itemId: string;
+  readonly verdict: Verdict;
+  readonly mistakeCode: string;        // '' unless verdict is 'mistake'
+  readonly trackingLossCount: number;  // Tracking_Loss declarations during the attempt
+  readonly durationMs: number;         // result time minus attempt start, from the Clock
+  readonly timestamp: number;          // Clock epoch ms at the result
+}
+export interface PracticeTally { readonly attempts: number; readonly correct: number; readonly mistake: number; readonly uncertain: number }
+export interface PracticeFile { readonly version: 1; readonly appId: string; readonly records: readonly AttemptRecord[] }
+```
+
+- **Gate.** `practiceEnabled(manifest, search)` is true only when `manifest.practiceTest === true` and the query string has `test=1` exactly (parsed with `URLSearchParams`). When false, `panel.ts` is never created and no observer is attached, so there is no DOM, text or storage (Req 21.1, 21.2).
+- **Observer.** The session controller calls a small `AttemptObserver` interface: `attemptStarted(itemId, t)`, `trackingLoss(t)`, `result(itemId, result, t)`. It is called **after** the Lesson_Engine has taken the Check_Result, in a `try/catch` that only logs a diagnostic. The observer receives values and returns nothing, so it cannot influence judging (Req 21.5). Attempt start is at an Item attempt start or a retry, or at the previous recorded result, whichever is later; the loss counter is zeroed at the start.
+- **Recording.** `result` appends `{itemId, verdict: result.status, mistakeCode: result.status === 'mistake' ? result.mistake.code : '', trackingLossCount, durationMs: t - start, timestamp: clock.epoch()}`. At `MAX_PRACTICE_RECORDS` it stops adding and sets `full = true` (Req 21.10). All counts and times are integers.
+- **Tally and panel.** `panel.ts` renders a small region with the heading "Practice test", the four labelled counts (`Attempts 12, Correct 7, Mistake 3, Uncertain 2`), and, when full, "Log full: download and clear". The region uses `role="status"` with `aria-live="polite"`, token colours, no flashing, and sits at the bottom of the stage under the coach bubble so it does not cover either panel. "Download CSV", "Download JSON" and "Clear log" are secondary buttons from the shared components.
+- **Export.** CSV: header `itemId,verdict,mistakeCode,trackingLossCount,durationMs,timestamp`, fields quoted when they contain a comma, quote, CR or LF (quotes doubled), CRLF line endings, UTF-8 with no BOM. JSON: `{"version":1,"appId":"…","records":[…]}`. `parseAttemptsCsv` and `parseAttemptsJson` are strict: wrong header, wrong version, wrong field type, a non-integer count or an unknown verdict returns an error value, never a partial result.
+- **Download.** `panel.ts` takes a `Downloader` `(filename, mime, text) => void`. The browser implementation builds a `Blob` and a temporary anchor (`bones-<appId>-practice-<epoch>.csv`). Tests use a recording fake. No network call, no `localStorage`, no `sessionStorage`, no IndexedDB (Req 21.7, 21.9).
+- **Privacy.** The six fields are the whole record. Nothing about landmarks, audio, Transcript text, strokes or typed answers reaches the log, because the observer is given only the item id, the verdict and the mistake code.
+- **Public API.** `skeleton/index.ts` exports the types, `tallyOf`, `attemptsToCsv`, `parseAttemptsCsv`, `attemptsToJson` and `parseAttemptsJson`, so the App's tests and Felina's analysis scripts can read the files. No DOM, Blob or storage handle is exported (Req 21.12).
+- **Use for the README.** After a camera session with `?test=1`, Felina downloads the files. Accuracy numbers (for example correct / (correct + mistake) per Item, `uncertain` rate, mean `trackingLossCount`) are computed from them by hand or with a small script, and written into the README (needs human, task 15).
+
+### Featured App and hero action (Skeleton, Req 22)
+
+A generic Skeleton feature in `skeleton/shell/`, with no App name.
+
+- **Manifest.** `featured?: boolean` on `LessonManifest`. The parser rejects a non-boolean with the field path; the printer prints it when present, in a fixed key position after `order`.
+- **Registry.** `listApps` sorts with a first key `featured === true ? 0 : 1`, then `(order, id)`, then path (a total, input-order-independent sort). When more than one valid App is featured, only the first by `(order, id)` is the Featured_App; the registry result has `featuredId: string | null` and a `diagnostics` entry naming the other featured ids. A featured App that failed to parse is never `featuredId`.
+- **Home model.** `HomeModel` gains `featured: { id, title, cameraless } | null`, taken from `featuredId`. It is `null` when there is none, so the home is unchanged then (Req 22.4).
+- **Home view.** `renderHome` adds one primary button (`button(..., variant: 'primary')`) to the hero words block, after the notice: label `Start ${title}` (`Start` for a cameraless App is the same verb; the camera note goes in the accessible name: `Start ${title} with the camera`), `onClick: () => handlers.onSelectApp(id, !cameraless)`. The card grid stays, with the Featured_App card first. The card buttons are card actions, not primary buttons, so the home still has one primary button (Req 22.5). Tab order follows the DOM: top bar, hero button, cards.
+- **No autostart.** Nothing is started until the click. The existing camera permission explanation still runs on the first start (Req 22.6).
+- **Phantom Abacus** sets `featured: true` and `order: 1` in its manifest. Nothing else changes.
+
 ### Theme (`theme.css`, Req 17)
 
 Overrides only `--accent-warm` (the primary button colour stays amber; the abacus keeps the Skeleton default, so no override is needed) and decoration: a faint bead-string pattern in the panel corner using only token colours and `currentColor`. It defines no colour, radius, font or shadow outside the tokens. The learner hand is the Skeleton's mint. The rod board (S1) uses `--bone` and `--glow-bone`. Moved beads are marked by position and a caption, not colour alone. Under `prefers-reduced-motion` all bobs, glows and fades are static (the Skeleton's `--motion-ok` token).
@@ -356,6 +417,17 @@ Each property is one fast-check test with `numRuns >= 100`, set once with `fc.co
 | A18 | **When in doubt, `uncertain`.** For `move-rejected` with `out-of-range` or `ambiguous`, an invalid Item target, or an unparsable Answer, the result is `uncertain`, never `mistake` and never `correct`. | rejected events, malformed targets, text | 8.6, 8.7, 9.3 |
 | A19 | **Closed result set.** Every Check_Result from `onAppEvent` and the Checker is one of the three statuses, a `mistake` has a code from the closed set of requirement 9.2 and non-empty `bodyPart`, `expected`, `actual` and `hint`. | all events and answers | 9.1, 9.2 |
 | A20 | **Context.** After a `context` input, the beads equal the Item's `start`, the attempt's move count is 0, no gesture is open, and `rods-reset` is emitted for `start` and `retry`; a `support` context keeps the beads. | contexts with random targets | 2.7, 7.6 |
+| A21 | **Practice-test mode never changes judging.** For random Check_Result sequences (with attempt starts, retries and Tracking_Loss events) run through the lesson glue, the Lesson_States, support changes, captions and Voice_Events are identical with the mode off, on, and on with a recorder that throws on every call. | sequences of `correct`/`mistake`/`uncertain`, starts, losses | 21.5, 21.11, 20.17 |
+| A22 | **Recorded fields.** For random event sequences, each record has the item id and verdict of its Check_Result, `mistakeCode` equal to the Mistake_Event code for `mistake` and `''` otherwise, `trackingLossCount` equal to the number of losses since the attempt start, `durationMs` equal to result time minus start (start = latest of attempt start and previous result), and `timestamp` from the fake Clock. One record per result, in order. | event sequences, fake Clock | 21.3, 21.4 |
+| A23 ✱ | **CSV round trip.** `parseAttemptsCsv(attemptsToCsv(r))` equals `r` for records whose item ids contain commas, quotes, CR, LF, spaces and non-Latin text, and for 0 records. The header row is the fixed column list. A hand-written RFC 4180 reader (test-only) reads the same rows from fixed examples. Malformed input (wrong header, wrong field count, non-integer count, unknown verdict) returns an error value, not a partial result. | random records, hostile strings, malformed files | 21.7, 21.8, 20.18 |
+| A24 | **JSON round trip.** `parseAttemptsJson(attemptsToJson(appId, r))` equals the file with `version 1`, the app id and the records. A wrong version, missing field, wrong type or unknown verdict returns an error value. | random records, mutated files | 21.7, 21.8, 20.18 |
+| A25 | **Tally.** `tallyOf(r)` has `attempts = r.length` and `correct + mistake + uncertain = attempts`, with each count equal to the number of records of that verdict; the panel text shows those four numbers. | random records | 21.6, 20.18 |
+| A26 | **Gate.** `practiceEnabled` is true exactly for `practiceTest === true` and the query `test=1`, in all four flag-by-query combinations and for queries such as `test=0`, `test=`, `Test=1`, `x=test=1`. When false, no observer is attached, no panel is created, and no DOM text mentions it. | manifests × query strings | 21.1, 21.2 |
+| A27 | **Capacity and privacy.** The log never holds more than `MAX_PRACTICE_RECORDS` records, never drops an earlier record, and shows "Log full: download and clear" once full. Records have exactly the six keys, and the CSV and JSON of a session in which planted learner text, transcript text, landmark numbers and stroke points passed through the lesson never contain them. No call to `localStorage`, `sessionStorage`, `indexedDB`, `fetch`, `XMLHttpRequest` or `WebSocket` exists in `skeleton/practice/` (source scan). | long sequences; planted strings; file scan | 21.9, 21.10 |
+| A28 | **Featured order.** For random sets of manifests (with 0, 1 or several `featured`, and any input order), the registry lists the Featured_App first and the others by `(order, id)`; with several featured, the first by `(order, id)` is chosen and a diagnostic names the rest; with none, the order is unchanged from before; a featured App that failed to parse is never first or chosen. Shuffling the input never changes the output. | random manifest sets, shuffles | 22.2, 22.7, 20.19 |
+| A29 | **Hero action.** When a Featured_App exists, the rendered home has exactly one primary button, in the hero, labelled `Start <title>` from the manifest, whose click calls `onSelectApp(id, !cameraless)` (and nothing is called before the click); the featured card is first in the grid; when none exists there is no hero action and no primary button. The hero action is before the first card in DOM order. | random titles, with and without a featured App, cameraless and not | 22.3, 22.4, 22.5, 22.6, 20.19 |
+| A30 | **Manifest flags.** A manifest with `featured` or `practiceTest` non-boolean is rejected with the field path. `parse(print(m)) = m` for valid manifests with these fields. This App's `lesson.json` has `featured: true`, `order: 1` and `practiceTest: true`, and with this manifest in a set of other manifests the abacus card is first and the hero action starts it. | mutated and random manifests | 1.11, 21.1, 22.1, 22.8 |
+| A31 | **Skeleton stays name-free.** The boundary scan (A13) also covers `skeleton/practice/` and the featured code: no `abacus`, `soroban`, App id or App-specific string. | file scan | 19.6, 22.9 |
 
 The tests marked "needs human" in requirement 20.16 have no property: real finger-to-event accuracy, Air_Zone placement on cameras, the look at 320, 900 and 1280 px, and speech recognition in noise.
 
@@ -377,6 +449,12 @@ The tests marked "needs human" in requirement 20.16 have no property: real finge
 | Microphone denied, relay down | The typed keypad remains; captions only; judging unchanged | 14.2, 18.3 |
 | Camera denied or lost | Touch and keyboard paths work; the Skeleton shows the non-camera path | 5, 6, 18.3 |
 | Invisible mode and tracking loss | The lesson pauses as for any hands App; the learner can use the typed answer after resume or the non-camera path (limitation, decision 15 of requirements) | 14.2 |
+| Practice recorder throws | Swallowed with a diagnostic; the lesson is unaffected | 21.5 |
+| Practice log full | Stops adding, shows "Log full: download and clear" | 21.10 |
+| Download blocked by the browser | The tally stays; the learner can retry; nothing else changes | 21.7 |
+| Practice query on an App without `practiceTest` | Ignored, nothing shown | 21.1 |
+| Featured App failed to load | No hero action; the App is listed in the failures panel | 22.7 |
+| Several featured Apps | The first by `(order, id)` is used; a diagnostic names the others | 22.2 |
 | Skeleton addition missing (S1 to S5) | The App's UI tasks block; no workaround drawing code | 19.3 |
 
 Diagnostics use the Skeleton's existing `diagnostic(scope, name, message)`; the App does not log learner text.
@@ -388,7 +466,8 @@ Diagnostics use the Skeleton's existing `diagnostic(scope, name, message)`; the 
 - **Frame generators** make a hand pose with a controllable fingertip displacement per finger and a controllable raw wrist position, so a "thumb push up in zone 1" gesture can be built, and a "whole hand moves, fingers still" gesture can be built, which is the main false-positive test.
 - **Skeleton contract tests** use the Skeleton's registry in a test: `registerApp('abacus', ...)` succeeds, the Interpreter registers with its four event types and no duplicates, and `onAppEvent` accepts only declared types. If the Skeleton S4 context input is not in the Skeleton yet, the contract test is skipped with a visible `todo` that names S4.
 - **Style tests** (cheap and static): `theme.css` contains no colour literal, radius, font family or shadow outside `var(--bones-*)`; `lesson.json` text for `description` contains the practice-companion note; `audience` is 1 to 80 characters.
-- **Manual release checks (needs human)**: air moves with a real camera and real fingers (finger decision, Rod zones, beam height, count per push) at two distances; left and right preview mirroring; touch on a real phone at 320 px and 360 px; keyboard-only walkthrough of a whole Level; invisible mode with voice and typed answers; screen-reader read-out of the live region; `prefers-reduced-motion`; visual check at 320, 900 and 1280 px; a person who teaches soroban reviews the technique hints and the five-complement demo wording. Thresholds in the constants table are expected to change after these.
+- **Manual release checks (needs human)**: run a camera session with `?test=1` and download both files, open the CSV in a spreadsheet, check the numbers against what happened; check the hero action and first card on a phone, tablet and laptop; air moves with a real camera and real fingers (finger decision, Rod zones, beam height, count per push) at two distances; left and right preview mirroring; touch on a real phone at 320 px and 360 px; keyboard-only walkthrough of a whole Level; invisible mode with voice and typed answers; screen-reader read-out of the live region; `prefers-reduced-motion`; visual check at 320, 900 and 1280 px; a person who teaches soroban reviews the technique hints and the five-complement demo wording. Thresholds in the constants table are expected to change after these.
+- **Skeleton tests for the two generic features** live in `skeleton/practice/` and `skeleton/shell/`, use fixture manifests with made-up ids (never an App), a fake Clock, a recording fake `Downloader` and a DOM-less or jsdom-free view model where the existing home tests already do so. A21 runs the existing lesson glue with and without the observer. A23 and A24 use fixed independent examples besides the round trip.
 - **Not tested here**: the Skeleton's own rod board, prompt tokens, zone guide and demo player, which have their own tests in the Skeleton when added.
 - Scripts follow tech.md: `npm test` runs the App's tests with the rest; `npm run stats` counts the App's lines against `/skeleton`.
 
@@ -411,3 +490,9 @@ Diagnostics use the Skeleton's existing `diagnostic(scope, name, message)`; the 
 15. **No frame Checker and no `features`.** There is no recording to grade, so the Skeleton's gradeability helpers are not used. The occlusion handling is the Interpreter's flagged-frame rule plus the Skeleton's withholding.
 16. **Starting values are guesses.** Every air constant needs a real-camera check. They are named, commented and kept in one file so tuning does not touch logic.
 17. **No AWS resource, credential or deployment is part of this design.** The voice path uses the existing relay of skeleton-extensions.
+18. **Practice-test mode and the featured card are built in the Skeleton, not the App.** Both are useful to every App, and the brief allows a generic version. The App only sets two manifest flags. This keeps `/skeleton` free of App names.
+19. **The practice observer runs after the Lesson_Engine and returns nothing.** This is the simplest way to guarantee it cannot change judging, and it makes A21 easy to state.
+20. **Both flag and query are needed.** `practiceTest` in the manifest says the App allows it, `?test=1` says this visit wants it. This costs one extra manifest line and removes any chance of an ordinary visitor seeing the tool.
+21. **Records are kept in memory and exported by hand.** No browser storage, no network. The risk is losing data on reload, which the tally and download controls make easy to avoid.
+22. **The hero action is the only primary button on the home.** The card buttons keep their existing style, so the home still follows "one primary button per screen" of theme.md.
+23. **Featured wins over `order`.** A `featured` flag overrides `order`, and the abacus also sets `order: 1`, so it stays first if the flag is ever removed.

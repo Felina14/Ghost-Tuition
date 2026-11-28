@@ -3,7 +3,7 @@
 ## Conventions for every task
 
 - Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). `theme.md` overrides any style skill. Import only from `skeleton/index.ts`. Never import a Skeleton internal path, `@mediapipe/*`, `getUserMedia`, `AudioContext`, `WebSocket` or anything under `/server`. No `any`. No App names in `/skeleton`.
-- Requirement numbers (`Req n.m`) refer to `.kiro/specs/app-abacus/requirements.md`. `A<n>` refers to the numbered Correctness Properties in `design.md` (A1 to A20). `S1` to `S5` are the Skeleton additions listed in `design.md`.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/app-abacus/requirements.md`. `A<n>` refers to the numbered Correctness Properties in `design.md` (A1 to A31). `S1` to `S5` are the Skeleton additions listed in `design.md`.
 - Every property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. `numRuns` is set once with `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test.
 - Pure logic is written and tested first. The App has no browser-bound code of its own: the camera, touch, keyboard, voice and drawing all come from the Skeleton. Tests run in Node with synthetic frames, strokes, keys and transcripts, and need no camera, microphone, network or AWS call.
 - Every threshold goes in `apps/abacus/constants.ts` with a comment giving its rationale from the design's constants table (Req 9.4). Starting values are tuning points.
@@ -14,6 +14,7 @@
 - Check current APIs (Vitest, fast-check, Vite) with Context7 before writing code that depends on them, as `tech.md` requires.
 - Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real camera, a microphone, a person looking at the screen, or a person who teaches soroban. Do the code part where one is listed, then leave the human check open.
 - Do not commit or run git, deploy, or create AWS resources as part of any task unless the user asks. Put no credential or secret in any file.
+- Tasks 13 and 14 change `/skeleton` on purpose: they build two generic features (practice-test mode and the featured home card). Keep them free of App names and App ids, test them with fixture manifests that are not Apps, and export only types and pure functions from `skeleton/index.ts`. They need no camera, microphone, network or AWS call.
 - Keep all existing Skeleton tests passing after every task.
 
 ## Tasks
@@ -154,7 +155,7 @@
 
 - [ ] 11. Lesson content (`lesson.json`)
   - [ ] 11.1 Write the manifest header
-    - `id`, `title`, `description` with the practice-companion note, `icon: beads`, `audience`, `coach: bones`, `landmarkers: ["hands"]`, `normalisation: hand`, `requiredHands: ["right"]`, `inputs: ["touch","air","voice"]`, `penHand: right`, `speechLanguages: ["en"]`, the four `supportLevels`. No `recording`, no `citation`, no `requiresCitation`.
+    - `id`, `title`, `description` with the practice-companion note, `icon: beads`, `audience`, `coach: bones`, `landmarkers: ["hands"]`, `normalisation: hand`, `requiredHands: ["right"]`, `inputs: ["touch","air","voice"]`, `penHand: right`, `speechLanguages: ["en"]`, the four `supportLevels`, `order: 1`, `featured: true` and `practiceTest: true` (the flags are parsed by tasks 13.1 and 14.1). No `recording`, no `citation`, no `requiresCitation`.
     - _Requirements: 1.2, 1.3, 1.4, 1.6_
   - [ ] 11.2 Write Level 1: ten Items, digits 1 to 9 then 0
     - `kind: show`, `rods: 1`, `start: 0`, `pass: {consecutiveCorrect: 2}`, `demo` steps in plain words. `digit-0` starts at 7. Other Rods locked.
@@ -182,18 +183,88 @@
   - [ ] 12.3 Check that `npm run stats` counts `apps/abacus` separately from `/skeleton`
     - _Requirements: 1.1_
 
-- [ ] 13. Final checks
-  - [ ] 13.1 Run `npm test` and `npm run build`
-    - A1 to A20 are present, each runs at least 100 cases and maps to the requirements in `design.md`. Skeleton tests still pass. Nothing in the suite needs a camera, microphone, network or AWS call. Context-dependent cases that wait on S4 or S5 are listed as todo, not hidden.
-    - _Requirements: 19.5, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.15_
-  - [ ] 13.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
+- [ ] 13. Practice-test mode in the Skeleton (generic)
+  - [ ] 13.1 Add the manifest flag `practiceTest` and the constants
+    - Optional boolean on `LessonManifest`. A non-boolean is rejected with the field path. The printer prints it. Add `MAX_PRACTICE_RECORDS`, `PRACTICE_QUERY` and `PRACTICE_CSV_COLUMNS` to `skeleton/constants.ts` with rationale comments, and extend the constants test.
+    - _Requirements: 1.11, 21.1, 21.10_
+  - [ ] 13.2 Define the types in `skeleton/practice/types.ts`
+    - `Verdict`, `AttemptRecord`, `PracticeTally`, `PracticeFile`. Readonly, serialisable, no `any`.
+    - _Requirements: 21.3, 21.12_
+  - [ ] 13.3 Implement `gate.ts`, `tally.ts` and `log.ts`
+    - `practiceEnabled(manifest, search)` with `URLSearchParams`. `tallyOf(records)`. `createPracticeLog(clock, cap)` with `attemptStarted`, `trackingLoss`, `result`, `records`, `clear`, `full`. Time comes only from the injected Clock.
+    - _Requirements: 21.1, 21.3, 21.4, 21.6, 21.10_
+  - [ ] 13.4 Write the property test for the gate (A26)
+    - All four flag-by-query combinations, plus `test=0`, `test=`, `Test=1`, `x=test=1`. When false nothing is created.
+    - _Requirements: 21.1, 21.2_
+  - [ ] 13.5 Write the property tests for recorded fields, tally and capacity (A22, A25, A27)
+    - Event sequences with a fake Clock. Counts add up. The log never exceeds the cap and never drops an earlier record. Add the source scan for `localStorage`, `sessionStorage`, `indexedDB`, `fetch`, `XMLHttpRequest` and `WebSocket` in `skeleton/practice/`.
+    - _Requirements: 21.3, 21.4, 21.6, 21.9, 21.10_
+  - [ ] 13.6 Implement `csv.ts` and `json.ts`
+    - RFC 4180 quoting, CRLF, UTF-8, fixed header. Versioned JSON. Strict parsers that return an error value on any malformed input.
+    - _Requirements: 21.7, 21.8_
+  - [ ] 13.7 Write the property tests for the CSV and JSON round trips (A23, A24)
+    - Hostile item ids (commas, quotes, CR, LF, non-Latin text), 0 records, and malformed files. Also compare with fixed expected text written by hand.
+    - _Requirements: 21.7, 21.8, 20.18_
+  - [ ] 13.8 Hook the read-only observer into the session controller
+    - Call `attemptStarted`, `trackingLoss` and `result` after the Lesson_Engine has taken the Check_Result, inside a `try/catch` that only logs a diagnostic. Attach it only when the gate is true. The observer returns nothing.
+    - _Requirements: 21.3, 21.4, 21.5_
+  - [ ] 13.9 Write the property test that practice mode never changes judging (A21)
+    - Run random Check_Result sequences with starts, retries and losses through the lesson glue with the mode off, on, and on with a throwing recorder. Lesson_States, support changes, captions and Voice_Events are identical.
+    - _Requirements: 21.5, 21.11, 20.17_
+  - [ ] 13.10 Build `panel.ts` and the `Downloader`
+    - A small region at the bottom of the stage: heading "Practice test", labelled counts, "Log full: download and clear" when full, `role="status"` with `aria-live="polite"`, token colours only, no flashing, no overlap with the two panels. "Download CSV", "Download JSON" and "Clear log" use the shared button component and are keyboard-operable. The browser `Downloader` builds a Blob and a temporary anchor (`bones-<appId>-practice-<epoch>.csv` and `.json`). Tests use a recording fake. Test the panel text and the controls.
+    - _Requirements: 21.6, 21.7, 21.10_
+  - [ ] 13.11 Export the public API
+    - `skeleton/index.ts` exports the types, `tallyOf`, `attemptsToCsv`, `parseAttemptsCsv`, `attemptsToJson`, `parseAttemptsJson`, and nothing that exposes DOM, Blob or storage. Extend the public API test and the boundary scan (A27, A31).
+    - _Requirements: 19.6, 21.12_
+  - [ ] 13.12 Write the property test for the manifest flags (A30)
+    - `featured` and `practiceTest` non-boolean are rejected with the field path; `parse(print(m)) = m` with the flags. Share this test file with task 14.1.
+    - _Requirements: 1.11, 21.1, 22.1_
+  - [ ] 13.13 Try it on a real camera and open the exports in a spreadsheet **(needs human)**
+    - Run the App with `?test=1`, make a few correct, wrong and lost-tracking attempts, download both files, and check that the rows match what happened, that the tally matches, and that the mode is invisible without `?test=1`. Do not claim accuracy numbers until task 15.6.
+    - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.7_
+
+- [ ] 14. Featured App and hero action in the Skeleton (generic)
+  - [ ] 14.1 Parse and print `featured`
+    - Optional boolean on `LessonManifest`, rejected with the field path when not a boolean, printed after `order`. (The shared test is in 13.12.)
+    - _Requirements: 22.1_
+  - [ ] 14.2 Order the registry with the Featured_App first
+    - First sort key `featured`, then `(order, id)`, then path. Return `featuredId` and a diagnostic naming extra featured ids. A featured App that failed to parse is never chosen.
+    - _Requirements: 22.2, 22.7_
+  - [ ] 14.3 Write the property test for the featured order (A28)
+    - Random manifest sets with 0, 1 or several featured, any input order, shuffles, and failed manifests. Independent reference: a hand-written sort.
+    - _Requirements: 22.2, 22.7, 20.19_
+  - [ ] 14.4 Add the Hero_Action to the home
+    - `HomeModel.featured` and one primary button in the hero: `Start <title>`, accessible name with the camera note, 56 px high, focus ring, `onSelectApp(id, !cameraless)`. No autostart, no hero action when none is featured. The card buttons stay as they are, so the home has one primary button.
+    - _Requirements: 22.3, 22.4, 22.5, 22.6, 22.9_
+  - [ ] 14.5 Write the property test for the hero action and card order (A29)
+    - Exactly one primary button in the hero when a Featured_App exists, label from the manifest title, nothing called before the click, click calls `onSelectApp(id, !cameraless)`, the featured card first, hero before the first card in DOM order, none when no App is featured. Use fixture manifests with made-up ids.
+    - _Requirements: 22.3, 22.4, 22.5, 22.6, 20.19_
+  - [ ] 14.6 Check this App's manifest picks the right card (A30)
+    - Load `apps/abacus/lesson.json` with a set of fixture manifests that have lower `order` and no `featured`: the abacus card is first and the hero action starts it. If another App is also featured, the first by `(order, id)` wins and the diagnostic names the other.
+    - _Requirements: 22.2, 22.8_
+  - [ ] 14.7 Look at the home screen at 320, 900 and 1280 px **(needs human)**
+    - The hero action is clear, one primary button, readable, matches the shared look, and the abacus card is first. Keyboard order is top bar, hero action, cards.
+    - _Requirements: 22.3, 22.5, 22.8_
+
+- [ ] 15. Final checks
+  - [ ] 15.1 Run `npm test` and `npm run build`
+    - A1 to A31 are present, each runs at least 100 cases and maps to the requirements in `design.md`. Skeleton tests still pass. Nothing in the suite needs a camera, microphone, network or AWS call. Context-dependent cases that wait on S4 or S5 are listed as todo, not hidden.
+    - _Requirements: 19.5, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.15, 20.17, 20.18, 20.19_
+  - [ ] 15.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
     - _Requirements: 19.5_
-  - [ ] 13.3 Real-camera test of the air moves **(needs human)**
+  - [ ] 15.3 Real-camera test of the air moves **(needs human)**
     - With a webcam and real fingers at two distances: thumb set, index remove, index upper bead, rod zones, beam height, count per push, whole-hand sweeps that must not move beads, hands overlapping, and leaving the frame. Compare against the constants table and retune `constants.ts` only.
     - _Requirements: 3.2, 3.4, 3.5, 3.6, 4.1, 4.3, 20.16_
-  - [ ] 13.4 Voice answers in a real room **(needs human)**
+  - [ ] 15.4 Voice answers in a real room **(needs human)**
     - Push-to-talk answers in quiet and noisy rooms and with a child's voice, against a relay the user deploys (needs microphone and AWS credentials). Typed answers must still work with the microphone off. Do not deploy anything without explicit user approval.
     - _Requirements: 14.2, 14.9, 20.16_
-  - [ ] 13.5 Play-test with a child and an abacus teacher **(needs human)**
+  - [ ] 15.5 Play-test with a child and an abacus teacher **(needs human)**
     - Check that the demonstrate, repeat, check, correct, retry loop feels like a class, that the ghost numbers are friendly, and that the fading steps are not too fast.
     - _Requirements: 7.1, 7.3, 7.6, 13.3, 15.2_
+  - [ ] 15.6 Measure real accuracy with practice-test mode and put the numbers in the README **(needs human)**
+    - With a webcam and `?test=1`, record at least a few sessions per level (mid-air, touch and keyboard where relevant). Download the CSV and JSON files, compute correct / (correct + mistake) per Item and per level, the `uncertain` rate and the mean `trackingLossCount`, and write them into `apps/abacus/README.md` with the date, camera, distance and number of attempts. Keep the files out of the repository if they hold anything personal (they hold only the six fields). Do not write numbers that were not measured.
+    - _Requirements: 20.16, 21.3, 21.7, 21.8_
+  - [ ] 15.7 Confirm the two generic features name no App
+    - Run the boundary scan over `skeleton/practice/` and the featured code, and search `/skeleton` for `abacus` and `soroban`.
+    - _Requirements: 19.6, 22.9_
