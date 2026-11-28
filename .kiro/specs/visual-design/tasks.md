@@ -1,0 +1,162 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (theme first: it overrides style skills; then skeleton-boundary, correctness, accessibility, tech, structure, sign-accuracy). No App names or App ids in `/skeleton`. No `any` in public API types.
+- `Req n.m` refers to `.kiro/specs/visual-design/requirements.md`. `P<n>` refers to the correctness properties in `design.md`.
+- Colours, radii, fonts, shadows and spacing come only from Tokens. Never write a literal colour in a component stylesheet or DOM code (Req 1.3).
+- Builders take a `Document` and plain data and return elements. jsdom tests use `// @vitest-environment jsdom` like the existing shell tests. Test structure, names, `aria-*`, focus and tab order, never pixels (Req 22.2).
+- Presentation only. Do not change gate, tracker, voice, recap or checker logic. Keep all existing tests passing after every task. Where a test asserts old text or structure that the task changes on purpose, update that test in the same task and say so in the task notes (Req 22.3).
+- Verify current font and browser API details with Context7 or the Google Fonts docs before changing the font request, as `tech.md` requires.
+- Do not run git. Do not deploy and do not create AWS resources.
+- Tasks marked **(needs human)** need a person looking at a real screen, camera or device. An automated agent leaves them unticked and lists what to look at.
+
+## Tasks
+
+- [ ] 1. Tokens and fonts
+  - [ ] 1.1 Create `skeleton/ui/tokens.css` from `avatar/tokens.css`
+    - Move the file, then set every Token to the Theme_Spec values using the names in `design.md` ("Token names"). Add `--bones-bg-2`, `--bones-accent-warm`, `--bones-on-warm`, `--bones-on-learner`, `--bones-danger`, `--bones-glow-success`, `--bones-glow-bone`, `--bones-radius-sm/md/lg`, `--bones-shadow-soft`, `--bones-border-control`, `--bones-font-display`, `--bones-font-body`, and the new spacing scale.
+    - Keep `--bones-label-*` and `--bones-decor-*`. Keep `--bones-label-mistake` and `--bones-radius` as aliases of the new Tokens.
+    - Add the gradient background, the star layer (at most 60 dots, opacity at most 0.5), the fog layer, and the focus outline offset of 3px.
+    - Update `avatar/base.css` to import the new file and to use the new spacing names. Update `avatar/tokens.test.ts` to read the new path and the new values.
+    - _Req 1.1, 1.2, 1.4, 1.5, 1.7_
+  - [ ] 1.2 Add `skeleton/ui/contrast.ts` and the token contrast tests
+    - Move `luminance` and `contrast` from `tokens.test.ts` to `contrast.ts` (pure), export `parseTokens(css)`.
+    - Tests: P1 (every text, accent, danger, on-colour, border-control and focus pair meets its threshold), P2 (property test of the helper over random `#rrggbb`), P3 (the ratios in `.kiro/steering/theme.md` Token_Table equal the computed ones to one decimal).
+    - _Req 3.1, 3.2, 3.3_
+  - [ ] 1.3 Add the border-control row to the Theme_Spec
+    - Edit `.kiro/steering/theme.md` Token_Table to add `--border-control` (`#8b86b8`, 5.1 / 5.7) so P3 covers it. Keep the precedence clause and the accessibility rules.
+    - _Req 3.3_
+  - [ ] 1.4 Fonts
+    - Add `skeleton/ui/fonts.ts` with `FONT_STYLESHEET_URL` (the Theme_Spec URL) and `injectFonts(doc)`. Add the two `preconnect` links, the single stylesheet link, a dark `<body>` background and a readable `<noscript>` message to `index.html`.
+    - Set `--bones-font-display` and `--bones-font-body` stacks, body size and line height, and the `:lang(ta)` rule (line height at least 1.7, `letter-spacing: normal`).
+    - Tests: the `index.html` stylesheet `href` equals `FONT_STYLESHEET_URL`; the stacks list the Tamil family second and `system-ui` last; the `:lang(ta)` rule exists.
+    - _Req 2.1 to 2.5, 20.6_
+  - [ ] 1.5 Motion token and reduced-motion rules
+    - Add `--bones-motion-ok`, the `@media (prefers-reduced-motion: no-preference)` block as the only place for decorative `@keyframes` use, and the `reduce` block that turns animation and transition off and makes the success glow steady.
+    - Tests: the media rule exists; every `animation:` use sits inside the `no-preference` block; the `reduce` block sets `animation: none` and `transition: none`.
+    - _Req 6.3, 6.4, 6.5_
+  - [ ] 1.6 Checkpoint: run the full test suite and `tsc --noEmit`. Fix regressions in the avatar and shell tests caused by renamed Tokens.
+
+- [ ] 2. Base components (`skeleton/ui/components/`, `components.css`)
+  - [ ] 2.1 Buttons and focus
+    - `button(doc, {label, variant, icon?, ariaLabel?, onClick, ...})` for primary, secondary and icon. Styles: pill, at least 48px (56px primary), display font, hover and press lift, no transform under Reduced_Motion, 3:1 disabled border, optional disabled reason text. Throw when the name is empty. Add the global `:focus-visible` rule (3px, offset 3px) and a rule that no outline is removed.
+    - Tests: P6 (every `outline: none` has a replacement; the `:focus-visible` rule exists), P7 for buttons, one primary per screen helper test, disabled state keeps the element and shows the reason.
+    - _Req 4.1 to 4.8_
+  - [ ] 2.2 Panel, status badge, icons
+    - `panel(doc, {title, titleId, tone})` with a heading and `aria-labelledby`. `statusBadge(doc, 'done' | 'attention' | 'waiting')` with icon and text. `skeleton/ui/icons.ts` with `ICON_IDS`, `DEFAULT_ICON`, `iconSvg`, and the UI icons (camera, check, warning, hourglass, plus, back, pause, play, voice on and off, captions, record, stop).
+    - Tests: heading association; each badge has an icon and text; every `IconId` yields an SVG with `aria-hidden` and `currentColor`; `iconSvg` of an unknown id is a compile error (type test) and falls back to the default at runtime.
+    - _Req 3.4, 5.1 to 5.3, 5.7, 12.7_
+  - [ ] 2.3 Top bar
+    - `topBar(doc, {appName, controls})` with the small skull logo SVG, the app name, and the Bar_Controls (voice, captions, pause, back) each with an accessible name, a visible label or tooltip, a 44px hit area, `aria-pressed` and an icon change for toggles.
+    - Tests: names present (P7); DOM order equals tab order; toggling changes `aria-pressed` and the icon; absent controls are omitted, not hidden.
+    - _Req 5.5, 5.6_
+  - [ ] 2.4 Speech bubble
+    - `speechBubble(doc, {character, coachName})` with `setText`, `setLive('polite' | 'off')`, the head of the character and a tail pointing at it. It always shows the active prompt.
+    - Tests: `aria-live` is `polite` by default; `setLive` switches it; text updates; the head element is `aria-hidden`.
+    - _Req 5.4, 9.6, 20.4_
+  - [ ] 2.5 Stage
+    - `stage(doc, {view})` returning `header`, `main` and `footer` landmarks inside `div.bones-stage`, the `min-height: 100dvh` rule, the 1280px centred container, the gradient, stars and fog, and the 900px stacking rule for the two-panel grid.
+    - Tests: landmarks and order; the CSS contains the `max-width: 899px` rule with one column; no horizontal overflow rule violations (`min-width: 0` on grid children, checked on CSS text).
+    - _Req 6.1, 9.1, 9.2, 9.8, 20.3_
+  - [ ] 2.6 Cards
+    - `appCard(doc, {id, title, description, audience, icon, onStart})` as one button with the lift and focus styles, and `authorCard(doc, {onOpen})` with the dashed warm border and plus icon.
+    - Tests: the accessible name includes title and audience; no audience line when `audience` is null; the default icon is used when none is given; the author card has the dashed-border class.
+    - _Req 12.2, 12.5, 12.8, 13.1, 13.2_
+  - [ ] 2.7 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 3. Manifest fields `icon` and `audience`
+  - [ ] 3.1 Types and validation
+    - Add `icon?: IconId` and `audience?: string` to `LessonManifest`; add both to `ROOT_KEYS`; validate against `ICON_IDS` and `MAX_AUDIENCE_CHARS = 80` (constant in `skeleton/constants.ts` with a comment); print both from `printManifest`. Export `IconId` from the Public_API.
+    - Tests: P8 (round trip with and without the fields, with fast-check); unknown icon and over-long or empty audience are rejected with a path; existing manifests still parse.
+    - _Req 12.3, 12.4, 12.6, 21.2, 21.4_
+  - [ ] 3.2 Home model
+    - `HomeApp` gains `icon` and `audience`; `buildHomeModel` fills them with the default icon when absent. Update `shell.test.ts` where it builds a `HomeApp`.
+    - _Req 12.5_
+
+- [ ] 4. Characters
+  - [ ] 4.1 Expression mapping
+    - `skeleton/ui/characters/expression.ts`: `Expression` type and `toExpression(CoachExpression)`.
+    - Tests: P4 (total, exactly three outputs; a type-level exhaustiveness check).
+    - _Req 7.4_
+  - [ ] 4.2 Bones SVG
+    - `bonesSvg(doc, {expression, size, waving, label?})`: rounded skull, large friendly eyes, mouth, waving bony hand, layered-stroke glow, three Expressions with different eye, mouth and pose shapes. Animation classes only when motion is allowed. `aria-hidden` unless `label` is given.
+    - Tests: each Expression yields a distinct eye and mouth shape marker; no element named or classed for a forbidden feature (angry, sad, hollow, crack, blood); with `reducedMotion` there are no animation classes; `aria-hidden` rules; no hard-coded colours (P5).
+    - **(needs human)**: look at all three Expressions at hero size and at bubble size. Check friendly-spooky, not scary, with an adult and a child.
+    - _Req 7.1 to 7.6_
+  - [ ] 4.3 Ghost SVG
+    - `ghostSvg(doc, {expression, size, label?})`: soft translucent body, round eyes with a shine, scalloped hem, bob. Same Expression and accessibility rules as 4.2.
+    - Tests: same as 4.2 plus the hem has scallops.
+    - **(needs human)**: look at the ghost at bubble size and peeking over the overlay edge.
+    - _Req 8.1, 8.2, 8.5_
+  - [ ] 4.4 Coach skin integration
+    - Make the canvas coach skins read their palette from the Tokens (they already take `CoachTokens`; remove any literal fallback colours that are not Token defaults). The speech bubble, overlay and panel titles pick the character and the coach name from the manifest `coach` value through the existing skin lookup.
+    - Tests: a ghost manifest gives the ghost character and "Ghost" in the title and bubble; a bones manifest gives Bones. Existing coach skin tests keep passing.
+    - _Req 1.5, 8.3, 8.4_
+  - [ ] 4.5 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 5. Layouts
+  - [ ] 5.1 Home
+    - Rewrite `renderHome` with the hero (Bones, tagline, practice notice), the responsive card grid, the author card, and the failed-apps section in panel style. Keep its signature, handlers, focus on the page heading, the no-apps message and the cameraless and non-camera behaviour.
+    - Tests: one `h1` with the tagline; one Card per App; the grid class and its 4, 2 and 1 column rules in CSS; the author card follows the Cards and calls `onAuthorMode`; the notice is present; failed Apps listed with errors; no App names (P9). Update the old home tests in `shell.test.ts` for the changed text ("Open Author Mode", the `h1`) in this task.
+    - **(needs human)**: look at the home screen at 1440px, 900px and 320px.
+    - _Req 11.1 to 11.4, 12.1, 12.2, 12.8, 12.9, 13.1 to 13.3_
+  - [ ] 5.2 Avatar `panels` layout and camera preview
+    - Add `layout: 'panels'` to `createAvatar` with `demoCanvas` and `learnerCanvas`, no divider or half chips, transparent learner canvas. Keep `split` unchanged. Add the optional `CameraSource.stream()` getter and a `cameraPreview(doc, stream)` builder (muted, `playsInline`, `aria-hidden`, mirrored by CSS, 25% opacity) with a teardown that clears `srcObject`. Add the illustrated placeholder for no camera.
+    - Tests: `panels` draws the coach into the first canvas and the learner into the second (with a fake 2D context); the existing `split` tests still pass; the preview has `scaleX(-1)` in CSS only and `aria-hidden`; teardown clears `srcObject`; no landmark or label changes under mirroring (a property test that mirroring does not alter the frames handed to a checker).
+    - **(needs human)**: check the preview aligns with the learner skeleton on a real camera.
+    - _Req 9.9, 9.10, 10.1 to 10.5_
+  - [ ] 5.3 Lesson screen
+    - Rebuild `createLessonMount` DOM with the Stage: Top_Bar (voice, captions, pause, back), the Demo_Panel and You_Panel, the Bottom_Bar with the Speech_Bubble and the Primary_Action, the transcript log, the end-lesson secondary button. Move the demo controls, input host and heard line as in `design.md`. Wire the captions control to hide only the transcript and to switch the bubble's `aria-live`. Panel titles come from the skin's display name.
+    - Tests (with the existing doubles from `lessonInputs.test.ts` and `lessonRecap.test.ts`): panel titles; tab order; captions off keeps the active prompt in the bubble; the toggle controls keep `aria-pressed`; every old control is still present and works; the voice and pause controls call the same handlers as before. Update old assertions that depend on the old DOM shape in this task.
+    - **(needs human)**: play one lesson end to end on a laptop and a phone; check 20 fps with the glow.
+    - _Req 9.1 to 9.8, 9.11, 20.1, 20.2, 20.4_
+  - [ ] 5.4 Calibration, explanation and unavailable screens
+    - `calibrationChecklist(doc, rows)` as a `ul` with icon, label, badge and hint; `renderCalibration` uses it in the Stage with the You_Panel and preview; `renderExplanation` and `renderUnavailable` use the Stage, panel, buttons and Bones (thinking or happy). "Back to home" becomes a Top_Bar control. Keep `role="alert"`, the focus moves and the modal flags.
+    - Tests: three statuses each show an icon and text; hints present for `attention` rows; the list updates without moving focus; the skip path button exists where a keyboard path exists; `role="alert"` and focus are kept; no change to `calibrationRows` output (existing tests).
+    - **(needs human)**: walk the calibration with a real camera and check the hints read well.
+    - _Req 14.1 to 14.7, 18.1 to 18.3, 10.6_
+  - [ ] 5.5 Paused overlay
+    - `pausedOverlay` with the backdrop, `role="dialog"`, `aria-modal="true"`, name and description, the peeking ghost, a primary Resume, a focus trap, restore of focus, Esc for manual pause only, and automatic close when tracking returns. Wire it to the lesson screen from the gate's pause status; Resume calls the existing resume handler.
+    - Tests: P10 (focus moves in, never leaves, returns); Esc resumes only on manual pause; a tracking-loss pause closes when the gate resumes; the overlay uses no `--bones-danger`; the title differs for manual and tracking-loss pauses; the Ghost is static under Reduced_Motion. Existing pause behaviour tests stay green.
+    - **(needs human)**: look at the overlay over the live lesson; check it never reads as a mistake.
+    - _Req 15.1 to 15.7_
+  - [ ] 5.6 Recap
+    - Restyle `renderRecapPanel` in the Stage with the cheering character, the badge with an icon, the waiting state with an icon, and a Primary_Action to go home. Keep every string and flow.
+    - Tests: heading, badge text, waiting text and icons; the plain recap text is present; the home button is the only primary; `recap` tests unchanged.
+    - _Req 16.1 to 16.4_
+  - [ ] 5.7 Author Mode
+    - Restyle `mountAuthorScreen` with the Stage, Top_Bar back control, the preview panel, pill controls with one primary, panel-styled notes, and a text-and-icon recording indicator. Keep behaviour.
+    - Tests: names, one primary, indicator text, the existing author tests unchanged.
+    - **(needs human)**: record a short movement and check the screen reads clearly.
+    - _Req 17.1 to 17.3_
+  - [ ] 5.8 Checkpoint: run the full test suite, `tsc --noEmit` and `npm run check-boundaries`.
+
+- [ ] 6. Styleguide
+  - [ ] 6.1 Route
+    - `skeleton/shell/route.ts` with `routeOf`; `src/main.ts` renders the Styleguide for `/styleguide` and `#/styleguide`, listens for `hashchange`, and does not create the shell, tracker, voice client or relay on that route.
+    - Tests: `routeOf` over pathname and hash cases; with a fake `main`, the shell factory is not called for the Styleguide.
+    - _Req 19.1, 19.7_
+  - [ ] 6.2 Page
+    - `skeleton/shell/styleguide.ts`: colour Tokens with name, value and computed contrast (from `getComputedStyle` and `contrast.ts`), type scale with Latin and Tamil samples (`lang="ta"`), spacing and radius samples, shadows and glow, buttons (primary, secondary, icon, disabled, focus state), the Top_Bar, the two panels with placeholder content, the Speech_Bubble, Bones in three Expressions, the Ghost, the calibration checklist with three statuses, the inline paused card, an App card and the author card. Generic sample text only. Uses the real builders.
+    - Tests: every section heading exists; every Token in `tokens.css` appears; the contrast shown matches `contrast()`; no network or camera API is touched (the doubles are never called); keyboard order starts at the first interactive element; no App names (P9); the paused card is not modal and does not trap focus.
+    - **(needs human)**: review the Styleguide against `theme.md`, including Tamil rendering at small sizes on a low-end Android phone.
+    - _Req 19.2 to 19.6, 2.7_
+  - [ ] 6.3 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 7. Final checks
+  - [ ] 7.1 Cross-cutting tests
+    - P5 (no hard-coded colours in `components.css` and `skeleton/ui/**`), P9 (no App names), the boundary script, an axe-style structural pass on each screen in jsdom if a lightweight checker is already a dependency (otherwise the structural asserts already written: one `h1` or labelled `main`, heading order, landmarks, `lang`).
+    - _Req 1.3, 20.3, 21.1, 21.3_
+  - [ ] 7.2 Reduced motion end to end
+    - A jsdom test with a fake `matchMedia` that toggles `reduce` while the home, lesson, overlay and recap are open: loop classes disappear, the success glow shows a steady glow with check icon and text, and no reload is needed.
+    - _Req 6.3, 6.4, 6.6_
+  - [ ] 7.3 Documentation
+    - Update the README with a short "Design" section (tokens, fonts, how to add an icon id, the `/styleguide` route, the hash form for static hosting, and a note that a CloudFront custom error response is needed for the path form, not applied here). List the design limits honestly (fonts load from Google Fonts, Tamil small-size rendering not yet checked on low-end Android).
+    - _Req 19.1_
+  - [ ] 7.4 Final verification
+    - Run `npm test`, `npx tsc --noEmit`, `npm run check-boundaries` and `npm run build`. Report anything that fails. Do not deploy.
+    - _Req 22.5_
+  - [ ] 7.5 **(needs human)** Design review
+    - With Felina: home, lesson, calibration, paused, recap, author and Styleguide on a laptop and on a phone at 320px; one adult and one child review for friendly-spooky, not scary; a keyboard-only walk; a screen reader pass on the lesson screen; a reduced-motion pass; a low-bandwidth pass with the fonts blocked.
+    - _Req 22.4_
