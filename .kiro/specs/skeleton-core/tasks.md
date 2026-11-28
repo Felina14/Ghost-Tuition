@@ -320,18 +320,18 @@
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
 
 - [ ] 16. Avatar (browser)
-  - [ ] 16.1 Implement the canvas renderer for Bones and the learner skeleton
+  - [x] 16.1 Implement the canvas renderer for Bones and the learner skeleton
     - Bones left in bone-white, learner right in the accent colour, one canvas, own `requestAnimationFrame` loop, two-stroke glow, backing store capped at `RENDER_MAX_DPR`. Preview mirror applies to the learner half only and uses `mirrorForPreview`.
     - _Requirements: 6.1, 19.1, 19.2, 19.7, 19.8_
-  - [ ] 16.2 Implement state overlays with a non-colour signal each
+  - [x] 16.2 Implement state overlays with a non-colour signal each
     - Mistake: outline and text label on the named body part. Success: glow plus check icon and the word "Correct". Paused: dimmed skeleton plus pause icon and banner. Uncertain: dotted outline and "Checking…".
     - _Requirements: 19.3, 19.4, 19.6, 27.4_
-  - [ ] 16.3 Implement reduced-motion replacement of glow and flashes with a static icon and text
+  - [x] 16.3 Implement reduced-motion replacement of glow and flashes with a static icon and text
     - Glow is a fade of at most `SUCCESS_GLOW_MS`, never a flash.
     - _Requirements: 19.5, 19.8, 27.3_
-  - [ ] 16.4 Announce pause, resume, mistake and success through the live region
+  - [x] 16.4 Announce pause, resume, mistake and success through the live region
     - _Requirements: 27.6_
-  - [ ] 16.5 Write unit tests for the overlay selection function (state to icon, label and outline)
+  - [x] 16.5 Write unit tests for the overlay selection function (state to icon, label and outline)
     - Pure function that maps a Check_Result and gate state to what is drawn. Assert every state has at least one non-colour signal.
     - _Requirements: 19.3, 19.4, 19.5, 19.6_
   - [ ] 16.6 Check the visuals and the render rate **(needs human)**
