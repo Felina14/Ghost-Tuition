@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Flag forbidden app imports on save",
+      "description": "When a file under apps/ is saved, run the boundary check and report forbidden imports (@mediapipe, camera, audio, voice relay, server, deep skeleton paths).",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)apps/",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check-boundaries.mjs"
+      },
+      "timeout": 60
+    }
+  ]
+}

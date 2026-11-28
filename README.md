@@ -60,7 +60,15 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 | `npm run dev` | Starts the Vite dev server. |
 | `npm test` | Runs every test: the property tests (at least 100 cases each), unit tests, the jsdom screens and the relay tests. No test needs a camera, microphone or network. |
 | `npm run build` | Typechecks the app and the relay, runs the boundary check, then builds. |
-| `npm run stats` | Prints lines of code in `/skeleton` and in each `/apps/*`. |
+| `npm run stats` | Prints lines of code in `/skeleton` and in each `/apps/*` as a markdown table. `npm run stats -- --write` also refreshes the table below. |
+
+### Line counts
+
+<!-- stats:start -->
+| Folder | Lines |
+|---|---:|
+| `skeleton` | 27408 |
+<!-- stats:end -->
 
 ### Settings
 
@@ -127,6 +135,11 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 - The relay protects the AWS bill with an origin allow-list, size and rate limits, a connection cap and a session limit. It has no user accounts.
 
 ## Apps
+
+<!-- apps:start -->
+| App | Folder | Depth |
+|---|---|---|
+<!-- apps:end -->
 
 No app ships in this repository yet. The four planned apps are Phantom Abacus, Bones Sign, Ghost Writer and Air Braille. When they arrive:
 

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run related Vitest tests on save",
+      "description": "When a .ts file under skeleton/ or apps/ is saved, run the Vitest tests related to it (vitest related <file> --run).",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(skeleton|apps)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "f=$(node scripts/hook-file.mjs); [ -n \"$f\" ] && npx vitest related \"$f\" --run --passWithNoTests || true"
+      },
+      "timeout": 180
+    }
+  ]
+}

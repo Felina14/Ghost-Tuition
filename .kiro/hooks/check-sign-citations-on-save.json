@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check sign citations and recordings on save",
+      "description": "When apps/sign lesson.json is saved, report every sign that lacks a source citation, an entry URL or reference, or an existing reference recording (sign-accuracy.md).",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)apps/sign/(.*/)?lesson\\.json$",
+      "action": {
+        "type": "command",
+        "command": "f=$(node scripts/hook-file.mjs); node scripts/check-sign-lessons.mjs \"${f:-apps/sign/lesson.json}\""
+      },
+      "timeout": 30
+    }
+  ]
+}
