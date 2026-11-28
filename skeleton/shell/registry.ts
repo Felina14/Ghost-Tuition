@@ -1,0 +1,88 @@
+import { parseManifest } from '../manifest/parse';
+import type { ManifestError } from '../manifest/validate';
+import type { LessonManifest } from '../types/lesson';
+
+export interface AppEntry {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly manifest: LessonManifest;
+  /** Path of the bundled lesson.json, for example `/apps/sign/lesson.json`. */
+  readonly path: string;
+}
+
+export interface AppFailure {
+  /** The App folder name, or the whole path when it has no `/apps/<name>/` form. */
+  readonly appId: string;
+  readonly path: string;
+  readonly errors: readonly ManifestError[];
+}
+
+export interface Registry {
+  /** Valid Apps in `(order, id)` order. */
+  readonly apps: readonly AppEntry[];
+  /** Apps that failed parsing or lost a duplicate id, in path order. */
+  readonly failures: readonly AppFailure[];
+}
+
+export interface RegistryContext {
+  /** Every recording file found at build time, as full paths such as `/apps/sign/recordings/hello.json`. */
+  readonly recordingPaths: ReadonlySet<string>;
+}
+
+const FOLDER = /^(\/apps\/[^/]+)\/lesson\.json$/;
+const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+function appIdOf(path: string): string {
+  return /^\/apps\/([^/]+)\//.exec(path)?.[1] ?? path;
+}
+
+/** The recording paths of one App, written relative to its folder as `item.recording` is. */
+function recordingsOf(path: string, all: ReadonlySet<string>): Set<string> {
+  const folder = FOLDER.exec(path)?.[1];
+  const out = new Set<string>();
+  if (folder === undefined) return out;
+  for (const p of all) if (p.startsWith(`${folder}/`)) out.add(p.slice(folder.length + 1));
+  return out;
+}
+
+/**
+ * Builds the registry from bundled manifest texts, keyed by path (Req 22.4 to 22.8). Valid Apps
+ * are listed by `(order, id)`, then path. The result does not depend on the order in which the
+ * texts are supplied: texts are processed in path order, and when two Apps share an id the one
+ * that sorts later by `(order, id, path)` is excluded with an error naming the id.
+ */
+export function buildRegistry(manifestTexts: Readonly<Record<string, string>>, ctx: RegistryContext): Registry {
+  const valid: AppEntry[] = [];
+  const failures: AppFailure[] = [];
+
+  for (const path of Object.keys(manifestTexts).sort(byCodePoint)) {
+    const result = parseManifest(manifestTexts[path] as string, { recordingPaths: recordingsOf(path, ctx.recordingPaths) });
+    if (result.ok) {
+      const m = result.manifest;
+      valid.push({ id: m.id, title: m.title, description: m.description, manifest: m, path });
+    } else {
+      failures.push({ appId: appIdOf(path), path, errors: result.errors });
+    }
+  }
+
+  valid.sort((a, b) => a.manifest.order - b.manifest.order || byCodePoint(a.id, b.id) || byCodePoint(a.path, b.path));
+
+  const apps: AppEntry[] = [];
+  const firstById = new Map<string, AppEntry>();
+  for (const app of valid) {
+    const first = firstById.get(app.id);
+    if (first) {
+      failures.push({
+        appId: appIdOf(app.path),
+        path: app.path,
+        errors: [{ path: 'id', message: `Duplicate app id "${app.id}": already provided by ${first.path}` }],
+      });
+    } else {
+      firstById.set(app.id, app);
+      apps.push(app);
+    }
+  }
+  failures.sort((a, b) => byCodePoint(a.path, b.path));
+  return { apps, failures };
+}

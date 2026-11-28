@@ -242,17 +242,17 @@
     - Include the fallback time boundary and reconnect interval.
     - _Requirements: 21.6, 21.7, 21.9_
 
-- [ ] 11. App registry (pure)
-  - [ ] 11.1 Implement `buildRegistry(manifestTexts, ctx)`
+- [x] 11. App registry (pure)
+  - [x] 11.1 Implement `buildRegistry(manifestTexts, ctx)`
     - Parse each manifest, record `{id, title, description, manifest}` for valid Apps and `{appId, errors}` for failures. Sort by `(order, id)`. A duplicate id excludes the second App with an error naming the id.
     - _Requirements: 22.4, 22.5, 22.6, 22.7_
-  - [ ] 11.2 Implement the build-time discovery module `skeleton/shell/discovery.ts`
+  - [x] 11.2 Implement the build-time discovery module `skeleton/shell/discovery.ts`
     - `import.meta.glob` with `?raw` for `/apps/*/lesson.json` and `/apps/*/recordings/**/*.json`. Reads text only and imports no App code. No runtime filesystem listing and no network request.
     - _Requirements: 22.1, 22.2, 22.3, 25.4_
-  - [ ] 11.3 Write the property test that the listing is independent of supply order (P19)
+  - [x] 11.3 Write the property test that the listing is independent of supply order (P19)
     - Include equal `order` values.
     - _Requirements: 22.7, 22.8_
-  - [ ] 11.4 Write unit tests for empty set, parse failure and duplicate id
+  - [x] 11.4 Write unit tests for empty set, parse failure and duplicate id
     - _Requirements: 22.5, 22.6, 23.5, 23.6_
 
 - [ ] 12. Boundary check script
