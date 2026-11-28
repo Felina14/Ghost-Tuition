@@ -24,8 +24,8 @@ describe('helpers', () => {
   it('importsOf finds static, type, side-effect, re-export, dynamic and require forms with lines', () => {
     const code = ["import a from 'one';", "import type { B } from \"two\";", "import 'three';", "export * from 'four';", "const x = await import('five');", "const y = require('six');", "import {", "  c,", "} from 'seven';"].join('\n');
     expect(importsOf(code)).toEqual([
-      { spec: 'one', line: 1 }, { spec: 'two', line: 2 }, { spec: 'three', line: 3 }, { spec: 'four', line: 4 },
-      { spec: 'five', line: 5 }, { spec: 'six', line: 6 }, { spec: 'seven', line: 7 },
+      { spec: 'one', line: 1, typeOnly: false }, { spec: 'two', line: 2, typeOnly: true }, { spec: 'three', line: 3, typeOnly: false }, { spec: 'four', line: 4, typeOnly: false },
+      { spec: 'five', line: 5, typeOnly: false }, { spec: 'six', line: 6, typeOnly: false }, { spec: 'seven', line: 7, typeOnly: false },
     ]);
   });
 });
@@ -58,6 +58,14 @@ describe('rules', () => {
     expect(rules([f('skeleton/a.ts', "const k = process.env['AWS_REGION'];")])).toEqual(['skeleton/a.ts:skeleton-aws-string']);
     expect(rules([f('skeleton/a.test.ts', "const k = 'AWS_REGION';")])).toEqual([]);
   });
+  it('the relay may import only the voice event types, as `import type`', () => {
+    const okImport = "import type { RelayMessage } from '../../skeleton/voice/events';";
+    expect(rules([f('server/src/a.ts', okImport)])).toEqual([]);
+    expect(rules([f('server/src/a.ts', "import { x } from '../../skeleton/voice/events';")])).toEqual(['server/src/a.ts:server-skeleton-import']);
+    expect(rules([f('server/src/a.ts', "import type { x } from '../../skeleton/lesson/engine';")])).toEqual(['server/src/a.ts:server-skeleton-import']);
+    expect(rules([f('server/src/a.ts', "import { x } from '../../apps/sign/index';")])).toEqual(['server/src/a.ts:server-apps-import']);
+    expect(rules([f('server/src/a.test.ts', "import { x } from '../../skeleton/lesson/engine';")])).toEqual([]);
+  });
   it('reports file, line and the offending import', () => {
     const v = checkFiles([f('apps/a/x.ts', "const a = 1;\nimport m from '@mediapipe/tasks-vision';")]);
     expect(v).toEqual([{ file: 'apps/a/x.ts', line: 2, rule: 'app-mediapipe', detail: '@mediapipe/tasks-vision' }]);
@@ -81,6 +89,7 @@ describe('P32 the check flags every forbidden import in a synthetic file set', (
     name.map((n): Case => ({ rule: 'skeleton-planning-import', path: `skeleton/${n}/v.ts`, text: "import x from '../../_planning/notes';" })),
     name.map((n): Case => ({ rule: 'skeleton-aws-sdk', path: `skeleton/${n}/v.ts`, text: "import { BedrockClient } from '@aws-sdk/client-bedrock-runtime';" })),
     name.map((n): Case => ({ rule: 'skeleton-server-import', path: `skeleton/${n}/v.ts`, text: "import { x } from '../../server/src/relay';" })),
+    name.map((n): Case => ({ rule: 'server-skeleton-import', path: `server/src/${n}/v.ts`, text: "import { run } from '../../../skeleton/lesson/engine';" })),
     name.map((n): Case => ({ rule: 'skeleton-aws-string', path: `skeleton/${n}/v.ts`, text: "const r = process.env['AWS_REGION'];" })),
     name.map((n): Case => ({ rule: 'skeleton-any', path: `skeleton/types/${n}.ts`, text: 'export type T = { a: any };' })),
     name.map((n): Case => ({ rule: 'skeleton-app-id', path: `skeleton/${n}/v.ts`, text: "const id = 'hidden-app';" })),

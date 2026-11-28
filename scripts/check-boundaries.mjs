@@ -42,13 +42,13 @@ export function stripComments(text) {
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
-/** Import specifiers with their line numbers: static, side-effect, re-export, dynamic and require. */
+/** Import specifiers with their line numbers and whether the statement is `import type`: static, side-effect, re-export, dynamic and require. */
 export function importsOf(code) {
   const found = [];
   const re = /\b(?:import|export)\b[^'"`;]*?\bfrom\s*(['"])(.*?)\1|\bimport\s*(['"])(.*?)\3|\bimport\s*\(\s*(['"])(.*?)\5\s*\)|\brequire\s*\(\s*(['"])(.*?)\7\s*\)/g;
   for (const m of code.matchAll(re)) {
     const spec = m[2] ?? m[4] ?? m[6] ?? m[8];
-    if (spec !== undefined) found.push({ spec, line: lineOf(code, m.index) });
+    if (spec !== undefined) found.push({ spec, line: lineOf(code, m.index), typeOnly: /^(import|export)\s+type\b/.test(m[0]) });
   }
   return found;
 }
@@ -73,7 +73,7 @@ const APP_TOKENS = [
 ];
 
 /**
- * Checks files. `files` is [{ path, text }] with repo-relative paths using `/`. `appIds` are the
+ * Checks files (apps, skeleton and server/src). `files` is [{ path, text }] with repo-relative paths using `/`. `appIds` are the
  * App ids (and folder names) found in apps/<name>/lesson.json. Returns [{ file, line, rule, detail }].
  * Test files are exempt from the AWS_ and App-id string rules only.
  */
@@ -87,6 +87,7 @@ export function checkFiles(files, appIds = []) {
     const inApps = path.startsWith('apps/');
     const inSkeleton = path.startsWith('skeleton/');
     const isTest = TEST.test(path);
+    const inServer = path.startsWith('server/src/') && !isTest;
 
     if (inApps) {
       for (const { spec, line } of importsOf(code)) {
@@ -96,6 +97,14 @@ export function checkFiles(files, appIds = []) {
       }
       for (const [rule, re] of APP_TOKENS) {
         for (const m of code.matchAll(new RegExp(re.source, 'g'))) add(path, lineOf(code, m.index), rule, m[0]);
+      }
+    }
+
+    if (inServer) {
+      // The relay shares only the voice event type definitions with the browser code (Req 21.11).
+      for (const { spec, line, typeOnly } of importsOf(code)) {
+        if (/(^|\/)skeleton\//.test(spec) && !(typeOnly && /skeleton\/voice\/events$/.test(spec))) add(path, line, 'server-skeleton-import', spec);
+        if (/(^|\/)(apps|_planning)\//.test(spec)) add(path, line, 'server-apps-import', spec);
       }
     }
 
@@ -162,6 +171,7 @@ export function checkRepo(root) {
   const files = [];
   walk(root, join(root, 'apps'), files);
   walk(root, join(root, 'skeleton'), files);
+  walk(root, join(root, 'server', 'src'), files);
   return checkFiles(files, readAppIds(root));
 }
 

@@ -424,31 +424,31 @@
     - _Requirements: 21.6, 21.8, 21.9_
 
 - [ ] 22. Relay (`/server`)
-  - [ ] 22.1 Create the `/server` package
+  - [x] 22.1 Create the `/server` package
     - Separate `package.json`, strict TypeScript, `ws`, AWS SDK for Bedrock Runtime, Vitest. It uses `import type` from `skeleton/voice/events.ts` and nothing else from `/skeleton`.
     - _Requirements: 21.2, 21.11_
-  - [ ] 22.2 Create `server/src/limits.ts` with the relay constants
+  - [x] 22.2 Create `server/src/limits.ts` with the relay constants
     - `MAX_MESSAGE_BYTES`, `MAX_FIELD_CHARS`, `MAX_EVENTS_PER_10S`, `MAX_SESSION_MS`, `MAX_CONNECTIONS`, each with a rationale comment.
     - _Requirements: 26.1_
-  - [ ] 22.3 Implement the message validator and protocol handler
+  - [x] 22.3 Implement the message validator and protocol handler
     - Version check, unknown type, invalid JSON, oversize, field length limits, per-connection rate limit, connection cap, `Origin` allow-list from `ALLOWED_ORIGINS`. Replies with `error` and closes on oversize or repeated violations.
     - _Requirements: 21.1, 21.3_
-  - [ ] 22.4 Implement the prompt builder
+  - [x] 22.4 Implement the prompt builder
     - Builds the Sonic user turn only from the fields of the received Voice_Event. Fixed system prompt: friendly-spooky, warm, child-safe, at most two short sentences, never decides correctness. The relay contains no judging logic.
     - _Requirements: 21.3_
-  - [ ] 22.5 Implement the Nova Sonic session adapter behind a `SonicClient` interface
+  - [x] 22.5 Implement the Nova Sonic session adapter behind a `SonicClient` interface
     - One bidirectional stream per connection, streaming `caption` and `audio` messages and `speech_end`, `ack` sent immediately, transparent stream recycling near the session limit, `unavailable` mapping for access denied, throttling and stream errors, no SDK error text sent to the client. Confirm current API names, model id, voice ids, limits and IAM actions against AWS documentation before writing.
     - _Requirements: 21.1, 21.2, 21.7_
-  - [ ] 22.6 Implement push-to-talk transcription path
+  - [x] 22.6 Implement push-to-talk transcription path
     - Forward mic audio to Sonic for transcription, return `user_transcript`, discard Sonic's spoken reply for that turn. If unusable, disable voice questions so the text input remains the only path.
     - _Requirements: 20.4, 20.9_
-  - [ ] 22.7 Write relay tests with a fake `SonicClient`
+  - [x] 22.7 Write relay tests with a fake `SonicClient`
     - Schema validation, size and rate limits, origin check, `unavailable` mapping, `ack` timing, no event or audio text in logs, no credentials in any outgoing message.
     - _Requirements: 21.1, 21.2, 21.3, 21.7_
-  - [ ] 22.8 Write the property test that any prompt is built only from event fields
+  - [x] 22.8 Write the property test that any prompt is built only from event fields
     - Random events with random extra properties; the built prompt contains no extra property values.
     - _Requirements: 21.3_
-  - [ ] 22.9 Add a Dockerfile and App Runner configuration notes
+  - [x] 22.9 Add a Dockerfile and App Runner configuration notes
     - Instance role with least privilege: Bedrock streaming invoke on the single Nova Sonic model ARN only. No static AWS keys in files or environment examples.
     - _Requirements: 21.2_
   - [ ] 22.10 Run the relay with real AWS credentials against Nova Sonic **(needs human)**

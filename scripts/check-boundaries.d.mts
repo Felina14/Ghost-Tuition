@@ -9,7 +9,7 @@ export interface Violation {
   detail: string;
 }
 export function stripComments(text: string): string;
-export function importsOf(code: string): { spec: string; line: number }[];
+export function importsOf(code: string): { spec: string; line: number; typeOnly: boolean }[];
 export function checkFiles(files: readonly BoundaryFile[], appIds?: readonly string[]): Violation[];
 export function readAppIds(root: string): string[];
 export function checkRepo(root: string): Violation[];

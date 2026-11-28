@@ -1,0 +1,364 @@
+import type { RelayMessage, VoiceEvent } from '../../skeleton/voice/events';
+import {
+  EVENT_WINDOW_MS,
+  MAX_EVENTS_PER_10S,
+  MAX_QUEUED_TURNS,
+  MAX_SESSION_MS,
+  MAX_UTTERANCE_AUDIO_BYTES,
+  MAX_VIOLATIONS,
+  SONIC_TURN_TIMEOUT_MS,
+  TRANSCRIPTION_TIMEOUT_MS,
+} from './limits';
+import { parseClientMessage, type ProtocolErrorCode } from './protocol';
+import { buildUserTurn, LISTEN_ONLY_PROMPT, SYSTEM_PROMPT } from './prompt';
+import type { AudioTurn, SonicClient, SonicErrorKind, SonicTurn } from './sonic';
+
+/** Log fields are primitives chosen by this module. Event types and ids only: no question text, no audio. */
+export type LogFields = Readonly<Record<string, string | number | boolean>>;
+export interface Logger {
+  info(fields: LogFields): void;
+}
+
+export interface TimerApi {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+/** A shared count of open Sonic streams, so the relay stays below the account quota. */
+export interface StreamGate {
+  tryAcquire(): boolean;
+  release(): void;
+}
+
+export function createStreamGate(max: number): StreamGate {
+  let open = 0;
+  return {
+    tryAcquire: () => (open < max ? (open++, true) : false),
+    release: () => void (open = Math.max(0, open - 1)),
+  };
+}
+
+export interface ConnectionDeps {
+  readonly send: (message: RelayMessage) => void;
+  /** Closes the socket. */
+  readonly close: (code: number, reason: string) => void;
+  readonly sonic: SonicClient;
+  readonly gate: StreamGate;
+  readonly timers: TimerApi;
+  readonly now: () => number;
+  readonly log: Logger;
+  readonly newId: () => string;
+  /** False when push-to-talk transcription cannot be used; voice questions are then refused and the text box remains. */
+  readonly transcriptionEnabled?: boolean;
+}
+
+export interface Connection {
+  /** One text frame from the browser. */
+  onMessage(raw: string): void;
+  /** A binary frame. The protocol is JSON text only. */
+  onBinary(): void;
+  /** The socket closed. Cancels everything in flight. */
+  onClose(): void;
+}
+
+type ViolationCode = ProtocolErrorCode | 'hello_required' | 'bad_state' | 'rate_limited';
+
+const VIOLATION_TEXT: Record<ViolationCode, string> = {
+  too_large: 'Message too large',
+  bad_json: 'Message is not valid JSON',
+  bad_version: 'Unsupported protocol version',
+  bad_type: 'Unknown message type',
+  bad_field: 'A field is missing or invalid',
+  hello_required: 'Send hello first',
+  bad_state: 'Message not valid right now',
+  rate_limited: 'Too many requests. Please slow down.',
+};
+
+/** What the browser is told about a Sonic failure. Generic reasons only: no SDK text, no AWS values. */
+function unavailableFor(kind: SonicErrorKind): { reason: string; retryable: boolean } {
+  switch (kind) {
+    case 'access_denied':
+      return { reason: 'voice_not_permitted', retryable: false };
+    case 'throttled':
+      return { reason: 'voice_busy', retryable: true };
+    case 'timeout':
+      return { reason: 'voice_timeout', retryable: true };
+    case 'unavailable':
+    case 'stream_error':
+      return { reason: 'voice_unavailable', retryable: true };
+  }
+}
+
+interface Turn {
+  readonly id: string;
+  readonly utteranceId: string;
+  readonly event: VoiceEvent;
+}
+
+interface ActiveTurn {
+  readonly turn: Turn;
+  handle: SonicTurn;
+  timer: unknown;
+}
+
+interface Utterance {
+  readonly id: string;
+  handle: AudioTurn;
+  bytes: number;
+  expectedSeq: number;
+  timer: unknown;
+  ended: boolean;
+}
+
+/**
+ * One WebSocket connection (design.md, "Relay behaviour"). It validates every message, limits how
+ * fast events may arrive, sends `ack` at once, speaks one turn at a time through Sonic, and turns Sonic
+ * failures into `unavailable`. It makes no decision about whether a move was right: it only phrases
+ * what the event says. It logs event types and ids, never text or audio.
+ */
+export function createConnection(deps: ConnectionDeps): Connection {
+  const { send, sonic, gate, log, timers } = deps;
+  let greeted = false;
+  let closed = false;
+  let violations = 0;
+  let eventTimes: number[] = [];
+  const queue: Turn[] = [];
+  let active: ActiveTurn | null = null;
+  let utterance: Utterance | null = null;
+  let turnCount = 0;
+  /** Utterances that ended early. The browser may still send their last chunks and audio_end, which are ignored, not violations. */
+  const retired: string[] = [];
+  const retire = (id: string): void => {
+    retired.push(id);
+    if (retired.length > 8) retired.shift();
+  };
+
+  const sessionTimer = timers.setTimeout(() => {
+    if (closed) return;
+    send({ v: 1, type: 'error', code: 'session_expired', message: 'The voice session reached its time limit' });
+    shutdown(1000, 'session limit');
+  }, MAX_SESSION_MS);
+
+  function shutdown(code: number, reason: string): void {
+    if (closed) return;
+    closed = true;
+    timers.clearTimeout(sessionTimer);
+    if (active) {
+      timers.clearTimeout(active.timer);
+      active.handle.cancel();
+      gate.release();
+      active = null;
+    }
+    if (utterance) {
+      timers.clearTimeout(utterance.timer);
+      utterance.handle.cancel();
+      gate.release();
+      utterance = null;
+    }
+    queue.length = 0;
+    deps.close(code, reason);
+  }
+
+  function violation(code: ViolationCode, id?: string): void {
+    violations++;
+    log.info({ event: 'violation', code, violations });
+    send({ v: 1, type: 'error', code, message: VIOLATION_TEXT[code], ...(id !== undefined ? { id } : {}) });
+    if (violations >= MAX_VIOLATIONS) shutdown(1008, 'too many violations');
+  }
+
+  /** At most MAX_EVENTS_PER_10S voice events and push-to-talk starts in any 10 seconds. */
+  function withinRate(): boolean {
+    const t = deps.now();
+    eventTimes = eventTimes.filter((x) => t - x < EVENT_WINDOW_MS);
+    if (eventTimes.length >= MAX_EVENTS_PER_10S) return false;
+    eventTimes.push(t);
+    return true;
+  }
+
+  function failTurn(kind: SonicErrorKind): void {
+    const { reason, retryable } = unavailableFor(kind);
+    log.info({ event: 'sonic_error', kind });
+    send({ v: 1, type: 'unavailable', reason, retryable });
+    queue.length = 0;
+  }
+
+  function endActive(): void {
+    if (!active) return;
+    timers.clearTimeout(active.timer);
+    gate.release();
+    active = null;
+    pump();
+  }
+
+  function pump(): void {
+    if (closed || active) return;
+    const turn = queue.shift();
+    if (!turn) return;
+    if (!gate.tryAcquire()) {
+      failTurn('throttled');
+      return;
+    }
+    let seq = 0;
+    const a: ActiveTurn = { turn, handle: { cancel: () => undefined }, timer: null };
+    active = a;
+    a.handle = sonic.speak(
+      { systemPrompt: SYSTEM_PROMPT, userText: buildUserTurn(turn.event) },
+      {
+        onCaption: (text, final) => {
+          if (active === a) send({ v: 1, type: 'caption', id: turn.id, utteranceId: turn.utteranceId, text, final });
+        },
+        onAudio: (data) => {
+          if (active === a) send({ v: 1, type: 'audio', id: turn.id, utteranceId: turn.utteranceId, seq: seq++, format: 'pcm_s16le', sampleRate: 24000, data });
+        },
+        onEnd: () => {
+          if (active !== a) return;
+          send({ v: 1, type: 'speech_end', id: turn.id, utteranceId: turn.utteranceId });
+          endActive();
+        },
+        onError: (kind) => {
+          if (active !== a) return;
+          failTurn(kind); // clears the queue first, so ending this turn does not start the next one
+          endActive();
+        },
+      },
+    );
+    a.timer = timers.setTimeout(() => {
+      if (active !== a) return;
+      a.handle.cancel();
+      failTurn('timeout');
+      endActive();
+    }, SONIC_TURN_TIMEOUT_MS);
+    if (active !== a) timers.clearTimeout(a.timer); // the turn already ended inside speak()
+  }
+
+  function rateLimited(id: string): void {
+    violation('rate_limited', id);
+  }
+
+  function startUtterance(id: string): void {
+    if (deps.transcriptionEnabled === false) {
+      send({ v: 1, type: 'error', code: 'voice_questions_unavailable', message: 'Voice questions are not available. Please type your question.', id });
+      return;
+    }
+    if (utterance) return violation('bad_state', id);
+    if (!withinRate()) return rateLimited(id);
+    if (!gate.tryAcquire()) {
+      send({ v: 1, type: 'error', code: 'busy', message: 'The voice service is busy', id });
+      return;
+    }
+    const u: Utterance = { id, handle: { sendAudio: () => undefined, end: () => undefined, cancel: () => undefined }, bytes: 0, expectedSeq: 0, timer: null, ended: false };
+    utterance = u;
+    const finish = (): void => {
+      if (utterance !== u) return;
+      timers.clearTimeout(u.timer);
+      gate.release();
+      utterance = null;
+      retire(u.id);
+    };
+    u.handle = sonic.transcribe(
+      { systemPrompt: LISTEN_ONLY_PROMPT },
+      {
+        // Only the transcript goes back. Sonic's own spoken reply to this audio is never forwarded.
+        onTranscript: (text) => {
+          if (utterance !== u) return;
+          finish();
+          send({ v: 1, type: 'user_transcript', id, text });
+        },
+        onError: (kind) => {
+          if (utterance !== u) return;
+          finish();
+          log.info({ event: 'sonic_error', kind });
+          send({ v: 1, type: 'error', code: 'transcription_failed', message: 'Could not understand the audio. Please type your question.', id });
+        },
+      },
+    );
+    // A stream that never answers is cancelled.
+    u.timer = timers.setTimeout(() => {
+      if (utterance !== u) return;
+      u.handle.cancel();
+      finish();
+      send({ v: 1, type: 'error', code: 'transcription_failed', message: 'Could not understand the audio. Please type your question.', id });
+    }, SONIC_TURN_TIMEOUT_MS + TRANSCRIPTION_TIMEOUT_MS);
+    log.info({ event: 'audio_start', id });
+  }
+
+  return {
+    onBinary() {
+      violation('bad_type');
+    },
+
+    onClose() {
+      shutdown(1000, 'client closed');
+    },
+
+    onMessage(raw) {
+      if (closed) return;
+      const parsed = parseClientMessage(raw);
+      if (!parsed.ok) {
+        violation(parsed.code);
+        if (parsed.fatal) shutdown(1009, 'message too large');
+        return;
+      }
+      const m = parsed.message;
+      if (!greeted && m.type !== 'hello') return violation('hello_required');
+      switch (m.type) {
+        case 'hello':
+          if (greeted) return violation('bad_state');
+          greeted = true;
+          log.info({ event: 'hello' });
+          send({ v: 1, type: 'ready', sessionId: deps.newId() });
+          return;
+
+        case 'ping':
+          send({ v: 1, type: 'pong', t: m.t });
+          return;
+
+        case 'voice_event': {
+          if (!withinRate()) return rateLimited(m.id);
+          if (queue.length >= MAX_QUEUED_TURNS) {
+            send({ v: 1, type: 'error', code: 'busy', message: 'Bones is still talking. Please try again in a moment.', id: m.id });
+            return;
+          }
+          // Accepted: tell the browser at once, before Sonic has said anything.
+          send({ v: 1, type: 'ack', id: m.id });
+          log.info({ event: 'voice_event', type: m.event.type, id: m.id });
+          queue.push({ id: m.id, utteranceId: `u${++turnCount}`, event: m.event });
+          pump();
+          return;
+        }
+
+        case 'audio_start':
+          startUtterance(m.id);
+          return;
+
+        case 'audio_chunk': {
+          if (!utterance && retired.includes(m.id)) return;
+          if (!utterance || utterance.id !== m.id || utterance.ended) return violation('bad_state', m.id);
+          if (m.seq !== utterance.expectedSeq) return violation('bad_state', m.id);
+          utterance.expectedSeq++;
+          utterance.bytes += Math.floor((m.data.length * 3) / 4);
+          if (utterance.bytes > MAX_UTTERANCE_AUDIO_BYTES) {
+            const u = utterance;
+            timers.clearTimeout(u.timer);
+            u.handle.cancel();
+            gate.release();
+            utterance = null;
+            retire(u.id);
+            send({ v: 1, type: 'error', code: 'audio_too_long', message: 'That recording is too long. Please ask a shorter question.', id: m.id });
+            return;
+          }
+          utterance.handle.sendAudio(m.data);
+          return;
+        }
+
+        case 'audio_end':
+          if (!utterance && retired.includes(m.id)) return;
+          if (!utterance || utterance.id !== m.id || utterance.ended) return violation('bad_state', m.id);
+          utterance.ended = true;
+          utterance.handle.end();
+          log.info({ event: 'audio_end', id: m.id });
+          return;
+      }
+    },
+  };
+}
