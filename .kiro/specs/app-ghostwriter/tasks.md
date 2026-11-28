@@ -33,32 +33,32 @@
     - Scan `apps/ghostwriter/constants.ts`: every `export const` has a comment line directly above it.
     - _Requirements: 4.9, 18.17_
 
-- [ ] 2. Template matching (pure)
-  - [ ] 2.1 Implement `resample`, `shapeDistance` and `directionClass` in `templates.ts`
+- [x] 2. Template matching (pure)
+  - [x] 2.1 Implement `resample`, `shapeDistance` and `directionClass` in `templates.ts`
     - Even resampling by arc length to `RESAMPLE_POINTS` points (a one-point or zero-length stroke gives copies of its point), mean point distance, and the `symmetric`, `directional` or `weak` class from the distance between a stroke and its reverse.
     - _Requirements: 4.2, 4.4, 4.5_
-  - [ ] 2.2 Implement `matchCell(drawn, templates)`
+  - [x] 2.2 Implement `matchCell(drawn, templates)`
     - Follow the design step by step: empty, too small and too many strokes are `uncertain`; same count uses the identity assignment, then the best permutation (ties go to identity), then the direction test on `directional` strokes; a different count uses the literal `stroke-count` rule, then the joined-path distance; alternatives are combined in the fixed priority `stroke-order`, `stroke-count`, `shape`, `uncertain`, earliest alternative first. Normalise Templates once with the Skeleton's `normaliseStrokes` (points get `t = index`).
     - _Requirements: 4.1, 4.3, 4.4, 4.5, 4.6, 4.7, 4.10_
-  - [ ] 2.3 Write the property test for self-match (P1)
+  - [x] 2.3 Write the property test for self-match (P1)
     - Generators: the Templates in `lesson.json` once task 9 provides them (until then, generated Templates of 1 to 4 strokes of 2 to 12 points, each stroke longer than 0.2). Assert `matchCell` of a Template's own strokes against itself is `correct`.
     - _Requirements: 4.3, 18.2_
-  - [ ] 2.4 Write the property test for translation and scale (P2)
+  - [x] 2.4 Write the property test for translation and scale (P2)
     - Translations in -5..5 and uniform scales in 0.2..3 applied before `normaliseStrokes`. Assert the status is `correct` and equals the status of the unmoved drawing.
     - _Requirements: 2.4, 18.3_
-  - [ ] 2.5 Write the property test for reversed direction, with an independent reference (P3)
+  - [x] 2.5 Write the property test for reversed direction, with an independent reference (P3)
     - Use a test-only arc-length resampler and distance to keep only strokes whose reverse is at least `MISMATCH_MIN_DISTANCE` away. Assert reversing one drawn stroke gives `mistake` `stroke-order` with that stroke's index. Assert reversing a `symmetric` stroke still gives `correct`.
     - _Requirements: 4.4, 4.5, 18.4_
-  - [ ] 2.6 Write the property tests for swapped order and stroke count (P4, P8)
+  - [x] 2.6 Write the property tests for swapped order and stroke count (P4, P8)
     - P4: swapping two strokes of a multi-stroke Template whose strokes are pairwise distinguishable gives `stroke-order`; alike strokes give `correct` in either order. P8: a duplicated stroke gives `stroke-count` (`extra`), a removed stroke gives `stroke-count` (`missing`) when the rest still match, and a stroke split in two is `uncertain` or `shape`, never `correct`.
     - _Requirements: 4.3, 18.5_
-  - [ ] 2.7 Write the property test that unclear input is `uncertain` (P5)
+  - [x] 2.7 Write the property test that unclear input is `uncertain` (P5)
     - Empty attempt, only strokes shorter than `STROKE_MIN_LENGTH`, more than `ATTEMPT_MAX_STROKES` strokes, and a blend of a Template stroke with a different one whose measured distance lies strictly in the band. Assert `uncertain`, never `mistake`, never `correct`.
     - _Requirements: 4.3, 4.9, 18.6_
-  - [ ] 2.8 Write the property test for determinism and priority (P7)
+  - [x] 2.8 Write the property test for determinism and priority (P7)
     - Same inputs give the same result; a case that is both reversed and wrongly counted returns the higher-priority code; alternatives are evaluated by the fixed rule.
     - _Requirements: 4.7, 4.10, 18.8_
-  - [ ] 2.9 Add the seeded jitter table test
+  - [x] 2.9 Add the seeded jitter table test
     - A fixed set of deterministic wobbles at 0.02, 0.05 and 0.08 of the Glyph height on each Template. Small wobble stays `correct`, large wobble is `uncertain` or `shape`, and none is `stroke-order`. This documents the starting thresholds and makes no claim about children.
     - _Requirements: 4.9_
 
