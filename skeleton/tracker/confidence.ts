@@ -6,19 +6,22 @@ import type { LandmarkerName, NormalisationMode, PartStatus, RequiredPartName, S
  * declared, and each hand in `requiredHands` (default left and right) when `hands` is declared.
  * In `hand` mode the shoulders are not required, so a frame is never lost for missing shoulders (Req 5.12).
  * Parts of undeclared landmarkers are never required (Req 3.6 to 3.8, 7.2).
+ * For an App with the `air` input, `penHand` is also required when `hands` is declared, so a pen hand that
+ * leaves the view pauses the lesson through the normal loss path and never counts as a mistake (Req 3.8, 3.9).
  */
 export function requiredParts(
   declaredLandmarkers: readonly LandmarkerName[],
   requiredHands: readonly Side[] | undefined,
   mode: NormalisationMode,
+  penHand?: Side,
 ): readonly RequiredPartName[] {
   const parts: RequiredPartName[] = [];
   if (declaredLandmarkers.includes('pose') && mode === 'body') parts.push('leftShoulder', 'rightShoulder');
   if (declaredLandmarkers.includes('face')) parts.push('head');
   if (declaredLandmarkers.includes('hands')) {
     const hands = requiredHands ?? (['left', 'right'] as const);
-    if (hands.includes('left')) parts.push('leftHand');
-    if (hands.includes('right')) parts.push('rightHand');
+    if (hands.includes('left') || penHand === 'left') parts.push('leftHand');
+    if (hands.includes('right') || penHand === 'right') parts.push('rightHand');
   }
   return parts;
 }

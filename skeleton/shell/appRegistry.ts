@@ -1,6 +1,7 @@
 import { registerChecker } from '../checker/registry';
 import { registerInterpreter } from '../interpreter/registry';
 import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judging';
+import type { RecapGenerator } from '../types/recap';
 import type { Item } from '../types/lesson';
 
 /**
@@ -10,6 +11,12 @@ import type { Item } from '../types/lesson';
 export interface AppRegistration<TTarget = unknown, TState = unknown> {
   /** Judges attempts from frames. `targetFor` finds what to compare an item with, for example its reference recording. */
   readonly checker?: { readonly checker: Checker<TTarget>; targetFor(item: Item): TTarget };
+  /** Judges a normalised stroke attempt (touch or air-pen). Registered in the `stroke` slot. */
+  readonly strokeChecker?: { readonly checker: Checker<TTarget, 'stroke'>; targetFor(item: Item): TTarget };
+  /** Judges a spoken or typed answer. Registered in the `transcript` slot. The Transcript is an input, never a verdict. */
+  readonly transcriptChecker?: { readonly checker: Checker<TTarget, 'transcript'>; targetFor(item: Item): TTarget };
+  /** Shapes the end-of-lesson recap text. Pure; optional. The Skeleton builds a default when it is absent. */
+  readonly recap?: RecapGenerator;
   /** Turns frames and keys into App_Events. */
   readonly interpreter?: Interpreter<TState>;
   /** The App's rule that turns a validated App_Event into a Check_Result (or null when it does not end an attempt). */
@@ -22,11 +29,13 @@ const registrations = new Map<string, AppRegistration<never, never>>();
 
 /**
  * Registers an App's code under its lesson.json id. A duplicate id is rejected with an error naming
- * it. A Checker or Interpreter is also stored in its own registry under the same id.
+ * it. A Checker (one per input slot) or Interpreter is also stored in its own registry under the same id.
  */
 export function registerApp<TTarget, TState>(appId: string, registration: AppRegistration<TTarget, TState>): void {
   if (registrations.has(appId)) throw new Error(`An app is already registered under "${appId}"`);
   if (registration.checker) registerChecker(appId, registration.checker.checker);
+  if (registration.strokeChecker) registerChecker(appId, registration.strokeChecker.checker, 'stroke');
+  if (registration.transcriptChecker) registerChecker(appId, registration.transcriptChecker.checker, 'transcript');
   if (registration.interpreter) registerInterpreter(appId, registration.interpreter);
   registrations.set(appId, registration as unknown as AppRegistration<never, never>);
 }

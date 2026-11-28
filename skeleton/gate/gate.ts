@@ -1,6 +1,6 @@
 import { CALIBRATION_HOLD_DURATION_MS, LOSS_DEBOUNCE_WINDOW_MS, RESUME_HOLD_DURATION_MS } from '../constants';
 import { isLowConfidence } from '../tracker/confidence';
-import type { PartStatus, RequiredPartName } from '../types/frame';
+import type { LandmarkerName, PartStatus, RequiredPartName } from '../types/frame';
 
 /** Announced and displayed while the gate is Paused (Req 7.3). */
 export const PAUSE_MESSAGE = 'Paused: come back into view';
@@ -20,6 +20,11 @@ export interface GateState {
   readonly lowSince: number | null;
   /** Timestamp when the current continuous good run began, or null. Used in Calibrating and Paused. */
   readonly holdSince: number | null;
+  /**
+   * True for an App that declares no landmarkers: the gate starts Active and never leaves it, so there is no
+   * camera, no Calibration and no Tracking_Loss (Req 1.4, 1.5). Absent for every other App.
+   */
+  readonly cameraless?: true;
 }
 
 export type GateInput =
@@ -63,6 +68,16 @@ export function initialGate(): GateState {
   return { phase: 'Idle', required: [], nonCameraPath: false, lowSince: null, holdSince: null };
 }
 
+/**
+ * The gate an App starts with. An empty `landmarkers` list gives the cameraless gate, created `Active`: it
+ * never enters Explaining, Calibrating or Paused, ignores frames and ticks, emits no `startTracker`, and the
+ * watchdog has nothing to do. Any other list gives the ordinary initial gate; launch it with `launch` as before.
+ */
+export function initialGateFor(landmarkers: readonly LandmarkerName[]): GateState {
+  if (landmarkers.length > 0) return initialGate();
+  return { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null, cameraless: true };
+}
+
 /** Pause_Status: Paused only in the Paused phase (Req 7.9, 7.10). */
 export function pauseStatus(state: GateState): PauseStatus {
   return state.phase === 'Paused' ? 'Paused' : 'Active';
@@ -86,6 +101,11 @@ const unchanged = (state: GateState): GateResult => ({ state, effects: NONE });
  * phase are ignored. `deliver` is produced only for a good, normalisable frame in Active.
  */
 export function gateStep(state: GateState, input: GateInput): GateResult {
+  if (state.cameraless === true) {
+    // No camera to stop, and nothing else changes the cameraless gate.
+    if (input.kind === 'leave' && state.phase !== 'Stopped') return { state: { ...state, phase: 'Stopped' }, effects: NONE };
+    return unchanged(state);
+  }
   if (input.kind === 'leave') {
     if (state.phase === 'Stopped') return unchanged(state);
     return { state: { ...state, phase: 'Stopped', lowSince: null, holdSince: null }, effects: [{ type: 'stopCamera' }] };

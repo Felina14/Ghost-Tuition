@@ -1,5 +1,6 @@
 // Note (skeleton-extensions task 2.2): a manifest with no landmarkers has no normalisation mode. The camera paths below are skipped for such Apps in tasks 5.1 and 15.1; until then `?? 'body'` keeps the types honest.
 import type { GateEffect, GateState } from '../gate/gate';
+import { DEFAULT_PEN_HAND } from '../manifest/validate';
 import { requiredParts } from '../tracker/confidence';
 import { createGateRunner, type DeliveredFrame } from '../tracker/runner';
 import type { Tracker, TrackerConfig, TrackerDeps } from '../tracker/tracker';
@@ -117,9 +118,10 @@ export function createShell(deps: ShellDeps): Shell {
     const mine = generation;
     const reg = registrationOf(app.id);
     const m = app.manifest;
-    const required = requiredParts(m.landmarkers, m.requiredHands, m.normalisation ?? 'body');
+    const penHand = m.inputs?.includes('air') === true ? (m.penHand ?? DEFAULT_PEN_HAND) : undefined;
+    const required = requiredParts(m.landmarkers, m.requiredHands, m.normalisation ?? 'body', penHand);
     const offerNonCamera = nonCamera(app.id) ? (): void => startNoCamera(app) : undefined;
-    const cfg: TrackerConfig = { declared: m.landmarkers, mode: m.normalisation ?? 'body', ...(m.requiredHands ? { requiredHands: m.requiredHands } : {}), nonCameraPath: offerNonCamera !== undefined };
+    const cfg: TrackerConfig = { declared: m.landmarkers, mode: m.normalisation ?? 'body', ...(m.requiredHands ? { requiredHands: m.requiredHands } : {}), ...(penHand ? { penHand } : {}), nonCameraPath: offerNonCamera !== undefined };
 
     const guard = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A): void => {
       if (mine === generation) fn(...a);

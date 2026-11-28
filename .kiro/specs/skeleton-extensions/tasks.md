@@ -88,36 +88,36 @@
     - Build one stroke through the touch model and one through the air-pen core from synthetic frames that invert the mapping; assert same keys, only `source` differs, identical normalised strokes.
     - _Requirements: 3.4, 4.15_
 
-- [ ] 5. Input slot wiring and the transcript checker path (pure)
-  - [ ] 5.1 Make the gate support a cameraless start
+- [x] 5. Input slot wiring and the transcript checker path (pure)
+  - [x] 5.1 Make the gate support a cameraless start
     - With an empty `landmarkers` list the gate is created `Active`, never enters `Explaining`, `Calibrating` or `Paused`, the watchdog does not run, and the Tracker factory is never called. All other transitions are unchanged.
     - _Requirements: 1.4, 1.5_
-  - [ ] 5.2 Write the property test for the cameraless gate (P53)
+  - [x] 5.2 Write the property test for the cameraless gate (P53)
     - _Requirements: 1.4, 1.5_
-  - [ ] 5.3 Add the pen hand to the Required_Parts for `air` Apps in `requiredParts`
+  - [x] 5.3 Add the pen hand to the Required_Parts for `air` Apps in `requiredParts`
     - _Requirements: 3.8, 3.9_
-  - [ ] 5.4 Make `registerChecker` and `runChecker` slot-aware
+  - [x] 5.4 Make `registerChecker` and `runChecker` slot-aware
     - Registry keyed by `(appId, slot)`, slot defaults to `'frame'`, a duplicate `(appId, slot)` is rejected with an error naming both. `runChecker` stays the single guard: catches throws, validates the result, converts violations to `uncertain` with a diagnostic naming the Checker. Add `strokeChecker?`, `transcriptChecker?` and `recap?` to `AppRegistration`.
     - _Requirements: 9.5, 12.1_
-  - [ ] 5.5 Extend the Interpreter host with the `stroke`, `attempt-end` and `transcript` inputs
+  - [x] 5.5 Extend the Interpreter host with the `stroke`, `attempt-end` and `transcript` inputs
     - Delivered only in `Active`; Paused resets the gesture and emits nothing; throws and invalid events are handled as before.
     - _Requirements: 4.2, 4.6, 9.1_
-  - [ ] 5.6 Implement `normaliseTranscript` in `skeleton/transcript/normalise.ts`
+  - [x] 5.6 Implement `normaliseTranscript` in `skeleton/transcript/normalise.ts`
     - NFC, trim, cut to `MAX_TRANSCRIPT_CHARS` code points using `Array.from`, trim again after the cut. Nothing else.
     - _Requirements: 8.2, 8.3, 8.4_
-  - [ ] 5.7 Write the property test for transcript normalisation (P39)
+  - [x] 5.7 Write the property test for transcript normalisation (P39)
     - Generators: `fc.fullUnicodeString`, combining marks, ZWJ sequences, Tamil and Devanagari text. Assert deterministic, idempotent, at most `MAX_TRANSCRIPT_CHARS` code points, no leading or trailing whitespace.
     - _Requirements: 8.2, 8.3, 8.5_
-  - [ ] 5.8 Implement the slot router `skeleton/slots/`
+  - [x] 5.8 Implement the slot router `skeleton/slots/`
     - `deliverStroke`, `deliverDone`, `deliverTranscript`. Each checks the gate is `Active`, checks the slot exists, calls `runChecker` or the Interpreter host, and returns the validated result for the existing lesson glue. `deliverDone` calls `normaliseStrokes`; on `null` it returns a "write bigger" notice and calls nothing. `deliverTranscript` discards a Transcript for an App with no transcript Checker and no Interpreter, with a diagnostic naming the App. The router imports no Lesson_Engine action creators.
     - _Requirements: 4.2, 4.6, 4.9, 9.1, 9.2, 9.4, 9.7_
-  - [ ] 5.9 Write the property test that a Transcript never bypasses the checker (P38)
+  - [x] 5.9 Write the property test that a Transcript never bypasses the checker (P38)
     - Generators: Transcripts (empty, long, mixed script), gate states, Apps with a counting fake Checker, a fake Interpreter, or neither; a spy Lesson_Engine. Assert Check_Results, App_Events and Lesson_State changes happen only when the registered Checker or Interpreter was invoked with that Transcript, and none in `Paused` or `Calibrating`.
     - _Requirements: 6.15, 9.1, 9.2, 9.4, 9.7, 9.10_
-  - [ ] 5.10 Write the property test that a not-normalisable attempt never reaches a Checker (P45)
+  - [x] 5.10 Write the property test that a not-normalisable attempt never reaches a Checker (P45)
     - Also assert that only `uncertain` results leave Lesson_State unchanged.
     - _Requirements: 4.9, 9.7_
-  - [ ] 5.11 Add a static import-graph test that `skeleton/slots/` and `skeleton/recap/` import no Lesson_Engine action creators
+  - [x] 5.11 Add a static import-graph test that `skeleton/slots/` and `skeleton/recap/` import no Lesson_Engine action creators
     - _Requirements: 9.1, 13.12_
 
 - [ ] 6. Coach skin configuration (pure)

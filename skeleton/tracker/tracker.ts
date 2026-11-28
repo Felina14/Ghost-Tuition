@@ -12,6 +12,8 @@ export interface TrackerConfig {
   readonly declared: readonly LandmarkerName[];
   readonly mode: NormalisationMode;
   readonly requiredHands?: readonly Side[];
+  /** The pen hand of an App with the `air` input. It is added to the Required_Parts (Req 3.8). */
+  readonly penHand?: Side;
   /** True when the App has a path that needs no camera. */
   readonly nonCameraPath: boolean;
 }
@@ -51,7 +53,7 @@ export interface Tracker {
  * MediaPipe itself (Req 1.6).
  */
 export function createTracker(config: TrackerConfig, deps: TrackerDeps): Tracker {
-  const required = requiredParts(config.declared, config.requiredHands, config.mode);
+  const required = requiredParts(config.declared, config.requiredHands, config.mode, config.penHand);
   const faceDeclared = config.declared.includes('face');
   let handle: CameraHandle | null = null;
   let landmarkers: Landmarkers | null = null;
