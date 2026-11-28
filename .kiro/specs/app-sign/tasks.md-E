@@ -1,0 +1,259 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, sign-accuracy, tech, accessibility, theme, structure). No App names, App ids, sign names or sign-language terms in `/skeleton`. No `any` in the public API types. The App imports only from `skeleton/index.ts`.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/app-sign/requirements.md`. `P<n>` refers to the numbered Correctness Properties P1 to P31 in `design.md` of this spec. `K<n>` refers to the Skeleton additions table in `design.md`. Skeleton-core, skeleton-extensions, hand-overlap-tracking and visual-design properties stay in place and must keep passing.
+- Each property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. The `numRuns` value is already set once by `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test. The small properties of the Skeleton additions are named `SP<n>` in the tasks below and are tested in `/skeleton`.
+- Pure logic is written and tested first. Browser-bound code sits behind the thin interfaces the Skeleton already has (`Clock`, the Player, the shell view models), so tests run in Node with no camera, microphone, network or AWS call. No test claims a real ASL sign: every Take used in a test is synthetic and named so (Req 3.6).
+- Every named constant goes into `apps/sign/constants.ts` with a comment directly above it giving its rationale from the design's constants table (P25). Skeleton constants are read through `skeleton/index.ts` (K0), never copied.
+- Existing Skeleton code is changed only where `design.md` lists a Skeleton addition (K0 to K9), generically, with no App names. If a finding is already satisfied by the Skeleton, drop that addition and record it in the task (Req 15.1). Keep all existing tests passing after every task. If an addition cannot be built, use the fallback in design Decision 19 or 20 and record it; do not work around it with App drawing or device code (Req 15.2).
+- Kiro never writes sign data. Dictionary entries, Take recordings, reviewed features, review records and the `reviewed` status are entered by a person (Req 2.4, 2.5, 21.2). Kiro builds the tools and keeps every Sign `pending-recording` until then.
+- Verify current MediaPipe landmark indices (pose: nose, mouth, hips, wrists, elbows; hand: tips, wrist, MCP) and fast-check APIs with Context7 before writing code that depends on them, as `tech.md` requires.
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real camera, a microphone, AWS credentials, a person looking at the screen, or a person who signs. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task unless the user asks. Put no credential or secret in any file.
+
+## Tasks
+
+- [x] 1. Skeleton additions, pure parts (generic, no sign words)
+  - [x] 1.1 Export what the App needs through `skeleton/index.ts` (K0)
+    - `parseRecording`, `framesOfRecording`, `diagnostic`, and the constants `POSE_LEFT_WRIST`, `POSE_RIGHT_WRIST`, `POSE_LEFT_ELBOW`, `POSE_RIGHT_ELBOW`, `MIN_FEATURE_VISIBLE_FRAMES`, `POSE_CONTACT_DISTANCE`, `HAND_OVERLAP_SETTLE_MS`, `MAX_TAKES_PER_ITEM` (added in 1.2). Extend `publicApi.test.ts` so only these additions are new and no camera, MediaPipe, audio or socket handle is exposed.
+    - _Requirements: 15.1, 15.3, 15.4_
+  - [x] 1.2 Several recordings per Item in the manifest (K1)
+    - Add `MAX_TAKES_PER_ITEM = 5` with its rationale. `Item.recordings?: readonly string[]`; the parser and printer accept 0 to 5 paths (more is an error naming the path), `recording` stays valid, and an Item may not set both. `Recording` gets an optional `meta: {take?: number; signer?: string}` that older parsers ignore and the Recording_Serializer prints in a fixed position. `Citation.url` stays optional.
+    - Unit tests from a table of valid and invalid manifests, with `parse(print(m))` equal to `m`.
+    - _Requirements: 2.2, 5.3, 5.7, 15.1_
+  - [x] 1.3 Write the property tests for the manifest and recording fields (SP1)
+    - SP1: for random valid manifests with `recordings` of 0 to 5 paths and recordings with and without `meta`, parse then print then parse is equal; 6 or more paths, a bad `signer` type, and an Item with both fields are rejected naming the field path; manifests without `recordings` behave exactly as before.
+    - _Requirements: 5.3, 5.7, 15.4_
+  - [x] 1.4 Pass the loaded Takes to the Checker's `targetFor` (K1b)
+    - `AppRegistration.checker.targetFor(item, takes)` where `takes` is the array of parsed Recordings in the order of `item.recordings` (or the one `recording`). The second argument is optional; existing Apps and their tests are unchanged. A Take that fails to parse is dropped with a diagnostic naming the path.
+    - _Requirements: 5.1, 15.1, 15.4_
+  - [x] 1.5 Implement `closestTake(attempt, takes, config)` (K2) and export it
+    - Runs `compareSequence` against every take, returns `{index, distance, comparison}` for the smallest distance plus `distances[]`. Ties go to the lowest index of the takes sorted by a caller-given stable key, so the order of the takes never matters. A take with no distance counts as infinity; if every take has none, the result says so.
+    - _Requirements: 5.1, 5.4, 15.1_
+  - [x] 1.6 Write the property test for `closestTake` (SP2)
+    - SP2 ✱: for random synthetic takes and attempts, the result equals a naive loop over the takes sorted by key, and is the same for every permutation of the takes; the chosen distance is the minimum of `distances`.
+    - _Requirements: 5.4, 15.5_
+  - [x] 1.7 Implement `takeDistances(groups, config)` (K4) and export it
+    - A symmetric take-to-take distance matrix between named groups: `d(a, b)` is the mean of `compareSequence(a, b)` and `compareSequence(b, a)` distances; pairs with no distance are skipped and counted; a group never pairs with itself.
+    - _Requirements: 14.1, 14.8, 15.1_
+  - [x] 1.8 Write the property test for `takeDistances` (SP3)
+    - SP3 ✱: for random synthetic groups the matrix is symmetric, has no self-pairs, lists each pair once, and each value equals an independent two-direction average.
+    - _Requirements: 14.8, 15.5_
+  - [x] 1.9 Parse `demoSpeeds`, `lessonNotes`, `Item.notices`, `Item.prompt` and `Level.unavailable` (K5, K6, K7, K8)
+    - Optional fields with validation: `demoSpeeds` keys must be declared support levels and values within `[PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_MAX]`; `lessonNotes` strings with a length cap; `notices` entries `{icon: IconId, text}`; `prompt` a non-empty string with a length cap; `unavailable` a non-empty string. Errors name the field path. The printer keeps a fixed key order and round-trips.
+    - _Requirements: 3.3, 9.3, 11.6, 11.8, 13.1, 13.2, 15.1_
+  - [x] 1.10 Write the property test for these manifest fields (SP4)
+    - SP4: random valid manifests round-trip; one injected violation per rule is rejected naming its path.
+    - _Requirements: 15.4_
+  - [x] 1.11 Add `SessionRecap.practiseDetail` (K9)
+    - Optional `{label, codes: string[]}[]`, filled by the recap builder from each practise Item's `mistakeCodes` (labels and fixed codes only, no learner text). Existing recap tests and the default Plain_Recap are unchanged.
+    - _Requirements: 15.1, 17.2_
+  - [x] 1.12 Verify K5 against the session controller and record the finding
+    - Read `skeleton/session/controller.ts` and the slot router: can one Item take a result from the frame slot or the transcript slot, and can an Item speak a `prompt` when it starts? Write the finding at the top of task 9.4 (build it generically, or note the fallback of Decision 20: two Items per question). Do not guess.
+    - _Requirements: 11.1, 11.3, 15.1_
+
+- [x] 2. App scaffold, constants, types and manifest content shell
+  - [x] 2.1 Create `apps/sign/` with `constants.ts` and `types.ts`
+    - The constants table of the design (`MIN_TAKES`, `MAX_TAKES`, the zone offsets, `LOCATION_ZONE_TOLERANCE`, `LOCATION_MIN_FRACTION`, `HAND_PLAY_ABOVE_HIPS`, `HAND_PLAY_MIN_FRACTION`, `HANDSHAPE_TOLERANCE`, `FACE_TOLERANCE`, `FACE_MARGIN`, `CONFUSION_MAX_DISTANCE`, `CONFUSION_CLOSE_DISTANCE`, `SLOW_MOTION_SPEED`, `MAX_ANSWER_WORDS`, `MAX_RECAP_ITEMS`) and the landmark topology constants (`POSE_NOSE`, `POSE_MOUTH_LEFT`, `POSE_MOUTH_RIGHT`, `POSE_LEFT_HIP`, `POSE_RIGHT_HIP`, `HAND_TIPS`), each with a rationale comment. Types `Zone`, `SignStatus`, `SignFeatures`, `Take`, `SignTarget`, `Orientation`. Mark every judging threshold as untuned in its comment.
+    - _Requirements: 4.9, 1.1_
+  - [x] 2.2 Write the constants test (P25)
+    - P25: every `export const` in `apps/sign/constants.ts` has a comment line directly above it; no threshold literal appears in the judging files (a text scan with a synthetic bad file to prove the scan fires).
+    - _Requirements: 4.9_
+  - [x] 2.3 Write `lesson.json` with all 12 Sign Items and 12 question Items, structure only
+    - Ids: `hello`, `thank-you`, `please`, `yes`, `no`, `eat`, `drink`, `more`, `help`, `sorry`, `friend`, `good`; questions `ask-<id>` with the `prompt` "What did I say?". Each Sign: `label`, `recordings: []`, `pass` two correct in a row, `attemptWindowMs`, a `citation` with a placeholder `source` and no `url`, the "Not yet reviewed by a signer" notice (icon and text), and `target` `{kind: 'sign', status: 'pending-recording', hands: 'one', touches: false, variant: '', features: {}}` as placeholders that claim nothing. Manifest fields as in the design (`landmarkers`, `normalisation: body`, `requiredHands: ["right"]`, `inputs: ["voice"]`, `speechLanguages: ["en"]`, `supportLevels: ["slow-motion","normal"]`, `demoSpeeds`, `lessonNotes` with both disclaimers, `requiresCitation`, `practiceTest`, `icon`, `audience`, `coach`, no `featured`). Three Levels in the order of Req 10.1, 12.5 and 11; the conversation Level has `unavailable`. Kiro writes no handshape, location or movement text and no URL.
+    - _Requirements: 1.1 to 1.8, 2.1 to 2.7, 3.3, 10.1, 11.6, 12.1, 12.5, 13.1, 13.2_
+  - [x] 2.4 Write the manifest property and table tests (P26, P27, P28)
+    - P26: parses with the Manifest_Parser and round-trips; the 12 exact ids; no repeated id; each Level lists only known ids; Level 1 and Level 2 orders; `recordings` has 0 to 5 paths; each `ask` Item's `recordings` and `citation` equal its Sign's; `practiceTest` and `requiresCitation` true; `featured` absent; mutated copies are rejected.
+    - P27: the card `description`, `lessonNotes` and the notices contain the exact practice-companion and single-sign sentences; a Sign that is not `reviewed` has the notice with icon and text; no text claims sentence recognition.
+    - P28: while `status` is `pending-recording`, `features` is `{}`, `recordings` is empty and no `say` text exists; a `reviewed` Sign has `reviewedBy`.
+    - _Requirements: 1.2 to 1.8, 2.1 to 2.7, 3.3, 10.1, 12.1, 12.2, 12.5, 13.1, 13.2, 13.4, 16.7, 20.4, 20.5, 21.3_
+  - [x] 2.5 Implement `readTarget(item, takes)` and `signTarget`, `answerTarget`
+    - Returns a `SignTarget` or `null` for an invalid shape (with a diagnostic naming the App and item id); an `ask` Item resolves its Sign through `target.sign` against the imported manifest. Takes are sorted by id (the file path).
+    - _Requirements: 4.1, 5.1, 11.1_
+  - [x] 2.6 Write the target property test (P31)
+    - P31: `targetFor(item, takes)` passes takes in manifest order with ids from the paths; a malformed target gives `null` and the Checker later gives `uncertain`.
+    - _Requirements: 5.1, 5.3, 15.4_
+
+- [x] 3. Geometry: mirroring, orientation and location (pure)
+  - [x] 3.1 Implement `mirrorFrame` in `mirror.ts`
+    - Negates x of pose, hand and face points; swaps the pose left/right index pairs (a table), the hands, `poseVisibility` and `handFlags` sides. Body frames only; face is negated, not re-indexed (Decision 11). Verify the pose pair indices with Context7.
+    - _Requirements: 8.1, 8.3_
+  - [x] 3.2 Write the mirror property test (P8)
+    - P8 ✱: `mirrorFrame(mirrorFrame(f))` equals `f`; swapped pairs equal an independent hand-written pair table; a hand-flag side and visibility follow their landmarks.
+    - _Requirements: 8.1, 8.3_
+  - [x] 3.3 Implement `orientationOf(frames, hands)` in `orientation.ts`
+    - A hand is in play when its pose wrist is visible and more than `HAND_PLAY_ABOVE_HIPS` above the hip midpoint; used when in play in at least `HAND_PLAY_MIN_FRACTION` of the frames where wrist and hips were visible; a hand seen in fewer than `MIN_FEATURE_VISIBLE_FRAMES` frames is "not seen", not "not used". Returns `right`, `left`, `both` or `none` and the verdict table for `one` and `two` signs of the design (including `sign.hand` mistakes and `unseen`).
+    - _Requirements: 4.4, 6.7, 8.1, 8.2, 8.3_
+  - [x] 3.4 Implement the zone anchors and `zoneOf` in `location.ts`
+    - Anchors per frame from the same frame's nose, mouth and shoulders; nearest anchor within `LOCATION_ZONE_TOLERANCE`, else `neutral`; a frame with a low-confidence nose or mouth has no anchors and does not count as visible for `location`. The location verdict, the contact check with `contactFromPose` and `POSE_CONTACT_DISTANCE` for a `touches` Sign (`unknown` is `uncertain`).
+    - _Requirements: 4.5, 6.2, 6.6_
+  - [x] 3.5 Write the location, orientation and contact property tests (P9, P14, P18)
+    - P9: a one-handed synthetic attempt that is the mirror of a Take gives the same verdict as the unmirrored one against the same Take; both hands raised in a one-handed sign is `sign.hand`, never `correct`; ties go to the right.
+    - P14 ✱: `zoneOf` equals an independent distance table; at least `LOCATION_MIN_FRACTION` of frames in the expected zone is a match; none within `LOCATION_ZONE_TOLERANCE + UNCERTAIN_MARGIN` is a mistake whose `actual` is the most frequent zone; in between is `uncertain`.
+    - P18: contact judged from wrists within `POSE_CONTACT_DISTANCE` is the same with garbage hand landmarks and `overlap` flags; a wrist below `CONFIDENCE_THRESHOLD` gives `uncertain`, never `mistake`.
+    - _Requirements: 4.4, 4.5, 4.9, 6.6, 6.7, 8.1 to 8.3_
+
+- [x] 4. Features, handshape, face and hints (pure)
+  - [x] 4.1 Implement `featureSpecs(target, orientation)` in `features.ts`
+    - The five specs in the fixed priority order (`hand`, `location`, `handshape`, `movement`, `face`) with `name`, `bodyPart` and `parts` as in the design table. Pure, depends only on the Sign and the orientation. Also the movement parts used by `closestTake` and the confusion check.
+    - _Requirements: 4.1, 4.2, 6.1, 6.2, 6.3_
+  - [x] 4.2 Implement the finger descriptor and verdict in `handshape.ts`
+    - Five numbers per frame from `HAND_TIPS`, `HAND_WRIST` and `HAND_MIDDLE_MCP`; the mean of a set of frames; first and second half comparison with the Closest_Take; `match`, `uncertain`, `mismatch` against `HANDSHAPE_TOLERANCE` and `UNCERTAIN_MARGIN`; the mismatch names the finger with the largest difference and the direction.
+    - _Requirements: 4.7, 6.3_
+  - [x] 4.3 Implement the face verdict in `face.ts`
+    - Mean per-landmark distance of the reviewed face indices between the attempt mean and the Closest_Take mean, with `FACE_TOLERANCE` and `FACE_MARGIN`. Only runs when the Sign's reviewed features include a face cue.
+    - _Requirements: 4.8_
+  - [x] 4.4 Implement the hint table in `hints.ts`
+    - One table keyed by the closed code set (`sign.hand`, `sign.location`, `sign.handshape`, `sign.movement`, `sign.face`, `answer.wrong`) with fixed templates, using reviewed `say` strings only when present. Every text under 100 characters, plain and kind. No claim about how a sign looks beyond the reviewed data and the Take comparison.
+    - _Requirements: 4.3, 5.5_
+  - [x] 4.5 Write the handshape, movement-threshold and priority property tests (P15, P16, P17)
+    - P15: with several features wrong, the code is the first in the order `hand`, `location`, `handshape`, `movement`, `face`, and exactly one Mistake_Event is returned.
+    - P16: the movement part is a match at or below `DTW_MATCH_THRESHOLD`, a mismatch above it plus `UNCERTAIN_MARGIN`, `uncertain` between (a synthetic path scaled away from a take).
+    - P17: the descriptor is unchanged by translation and uniform scale of the hand; a finger moved by more than `HANDSHAPE_TOLERANCE + UNCERTAIN_MARGIN` makes a mismatch that names that finger.
+    - _Requirements: 4.2, 4.6, 4.7_
+
+- [x] 5. Frame Checker (pure)
+  - [x] 5.1 Implement `checker.ts`
+    - `Checker<SignTarget>` with `occlusionAware: true`. Steps as in the design: no Takes, fewer than `MIN_TAKES` or a failed `readTarget` is `uncertain`; orientation; mirror for a left-handed attempt; Closest_Take once with `closestTake`; then `judgeFeatures` with the `judge` function per feature. The Checker never reads `frame.hands` itself: handshape reads hand landmarks only from the `visible` array it was given. Every result is deterministic, with no clock or random.
+    - _Requirements: 3.4, 4.1 to 4.11, 5.1 to 5.5, 6.1 to 6.5, 7.1 to 7.5, 8.1 to 8.3_
+  - [x] 5.2 Write the Checker property tests (P1, P2, P3, P7)
+    - P1: for random frames, targets (valid and malformed) and orientations, the result is one of the three statuses; a `mistake` has a code from the closed set and non-empty `bodyPart`, `expected`, `actual`, `hint`; a `correct` has no mistake.
+    - P2: windows where the required features have no visible frames, or where every frame is below `CONFIDENCE_THRESHOLD`, are never `correct` and never `mistake`.
+    - P3: the Checker has no mirror input, and the same frames with a harness "preview mirrored" flag give equal results.
+    - P7: the same frames and target twice give equal results; a source scan finds no `Date` or random call.
+    - _Requirements: 4.1, 4.2, 4.10, 4.11, 7.1 to 7.5_
+  - [x] 5.3 Write the occlusion property tests (P10, P11, P12, P13)
+    - P10: replacing the hand landmarks of frames flagged `held`, `overlap` or `duplicate-label` (or within `HAND_OVERLAP_SETTLE_MS` of an overlap) with arbitrary values never changes the handshape part of the result; a spy around `judgeFeatures` shows the handshape `judge` received no flagged frame.
+    - P11: `hand`, `location` and `movement` verdicts are identical with and without hand flags and with arbitrary hand landmarks when the pose is the same.
+    - P12: a required feature visible in fewer than `MIN_FEATURE_VISIBLE_FRAMES` frames gives `uncertain` with `unseen` naming that feature's `name` and `bodyPart`, even if every other feature is wrong.
+    - P13: an `uncertain` with `unseen` run through the Lesson_Engine leaves attempts, mistakes, streak, weak status and support unchanged.
+    - _Requirements: 6.1 to 6.5, 6.10, 9.5_
+  - [x] 5.4 Write the take-selection property tests (P4, P5, P6, P19)
+    - P4 ✱: for all permutations of a Sign's takes, `check` gives the same result, equal to the naive reference over the takes sorted by id.
+    - P5: a spy shows every feature judgement and every hint of one result used the same take.
+    - P6: for 0 to 2 takes the result is `uncertain`, never `mistake` or `correct`; the manifest validation rejects 6 or more.
+    - P19: each of a synthetic Sign's own Takes fed as the attempt is `correct` against the other Takes.
+    - _Requirements: 3.4, 5.1 to 5.5, 20.2_
+
+- [x] 6. Answer Checker for the conversation (pure)
+  - [x] 6.1 Implement `answer.ts`
+    - `matchGloss(text)` with the Skeleton's `normaliseTranscript`, lower-casing, punctuation stripping and whole-word matching against the 12 glosses and a small fixed synonym list in code; more than `MAX_ANSWER_WORDS` tokens, none, or two different Signs found gives `null`. The transcript Checker returns `correct`, `mistake` `answer.wrong` (heard gloss in `actual`) or `uncertain`. Spoken and typed Transcripts with equal text give equal results.
+    - _Requirements: 11.1, 11.2, 11.5_
+  - [x] 6.2 Write the answer property tests (P20, P21)
+    - P20 ✱: `matchGloss` equals a table-driven reference over gloss, synonyms, case, punctuation, extra words and two-sign texts; spoken and typed with equal text are equal; an empty, unparsable, over-long or two-sign Transcript is `uncertain`, never `mistake`; another of the 12 is `answer.wrong`.
+    - P21: for an `ask` Item the frame result equals the result for the Sign it names; the Transcript never reaches a frame verdict, and no model output is an input to either Checker.
+    - _Requirements: 11.2, 11.3, 11.5, 20.2, 20.3_
+
+- [x] 7. Author tools: release check and confusion check (pure, plus scripts)
+  - [x] 7.1 Implement `releaseCheck.ts`
+    - `releaseCheck(manifest, takesBySign)` returns `{ok, signs: [{id, failures}]}`: a missing `source`, `url` or `variant`; fewer than 3 or more than 5 Takes; a Take that does not parse; `status` not `reviewed`; no `reviewedBy`. Plus the consistency rules: a Sign has the notice if and only if its status is not `reviewed`; the conversation Level has `unavailable` if and only if no conversation Sign is `reviewed`.
+    - _Requirements: 3.1, 3.2, 3.3, 3.5, 11.6_
+  - [x] 7.2 Write the release-check property test (P24)
+    - P24: for random manifests and take sets, `ok` is true exactly when every Sign meets every rule; each failure lists the missing item; the shipped manifest satisfies the consistency rules (and currently fails the release check, as it should while all Signs are pending).
+    - _Requirements: 3.1 to 3.3, 3.5, 21.3_
+  - [x] 7.3 Implement `confusion.ts`
+    - `confusionReport(signs)` on top of `takeDistances` (task 1.7) over the movement parts: Signs with fewer than `MIN_TAKES` Takes listed as "not enough Takes"; per pair of Signs the smallest take-to-take distance and the two take ids; `confusable` at or below `CONFUSION_MAX_DISTANCE`, `close` at or below `CONFUSION_CLOSE_DISTANCE`; per-Sign spread; unique pairs sorted by distance then ids; a note that movement-only distance can over-report.
+    - _Requirements: 14.1 to 14.8_
+  - [x] 7.4 Write the confusion property test (P22)
+    - P22 ✱: for random take sets the pair distance is symmetric, no Sign pairs with itself, each pair appears once, pairs sort by distance then ids, Signs with fewer than `MIN_TAKES` have no distances, and spreads equal an independent maximum over own-take distances.
+    - _Requirements: 14.1 to 14.8, 20.2_
+  - [x] 7.5 Add the two scripts and `package.json` entries
+    - `scripts/sign-release-check.ts` and `scripts/sign-confusion.ts` read `apps/sign/lesson.json` and `apps/sign/recordings/*.json` with Node `fs` and the Skeleton's `parseRecording`, print a table (and JSON for the confusion script), and exit 1 on a failed release check. `npm run sign:release-check` and `npm run sign:confusion`. No network call, no secret. With no Takes yet, both print a clear "nothing to compare" or "all Signs pending" message.
+    - _Requirements: 3.2, 14.4, 21.2_
+
+- [x] 8. Recap (pure)
+  - [x] 8.1 Implement `recap.ts`
+    - A `RecapGenerator` returning `plainText` with no `creativeStyle`: "You practised", "Keep practising" (each with at most `MAX_RECAP_ITEMS` labels in manifest order, and the most common fault in plain words from `practiseDetail`, ties by the fixed priority), and the disclaimer as the last line, never cut by the length limit. Kind text when nothing was learned. No "verified", "reviewed", "certified", "fluent", "sentence" or "correct sign" anywhere.
+    - _Requirements: 13.1, 13.4, 17.1 to 17.6_
+  - [x] 8.2 Write the recap property test (P23)
+    - P23: identical input gives identical text; no `creativeStyle`; non-empty; within `MAX_RECAP_CHARS`; always ends with the disclaimer; each passed Sign appears under "practised" and none under "keep practising"; the blacklist words never appear.
+    - _Requirements: 13.4, 17.1 to 17.6, 20.2_
+
+- [ ] 9. Skeleton additions, browser parts (generic, no sign words)
+  - [x] 9.1 Author_Mode with several takes per item (K3)
+    - Take numbers 1 to 5 per Item: record, preview, re-record, delete each Take; an optional `signer` label (a role, not a name); a gradeability warning per Take; a download per Take file named from the Item id and take number; every control keyboard-operable with visible focus and an accessible name. The saved-file round trip of skeleton-core stays true for each Take. Use the shared visual-design components and tokens only.
+    - _Requirements: 5.7, 15.1, 19.2_
+  - [x] 9.2 Write the Author_Mode view-model tests (SP5)
+    - SP5: for random sequences of record, delete and re-record actions, take numbers stay within 1 to `MAX_TAKES_PER_ITEM`, each saved Take parses back equal to what was recorded (with `meta`), and deleting one Take never changes another.
+    - _Requirements: 5.7, 15.5_
+  - [x] 9.3 Shell wiring for several takes (K1, K6, K7, K8)
+    - The shell loads every path of `recordings`; the demonstration plays the first Take by default and offers "Show another signer" to pick another Take by number; the Player speed follows `demoSpeeds` for the current support level (clamped, learner control kept); item `notices` and manifest `lessonNotes` are shown with icon and text on the lesson screen and the card; the current Item's citation (`source`, `url`, `variant`) is shown as a visible link with text; a Level with `unavailable` shows its text and does not start. The demonstration stays available in every session state.
+    - Built with one more generic manifest field the task found it needed: `initialSupport` (the support level a lesson starts at). The engine always started at the first (most supportive) level, so `slow-motion` would have come first; with `initialSupport: "normal"` the lesson starts at normal speed, two mistakes in a row move it to slow-motion and a streak moves it back (Req 9.3, 9.4). `lesson.json` sets it.
+    - _Requirements: 2.8, 3.3, 5.6, 6.9, 9.3, 11.6, 13.1, 13.2, 19.7_
+  - [x] 9.4 Prompt line and dual-slot Items (K5), from the finding in task 1.12
+    - **Finding from task 1.12 (read from `skeleton/session/controller.ts`, `skeleton/slots/router.ts`, `skeleton/voice/events.ts`):**
+      (1) A result from either slot already reaches the current Item. `onDeliver` runs the frame Checker only while an attempt is collecting, and `onTranscript` goes through `deliverTranscript` to the transcript Checker, and both call the same `dispatchResult` on the current Item. An App may register both a `checker` and a `transcriptChecker`.
+      (2) Gap: a Transcript result does not reset a frame attempt that is armed or collecting (`resetAttempt` is not called), so a later frame result could land for the same or the next Item. Fix generically: a result from any slot ends the attempt (reset the collector). A property test is needed for this.
+      (3) Gap: no Item prompt exists. `Item.prompt` is parsed (task 1.9) but nothing shows it. The coach's `lesson_start` Voice_Event carries only ids, and the relay phrases structured events, so speaking a fixed question needs a new generic `prompt` Voice_Event (text spoken as given) and a relay change in `/server`, or the fallback: show the prompt as a caption in the coach bubble with no new voice event (Decision 20 of design.md does not cover this, so decide when building).
+    - **Done as built:** a result that counts (correct or a mistake) from any slot now ends the attempt (`resetAttempt` in `dispatchResult`); a new generic `prompt` Voice_Event carries the line (client builder, caption, `sayPrompt` on the coach, and relay validation and phrasing in `/server`, not deployed); the controller says an item's line when the item becomes current and again on a retry. Decision 20 (two items per question) was not needed.
+    - Build `Item.prompt` (caption plus voice when the Item starts) and a result from either the frame slot or the transcript slot ending the attempt, generically. If the session controller makes that unsafe, apply Decision 20 instead (two Items per question) and update `lesson.json` and P26 accordingly. Every spoken prompt has its caption.
+    - _Requirements: 11.1, 11.3, 11.7, 11.8, 19.1_
+  - [x] 9.5 Confusion view in Author_Mode (K4)
+    - A generic view listing pairs under a threshold given by the registration's `confusion: {parts, threshold}`, using `takeDistances`; keyboard-operable, shared components, text and icon for severity (colour never alone). Advice only: it changes nothing.
+    - _Requirements: 14.4, 14.7, 15.1, 19.3_
+  - [x] 9.6 Write the shell view-model tests (SP6)
+    - SP6: with fixture manifests using made-up ids, the take picker lists exactly the Takes of the Item; the speed for a support level equals `demoSpeeds` clamped to the Player range; an `unavailable` Level never starts; notices and notes render as icon plus text; the demonstration controls are enabled in every session state; the Skeleton still contains no App or sign name (the boundary scan of P29).
+    - _Requirements: 3.3, 6.9, 9.3, 11.6, 15.3, 15.5_
+  - [ ] 9.7 Look and keyboard check of the new shell parts **(needs human)**
+    - Author_Mode multi-take screen, confusion view, take picker, notices and `unavailable` text at 320, 900 and 1280 px: dark background, bone-white and mint, no horizontal overflow, focus ring visible, keyboard-only use, reduced motion.
+    - _Requirements: 18.1, 19.2, 19.3, 19.4_
+
+- [x] 10. App registration, theme and boundary
+  - [x] 10.1 Write `index.ts`
+    - `registerApp('sign', {checker, targetFor(item, takes), transcriptChecker, recap, features: featureSpecs, confusion, nonCameraPath: false})` with the frame Checker `occlusionAware`. No Interpreter, no `onAppEvent`. Imports only `skeleton/index.ts`. Add the App to the app entry list the way Phantom Abacus is added, without a `featured` flag.
+    - _Requirements: 1.7, 1.9, 1.10_
+  - [x] 10.2 Write `theme.css`
+    - Override only `--bones-accent-warm` and decoration; no colour, radius, font or shadow literal outside `var(--bones-*)`. The mistake outline and label, success glow with check icon and text, mirrored dimmed preview, Bones as coach and the two-panel stage all come from the shared components. Static indicators under `prefers-reduced-motion`.
+    - _Requirements: 18.1 to 18.6, 19.4_
+  - [x] 10.3 Write the theme, boundary and practice-test tests (P29, P30)
+    - P29: a scan of `apps/sign/**` finds no `@mediapipe`, `getUserMedia`, `mediaDevices`, `AudioContext`, `WebSocket`, `/server`, `Date`, `Math.random` or deep `skeleton/<internal>` import; a scan of `/skeleton` finds no sign-specific name (`ASL`, `Bones Sign`, `handshape`, any of the 12 ids used as an app term); the scripts are scanned for network calls; synthetic bad files prove the scans fire. Style test: `theme.css` has no literal outside the tokens; the `audience` is 1 to 80 characters.
+    - P30: running the same result sequences with Practice_Test_Mode off, on, and on with a throwing recorder gives identical Lesson_States, captions and Voice_Events (reuse the Skeleton's test with this manifest); the manifest sets `practiceTest: true` and the App has no code for it.
+    - _Requirements: 1.4, 1.9, 1.10, 15.3, 16.1 to 16.7, 18.2, 20.4_
+  - [x] 10.4 Add a test that the App registers and runs end to end with synthetic Takes
+    - With the Skeleton's registry and a fake Clock: `registerApp('sign', ...)` succeeds; a synthetic Sign with three synthetic Takes and a synthetic attempt goes from demonstration through `correct`, `mistake` (retry) and, after two mistakes, the `slow-motion` support level; an `uncertain` with `unseen` changes nothing. Named as synthetic, not an ASL claim.
+    - _Requirements: 1.7, 9.1, 9.3, 9.4, 9.5, 20.1_
+
+- [ ] 11. Lesson content and reviews (needs a person who signs)
+  - [ ] 11.1 Choose the public ASL dictionary and the exact entry and variant for each of the 12 Signs **(needs human)**
+    - Felina picks one public dictionary for consistency and enters `citation.source`, `url` (the Sign's own entry page) and `variant`. Kiro does not pick or confirm entries.
+    - _Requirements: 2.3, 2.8, 3.1, 21.1_
+  - [ ] 11.2 Record 3 to 5 Takes of each Sign in Author_Mode **(needs human)**
+    - Real camera. Aim for takes from different people, at least one from a Deaf signer where possible, with the `signer` role label; save each file to `apps/sign/recordings/<sign>-take<N>.json` and list the paths in `lesson.json`. Check the gradeability warning of each Take; re-record Takes that are `partial` or `demo-only` for the Sign's features. Touching and overlapping signs (`more`, `help`, `friend`) need a check that the demonstration looks right.
+    - _Requirements: 2.2, 5.3, 5.6, 5.7, 6.8, 21.1_
+  - [ ] 11.3 Review of every Take and Citation by someone who signs **(needs human)**
+    - The reviewer confirms each Take shows the cited sign and variant, supplies the `features` (location zone, handshape and movement wording, face cue if any, `hands`, `touches`), the synonym list for each gloss, and a Review_Record (role and date). Only then is `status` set to `reviewed`, the notice removed, and (once at least one Sign is reviewed) `unavailable` removed from the conversation Level, by a person.
+    - _Requirements: 2.4, 2.5, 3.1, 3.7, 21.1, 21.3_
+  - [ ] 11.4 Run `sign:confusion` and choose the final vocabulary **(needs human)**
+    - Look first at the mouth-area pair `eat` and `drink` and the chest pair `please` and `sorry`. Replace or keep Signs as the report and a signer advise; if a Sign is replaced, update the manifest, the Levels and P26 together, and keep the volunteer phrases level within the final set.
+    - _Requirements: 14.9, 21.1_
+  - [ ] 11.5 Tune every constant on real recordings **(needs human)**
+    - Zone offsets and tolerance, hand-play fraction and height, handshape and face tolerances, `LOCATION_MIN_FRACTION`, confusion thresholds. Update each constant's comment with how the value was chosen and the README's untuned list.
+    - _Requirements: 4.9, 14.2, 21.1_
+  - [ ] 11.6 Check left-handed signing and left-handed calibration **(needs human)**
+    - A left-handed learner signs one-handed Signs with the left hand; confirm the mirrored verdicts and that calibration with `requiredHands: ["right"]` is acceptable, or record the problem for a later change.
+    - _Requirements: 8.1 to 8.4, 21.1_
+  - [ ] 11.7 Run a practice-test session with `?test=1` on a real camera and record real accuracy **(needs human)**
+    - Several people sign each Sign several times; download the CSV and JSON; check the tally against what happened; compute correct, mistake and uncertain rates per Sign. No number goes into the README before this session.
+    - _Requirements: 16.1 to 16.8, 21.1_
+
+- [ ] 12. Final checks
+  - [ ] 12.1 Run `npm test`, `npm run build` and `npm run stats`
+    - All property tests run at least 100 cases. P1 to P31 and SP1 to SP6 are present and map to the requirements in `design.md`; every earlier property still passes. Nothing in the suite needs a camera, microphone, network or AWS call.
+    - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5_
+  - [ ] 12.2 Run the boundary check
+    - Confirm `/skeleton` has no sign, ASL or App names, and `apps/sign` has no camera, MediaPipe, audio, WebSocket, pointer, canvas or deep-import use, and no secret.
+    - _Requirements: 1.9, 1.10, 1.11, 15.3, 20.4_
+  - [ ] 12.3 Run `npm run sign:release-check` and record the honest result
+    - Expected until tasks 11.1 to 11.3 are done by a person: fails, listing each pending Sign. Confirm the output matches the manifest statuses and that no Sign is marked `reviewed` without a Review_Record.
+    - _Requirements: 3.2, 3.5, 21.2, 21.3_
+  - [ ] 12.4 Write the App README (`apps/sign/README.md`) and update the root README entry
+    - Both disclaimer sentences; the 12 Signs with citation and review status; Takes per Sign and from how many signers (and how many Deaf signers); the dictionary variants used; how to record Takes, run the release check, the confusion check and a `?test=1` measurement session; the limits (single signs only, 12 signs, camera and lighting, signer variety, left-handed support untested, thresholds untuned until measured); that review by a signer is required before release. No accuracy number until task 11.7 is done.
+    - _Requirements: 13.1 to 13.4, 16.8, 21.1_
+  - [ ] 12.5 Full accessibility and look pass **(needs human)**
+    - Keyboard-only walkthrough of all three Levels (demonstrate, replay, slow motion, another signer, start, retry, next, skip, pause, typed answer); screen reader reading of the coach bubble, notices, tally and recap; `prefers-reduced-motion`; contrast of the disclaimers and badge; the mistake outline and label on the named body part; the look at 320, 900 and 1280 px against theme.md; camera-denied path; every spoken prompt captioned; the disclaimer wording reviewed by a Deaf reviewer.
+    - _Requirements: 13.1, 13.5, 18.1 to 18.7, 19.1 to 19.7_
+  - [ ] 12.6 Final review by a signer before any release **(needs human)**
+    - A person who signs reviews the whole app as a learner would see it, the README limits, and the citations. Nothing is announced or shared as released until the release check passes and this review is done.
+    - _Requirements: 3.5, 3.7, 13.3, 21.1_

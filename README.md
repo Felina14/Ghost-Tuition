@@ -12,7 +12,7 @@ Friendly-spooky, never scary: the look is a dark page with bone-white skeletons 
 
 ```
 skeleton/   the template: tracker, recorder and player, checkers, lesson engine, avatar, voice client, shell
-apps/       each app is a lesson.json, a checker or interpreter, and a theme (none ship in this repository yet)
+apps/       each app is a lesson.json, a checker or interpreter, and a theme (Phantom Abacus and Bones Sign)
 server/     the Node WebSocket relay to Amazon Nova Sonic (see server/README.md)
 src/        the host entry that starts the shell
 scripts/    the boundary check and the code-size report
@@ -60,6 +60,8 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 | `npm run dev` | Starts the Vite dev server. |
 | `npm test` | Runs every test: the property tests (at least 100 cases each), unit tests, the jsdom screens and the relay tests. No test needs a camera, microphone or network. |
 | `npm run build` | Typechecks the app and the relay, runs the boundary check, then builds. |
+| `npm run sign:release-check` | Bones Sign release check. Exits 1 while any sign lacks a citation, takes or a signer's review. |
+| `npm run sign:confusion` | Compares Bones Sign's recorded signs and warns about pairs that could be mixed up. |
 | `npm run stats` | Prints lines of code in `/skeleton` and in each `/apps/*` as a markdown table. `npm run stats -- --write` also refreshes the table below. |
 
 ### Line counts
@@ -67,8 +69,9 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 37606 |
-| `apps/abacus` | 4625 |
+| `skeleton` | 40786 |
+| `apps/abacus` | 4672 |
+| `apps/sign` | 5427 |
 <!-- stats:end -->
 
 ### Settings
@@ -142,9 +145,9 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 |---|---|---|
 <!-- apps:end -->
 
-No app ships in this repository yet. The four planned apps are Phantom Abacus, Bones Sign, Ghost Writer and Air Braille. When they arrive:
+Phantom Abacus and Bones Sign are in `apps/`. Ghost Writer and Air Braille are still planned.
 
-- **Bones Sign** will check single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign will come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers**, and it will be reviewed by someone who signs before it is submitted. Its limits will be listed here.
+- **Bones Sign** (`apps/sign`, see its README) checks single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign must come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers.** Today no sign is recorded or reviewed, so `npm run sign:release-check` fails, and a signer must review it before release.
 - **Air Braille** will teach the Braille code and writing, not tactile reading.
 
 ## Design

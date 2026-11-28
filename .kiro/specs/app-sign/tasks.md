@@ -239,16 +239,16 @@
     - _Requirements: 16.1 to 16.8, 21.1_
 
 - [ ] 12. Final checks
-  - [ ] 12.1 Run `npm test`, `npm run build` and `npm run stats`
+  - [x] 12.1 Run `npm test`, `npm run build` and `npm run stats`
     - All property tests run at least 100 cases. P1 to P31 and SP1 to SP6 are present and map to the requirements in `design.md`; every earlier property still passes. Nothing in the suite needs a camera, microphone, network or AWS call.
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5_
-  - [ ] 12.2 Run the boundary check
+  - [x] 12.2 Run the boundary check
     - Confirm `/skeleton` has no sign, ASL or App names, and `apps/sign` has no camera, MediaPipe, audio, WebSocket, pointer, canvas or deep-import use, and no secret.
     - _Requirements: 1.9, 1.10, 1.11, 15.3, 20.4_
-  - [ ] 12.3 Run `npm run sign:release-check` and record the honest result
+  - [x] 12.3 Run `npm run sign:release-check` and record the honest result
     - Expected until tasks 11.1 to 11.3 are done by a person: fails, listing each pending Sign. Confirm the output matches the manifest statuses and that no Sign is marked `reviewed` without a Review_Record.
     - _Requirements: 3.2, 3.5, 21.2, 21.3_
-  - [ ] 12.4 Write the App README (`apps/sign/README.md`) and update the root README entry
+  - [x] 12.4 Write the App README (`apps/sign/README.md`) and update the root README entry
     - Both disclaimer sentences; the 12 Signs with citation and review status; Takes per Sign and from how many signers (and how many Deaf signers); the dictionary variants used; how to record Takes, run the release check, the confusion check and a `?test=1` measurement session; the limits (single signs only, 12 signs, camera and lighting, signer variety, left-handed support untested, thresholds untuned until measured); that review by a signer is required before release. No accuracy number until task 11.7 is done.
     - _Requirements: 13.1 to 13.4, 16.8, 21.1_
   - [ ] 12.5 Full accessibility and look pass **(needs human)**
