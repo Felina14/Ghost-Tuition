@@ -5,10 +5,10 @@
 ├── skeleton/            # The template: tracker, recorder/player, checker interface,
 │                        # lesson engine, Bones avatar, voice coach client, app registry + shell
 ├── apps/
-│   ├── sign/            # Bones Sign (deep)
 │   ├── abacus/          # Phantom Abacus (deep)
-│   ├── braille/         # Air Braille (light)
-│   └── shadow/          # Shadow Haunt (light)
+│   ├── sign/            # Bones Sign (deep)
+│   ├── ghostwriter/     # Ghost Writer (working: one good lesson)
+│   └── braille/         # Air Braille (working: one good lesson)
 ├── server/              # Node WebSocket relay to Amazon Nova Sonic (App Runner)
 ├── power/               # Kiro Power packaging (plugin.json, create-bones-app skill)
 ├── scripts/             # stats, scaffolder

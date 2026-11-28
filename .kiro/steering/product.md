@@ -2,6 +2,19 @@
 
 Bones is a skeleton that teaches anything the body can do. It is built for the Kiroween 2026 hackathon, Skeleton Crew category: a lean template that powers several distinct apps.
 
+## Why Bones exists
+
+Felina volunteers at children's homes and elderly homes. She meets deaf children she can't talk to because she doesn't sign, residents who lost their sight late in life and never learned Braille, and children who can't afford tuition. Her mother was an abacus teacher, and the family's abacus sits unused.
+
+Bones is a free, at-home tutor that teaches anything the body can do with just a webcam or phone:
+
+- Abacus (mental maths).
+- Sign language, for volunteers, families and deaf learners without access to a sign school.
+- Reading, writing and speaking any language for children (Ghost Writer).
+- Braille (code and writing) for people who lost their sight.
+
+It is a practice companion, never a replacement for teachers.
+
 ## How it works
 
 A webcam sees the learner as a skeleton (MediaPipe Holistic in the browser: body pose, both hands, face). A friendly skeleton character, Bones, demonstrates a movement by replaying a recorded skeleton, watches the learner copy it, names the exact mistake ("your hand should be at your chin, not your cheek"), lets them retry, and adapts the next exercise. Bones talks with the learner by voice (Amazon Nova Sonic).
@@ -15,10 +28,10 @@ A webcam sees the learner as a skeleton (MediaPipe Holistic in the browser: body
 
 | App | Depth | Summary |
 |---|---|---|
-| Bones Sign (`/apps/sign`) | deep | Learn ~20 everyday ASL signs by copying Bones's full-body skeleton (handshape, location, movement, face). |
 | Phantom Abacus (`/apps/abacus`) | deep | Move soroban beads in mid-air with real soroban technique (thumb sets/raises lower beads, index removes lower beads and moves the upper bead). Each level the abacus fades until the learner calculates on an imagined "phantom abacus" (anzan). In invisible mode the learner gives an explicit answer. |
-| Air Braille (`/apps/braille`) | light | Tap fingers down for Braille dots using the Perkins mapping (left index/middle/ring = dots 1/2/3, right = dots 4/5/6). Dots light up and Bones speaks the letter. Keyboard fallback F/D/S J/K/L. Teaches the Braille code and writing, not tactile reading. |
-| Shadow Haunt (`/apps/shadow`) | light, fun | Make a hand shadow-puppet shape and it comes alive as a ghost creature. |
+| Bones Sign (`/apps/sign`) | deep | Learn ~20 everyday ASL signs by copying Bones's full-body skeleton (handshape, location, movement, face). |
+| Ghost Writer (`/apps/ghostwriter`) | working: one good lesson | Children aged 4-8 write letters and short words in English and Tamil with a finger on touch or in the air, then say them. The coach skin is a friendly ghost. |
+| Air Braille (`/apps/braille`) | working: one good lesson | Tap fingers down for Braille dots using the Perkins mapping (left index/middle/ring = dots 1/2/3, right = dots 4/5/6). Dots light up and Bones speaks the letter. Keyboard fallback F/D/S J/K/L. Teaches the Braille code and writing, not tactile reading. |
 
 ## Principles
 

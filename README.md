@@ -87,7 +87,7 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 
 ## Apps
 
-No app ships in this repository yet. The four planned apps are Bones Sign, Phantom Abacus, Air Braille and Shadow Haunt. When they arrive:
+No app ships in this repository yet. The four planned apps are Phantom Abacus, Bones Sign, Ghost Writer and Air Braille. When they arrive:
 
 - **Bones Sign** will check single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign will come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers**, and it will be reviewed by someone who signs before it is submitted. Its limits will be listed here.
 - **Air Braille** will teach the Braille code and writing, not tactile reading.

@@ -93,7 +93,7 @@ describe('23.1 no test needs a camera, microphone or network', () => {
 });
 
 describe('23.2 /skeleton has no App names and no AWS strings', () => {
-  const APP_NAMES = /\b(abacus|soroban|braille|perkins|shadow haunt|phantom abacus|bones sign|asl)\b/i;
+  const APP_NAMES = /\b(abacus|soroban|braille|perkins|ghostwriter|ghost writer|phantom abacus|bones sign|asl)\b/i;
 
   it('the boundary check finds no violation anywhere (apps, skeleton and the relay)', () => {
     expect(checkRepo(root)).toEqual([]);
