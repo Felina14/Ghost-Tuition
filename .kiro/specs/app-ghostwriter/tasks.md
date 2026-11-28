@@ -62,26 +62,26 @@
     - A fixed set of deterministic wobbles at 0.02, 0.05 and 0.08 of the Glyph height on each Template. Small wobble stays `correct`, large wobble is `uncertain` or `shape`, and none is `stroke-order`. This documents the starting thresholds and makes no claim about children.
     - _Requirements: 4.9_
 
-- [ ] 3. Item data, stroke Checker and hints (pure)
-  - [ ] 3.1 Implement `target.ts`: `readCells(item)` and `readSay(item)`
+- [x] 3. Item data, stroke Checker and hints (pure)
+  - [x] 3.1 Implement `target.ts`: `readCells(item)` and `readSay(item)`
     - Validate steps (stroke steps then exactly one transcript step), Templates (1 to `MAX_TEMPLATE_STROKES` strokes, at least `TEMPLATE_MIN_POINTS` points, coordinates in 0..1, normalisable, no `weak` stroke), `target.glyphs` equal to the stroke-step labels, and the Say_Target. Return `null` for any invalid shape. Never throw.
     - _Requirements: 3.3, 3.4, 3.5, 3.9_
-  - [ ] 3.2 Implement `hints.ts`
+  - [x] 3.2 Implement `hints.ts`
     - The hint table for `stroke-order`, `stroke-count` (extra and missing) and `shape`, each with a normal line and a first-mistake greeting line, `{glyph}` and `{says}` slots, and the exported `BANNED_WORDS`.
     - _Requirements: 9.1, 9.3, 9.5_
-  - [ ] 3.3 Implement `checker.ts`: the stroke Checker and `targetFor(item, ctx)`
+  - [x] 3.3 Implement `checker.ts`: the stroke Checker and `targetFor(item, ctx)`
     - `targetFor` reads the step, sets `firstMistake` from `ctx.sessionMistakes === 0`, returns `null` for a missing, wrong-slot or invalid step. `check` maps `matchCell` outcomes to `correct`, `uncertain` (no `unseen` list) or a Mistake_Event with the fixed `bodyPart`, `expected`, `actual` and `hint` of the design table. Never throw; an invalid target gives `uncertain` and a diagnostic naming the App.
     - _Requirements: 4.8, 5.2, 5.6, 9.1, 9.2_
-  - [ ] 3.4 Write the property test that results are a closed set (P9)
+  - [x] 3.4 Write the property test that results are a closed set (P9)
     - Every result has one of three statuses; a `mistake` has a code in `stroke-order`, `stroke-count`, `shape` and non-empty `bodyPart`, `expected`, `actual` and `hint`; malformed targets give `uncertain` and never throw.
     - _Requirements: 4.8, 9.2_
-  - [ ] 3.5 Write the property test for the step context (P21)
+  - [x] 3.5 Write the property test for the step context (P21)
     - `targetFor` gives the Template of `ctx.step`, `firstMistake` equal to `ctx.sessionMistakes === 0`, and `null` for a step that is not a stroke step, is out of range or is invalid, with no throw.
     - _Requirements: 4.8, 9.5_
-  - [ ] 3.6 Write the property test for hint wording (P16)
+  - [x] 3.6 Write the property test for hint wording (P16)
     - Every hint line, in both variants and every code, has no banned word as a whole word; the first-mistake line starts with the greeting and never with "Boo!"; every slot is filled.
     - _Requirements: 9.1, 9.3, 9.5, 18.14_
-  - [ ] 3.7 Write the property test for different Glyphs, with a hand-written reference table (P6)
+  - [x] 3.7 Write the property test for different Glyphs, with a hand-written reference table (P6)
     - Table one lists different pairs (for example `A` against `C`, `b` against `p`, `அ` against `ப்`, `m` against `a`) that must give `mistake` `shape`. Table two lists close pairs (`அ` and `ஆ`, `ம்` and `மா`) that must give `mistake` or `uncertain`, never `correct`. The tables are typed by hand. This test runs against the authored Templates after task 9; until then it is skipped with a visible `todo`.
     - _Requirements: 4.3, 18.7_
 

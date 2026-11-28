@@ -71,7 +71,7 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 |---|---:|
 | `skeleton` | 40786 |
 | `apps/abacus` | 4672 |
-| `apps/ghostwriter` | 878 |
+| `apps/ghostwriter` | 1078 |
 | `apps/sign` | 5427 |
 <!-- stats:end -->
 
