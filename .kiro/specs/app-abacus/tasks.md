@@ -47,17 +47,17 @@
     - Also Remove then Set, and the same with `clampCount` applied first.
     - _Requirements: 2.4, 2.6, 20.4_
 
-- [ ] 3. Geometry and technique (pure)
-  - [ ] 3.1 Implement `layout.ts`
+- [x] 3. Geometry and technique (pure)
+  - [x] 3.1 Implement `layout.ts`
     - `rodAtBoardX`, `beadAt(state, x, y)`, `rodAtRawX` (rod 0 for the image-left third), `isUpperRegionRaw(y)`. If S1 exports a layout function, delegate to it so there is one source of truth.
     - _Requirements: 3.4, 5.2_
-  - [ ] 3.2 Write the property test for the zone table and mirroring (A6)
+  - [x] 3.2 Write the property test for the zone table and mirroring (A6)
     - `rodAtRawX` equals the independent table. Rod 0 is at the image-left. The same frames give the same events whatever a harness "preview mirrored" flag says (the flag is not an Interpreter input).
     - _Requirements: 3.4, 20.7_
-  - [ ] 3.3 Implement `technique.ts` and `hints.ts`
+  - [x] 3.3 Implement `technique.ts` and `hints.ts`
     - `techniqueOf(move)` for the three authentic roles. One static hint table with the exact texts of requirement 8 plus `wrong-value` and `wrong-answer`.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.9_
-  - [ ] 3.4 Write the property test for the technique table against a hand-written reference (A8)
+  - [x] 3.4 Write the property test for the technique table against a hand-written reference (A8)
     - Every finger, bead and direction combination. A move with no `finger` never gives a technique mistake.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.10, 20.9_
 

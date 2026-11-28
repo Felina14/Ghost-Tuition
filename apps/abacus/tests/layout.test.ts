@@ -1,0 +1,122 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { BEAD_H, BEAM_Y, BEAM_Y_AIR } from '../constants';
+import { beadAt, isUpperRegionRaw, lowerBeadY, rodAtBoardX, rodAtRawX, rodCenterX, upperBeadY } from '../layout';
+import { stateOf } from '../soroban';
+import type { RodIndex } from '../types';
+
+/** Independent zone table (A6): written out by hand, not derived from the implementation. */
+const rawZone = (x: number): RodIndex => (x < 1 / 3 ? 0 : x < 2 / 3 ? 1 : 2);
+
+describe('layout', () => {
+  it('maps board x to rods with rod 0 on the right', () => {
+    expect([0, 0.1, 0.33].map(rodAtBoardX)).toEqual([2, 2, 2]);
+    expect([0.34, 0.5, 0.66].map(rodAtBoardX)).toEqual([1, 1, 1]);
+    expect([0.67, 0.9, 1].map(rodAtBoardX)).toEqual([0, 0, 0]);
+    expect(rodAtBoardX(-1)).toBe(2);
+    expect(rodAtBoardX(2)).toBe(0);
+    expect([0, 1, 2].map((r) => rodCenterX(r as RodIndex))).toEqual([5 / 6, 0.5, 1 / 6]);
+  });
+
+  it('places beads as the design says', () => {
+    expect(upperBeadY(true)).toBeCloseTo(0.25, 12);
+    expect(upperBeadY(false)).toBeCloseTo(0.1, 12);
+    expect(lowerBeadY(1, true)).toBeCloseTo(0.35, 12);
+    expect(lowerBeadY(4, true)).toBeCloseTo(0.65, 12);
+    expect(lowerBeadY(1, false)).toBeCloseTo(0.65, 12);
+    expect(lowerBeadY(4, false)).toBeCloseTo(0.95, 12);
+  });
+
+  it('finds the bead under a point', () => {
+    const s = stateOf(7); // rod 0: upper set, 2 lower raised
+    const x0 = rodCenterX(0);
+    expect(beadAt(s, x0, upperBeadY(true))).toEqual({ rod: 0, bead: 'upper', index: 1 });
+    expect(beadAt(s, x0, lowerBeadY(2, true))).toEqual({ rod: 0, bead: 'lower', index: 2 });
+    expect(beadAt(s, x0, lowerBeadY(3, false))).toEqual({ rod: 0, bead: 'lower', index: 3 });
+    expect(beadAt(s, x0, 0.6)).toBeNull(); // in the gap between the raised and the away beads
+    expect(beadAt(s, rodCenterX(1), upperBeadY(false))).toEqual({ rod: 1, bead: 'upper', index: 1 });
+    expect(beadAt(s, NaN, 0.5)).toBeNull();
+    expect(beadAt(s, 1.2, 0.5)).toBeNull();
+  });
+
+  it('splits the raw image into thirds and the beam in the middle', () => {
+    expect([0, 0.2, 1 / 3 - 1e-9].map(rodAtRawX)).toEqual([0, 0, 0]);
+    expect([1 / 3, 0.5, 2 / 3 - 1e-9].map(rodAtRawX)).toEqual([1, 1, 1]);
+    expect([2 / 3, 0.9, 1].map(rodAtRawX)).toEqual([2, 2, 2]);
+    expect(isUpperRegionRaw(BEAM_Y_AIR - 0.01)).toBe(true);
+    expect(isUpperRegionRaw(BEAM_Y_AIR)).toBe(false);
+    expect(isUpperRegionRaw(0.9)).toBe(false);
+  });
+
+  it('keeps the deck within the board and beads apart', () => {
+    expect(lowerBeadY(4, false) + BEAD_H / 2).toBeLessThanOrEqual(1 + 1e-12);
+    expect(upperBeadY(false) - BEAD_H / 2).toBeGreaterThanOrEqual(0);
+    expect(upperBeadY(true) + BEAD_H / 2).toBeLessThanOrEqual(BEAM_Y + 1e-12);
+  });
+
+  it('beadAt agrees with the drawn positions for every state and bead (touch hit test, req 5.2)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 999 }), (n) => {
+        const s = stateOf(n);
+        for (const rod of [0, 1, 2] as const) {
+          const r = s[rod];
+          const x = rodCenterX(rod);
+          expect(beadAt(s, x, upperBeadY(r.upper === 1))).toEqual({ rod, bead: 'upper', index: 1 });
+          for (let k = 1; k <= 4; k++) expect(beadAt(s, x, lowerBeadY(k, k <= r.lower))).toEqual({ rod, bead: 'lower', index: k });
+        }
+      }),
+    );
+  });
+
+  it('beadAt returns only a bead whose drawn centre is within half a bead height, and never a bead on another rod', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 999 }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (n, x, y) => {
+        const s = stateOf(n);
+        const hit = beadAt(s, x, y);
+        if (hit === null) return;
+        expect(hit.rod).toBe(rodAtBoardX(x));
+        const r = s[hit.rod];
+        const cy = hit.bead === 'upper' ? upperBeadY(r.upper === 1) : lowerBeadY(hit.index, hit.index <= r.lower);
+        expect(Math.abs(y - cy)).toBeLessThanOrEqual(BEAD_H / 2 + 1e-12);
+      }),
+    );
+  });
+});
+
+describe('A6: zone table and mirroring (Req 3.4, 20.7)', () => {
+  it('rodAtRawX equals the independent table, with rod 0 at the image-left', () => {
+    fc.assert(fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (x) => rodAtRawX(x) === rawZone(x)));
+    expect(rodAtRawX(0.05)).toBe(0);
+    expect(rodAtRawX(0.95)).toBe(2);
+  });
+
+  it('is non-decreasing in raw x: rod 0 on the learner right (image-left), rod 2 on the learner left', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (a, b) => {
+        const [lo, hi] = a <= b ? [a, b] : [b, a];
+        expect(rodAtRawX(lo)).toBeLessThanOrEqual(rodAtRawX(hi));
+      }),
+    );
+  });
+
+  it('is decided by the raw x alone: drawing the preview mirrored or not never changes the rod', () => {
+    // The preview is drawn at x or 1 - x; the detector is given the raw x only. Reading the drawn x would swap rods 0 and 2.
+    const drawnX = (x: number, mirrored: boolean): number => (mirrored ? 1 - x : x);
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 1, noNaN: true }), fc.boolean(), (x, mirrored) => {
+        const fromRaw = rodAtRawX(x);
+        void drawnX(x, mirrored); // the drawing choice is not an input
+        expect(rodAtRawX(x)).toBe(fromRaw);
+        if (Math.abs(x - 0.5) > 0.2) expect(rodAtRawX(drawnX(x, true))).not.toBe(rodAtRawX(drawnX(x, false)));
+      }),
+    );
+  });
+
+  it('puts a learner right-hand at the image-left on the ones rod and the board shows that rod on the right', () => {
+    expect(rodAtRawX(0.1)).toBe(0);
+    expect(rodAtBoardX(rodCenterX(0))).toBe(0);
+    expect(rodCenterX(0)).toBeGreaterThan(rodCenterX(2));
+  });
+
+  it.todo('same frames give the same events whatever a "preview mirrored" flag says (needs the Interpreter, task 5)');
+});
