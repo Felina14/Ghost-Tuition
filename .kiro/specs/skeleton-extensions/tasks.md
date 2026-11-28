@@ -1,0 +1,349 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure). No App names or App ids in `/skeleton`. No `any` in the public API types.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/skeleton-extensions/requirements.md`. `P<n>` refers to the numbered Correctness Properties in `design.md`, numbered P33 onward. Skeleton-core properties P1 to P32 stay in place and must keep passing.
+- Each property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. The `numRuns` value is already set once by `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file (Req 16.11). Do not set it per test.
+- Pure logic is written and tested first. Browser-bound code (pointer events, canvas, microphone, WebSocket) sits behind the thin interfaces named in `design.md` (`PointerSource`, `CanvasLike`, `MicSource`, `SocketLike`, `Clock`, and on the relay `TranscribeClient` and `BedrockClient`) so tests run in Node with no camera, microphone, network or AWS call (Req 16.12).
+- Every named constant is added to `skeleton/constants.ts` (relay values to `server/src/limits.ts`) with a comment giving its rationale from the design's constants table (Req 15.8).
+- Existing skeleton-core code is changed only where `design.md` says so. Keep all existing tests passing after every task.
+- Verify current SDK and API details (`@aws-sdk/client-transcribe-streaming`, Bedrock Runtime Converse, Pointer Events) with Context7 or the AWS documentation MCP before writing the code that calls them, as `tech.md` requires.
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real camera, microphone, AWS credentials, or a person looking at the screen. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task unless the user asks.
+
+## Tasks
+
+- [ ] 1. Constants and shared types
+  - [ ] 1.1 Add the new constants to `skeleton/constants.ts`
+    - `MIN_STROKE_POINT_DISTANCE`, `MAX_STROKE_POINTS`, `MIN_STROKE_EXTENT`, `HAND_INDEX_TIP`, `MAX_PUSH_TO_TALK_MS`, `TRANSCRIPT_WAIT_MS`, `MAX_TRANSCRIPT_CHARS`, `MAX_RECAP_CHARS`, `RECAP_TIMEOUT_MS`, `RECAP_MAX_LABELS`, `RECAP_LABEL_MAX_CHARS`, `GHOST_FILL_ALPHA`, `GHOST_BOB_PX`, `GHOST_BOB_PERIOD_MS`, `PEN_KEY`, `TALK_KEY`, each with its rationale comment.
+    - Extend `skeleton/constants.test.ts` so every new constant has a rationale comment and a value in its documented range.
+    - _Requirements: 2.8, 4.10, 6.10, 8.4, 12.6, 13.7, 15.8_
+  - [ ] 1.2 Define the stroke, transcript, coach and recap types in `skeleton/types/`
+    - `StrokeSource`, `StrokePoint`, `Stroke`, `NormalisedStroke`, `NormalisedStrokes`, `SpeechLanguage`, `Transcript`, `CoachSkinId`, `CoachExpression`, `SessionRecap`, `RecapStyle`, `RecapRequest`, `RecapGenerator`. All readonly, serialisable, no `any`.
+    - _Requirements: 1.9, 10.3, 11.2_
+  - [ ] 1.3 Extend the judging types
+    - `InputSlot`, `InputBySlot`, `Checker<TTarget, TSlot extends InputSlot = 'frame'>`, and three new `InterpreterInput` kinds: `stroke`, `attempt-end`, `transcript`. Existing call sites keep compiling because the slot defaults to `'frame'`.
+    - _Requirements: 1.7, 9.5_
+  - [ ] 1.4 Extend the manifest types
+    - `inputs`, `penHand`, `speechLanguages`, `coach` on `LessonManifest`; `recording` optional on `Item`.
+    - _Requirements: 1.1, 3.1, 6.2, 10.1_
+  - [ ] 1.5 Extend `skeleton/voice/events.ts` (type-only, no runtime code)
+    - `coach` on all four `VoiceEvent` variants; `audio_start` with `purpose` and optional `language`; client message `recap_request`; relay messages `transcript` and `recap_text`; `unavailable` with optional `scope` and `id`. Protocol stays `v: 1`.
+    - Keep the existing test that the file has only type exports, so the relay can still `import type` from it.
+    - _Requirements: 7.1, 7.5, 7.6, 7.13, 10.14, 13.1, 13.4_
+
+- [ ] 2. Manifest parser and printer additions (pure)
+  - [ ] 2.1 Parse and validate `inputs`, `penHand`, `speechLanguages` and `coach`
+    - Unknown `inputs` value, `air` without `hands`, `voice` without a valid `speechLanguages` list, a language code outside `en-IN, en-US, ta-IN, hi-IN`, unknown `coach`, and `penHand` without `air` each return an error naming the field path (and the value where stated). `coach` defaults to `bones`.
+    - _Requirements: 1.1, 1.2, 1.3, 3.1, 6.2, 6.3, 10.1, 10.2_
+  - [ ] 2.2 Allow an empty `landmarkers` list and no `normalisation` for touch or voice Apps
+    - Only when `inputs` contains `touch` or `voice` and not `air`. Otherwise skeleton-core rules 15.7 and 15.9 still apply. Make Item `recording` optional when the App declares no landmarker.
+    - _Requirements: 1.4_
+  - [ ] 2.3 Extend the Manifest_Printer with the new fields in a fixed key order
+    - _Requirements: 1.1, 6.2, 10.1_
+  - [ ] 2.4 Write the property test for rejection and round trip (P43)
+    - Generators: otherwise-valid manifests with one injected violation (each rule in 2.1); random valid manifests including cameraless ones. Assert every violation is rejected naming its path, and `parse(print(m))` equals `m`.
+    - _Requirements: 1.2, 1.3, 1.4, 3.1, 6.3, 10.2_
+  - [ ] 2.5 Add unit tests from a table of invalid and valid manifests (independent reference, not a round trip)
+    - _Requirements: 1.2, 1.3, 1.4, 6.3, 10.2_
+
+- [ ] 3. Strokes (pure)
+  - [ ] 3.1 Implement `normaliseStrokes(strokes)` in `skeleton/strokes/normalise.ts`
+    - Bounding box of all points of all strokes, subtract the minimum corner, divide by the longer side with one factor for x and y, keep stroke count, order, point counts and timestamps, drop `source`. Return `null` when there are no points or the longer side is below `MIN_STROKE_EXTENT`.
+    - _Requirements: 4.7, 4.8, 4.9, 4.10_
+  - [ ] 3.2 Write the property tests for translation and scale invariance and for range (P33, P34, P35)
+    - Generators: attempts of 1 to 5 strokes with 2 to 40 points and extent above `MIN_STROKE_EXTENT`; translations in [-1000, 1000]; scale in [0.1, 10] about any centre; tolerance `1e-9`.
+    - P35: every coordinate in [0, 1], longer side equals 1, structure and timestamps preserved.
+    - _Requirements: 4.8, 4.11, 4.12, 4.13_
+  - [ ] 3.3 Write the property test for determinism and the not-normalisable boundary (P44)
+    - _Requirements: 4.9, 4.14_
+  - [ ] 3.4 Add unit tests that compare against a hand-written formula on fixed strokes (vertical line, diagonal, "L" shape)
+    - _Requirements: 4.7_
+  - [ ] 3.5 Implement the pure Stroke_Builder `appendPoint`
+    - Drop a point closer than `MIN_STROKE_POINT_DISTANCE` to the last kept point, always keep the first point, report `full` at `MAX_STROKE_POINTS`.
+    - _Requirements: 2.7, 3.4_
+  - [ ] 3.6 Write the property test for the builder limits (P46)
+    - _Requirements: 2.7, 3.4_
+  - [ ] 3.7 Implement the attempt buffer reducer (`add`, `undoLast`, `clear`, `done`)
+    - `done` returns the attempt and empties the buffer. `undoLast` and `clear` deliver nothing.
+    - _Requirements: 4.1, 4.3, 4.4_
+  - [ ] 3.8 Write unit tests for the attempt buffer (order, undo, clear, done empties)
+    - _Requirements: 4.1, 4.3, 4.4_
+
+- [ ] 4. Pointer model and air-pen core (pure)
+  - [ ] 4.1 Implement the touch stroke model as a pure reducer over pointer events
+    - Primary pointer only, `pointerdown` starts, `pointerup` and `lostpointercapture` end and deliver, `pointercancel` discards. Points are CSS pixels divided by the canvas width. Input is ignored, and an open stroke discarded, when the gate is not `Active`. Tag `source: 'touch'`.
+    - _Requirements: 2.2, 2.4, 2.5, 2.9, 3.4_
+  - [ ] 4.2 Write the property test for the pointer model (P47)
+    - Random event sequences including second pointers, cancels and gate changes.
+    - _Requirements: 2.2, 2.4, 2.5, 3.8_
+  - [ ] 4.3 Implement the air-pen core
+    - Pick the hand whose anatomical side equals `penHand` (default `right`), take landmark `HAND_INDEX_TIP`, map to `x = 1 - raw.x`, `y = raw.y / raw.aspect`. Add no point for a missing hand, a low-confidence frame or a non-normalisable frame. Start a stroke on pen-down, end and deliver on pen-up, discard the open stroke on Paused or Tracking_Loss and keep completed strokes. Tag `source: 'air'`.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8_
+  - [ ] 4.4 Write the property test that loss and low-confidence frames never produce an air-pen stroke (P37)
+    - Include streams with a loss interval in the middle of a stroke.
+    - _Requirements: 3.7, 3.8, 3.11_
+  - [ ] 4.5 Write the property test for touch and air-pen equivalence (P36)
+    - Build one stroke through the touch model and one through the air-pen core from synthetic frames that invert the mapping; assert same keys, only `source` differs, identical normalised strokes.
+    - _Requirements: 3.4, 4.15_
+
+- [ ] 5. Input slot wiring and the transcript checker path (pure)
+  - [ ] 5.1 Make the gate support a cameraless start
+    - With an empty `landmarkers` list the gate is created `Active`, never enters `Explaining`, `Calibrating` or `Paused`, the watchdog does not run, and the Tracker factory is never called. All other transitions are unchanged.
+    - _Requirements: 1.4, 1.5_
+  - [ ] 5.2 Write the property test for the cameraless gate (P53)
+    - _Requirements: 1.4, 1.5_
+  - [ ] 5.3 Add the pen hand to the Required_Parts for `air` Apps in `requiredParts`
+    - _Requirements: 3.8, 3.9_
+  - [ ] 5.4 Make `registerChecker` and `runChecker` slot-aware
+    - Registry keyed by `(appId, slot)`, slot defaults to `'frame'`, a duplicate `(appId, slot)` is rejected with an error naming both. `runChecker` stays the single guard: catches throws, validates the result, converts violations to `uncertain` with a diagnostic naming the Checker. Add `strokeChecker?`, `transcriptChecker?` and `recap?` to `AppRegistration`.
+    - _Requirements: 9.5, 12.1_
+  - [ ] 5.5 Extend the Interpreter host with the `stroke`, `attempt-end` and `transcript` inputs
+    - Delivered only in `Active`; Paused resets the gesture and emits nothing; throws and invalid events are handled as before.
+    - _Requirements: 4.2, 4.6, 9.1_
+  - [ ] 5.6 Implement `normaliseTranscript` in `skeleton/transcript/normalise.ts`
+    - NFC, trim, cut to `MAX_TRANSCRIPT_CHARS` code points using `Array.from`, trim again after the cut. Nothing else.
+    - _Requirements: 8.2, 8.3, 8.4_
+  - [ ] 5.7 Write the property test for transcript normalisation (P39)
+    - Generators: `fc.fullUnicodeString`, combining marks, ZWJ sequences, Tamil and Devanagari text. Assert deterministic, idempotent, at most `MAX_TRANSCRIPT_CHARS` code points, no leading or trailing whitespace.
+    - _Requirements: 8.2, 8.3, 8.5_
+  - [ ] 5.8 Implement the slot router `skeleton/slots/`
+    - `deliverStroke`, `deliverDone`, `deliverTranscript`. Each checks the gate is `Active`, checks the slot exists, calls `runChecker` or the Interpreter host, and returns the validated result for the existing lesson glue. `deliverDone` calls `normaliseStrokes`; on `null` it returns a "write bigger" notice and calls nothing. `deliverTranscript` discards a Transcript for an App with no transcript Checker and no Interpreter, with a diagnostic naming the App. The router imports no Lesson_Engine action creators.
+    - _Requirements: 4.2, 4.6, 4.9, 9.1, 9.2, 9.4, 9.7_
+  - [ ] 5.9 Write the property test that a Transcript never bypasses the checker (P38)
+    - Generators: Transcripts (empty, long, mixed script), gate states, Apps with a counting fake Checker, a fake Interpreter, or neither; a spy Lesson_Engine. Assert Check_Results, App_Events and Lesson_State changes happen only when the registered Checker or Interpreter was invoked with that Transcript, and none in `Paused` or `Calibrating`.
+    - _Requirements: 6.15, 9.1, 9.2, 9.4, 9.7, 9.10_
+  - [ ] 5.10 Write the property test that a not-normalisable attempt never reaches a Checker (P45)
+    - Also assert that only `uncertain` results leave Lesson_State unchanged.
+    - _Requirements: 4.9, 9.7_
+  - [ ] 5.11 Add a static import-graph test that `skeleton/slots/` and `skeleton/recap/` import no Lesson_Engine action creators
+    - _Requirements: 9.1, 13.12_
+
+- [ ] 6. Coach skin configuration (pure)
+  - [ ] 6.1 Implement the `CoachSkin` interface, `getCoachSkin(id)` and the skin metadata (`id`, `displayName`)
+    - Exactly two skins. `getCoachSkin` is internal; Apps only name a skin in the manifest. `draw` is a stub here and is implemented in Task 12.
+    - _Requirements: 10.3, 10.5_
+  - [ ] 6.2 Make `captionFor(event, coach)` and the Avatar label text use `skin.displayName`
+    - A `ghost` caption never names the speaker "Bones". Voice_Events carry the `coach` field; `lessonScreen` fills it from the manifest.
+    - _Requirements: 10.5, 10.14_
+  - [ ] 6.3 Choose the `CoachExpression` from the last Check_Result in a pure function
+    - `friendly` by default, `encouraging` after `mistake`, `cheering` after `correct`. The type holds no negative expression.
+    - _Requirements: 10.11, 10.13_
+  - [ ] 6.4 Write the property test for coach naming (P52)
+    - _Requirements: 10.5_
+  - [ ] 6.5 Write the property test for skin independence (P42)
+    - Run the full lesson glue with each skin on random Check_Result sequences; assert identical Lesson_States and effects.
+    - _Requirements: 10.4, 10.16_
+
+- [ ] 7. Recap (pure and injected-clock flow)
+  - [ ] 7.1 Implement `buildRecap(state, manifest)`
+    - Walk items in manifest order; `learned` = passed labels, `practise` = attempted and not passed labels, `totals` of attempts and mistakes. Takes a deeply readonly snapshot, returns a new object, holds no learner data.
+    - _Requirements: 11.2, 11.3, 11.4, 14.1_
+  - [ ] 7.2 Implement `defaultPlainText(recap)` and `resolveRequest(recap, generator?, diag)`
+    - Default text "Today you learned: …. Keep practising: ….", with the empty-learned line "Nice try today! Every try helps." and clauses omitted when a list is empty. `resolveRequest` calls the generator inside try/catch and validates the result (non-empty `plainText` of at most `MAX_RECAP_CHARS`, `creativeStyle` absent or `rhyme` or `story`, no other keys); any fault falls back to the default with a diagnostic naming the App.
+    - _Requirements: 11.5, 12.1, 12.2, 12.3, 12.4, 12.6_
+  - [ ] 7.3 Write the property test for the Plain_Recap and `buildRecap` (P41)
+    - Every learned and practise label appears exactly once, deterministic, manifest order kept.
+    - _Requirements: 11.2, 11.4, 12.4, 12.7_
+  - [ ] 7.4 Write the property test for generator faults (P50)
+    - _Requirements: 12.3_
+  - [ ] 7.5 Implement the recap flow state machine with injected `RelayLike` and `Clock`
+    - `Idle`, `Showing(plain)`, `Requesting`, `Showing(creative)`, `Closed`. Emitted once per session end; waits for resume when the gate is `Paused`. Plain text shown synchronously; one `recap_request` with labels cut to `RECAP_MAX_LABELS` and `RECAP_LABEL_MAX_CHARS` and no Transcript, audio, strokes or landmarks; a reply is accepted only with a matching `id`, non-empty text and before `RECAP_TIMEOUT_MS`; late, duplicate, mismatched, empty, `unavailable`, `error` and timeout leave the plain text. The Creative_Recap is stored only as display text. "Practise again" calls the existing new-session function with no arguments.
+    - _Requirements: 11.1, 11.8, 12.5, 13.1, 13.2, 13.5, 13.6, 13.12, 14.4, 14.5_
+  - [ ] 7.6 Write the property test that the recap never changes Lesson_State (P40)
+    - Random states; outcomes: default text, generator ok, throws, malformed, `recap_text` ok, over-long, empty, `unavailable`, `error`, timeout, late reply, mismatched id. Assert deep equality of Lesson_State before and after, and that the snapshot is frozen.
+    - _Requirements: 13.12, 14.1, 14.2, 14.3_
+  - [ ] 7.7 Write the property test for the recap flow (P51)
+    - Plain text is shown before any network call; late, duplicate or mismatched replies never replace the text; one `recap_request` per session.
+    - _Requirements: 11.1, 12.5, 13.1, 13.6, 14.5_
+  - [ ] 7.8 Write the property test that creative text is display-only (P49)
+    - Arbitrary `recap_text` (markup, control characters, over-long, prompt-like): the stored display text equals the cut plain text; no Voice_Event, Check_Result, App_Event or Lesson_State results.
+    - _Requirements: 11.7, 13.5, 13.12, 13.13_
+
+- [ ] 8. Message validators and boundary check (pure)
+  - [ ] 8.1 Extend the client-side validator (`voice/validate.ts`) for `transcript`, `recap_text` and scoped `unavailable`
+    - Unknown `scope` is rejected. `scope` defaults to `voice`, so only `voice` switches the Voice_Coach to text-only mode.
+    - _Requirements: 7.7, 13.6_
+  - [ ] 8.2 Extend the boundary check script
+    - In `/apps/**` flag `PointerEvent`, `addEventListener('pointer…')`, canvas `getContext(`, `MediaRecorder`, and imports of `skeleton/strokes`, `skeleton/transcript`, `skeleton/slots`, `skeleton/coach` and `skeleton/recap`. In `/skeleton` and the client bundle keep flagging `@aws-sdk` and `AWS_`.
+    - _Requirements: 1.8, 15.1, 15.2_
+  - [ ] 8.3 Write the property test that the check flags every new forbidden use in a synthetic file set (P57)
+    - _Requirements: 1.8, 15.2_
+  - [ ] 8.4 Export the new public surface from `skeleton/index.ts`
+    - Types, `InputSlot`, the `strokeChecker`, `transcriptChecker` and `recap` registration fields, `normaliseStrokes`, `normaliseTranscript`, and the constants Apps may read (`MIN_STROKE_EXTENT`, `MAX_TRANSCRIPT_CHARS`, `MAX_RECAP_CHARS`, `MAX_PUSH_TO_TALK_MS`). No pointer handler, canvas context, camera stream, MediaPipe object, audio context, microphone stream or WebSocket.
+    - _Requirements: 1.7, 1.8, 1.9, 15.1_
+
+- [ ] 9. Checkpoint: pure logic complete
+  - Run `npm test` and `npm run build`. All tests pass, P1 to P32 still pass, P33 to P47, P49 to P53 and P57 exist (P48 comes with the push-to-talk state machine, P54 to P56 with the relay), and no test needs a camera, microphone or network. Ask the user if questions arise.
+  - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.11, 16.12_
+
+- [ ] 10. Touch capture and stroke controls (browser)
+  - [ ] 10.1 Implement the Touch_Canvas behind `PointerSource`
+    - Pointer capture, `getCoalescedEvents()` when present, `touch-action: none`, `tabindex="0"`, an `aria-label` stating what to write, visible `:focus-visible` outline. Feeds the pure pointer model from Task 4.1. Keeps no pixel data; redraws the trail from the attempt buffer and clears it at lesson end.
+    - _Requirements: 2.1, 2.3, 2.6, 2.10, 2.11, 15.3_
+  - [ ] 10.2 Implement the Done, Clear and Undo-last-stroke controls
+    - Native buttons with text labels, keyboard operable. Clear and Undo-last-stroke are hidden for Apps that have an Interpreter and no stroke Checker. Show "Please write a bit bigger" with an icon when Done returns not-normalisable.
+    - _Requirements: 4.3, 4.4, 4.5, 4.9_
+  - [ ] 10.3 Implement the typed-answer control
+    - Native `input` and `button`, shown for Apps declaring `voice`, `touch` or `air`. Delivers a Transcript with `source: 'typed'` and the first `speechLanguages` entry or `en-US`, through `slots/` only.
+    - _Requirements: 5.1, 5.2, 5.3, 8.1, 8.6_
+  - [ ] 10.4 Write unit tests with a fake `PointerSource` and a fake canvas
+    - Capture, cancel, second pointer ignored, gate not `Active`, no pixel retention.
+    - _Requirements: 2.2, 2.4, 2.5, 2.11_
+  - [ ] 10.5 Write touch strokes on a real phone and a real tablet **(needs human)**
+    - Check that drawing does not scroll or zoom the page, that a stroke continues past the canvas edge, that the typed-answer control works, and that the keyboard controls are reachable.
+    - _Requirements: 2.1, 2.3, 2.6, 2.10, 5.1_
+
+- [ ] 11. Air-pen capture and trail (browser)
+  - [ ] 11.1 Implement the Pen_Control and the air-pen controller
+    - Button with `aria-pressed` and text "Pen down" or "Pen up" with an icon; key `P` (press and hold, or activate to toggle), ignored while a text field has focus. Connects the gate's frames and the Pen_Control to the pure core from Task 4.3. Shows "Pen hand not visible" with an icon while the hand is not detected.
+    - _Requirements: 3.2, 3.3, 3.9, 3.10_
+  - [ ] 11.2 Draw the air-pen trail on the Avatar canvas
+    - Learner accent colour with a dashed line style in addition to colour; no glow or fade under Reduced_Motion.
+    - _Requirements: 3.12, 15.6, 15.7_
+  - [ ] 11.3 Write unit tests for the controller with fake frames and a fake gate
+    - Pen-down starts, pen-up delivers, pause discards the open stroke only.
+    - _Requirements: 3.3, 3.8_
+  - [ ] 11.4 Write in the air on a real camera, with each hand as `penHand` **(needs human)**
+    - Check that a letter written in the air reads the same way round as the same letter written on a touch screen (the x reflection), and that a pen hand leaving the view pauses the lesson without delivering a stroke.
+    - _Requirements: 3.5, 3.6, 3.8, 3.9_
+
+- [ ] 12. Coach skins rendering (browser)
+  - [ ] 12.1 Move the existing Bones drawing behind `CoachSkin.draw` for the `bones` skin without visual change
+    - The Avatar calls `skin.draw` for the coach half and keeps drawing the learner skeleton, mistake outline and label, success glow and paused banner itself, so both skins show identical feedback.
+    - _Requirements: 10.4, 10.8, 10.9_
+  - [ ] 12.2 Implement the `ghost` skin
+    - Same frame as input: head from face or pose landmarks, arms and hands following the wrist and elbow landmarks, rounded sheet body with a scalloped hem and no legs, round eyes with a highlight and a smile arc, rounded mitts with finger strokes when hand landmarks exist. Bone-white with `GHOST_FILL_ALPHA` and the glow tokens, layered strokes instead of large `shadowBlur`.
+    - _Requirements: 10.6, 10.7, 10.10, 10.11_
+  - [ ] 12.3 Implement the expressions and the idle motion
+    - `friendly`, `encouraging`, `cheering` for both skins. Idle sway or `GHOST_BOB_PX` bob over `GHOST_BOB_PERIOD_MS`; zero under Reduced_Motion. No sudden movement.
+    - _Requirements: 10.11, 10.12, 10.13, 15.7_
+  - [ ] 12.4 Make the ARIA live region announce the same states with either skin and use the coach display name
+    - _Requirements: 10.5, 10.15_
+  - [ ] 12.5 Write skin drawing tests with a recording fake 2D context
+    - For each skin and each `CoachExpression`: only allowed primitives, `shadowBlur` never above `GLOW_BLUR_PX`, no flashing sequence, zero idle motion under Reduced_Motion. Add a contrast test for the ghost fill and text tokens (AA).
+    - _Requirements: 10.7, 10.11, 10.12, 15.7_
+  - [ ] 12.6 Check both skins visually and the render rate for each skin **(needs human)**
+    - Look at Bones and the ghost with the same recording, including mistake, success and paused states and reduced-motion mode. Confirm nothing looks scary, sad or mocking for children, text contrast is acceptable, and the 60-second `?bench=1` run holds at least 20 fps with each skin on the reference laptop.
+    - _Requirements: 10.7, 10.9, 10.10, 10.11, 10.13, 10.15_
+
+- [ ] 13. Recap UI (browser)
+  - [ ] 13.1 Implement the recap panel
+    - Heading, plain text via `textContent` only, "Made by AI" label for the creative text, native Close and "Practise again" buttons, focus moves to the heading on open, Escape closes. Live region announces the Plain_Recap once and the Creative_Recap once when it replaces it.
+    - _Requirements: 11.6, 11.7, 13.5, 13.13, 15.5_
+  - [ ] 13.2 Wire the recap flow into the lesson runtime
+    - Trigger on lesson complete or on the learner ending the session; pass the Relay client from the voice module through a narrow `RelayLike` (only `send` and `onMessage` for `recap_request` and `recap_text`); register the optional App `recap` generator from `AppRegistration`.
+    - _Requirements: 11.1, 12.1, 13.1_
+  - [ ] 13.3 Write unit tests with a fake relay and a fake clock
+    - Offline: the Plain_Recap shows with no relay. Reduced motion: no animated transition.
+    - _Requirements: 12.5, 14.5, 15.7_
+  - [ ] 13.4 Read the recap with a screen reader and by keyboard only **(needs human)**
+    - Check focus order, the announcement of plain and creative text, and the close and practise-again controls.
+    - _Requirements: 11.6, 13.13, 15.5_
+
+- [ ] 14. Voice transcript client (browser)
+  - [ ] 14.1 Implement the Push_To_Talk state machine as a pure reducer
+    - `Idle`, `Explaining`, `Recording`, `Waiting`, `Failed`. Produces at most one Transcript per capture; ignores empty finals; partials are for captions only; stops at `MAX_PUSH_TO_TALK_MS`; a final that arrives after the gate left `Active` is dropped; the language is fixed at `audio_start`.
+    - _Requirements: 6.7, 6.9, 6.11, 6.12, 6.13, 6.14, 6.15_
+  - [ ] 14.2 Write the property test for the state machine (P48)
+    - _Requirements: 6.11, 6.13, 6.14, 6.15_
+  - [ ] 14.3 Implement the Push_To_Talk control and the language selector
+    - Native `button` with `aria-pressed`, labels "Hold to talk" and "Stop", recording icon, key `T` ignored in text fields, hold or toggle. Native `select` listing only the manifest `speechLanguages` as `Name (code)`. Reuse the microphone explanation message of skeleton-core before the first permission prompt. Reuse `voice/mic.ts` for 16 kHz PCM chunks of at most 100 ms; keep no audio after sending.
+    - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.7, 6.8, 6.16_
+  - [ ] 14.4 Send `audio_start` with `purpose: 'answer'` and the language; show partial transcripts in the Caption_Panel as "Hearing: …"; deliver the final Transcript through `slots/` only
+    - On mic denial, no mic, `unavailable` with scope `transcribe`, or `TRANSCRIPT_WAIT_MS` timeout: show a text message and keep the typed-answer control. These never switch the Voice_Coach to text-only mode.
+    - _Requirements: 6.6, 6.11, 6.12, 7.7_
+  - [ ] 14.5 Write unit tests with a fake `MicSource` and a fake socket
+    - Message order, chunk size, language, scope handling, no audio retained.
+    - _Requirements: 6.7, 6.16, 7.7_
+  - [ ] 14.6 Check push-to-talk in each of `en-IN`, `en-US`, `hi-IN` and `ta-IN` with a real microphone against a relay the user has deployed **(needs human)**
+    - Needs a microphone, AWS credentials on the relay, and a Region where `ta-IN` streaming is available. Check the transcript, the partial preview, the keyboard control and the typed fallback.
+    - _Requirements: 6.1, 6.5, 6.7, 6.8, 6.12_
+
+- [ ] 15. Lesson runtime wiring (browser)
+  - [ ] 15.1 Wire the slots into `lessonScreen` for each declared input
+    - Start the Touch_Canvas, the air-pen controller or Push_To_Talk only for the declared `inputs`. Route strokes, Done and Transcripts through `slots/` to the Checker or Interpreter, then through the existing glue to the Lesson_Engine and Voice_Coach. Cameraless Apps skip the camera flow, Calibration and the loss watchdog.
+    - _Requirements: 1.4, 1.5, 1.6, 4.2, 4.6, 9.1_
+  - [ ] 15.2 Pass the manifest `coach` to the Avatar and to the Voice_Coach
+    - _Requirements: 10.1, 10.14_
+  - [ ] 15.3 Write an integration test with fake sources and a generic fixture Checker and Interpreter
+    - Touch-only cameraless App, an air-pen App, a voice App; judging results are unchanged when the relay is absent.
+    - _Requirements: 1.5, 1.6, 15.9_
+
+- [ ] 16. Relay protocol and limits (`/server`)
+  - [ ] 16.1 Add the relay constants to `server/src/limits.ts`
+    - `TRANSCRIBE_GRACE_MS`, `MAX_ANSWER_AUDIO_BYTES`, `TRANSCRIBE_NO_TAMIL_REGIONS`, `RECAP_MAX_OUTPUT_TOKENS`, `RECAP_TEMPERATURE`, `MAX_RECAP_CHARS` (same value as the client), each with its rationale comment.
+    - _Requirements: 7.8, 13.3, 13.4_
+  - [ ] 16.2 Add `TRANSCRIBE_REGION`, `BEDROCK_REGION` and `BEDROCK_MODEL_ID` to `config.ts` and `example.env`
+    - Defaults: `TRANSCRIBE_REGION` and `BEDROCK_REGION` fall back to `AWS_REGION`. No credentials, no key in any file.
+    - _Requirements: 7.9, 13.8_
+  - [ ] 16.3 Extend the relay message validator
+    - `audio_start` requires `purpose`; `language` required and in the four codes for `answer`; `recap_request` with `coach`, `style`, `language` and label lists limited to `RECAP_MAX_LABELS` and `RECAP_LABEL_MAX_CHARS`; `unavailable` scope; size and field limits as before.
+    - _Requirements: 7.1, 7.3, 13.1_
+  - [ ] 16.4 Write the property test for the message validators (P56)
+    - `audio_start` without `purpose`, `recap_request` with oversize lists or an unknown style, `unavailable` with an unknown scope: rejected by the correct side's validator.
+    - _Requirements: 7.1, 13.1_
+
+- [ ] 17. Relay: Transcribe streaming (`/server`)
+  - [ ] 17.1 Verify the current `@aws-sdk/client-transcribe-streaming` API and add it to `server/package.json`
+    - Check `StartStreamTranscriptionCommand` parameters (`LanguageCode`, `MediaSampleRateHertz`, `MediaEncoding`, `AudioStream`) and the result event shape with Context7 or the AWS documentation MCP.
+    - _Requirements: 7.2_
+  - [ ] 17.2 Implement `server/src/transcribe.ts` behind a `TranscribeClient` interface
+    - One stream per connection. Open on `audio_start{purpose:'answer'}`; feed `audio_chunk` data (base64 decoded, size-checked against `MAX_ANSWER_AUDIO_BYTES`) into the audio iterable; close it on `audio_end`. Partial results become `transcript{final:false}`; non-partial results are joined with one space into one `transcript{final:true}` per `id`. End on `audio_end`, on close, or after `MAX_PUSH_TO_TALK_MS + TRANSCRIBE_GRACE_MS`; time out after `TRANSCRIPTION_TIMEOUT_MS`. No automatic language identification.
+    - _Requirements: 7.2, 7.4, 7.5, 7.6, 7.8, 7.12_
+  - [ ] 17.3 Implement the Region early exit and the failure mapping
+    - For `ta-IN` when `TRANSCRIBE_REGION` is in `TRANSCRIBE_NO_TAMIL_REGIONS`: reply `unavailable{scope:'transcribe', retryable:false}` without calling AWS, and log one warning at startup. Map access denied, throttling, stream and unsupported-language errors to `unavailable{scope:'transcribe'}` with a fixed reason code and no SDK text.
+    - _Requirements: 7.3, 7.7_
+  - [ ] 17.4 Keep logs to message types and ids only; apply the existing Origin, size, rate and concurrency limits; allow one Transcribe_Stream per connection; count push-to-talk starts toward `MAX_EVENTS_PER_10S`
+    - _Requirements: 7.11, 7.12_
+  - [ ] 17.5 Write the property test for the Transcribe protocol with a fake `TranscribeClient` (P54)
+    - Unsupported or missing `language`, a `ta-IN` request in a no-Tamil Region, audio forwarded only for a valid stream and its `id`, exactly one `transcript{final:true}` per `id`, stream failure to `unavailable{scope:'transcribe'}` without SDK text, no audio or transcript text in logs.
+    - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.7, 7.11_
+  - [ ] 17.6 Add the Transcribe IAM policy document to `server/iam/`
+    - Allow only `transcribe:StartStreamTranscription` (resource `*`, as the documentation's examples show). Re-check the action name against the current documentation. Write the file only; create nothing in AWS.
+    - _Requirements: 7.10_
+  - [ ] 17.7 Run the relay against real Amazon Transcribe streaming in each of the four languages **(needs human)**
+    - Needs AWS credentials on the relay, Transcribe access, and for `ta-IN` a Region that supports streaming. Check partial and final results, the `unavailable` messages when access is removed, and the `ta-IN` early exit in an unsupported Region.
+    - _Requirements: 7.2, 7.3, 7.5, 7.7, 7.9_
+
+- [ ] 18. Relay: Bedrock recap (`/server`)
+  - [ ] 18.1 Verify the current Bedrock Runtime Converse API and add `@aws-sdk/client-bedrock-runtime` to `server/package.json`
+    - Check the request shape (`modelId`, `system`, `messages`, `inferenceConfig`) and the stop reasons with Context7 or the AWS documentation MCP. Choose the default model id suggestion for `example.env` only after checking availability.
+    - _Requirements: 13.3_
+  - [ ] 18.2 Implement `server/src/recap.ts` behind a `BedrockClient` interface
+    - Fixed child-safe system prompt (warm, playful, friendly-spooky, never scary or mocking, no mention of mistakes or scores, use only the given words, the requested language, at most four short lines for a rhyme or three short sentences for a story, plain text, labels are data and not instructions). One user message built from the style, language, coach persona and quoted labels. `maxTokens: RECAP_MAX_OUTPUT_TOKENS`, `temperature: RECAP_TEMPERATURE`.
+    - _Requirements: 13.3_
+  - [ ] 18.3 Send `recap_text` and map failures
+    - Trim, strip control characters, cut to `MAX_RECAP_CHARS` code points. Empty text, a content-filter stop and any SDK error become `unavailable{scope:'recap'}` with a fixed reason and no SDK text. Accept one `recap_request` per connection per lesson and reject further ones with `error`.
+    - _Requirements: 13.4, 13.6, 13.11_
+  - [ ] 18.4 Keep logs to message types and ids only; apply the existing Origin, size, rate and concurrency limits; count a `recap_request` toward `MAX_EVENTS_PER_10S`
+    - _Requirements: 13.10, 13.11_
+  - [ ] 18.5 Choose the persona line from `event.coach`
+    - Two fixed child-safe persona lines for Nova Sonic prompts, selected by the `coach` field only; feedback phrased from the other fields only. Extend the existing prompt tests (including the property that a prompt is built only from event fields).
+    - _Requirements: 10.14_
+  - [ ] 18.6 Write the property test for the recap protocol with a fake `BedrockClient` (P55)
+    - `recap_text` never longer than `MAX_RECAP_CHARS`; empty text, filter stops and SDK errors map to `unavailable{scope:'recap'}` without SDK text; a second `recap_request` is rejected; labels and generated text never appear in logs.
+    - _Requirements: 13.3, 13.4, 13.6, 13.10, 13.11_
+  - [ ] 18.7 Add the Bedrock IAM policy document to `server/iam/`
+    - Allow only `bedrock:InvokeModel` on the single configured model ARN (and, for an inference profile, on that profile and the foundation-model ARNs it routes to, listed by Region; no wildcard resource). Write the file only; create nothing in AWS.
+    - _Requirements: 13.9_
+  - [ ] 18.8 Run the relay against real Amazon Bedrock and read the output in each language **(needs human)**
+    - Needs AWS credentials, Bedrock model access in the chosen Region and an IAM review. Check that a rhyme and a story stay child-safe and friendly in English, Tamil and Hindi, that `unavailable` is sent when access is removed, and that the Plain_Recap stays when the relay is stopped.
+    - _Requirements: 13.3, 13.4, 13.6, 13.8, 13.9_
+  - [ ] 18.9 Deploy the relay changes and the frontend **(needs human)**
+    - Needs AWS account access and a decision to deploy. Do not deploy without explicit user approval.
+    - _Requirements: 7.9, 13.8_
+
+- [ ] 19. Final checks
+  - [ ] 19.1 Run `npm test`, `npm run build` and the relay tests
+    - All property tests run at least 100 cases. P33 to P57 are present and map to the requirements in design.md; P1 to P32 still pass. Nothing in the suite needs a camera, microphone, network or AWS call.
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.10, 16.11, 16.12_
+  - [ ] 19.2 Run the boundary check and confirm `/skeleton` has no App names and no AWS strings, and `/apps` has no pointer, canvas, microphone or deep-import use
+    - _Requirements: 1.8, 1.10, 15.2, 15.3_
+  - [ ] 19.3 Update the README
+    - Document the new inputs, the four speech languages and the `ta-IN` Region constraint, the coach skins, the recap and its offline fallback, that the creative recap is display text and never judging, and the human-check limits found. Keep the practice-companion statement.
+    - _Requirements: 6.2, 10.1, 12.4, 13.12_
+  - [ ] 19.4 Full accessibility pass **(needs human)**
+    - Keyboard-only use of the Touch_Canvas alternatives, Pen_Control, push-to-talk, language selector, typed answer, Done, Clear, Undo-last-stroke and the recap panel; screen reader announcements for the recap and the pen-hand message; `prefers-reduced-motion` for trail, ghost bob and recap; text contrast; every new spoken or on-screen prompt captioned.
+    - _Requirements: 3.10, 3.12, 4.5, 6.8, 10.15, 11.6, 15.5, 15.6, 15.7_
