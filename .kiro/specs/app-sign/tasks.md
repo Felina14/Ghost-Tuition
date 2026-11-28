@@ -114,23 +114,23 @@
     - P17: the descriptor is unchanged by translation and uniform scale of the hand; a finger moved by more than `HANDSHAPE_TOLERANCE + UNCERTAIN_MARGIN` makes a mismatch that names that finger.
     - _Requirements: 4.2, 4.6, 4.7_
 
-- [ ] 5. Frame Checker (pure)
-  - [ ] 5.1 Implement `checker.ts`
+- [x] 5. Frame Checker (pure)
+  - [x] 5.1 Implement `checker.ts`
     - `Checker<SignTarget>` with `occlusionAware: true`. Steps as in the design: no Takes, fewer than `MIN_TAKES` or a failed `readTarget` is `uncertain`; orientation; mirror for a left-handed attempt; Closest_Take once with `closestTake`; then `judgeFeatures` with the `judge` function per feature. The Checker never reads `frame.hands` itself: handshape reads hand landmarks only from the `visible` array it was given. Every result is deterministic, with no clock or random.
     - _Requirements: 3.4, 4.1 to 4.11, 5.1 to 5.5, 6.1 to 6.5, 7.1 to 7.5, 8.1 to 8.3_
-  - [ ] 5.2 Write the Checker property tests (P1, P2, P3, P7)
+  - [x] 5.2 Write the Checker property tests (P1, P2, P3, P7)
     - P1: for random frames, targets (valid and malformed) and orientations, the result is one of the three statuses; a `mistake` has a code from the closed set and non-empty `bodyPart`, `expected`, `actual`, `hint`; a `correct` has no mistake.
     - P2: windows where the required features have no visible frames, or where every frame is below `CONFIDENCE_THRESHOLD`, are never `correct` and never `mistake`.
     - P3: the Checker has no mirror input, and the same frames with a harness "preview mirrored" flag give equal results.
     - P7: the same frames and target twice give equal results; a source scan finds no `Date` or random call.
     - _Requirements: 4.1, 4.2, 4.10, 4.11, 7.1 to 7.5_
-  - [ ] 5.3 Write the occlusion property tests (P10, P11, P12, P13)
+  - [x] 5.3 Write the occlusion property tests (P10, P11, P12, P13)
     - P10: replacing the hand landmarks of frames flagged `held`, `overlap` or `duplicate-label` (or within `HAND_OVERLAP_SETTLE_MS` of an overlap) with arbitrary values never changes the handshape part of the result; a spy around `judgeFeatures` shows the handshape `judge` received no flagged frame.
     - P11: `hand`, `location` and `movement` verdicts are identical with and without hand flags and with arbitrary hand landmarks when the pose is the same.
     - P12: a required feature visible in fewer than `MIN_FEATURE_VISIBLE_FRAMES` frames gives `uncertain` with `unseen` naming that feature's `name` and `bodyPart`, even if every other feature is wrong.
     - P13: an `uncertain` with `unseen` run through the Lesson_Engine leaves attempts, mistakes, streak, weak status and support unchanged.
     - _Requirements: 6.1 to 6.5, 6.10, 9.5_
-  - [ ] 5.4 Write the take-selection property tests (P4, P5, P6, P19)
+  - [x] 5.4 Write the take-selection property tests (P4, P5, P6, P19)
     - P4 ✱: for all permutations of a Sign's takes, `check` gives the same result, equal to the naive reference over the takes sorted by id.
     - P5: a spy shows every feature judgement and every hint of one result used the same take.
     - P6: for 0 to 2 takes the result is `uncertain`, never `mistake` or `correct`; the manifest validation rejects 6 or more.
