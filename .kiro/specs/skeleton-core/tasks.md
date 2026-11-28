@@ -193,30 +193,30 @@
     - P23 also asserts that no `result` action is dispatched while the gate is Paused.
     - _Requirements: 7.5, 16.3, 17.11, 17.12, 18.5, 18.6_
 
-- [ ] 9. Interpreter interface, registry and host (pure)
-  - [ ] 9.1 Implement the Interpreter registry
+- [x] 9. Interpreter interface, registry and host (pure)
+  - [x] 9.1 Implement the Interpreter registry
     - Reject a duplicate identifier, empty `eventTypes`, or duplicate event type, naming the identifier and offending type.
     - _Requirements: 12.2, 12.3, 12.4_
-  - [ ] 9.2 Implement `validateAppEvent`
+  - [x] 9.2 Implement `validateAppEvent`
     - Declared type, plain JSON object payload (no functions, cycles or class instances).
     - _Requirements: 12.10, 12.14_
-  - [ ] 9.3 Implement the Interpreter host state machine
+  - [x] 9.3 Implement the Interpreter host state machine
     - States Fresh, Idle, InGesture, Suspended, Faulted. A new host per lesson session. Never delivers dropped frames. Key inputs delivered in Active only. On pause or loss: `resetGesture`, no event. On a throw: no event, `resetGesture`, diagnostic. Discard invalid events, keep valid ones from the same step.
     - _Requirements: 12.5, 12.6, 12.8, 12.11, 12.12, 12.13, 12.14, 12.15_
-  - [ ] 9.4 Write a generic fixture Interpreter used only by tests
+  - [x] 9.4 Write a generic fixture Interpreter used only by tests
     - A hold-a-value-for-N-ms reducer that reads time only from `input.t`. It must not import any App.
     - _Requirements: 12.6, 12.9, 25.3_
-  - [ ] 9.5 Write unit tests for every row of the host table
+  - [x] 9.5 Write unit tests for every row of the host table
     - Include a throwing Interpreter, an undeclared event type, and a key-press attempt boundary.
     - _Requirements: 12.8, 12.14, 12.15_
-  - [ ] 9.6 Write the property test for registration rules and event validation (P30)
+  - [x] 9.6 Write the property test for registration rules and event validation (P30)
     - _Requirements: 12.3, 12.4, 12.14_
-  - [ ] 9.7 Write the property test that loss and low confidence never emit an App_Event (P8)
+  - [x] 9.7 Write the property test that loss and low confidence never emit an App_Event (P8)
     - _Requirements: 12.12, 12.13, 12.16_
-  - [ ] 9.8 Write the property test for Interpreter determinism (P9)
+  - [x] 9.8 Write the property test for Interpreter determinism (P9)
     - Same sequence twice, including on a newly created instance.
     - _Requirements: 12.17, 26.3_
-  - [ ] 9.9 Write the property test that a Tracking_Loss interval resets the In_Progress_Gesture (P10)
+  - [x] 9.9 Write the property test that a Tracking_Loss interval resets the In_Progress_Gesture (P10)
     - Compare `P + loss + Q` with `P' + loss + Q` for prefixes with equal `committed` state. Assert `inProgress` is false after loss and no event is emitted during the interval.
     - _Requirements: 12.11, 12.18_
 
