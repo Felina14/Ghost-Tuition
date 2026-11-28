@@ -33,7 +33,7 @@ describe('public API surface (8.4)', () => {
     expect(Object.keys(api).sort()).toEqual(
       [
         'registerApp', 'registerChecker', 'registerInterpreter', 'comparePose', 'compareSequence', 'createPlayer',
-        'closestTake', 'symmetricDistance', 'takeDistances', 'parseRecording', 'framesOfRecording', 'diagnostic',
+        'parseManifest', 'printManifest', 'closestTake', 'symmetricDistance', 'takeDistances', 'parseRecording', 'framesOfRecording', 'diagnostic',
         'POSE_LEFT_ELBOW', 'POSE_RIGHT_ELBOW', 'POSE_LEFT_WRIST', 'POSE_RIGHT_WRIST', 'POSE_CONTACT_DISTANCE', 'MIN_FEATURE_VISIBLE_FRAMES', 'HAND_OVERLAP_SETTLE_MS', 'MAX_TAKES_PER_ITEM', 'SIGNER_LABEL_MAX_CHARS',
         'judgeFeatures', 'contactFromPose', 'gradeability', 'featureKind', 'isFeatureVisible', 'visibleFrames',
         'normaliseStrokes', 'normaliseTranscript',

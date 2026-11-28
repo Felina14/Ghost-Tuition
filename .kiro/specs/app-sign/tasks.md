@@ -54,25 +54,25 @@
     - Read `skeleton/session/controller.ts` and the slot router: can one Item take a result from the frame slot or the transcript slot, and can an Item speak a `prompt` when it starts? Write the finding at the top of task 9.4 (build it generically, or note the fallback of Decision 20: two Items per question). Do not guess.
     - _Requirements: 11.1, 11.3, 15.1_
 
-- [ ] 2. App scaffold, constants, types and manifest content shell
-  - [ ] 2.1 Create `apps/sign/` with `constants.ts` and `types.ts`
+- [x] 2. App scaffold, constants, types and manifest content shell
+  - [x] 2.1 Create `apps/sign/` with `constants.ts` and `types.ts`
     - The constants table of the design (`MIN_TAKES`, `MAX_TAKES`, the zone offsets, `LOCATION_ZONE_TOLERANCE`, `LOCATION_MIN_FRACTION`, `HAND_PLAY_ABOVE_HIPS`, `HAND_PLAY_MIN_FRACTION`, `HANDSHAPE_TOLERANCE`, `FACE_TOLERANCE`, `FACE_MARGIN`, `CONFUSION_MAX_DISTANCE`, `CONFUSION_CLOSE_DISTANCE`, `SLOW_MOTION_SPEED`, `MAX_ANSWER_WORDS`, `MAX_RECAP_ITEMS`) and the landmark topology constants (`POSE_NOSE`, `POSE_MOUTH_LEFT`, `POSE_MOUTH_RIGHT`, `POSE_LEFT_HIP`, `POSE_RIGHT_HIP`, `HAND_TIPS`), each with a rationale comment. Types `Zone`, `SignStatus`, `SignFeatures`, `Take`, `SignTarget`, `Orientation`. Mark every judging threshold as untuned in its comment.
     - _Requirements: 4.9, 1.1_
-  - [ ] 2.2 Write the constants test (P25)
+  - [x] 2.2 Write the constants test (P25)
     - P25: every `export const` in `apps/sign/constants.ts` has a comment line directly above it; no threshold literal appears in the judging files (a text scan with a synthetic bad file to prove the scan fires).
     - _Requirements: 4.9_
-  - [ ] 2.3 Write `lesson.json` with all 12 Sign Items and 12 question Items, structure only
+  - [x] 2.3 Write `lesson.json` with all 12 Sign Items and 12 question Items, structure only
     - Ids: `hello`, `thank-you`, `please`, `yes`, `no`, `eat`, `drink`, `more`, `help`, `sorry`, `friend`, `good`; questions `ask-<id>` with the `prompt` "What did I say?". Each Sign: `label`, `recordings: []`, `pass` two correct in a row, `attemptWindowMs`, a `citation` with a placeholder `source` and no `url`, the "Not yet reviewed by a signer" notice (icon and text), and `target` `{kind: 'sign', status: 'pending-recording', hands: 'one', touches: false, variant: '', features: {}}` as placeholders that claim nothing. Manifest fields as in the design (`landmarkers`, `normalisation: body`, `requiredHands: ["right"]`, `inputs: ["voice"]`, `speechLanguages: ["en"]`, `supportLevels: ["slow-motion","normal"]`, `demoSpeeds`, `lessonNotes` with both disclaimers, `requiresCitation`, `practiceTest`, `icon`, `audience`, `coach`, no `featured`). Three Levels in the order of Req 10.1, 12.5 and 11; the conversation Level has `unavailable`. Kiro writes no handshape, location or movement text and no URL.
     - _Requirements: 1.1 to 1.8, 2.1 to 2.7, 3.3, 10.1, 11.6, 12.1, 12.5, 13.1, 13.2_
-  - [ ] 2.4 Write the manifest property and table tests (P26, P27, P28)
+  - [x] 2.4 Write the manifest property and table tests (P26, P27, P28)
     - P26: parses with the Manifest_Parser and round-trips; the 12 exact ids; no repeated id; each Level lists only known ids; Level 1 and Level 2 orders; `recordings` has 0 to 5 paths; each `ask` Item's `recordings` and `citation` equal its Sign's; `practiceTest` and `requiresCitation` true; `featured` absent; mutated copies are rejected.
     - P27: the card `description`, `lessonNotes` and the notices contain the exact practice-companion and single-sign sentences; a Sign that is not `reviewed` has the notice with icon and text; no text claims sentence recognition.
     - P28: while `status` is `pending-recording`, `features` is `{}`, `recordings` is empty and no `say` text exists; a `reviewed` Sign has `reviewedBy`.
     - _Requirements: 1.2 to 1.8, 2.1 to 2.7, 3.3, 10.1, 12.1, 12.2, 12.5, 13.1, 13.2, 13.4, 16.7, 20.4, 20.5, 21.3_
-  - [ ] 2.5 Implement `readTarget(item, takes)` and `signTarget`, `answerTarget`
+  - [x] 2.5 Implement `readTarget(item, takes)` and `signTarget`, `answerTarget`
     - Returns a `SignTarget` or `null` for an invalid shape (with a diagnostic naming the App and item id); an `ask` Item resolves its Sign through `target.sign` against the imported manifest. Takes are sorted by id (the file path).
     - _Requirements: 4.1, 5.1, 11.1_
-  - [ ] 2.6 Write the target property test (P31)
+  - [x] 2.6 Write the target property test (P31)
     - P31: `targetFor(item, takes)` passes takes in manifest order with ids from the paths; a malformed target gives `null` and the Checker later gives `uncertain`.
     - _Requirements: 5.1, 5.3, 15.4_
 

@@ -78,10 +78,10 @@ describe('the lesson screen gives the loaded takes to the frame Checker target',
       items: [item({ recordings: ['recordings/t1.json', 'recordings/bad.json', 'recordings/t3.json'] })],
       levels: [{ id: 'L', items: ['i0'] }],
     };
-    const seen: { item: string; takes: number[] }[] = [];
+    const seen: { item: string; takes: number[]; paths: readonly string[] }[] = [];
     const checker: Checker<string> = { check: () => ({ status: 'correct' }) };
     const registration: AppRegistration<string> = {
-      checker: { checker, targetFor: (it, takes) => (seen.push({ item: it.id, takes: takes.map((t) => t.meta?.take ?? 0) }), 'target') },
+      checker: { checker, targetFor: (it, takes, paths) => (seen.push({ item: it.id, takes: takes.map((t) => t.meta?.take ?? 0), paths }), 'target') },
     };
     const previous = setDiagnosticSink(() => undefined);
     const container = document.createElement('div');
@@ -102,6 +102,6 @@ describe('the lesson screen gives the loaded takes to the frame Checker target',
     for (const t of [0, 50, 100, 150, 200]) m.sink.onDeliver(frame(t));
     setDiagnosticSink(previous);
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen[0]).toEqual({ item: 'i0', takes: [1, 3] });
+    expect(seen[0]).toEqual({ item: 'i0', takes: [1, 3], paths: ['recordings/t1.json', 'recordings/t3.json'] });
   });
 });

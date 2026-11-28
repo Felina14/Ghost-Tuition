@@ -12,9 +12,9 @@ import type { FeatureSpec } from '../checker/features';
 export interface AppRegistration<TTarget = unknown, TState = unknown> {
   /**
    * Judges attempts from frames. `targetFor` finds what to compare an item with. `takes` are the item's reference recordings, parsed, in the
-   * order of `item.recordings` (or the one `recording`); a take that could not be loaded is left out. A `targetFor` that takes only the item still works.
+   * order of `item.recordings` (or the one `recording`); a take that could not be loaded is left out. `paths[i]` is the manifest path of `takes[i]`, a stable name for it. A `targetFor` that takes only the item still works.
    */
-  readonly checker?: { readonly checker: Checker<TTarget>; targetFor(item: Item, takes: readonly Recording[]): TTarget };
+  readonly checker?: { readonly checker: Checker<TTarget>; targetFor(item: Item, takes: readonly Recording[], paths: readonly string[]): TTarget };
   /** Judges a normalised stroke attempt (touch or air-pen). Registered in the `stroke` slot. */
   readonly strokeChecker?: { readonly checker: Checker<TTarget, 'stroke'>; targetFor(item: Item): TTarget };
   /** Judges a spoken or typed answer. Registered in the `transcript` slot. The Transcript is an input, never a verdict. */

@@ -117,14 +117,17 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const m = ctx.app.manifest;
     const reg = ctx.registration;
     // The takes of each item, parsed once (a bad file is reported once, naming its path).
-    const takeCache = new Map<string, readonly Recording[]>();
-    const takesOf = (item: Item): readonly Recording[] => {
+    const takeCache = new Map<string, { readonly takes: readonly Recording[]; readonly paths: readonly string[] }>();
+    const loadedTakes = (item: Item): { readonly takes: readonly Recording[]; readonly paths: readonly string[] } => {
       const cached = takeCache.get(item.id);
       if (cached) return cached;
-      const loaded = loadTakes(ctx.app.id, ctx.app.path, item, recordings).takes;
+      const { takes, index } = loadTakes(ctx.app.id, ctx.app.path, item, recordings);
+      const all = demonstrationPaths(item);
+      const loaded = { takes, paths: index.map((i) => all[i] as string) };
       takeCache.set(item.id, loaded);
       return loaded;
     };
+    const takesOf = (item: Item): readonly Recording[] => loadedTakes(item).takes;
     // The coach comes from the manifest (default `bones`). Its display name replaces "Bones" wherever the coach speaks.
     const coachId = m.coach ?? DEFAULT_COACH;
     const coachName = getCoachSkin(coachId).displayName;
@@ -299,7 +302,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       now: () => clock.now(),
       coach,
       avatar,
-      ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item, takesOf(item))) } : {}),
+      ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item, takesOf(item), loadedTakes(item).paths)) } : {}),
       ...(reg?.interpreter ? { interpreter: bindInterpreter(ctx.app.id, reg.interpreter) } : {}),
       ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item) => reg.strokeChecker!.targetFor(item) } } : {}),
       ...(reg?.transcriptChecker ? { transcriptChecker: { checker: reg.transcriptChecker.checker, targetFor: (item: Item) => reg.transcriptChecker!.targetFor(item) } } : {}),

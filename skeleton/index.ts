@@ -31,6 +31,11 @@ export type { AttemptRecord, ParseOutcome, PracticeFile, PracticeTally, Verdict 
 // Counter board (task 15): the pure layout an App's touch hit test shares with the drawing, and the types of the board it commits.
 export { columnAtX, columnCenterX, columnWidth, counterAt, counterPositions, lowerCounterY, upperCounterY } from './board/layout';
 export type { BoardColumn, BoardMode, BoardState, CounterColumn, CounterKind, CounterPos, CounterRef } from './board/types';
+// The manifest parser and printer, so an App's own tests and tools can check its lesson.json with the same rules the Skeleton uses.
+export { parseManifest } from './manifest/parse';
+export type { ManifestContext, ParseManifestResult } from './manifest/parse';
+export { printManifest } from './manifest/print';
+export type { ManifestError } from './manifest/validate';
 // Recordings: the parser an App's tools and tests use to read a take file, and the frames of a Recording as the Checker sees them.
 export { parseRecording } from './recorder/parse';
 export type { ParseRecordingResult, RecordingError } from './recorder/parse';
