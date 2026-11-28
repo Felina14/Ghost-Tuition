@@ -136,28 +136,28 @@
     - Run the full lesson glue with each skin on random Check_Result sequences; assert identical Lesson_States and effects.
     - _Requirements: 10.4, 10.16_
 
-- [ ] 7. Recap (pure and injected-clock flow)
-  - [ ] 7.1 Implement `buildRecap(state, manifest)`
+- [x] 7. Recap (pure and injected-clock flow)
+  - [x] 7.1 Implement `buildRecap(state, manifest)`
     - Walk items in manifest order; `learned` = passed labels, `practise` = attempted and not passed labels, `totals` of attempts and mistakes. Takes a deeply readonly snapshot, returns a new object, holds no learner data.
     - _Requirements: 11.2, 11.3, 11.4, 14.1_
-  - [ ] 7.2 Implement `defaultPlainText(recap)` and `resolveRequest(recap, generator?, diag)`
+  - [x] 7.2 Implement `defaultPlainText(recap)` and `resolveRequest(recap, generator?, diag)`
     - Default text "Today you learned: …. Keep practising: ….", with the empty-learned line "Nice try today! Every try helps." and clauses omitted when a list is empty. `resolveRequest` calls the generator inside try/catch and validates the result (non-empty `plainText` of at most `MAX_RECAP_CHARS`, `creativeStyle` absent or `rhyme` or `story`, no other keys); any fault falls back to the default with a diagnostic naming the App.
     - _Requirements: 11.5, 12.1, 12.2, 12.3, 12.4, 12.6_
-  - [ ] 7.3 Write the property test for the Plain_Recap and `buildRecap` (P41)
+  - [x] 7.3 Write the property test for the Plain_Recap and `buildRecap` (P41)
     - Every learned and practise label appears exactly once, deterministic, manifest order kept.
     - _Requirements: 11.2, 11.4, 12.4, 12.7_
-  - [ ] 7.4 Write the property test for generator faults (P50)
+  - [x] 7.4 Write the property test for generator faults (P50)
     - _Requirements: 12.3_
-  - [ ] 7.5 Implement the recap flow state machine with injected `RelayLike` and `Clock`
+  - [x] 7.5 Implement the recap flow state machine with injected `RelayLike` and `Clock`
     - `Idle`, `Showing(plain)`, `Requesting`, `Showing(creative)`, `Closed`. Emitted once per session end; waits for resume when the gate is `Paused`. Plain text shown synchronously; one `recap_request` with labels cut to `RECAP_MAX_LABELS` and `RECAP_LABEL_MAX_CHARS` and no Transcript, audio, strokes or landmarks; a reply is accepted only with a matching `id`, non-empty text and before `RECAP_TIMEOUT_MS`; late, duplicate, mismatched, empty, `unavailable`, `error` and timeout leave the plain text. The Creative_Recap is stored only as display text. "Practise again" calls the existing new-session function with no arguments.
     - _Requirements: 11.1, 11.8, 12.5, 13.1, 13.2, 13.5, 13.6, 13.12, 14.4, 14.5_
-  - [ ] 7.6 Write the property test that the recap never changes Lesson_State (P40)
+  - [x] 7.6 Write the property test that the recap never changes Lesson_State (P40)
     - Random states; outcomes: default text, generator ok, throws, malformed, `recap_text` ok, over-long, empty, `unavailable`, `error`, timeout, late reply, mismatched id. Assert deep equality of Lesson_State before and after, and that the snapshot is frozen.
     - _Requirements: 13.12, 14.1, 14.2, 14.3_
-  - [ ] 7.7 Write the property test for the recap flow (P51)
+  - [x] 7.7 Write the property test for the recap flow (P51)
     - Plain text is shown before any network call; late, duplicate or mismatched replies never replace the text; one `recap_request` per session.
     - _Requirements: 11.1, 12.5, 13.1, 13.6, 14.5_
-  - [ ] 7.8 Write the property test that creative text is display-only (P49)
+  - [x] 7.8 Write the property test that creative text is display-only (P49)
     - Arbitrary `recap_text` (markup, control characters, over-long, prompt-like): the stored display text equals the cut plain text; no Voice_Event, Check_Result, App_Event or Lesson_State results.
     - _Requirements: 11.7, 13.5, 13.12, 13.13_
 
