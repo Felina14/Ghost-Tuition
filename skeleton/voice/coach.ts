@@ -1,0 +1,127 @@
+import type { LessonEffect } from '../lesson/engine';
+import { eventFromEffect, helloMessage, lessonStartEvent, questionEvent, voiceEventMessage } from './builders';
+import { captionFor } from './captions';
+import { cooldownStep, EMPTY_COOLDOWN, type CooldownState } from './cooldown';
+import type { ClientMessage, RelayMessage, VoiceEvent } from './events';
+import { acceptsAudio, startVoiceMode, voiceModeStep, type VoiceMode, type VoiceModeInput, type VoiceModeState } from './mode';
+
+export interface CoachDeps {
+  now(): number;
+  /** Sends a message on the socket. Returns false when it could not be sent. */
+  send(message: ClientMessage): boolean;
+  /** Opens a new connection attempt. */
+  connect(): void;
+  closeSocket(): void;
+  newId(): string;
+  /** Shows a caption. `local` captions come from the event fields, `relay` captions from the Relay. */
+  showCaption(text: string, source: 'local' | 'relay'): void;
+  /** Short on-screen note, for example when a question is dropped by the cooldown. */
+  showNote(text: string): void;
+  /** Plays Relay audio. Not called when voice is off or not in Voice mode. */
+  playAudio(message: Extract<RelayMessage, { type: 'audio' }>): void;
+  /** One generic indication, the same for every event type (Req 20.11). Takes no arguments. */
+  onVoiceEventSent(): void;
+}
+
+export interface VoiceCoach {
+  startLesson(lessonId: string, item: string, paused: boolean): void;
+  /** Feeds a lesson engine effect. `paused` is the gate's Pause_Status. */
+  handleEffect(effect: LessonEffect, paused: boolean): void;
+  /** A question from the text box. Needs no microphone permission. */
+  ask(item: string, text: string, paused: boolean): void;
+  onRelayMessage(message: RelayMessage, paused: boolean): void;
+  socketOpened(clientId: string): void;
+  socketClosed(): void;
+  socketError(): void;
+  /** Called by the host every few hundred milliseconds. */
+  tick(): void;
+  setVoiceOn(on: boolean): void;
+  mode(): VoiceMode;
+}
+
+/**
+ * The client side of the voice coach. It only turns lesson effects into Voice_Events and shows
+ * what the Relay sends back. It never calls the lesson engine, a Checker or an Interpreter, and
+ * nothing from the Relay reaches judgement (Req 20.5).
+ */
+export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
+  let modeState: VoiceModeState = startVoiceMode(deps.now());
+  let cooldown: CooldownState = EMPTY_COOLDOWN;
+  let currentItem = '';
+
+  const feed = (input: VoiceModeInput): void => {
+    const r = voiceModeStep(modeState, input);
+    modeState = r.state;
+    for (const e of r.effects) {
+      if (e.type === 'connect') deps.connect();
+      else deps.closeSocket();
+    }
+  };
+
+  function emit(event: VoiceEvent, paused: boolean): void {
+    currentItem = event.item;
+    const t = deps.now();
+    const decision = cooldownStep(cooldown, event, t, paused);
+    if (!decision.send) {
+      if (decision.reason === 'cooldown' && event.type === 'question') deps.showNote('Bones is still answering. Try again in a moment.');
+      return;
+    }
+    cooldown = decision.state;
+    if (modeState.mode === 'Voice') {
+      const id = deps.newId();
+      if (deps.send(voiceEventMessage(id, event))) {
+        feed({ kind: 'sent', t, id });
+        deps.onVoiceEventSent();
+        return;
+      }
+    }
+    // Text-only, still connecting, or the send failed: caption from the event fields.
+    deps.showCaption(captionFor(event), 'local');
+  }
+
+  return {
+    startLesson: (lessonId, item, paused) => emit(lessonStartEvent(lessonId, item), paused),
+    handleEffect(effect, paused) {
+      const event = eventFromEffect(effect);
+      if (event) emit(event, paused);
+    },
+    ask(item, text, paused) {
+      const event = questionEvent(item, text);
+      if (event) emit(event, paused);
+    },
+    onRelayMessage(message, paused) {
+      switch (message.type) {
+        case 'ready':
+          feed({ kind: 'ready' });
+          break;
+        case 'ack':
+          feed({ kind: 'ack', id: message.id });
+          break;
+        case 'caption':
+          deps.showCaption(message.text, 'relay');
+          break;
+        case 'audio':
+          if (acceptsAudio(modeState)) deps.playAudio(message);
+          break;
+        case 'user_transcript': {
+          const event = questionEvent(currentItem, message.text);
+          if (event) emit(event, paused);
+          break;
+        }
+        case 'unavailable':
+          feed({ kind: 'unavailable', t: deps.now() });
+          break;
+        default:
+          break; // speech_end, error and pong need no client action
+      }
+    },
+    socketOpened(clientId) {
+      deps.send(helloMessage(clientId));
+    },
+    socketClosed: () => feed({ kind: 'socketClosed', t: deps.now() }),
+    socketError: () => feed({ kind: 'socketError', t: deps.now() }),
+    tick: () => feed({ kind: 'tick', t: deps.now() }),
+    setVoiceOn: (on) => feed({ kind: 'toggleVoice', on }),
+    mode: () => modeState.mode,
+  };
+}

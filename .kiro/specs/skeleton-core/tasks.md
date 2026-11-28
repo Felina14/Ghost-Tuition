@@ -220,25 +220,25 @@
     - Compare `P + loss + Q` with `P' + loss + Q` for prefixes with equal `committed` state. Assert `inProgress` is false after loss and no event is emitted during the interval.
     - _Requirements: 12.11, 12.18_
 
-- [ ] 10. Voice client logic (pure)
-  - [ ] 10.1 Implement the cooldown filter keyed by `(item, type)`
+- [x] 10. Voice client logic (pure)
+  - [x] 10.1 Implement the cooldown filter keyed by `(item, type)`
     - Dropped events are not queued. Never send a mistake event while the gate is Paused.
     - _Requirements: 20.6, 20.7, 20.8_
-  - [ ] 10.2 Implement `captionFor(event)` local caption templates for all four event types
+  - [x] 10.2 Implement `captionFor(event)` local caption templates for all four event types
     - Text is built only from the event fields.
     - _Requirements: 21.5, 21.6, 21.7, 27.2_
-  - [ ] 10.3 Implement the voice mode state machine (Connecting, Voice, TextOnly)
+  - [x] 10.3 Implement the voice mode state machine (Connecting, Voice, TextOnly)
     - Switch to TextOnly on socket close or error, no `ack` within `FALLBACK_SWITCH_TIME_MS`, or an `unavailable` message. Retry every `RECONNECT_INTERVAL_MS`. Voice toggle off discards audio and keeps captions.
     - _Requirements: 21.6, 21.7, 21.9, 21.10, 27.5_
-  - [ ] 10.4 Implement the voice event builders and the generic "sent" indication
+  - [x] 10.4 Implement the voice event builders and the generic "sent" indication
     - Builders from engine effects to Voice_Events. `onVoiceEventSent()` takes no arguments and is the same for every type. The question text path accepts text input without microphone permission.
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.9, 20.11_
-  - [ ] 10.5 Write the property test for cooldown and Paused suppression (P27)
+  - [x] 10.5 Write the property test for cooldown and Paused suppression (P27)
     - _Requirements: 20.6, 20.7_
-  - [ ] 10.6 Write the property test that relay messages never affect judgement (P28)
+  - [x] 10.6 Write the property test that relay messages never affect judgement (P28)
     - Run a lesson with arbitrary relay messages (captions, errors, `unavailable`, disconnects) and with none. Lesson_State and Check_Results must be equal.
     - _Requirements: 20.5, 21.3, 21.8_
-  - [ ] 10.7 Write unit tests for mode transitions with a fake socket and fake clock
+  - [x] 10.7 Write unit tests for mode transitions with a fake socket and fake clock
     - Include the fallback time boundary and reconnect interval.
     - _Requirements: 21.6, 21.7, 21.9_
 
