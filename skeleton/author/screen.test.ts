@@ -329,3 +329,52 @@ describe('Author Mode grading check', () => {
     expect([...preview.querySelectorAll('button')].map((b) => b.textContent)).toEqual(expect.arrayContaining(['Replay', 'Step forward']));
   });
 });
+
+
+// ---- visual-design 5.7: Author Mode in the Stage ---------------------------------------------------------------
+describe('Author Mode layout (visual-design 5.7)', () => {
+  const primaries = (c: HTMLElement): HTMLButtonElement[] => [...c.querySelectorAll<HTMLButtonElement>('button.bones-btn--primary')].filter((b) => !b.closest('[hidden]'));
+
+  it('draws its own Stage with a Top_Bar back control when the Shell gives none', () => {
+    const s = setup();
+    const stage = s.container.querySelector('.bones-stage') as HTMLElement;
+    expect([...stage.children].map((c) => c.tagName)).toEqual(['HEADER', 'MAIN']);
+    const back = stage.querySelector('header [data-control="back"]') as HTMLButtonElement;
+    expect(back.textContent).toBe('Back to home');
+    back.click();
+    expect(s.leftHome).toBe(1);
+  });
+
+  it('set-up has one primary (Continue), inside a panel', () => {
+    const s = setup();
+    expect(primaries(s.container).map((b) => b.textContent)).toEqual(['Continue']);
+    expect(s.container.querySelector('.bones-panel form')).not.toBeNull();
+  });
+
+  it('recording has one primary (Start recording), a camera panel, and a recording indicator in text and icon', () => {
+    const s = setup();
+    (s.container.querySelector('select') as HTMLSelectElement).value = 'demo';
+    s.button('Continue').click();
+    s.toReady();
+    expect(primaries(s.container).map((b) => b.textContent)).toEqual(['Start recording']);
+    const panelEl = s.container.querySelector('.bones-panel--learner') as HTMLElement;
+    expect(panelEl.querySelector('.bones-you-stack canvas')).not.toBeNull();
+    const indicator = s.container.querySelector('.bones-rec-indicator') as HTMLElement;
+    expect(indicator.textContent).toBe('Not recording');
+    expect(indicator.querySelector('svg')).not.toBeNull();
+    s.input().value = 'hello';
+    s.button('Start recording').click();
+    expect(indicator.textContent).toBe('Recording');
+    expect(indicator.dataset['recording']).toBe('true');
+    s.button('Stop recording').click();
+    expect(indicator.textContent).toBe('Not recording');
+  });
+
+  it('every control has a name', () => {
+    const s = setup();
+    (s.container.querySelector('select') as HTMLSelectElement).value = 'demo';
+    s.button('Continue').click();
+    s.toReady();
+    for (const b of s.container.querySelectorAll('button')) expect((b.getAttribute('aria-label') ?? b.textContent ?? '').trim().length, b.outerHTML).toBeGreaterThan(0);
+  });
+});

@@ -1,5 +1,8 @@
 import type { LiveRegion } from '../a11y/liveRegion';
 import type { RecapFlow, RecapView } from './flow';
+import { button } from '../ui/components/button';
+import { h } from '../ui/dom';
+import { iconSvg } from '../ui/icons';
 
 /** The heading of the recap panel. */
 export const RECAP_HEADING = 'Lesson recap';
@@ -14,7 +17,13 @@ export interface RecapPanelDeps {
   readonly live: Pick<LiveRegion, 'announce'>;
   /** Reduced_Motion: when true the panel appears without any animation (Req 15.7). */
   readonly reducedMotion: () => boolean;
+  /** The coach drawn cheering beside the recap (visual-design Req 16.1). Decorative. */
+  readonly character?: Element;
+  /** Adds the primary "Back to home" action. Without it, "Practise again" is the primary button. */
+  readonly onHome?: () => void;
 }
+
+export const RECAP_HOME_LABEL = 'Back to home';
 
 export interface RecapPanel {
   readonly element: HTMLElement;
@@ -33,7 +42,7 @@ let counter = 0;
 export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPanelDeps): RecapPanel {
   const id = `bones-recap-${++counter}`;
   const section = doc.createElement('section');
-  section.className = 'bones-recap';
+  section.className = 'bones-recap bones-panel';
   section.setAttribute('role', 'dialog');
   section.setAttribute('aria-modal', 'false');
   section.setAttribute('aria-labelledby', `${id}-title`);
@@ -45,23 +54,37 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
   heading.tabIndex = -1; // focusable by script, not part of the Tab order
   const text = doc.createElement('p');
   text.className = 'bones-recap-text';
-  const badge = doc.createElement('p');
-  badge.className = 'bones-recap-badge';
-  badge.textContent = MADE_BY_AI;
+  // The badge and the waiting note carry an icon beside their text. The text node is set alone, so the text never changes.
+  const badge = h(doc, 'p', 'bones-recap-badge');
+  const badgeIcon = h(doc, 'span', 'bones-recap-icon');
+  badgeIcon.append(iconSvg(doc, 'spark'));
+  badge.append(badgeIcon, doc.createTextNode(MADE_BY_AI));
   badge.hidden = true;
-  const waiting = doc.createElement('p');
-  waiting.className = 'bones-recap-waiting';
+  const waiting = h(doc, 'p', 'bones-recap-waiting');
   waiting.textContent = RECAP_WAITING;
   waiting.hidden = true;
-  const actions = doc.createElement('div');
-  const close = doc.createElement('button');
-  close.type = 'button';
-  close.textContent = 'Close';
-  const again = doc.createElement('button');
-  again.type = 'button';
-  again.textContent = 'Practise again';
+  const waitingRow = h(doc, 'div', 'bones-recap-waiting-row');
+  const waitingIcon = h(doc, 'span', 'bones-recap-icon');
+  waitingIcon.append(iconSvg(doc, 'hourglass'));
+  waitingRow.append(waitingIcon, waiting);
+  const actions = h(doc, 'div', 'bones-actions');
+  const hasHome = deps.onHome !== undefined;
+  const close = button(doc, { label: 'Close', variant: 'secondary' });
+  const again = button(doc, { label: 'Practise again', variant: hasHome ? 'secondary' : 'primary' });
   actions.append(close, again);
-  section.append(heading, text, badge, waiting, actions);
+  if (deps.onHome) {
+    const home = deps.onHome;
+    actions.append(button(doc, { label: RECAP_HOME_LABEL, variant: 'primary', icon: 'back', onClick: () => home() }));
+  }
+  const words = h(doc, 'div', 'bones-recap-words');
+  words.append(heading, text, badge, waitingRow, actions);
+  if (deps.character) {
+    const art = h(doc, 'div', 'bones-recap-art');
+    art.setAttribute('aria-hidden', 'true');
+    art.append(deps.character);
+    section.append(art);
+  }
+  section.append(words);
   root.append(section);
 
   let open = false;
@@ -73,6 +96,7 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
     text.textContent = v.text;
     badge.hidden = !v.creative;
     waiting.hidden = v.phase !== 'Requesting';
+    waitingIcon.hidden = waiting.hidden;
   };
 
   const refresh = (): void => {

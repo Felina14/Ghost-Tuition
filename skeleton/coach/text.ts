@@ -29,6 +29,11 @@ export function canvasLabel(displayName: string): string {
   return `${displayName} on the left and your skeleton on the right`;
 }
 
+/** The text alternative of the demonstration canvas in the two-panel lesson layout (visual-design Req 9.9). */
+export function demoCanvasLabel(displayName: string): string {
+  return `${displayName} showing the movement`;
+}
+
 /** Shown before the browser asks for microphone permission (skeleton-core Req 20.10). */
 export function micExplanation(displayName: string): string {
   return `${displayName} would like to use your microphone so you can ask questions out loud. Your voice is only sent while you hold the talk button. You can type your question instead.`;

@@ -7,6 +7,8 @@ import type { Tracker, TrackerConfig, TrackerDeps } from '../tracker/tracker';
 import { renderCalibration, renderExplanation, renderUnavailable, unavailableView, type CalibrationPanel } from '../tracker/ui';
 import type { LandmarkFrame } from '../types/frame';
 import { getAppRegistration, hasNonCameraPath, type AppRegistration } from './appRegistry';
+import { stage, type Stage } from '../ui/components/stage';
+import { topBar, type TopBar } from '../ui/components/topbar';
 import { buildHomeModel, renderHome } from './home';
 import type { AppEntry, Registry } from './registry';
 
@@ -28,6 +30,22 @@ export interface LessonMountContext {
   readonly gateState: () => GateState;
   /** Starts a new lesson session of the same App by the same path the home screen uses. Called with no arguments (Req 14.4). */
   readonly newSession: () => void;
+  /**
+   * The Stage the Shell drew for this screen (visual-design Req 9.1): its Top_Bar (with the back control), `main` (the
+   * same element as `container`) and the footer for the speech bubble and primary action. Absent when the lesson is
+   * mounted on its own (tests); the lesson screen then draws its own Stage inside `container`.
+   */
+  readonly chrome?: LessonChrome;
+  /** The tracker's open camera stream for the decorative preview, or null. Absent on the non-camera path. */
+  readonly cameraStream?: () => MediaStream | null;
+  /** Goes back to the home screen (the recap's home action). */
+  readonly leave?: () => void;
+}
+
+export interface LessonChrome {
+  readonly topBar: TopBar;
+  readonly main: HTMLElement;
+  readonly footer: HTMLElement;
 }
 
 export interface LessonMount {
@@ -35,6 +53,8 @@ export interface LessonMount {
   /** Starts the lesson without a camera (non-camera path). The camera path starts when calibration completes. */
   start(): void;
   unmount(): void;
+  /** Where the calibration checklist goes: inside the You panel, beside the camera preview (Req 14.7). */
+  calibrationHost?(): HTMLElement;
 }
 
 export interface AuthorMount {
@@ -47,6 +67,8 @@ export interface AuthorMountContext {
   readonly registry: Registry;
   readonly createTracker: (config: TrackerConfig, callbacks: TrackerCallbacks) => Tracker;
   readonly leave: () => void;
+  /** The Shell's Top_Bar with the back control, when the Shell drew the Stage. Without it Author Mode draws its own. */
+  readonly topBar?: TopBar;
 }
 
 export type TrackerCallbacks = Pick<TrackerDeps, 'onDeliver' | 'onGateEffect' | 'onRawFrame' | 'onError' | 'onPerformanceMode'>;
@@ -87,12 +109,14 @@ export function createShell(deps: ShellDeps): Shell {
   let lessonContainer: HTMLElement | null = null;
   let generation = 0; // bumps on every screen change, so late callbacks from a left App are ignored
 
-  const backButton = (): HTMLButtonElement => {
-    const b = doc.createElement('button');
-    b.type = 'button';
-    b.textContent = 'Back to home';
-    b.addEventListener('click', () => shell.showHome());
-    return b;
+  /** Draws a fresh Stage with a Top_Bar whose back control goes home (visual-design Req 18.3). */
+  const frame = (viewName: ShellView, appName: string, opts: { readonly bottom?: boolean; readonly panels?: boolean } = {}): { readonly s: Stage; readonly bar: TopBar } => {
+    root.replaceChildren();
+    const s = stage(doc, { view: viewName, ...(opts.bottom ? { bottom: true } : {}), ...(opts.panels ? { layout: 'panels' as const } : {}) });
+    const bar = topBar(doc, { appName, controls: [{ id: 'back', label: 'Back to home', icon: 'back', onClick: () => shell.showHome() }] });
+    s.header.append(bar.element);
+    root.append(s.root);
+    return { s, bar };
   };
 
   function teardown(): void {
@@ -107,12 +131,11 @@ export function createShell(deps: ShellDeps): Shell {
     lessonContainer = null;
   }
 
-  function showMessage(title: string, message: string, retry: () => void, offerNonCamera: (() => void) | undefined, label?: string): void {
+  function showMessage(appName: string, title: string, message: string, retry: () => void, offerNonCamera: (() => void) | undefined, label?: string): void {
     view = 'unavailable';
-    renderUnavailable(doc, root, { title, message, ...(offerNonCamera ? { nonCameraLabel: label ?? 'Continue without the camera' } : {}) }, { retry, ...(offerNonCamera ? { nonCamera: offerNonCamera } : {}) });
-    const section = root.firstElementChild;
-    section?.setAttribute('aria-modal', 'true');
-    root.append(backButton());
+    const { s } = frame('unavailable', appName);
+    renderUnavailable(doc, s.main, { title, message, ...(offerNonCamera ? { nonCameraLabel: label ?? 'Continue without the camera' } : {}) }, { retry, ...(offerNonCamera ? { nonCamera: offerNonCamera } : {}) });
+    s.main.firstElementChild?.setAttribute('aria-modal', 'true');
   }
 
   function startCamera(app: AppEntry): void {
@@ -134,35 +157,42 @@ export function createShell(deps: ShellDeps): Shell {
         panel?.update(f.parts);
         mount?.sink.onRawFrame(f);
       }),
-      onError: guard((_kind, message) => showMessage('Tracking could not start', `The tracking models could not be loaded (${message}). Check your connection and try again.`, () => startCamera(app), offerNonCamera)),
+      onError: guard((_kind, message) => showMessage(app.title, 'Tracking could not start', `The tracking models could not be loaded (${message}). Check your connection and try again.`, () => startCamera(app), offerNonCamera)),
       onGateEffect: guard((effect, state) => {
         switch (effect.type) {
           case 'showExplanation':
             view = 'explanation';
-            renderExplanation(doc, root, { confirm: () => void tracker?.confirmCamera() });
-            root.firstElementChild?.setAttribute('aria-modal', 'true');
-            root.append(backButton());
+            {
+              const { s } = frame('explanation', app.title);
+              renderExplanation(doc, s.main, { confirm: () => void tracker?.confirmCamera() });
+              s.main.firstElementChild?.setAttribute('aria-modal', 'true');
+            }
             return;
           case 'showUnavailable': {
             const v = unavailableView(effect.reason, effect.offerNonCameraPath);
-            showMessage(v.title, v.message, () => startCamera(app), effect.offerNonCameraPath ? offerNonCamera : undefined, v.nonCameraLabel);
+            showMessage(app.title, v.title, v.message, () => startCamera(app), effect.offerNonCameraPath ? offerNonCamera : undefined, v.nonCameraLabel);
             return;
           }
           case 'startTracker': {
             view = 'calibrating';
-            root.replaceChildren();
-            root.append(backButton());
-            const cal = doc.createElement('div');
-            lessonContainer = doc.createElement('div');
-            root.append(cal, lessonContainer);
-            panel = renderCalibration(doc, cal, required);
-            mount = deps.mountLesson({ app, registration: reg, camera: true, container: lessonContainer, gateState: () => tracker?.state() ?? state, newSession: () => startCamera(app) });
+            const { s, bar } = frame('calibrating', app.title, { bottom: true, panels: true });
+            lessonContainer = s.main;
+            const chrome: LessonChrome = { topBar: bar, main: s.main, footer: s.footer as HTMLElement };
+            mount = deps.mountLesson({ app, registration: reg, camera: true, container: s.main, gateState: () => tracker?.state() ?? state, newSession: () => startCamera(app), chrome, cameraStream: () => tracker?.stream?.() ?? null, leave: () => shell.showHome() });
+            // The checklist sits in the You panel beside the camera preview; a mount without one gets a box of its own.
+            let host = mount.calibrationHost?.();
+            if (!host) {
+              host = doc.createElement('div');
+              s.main.prepend(host);
+            }
+            panel = renderCalibration(doc, host, required, offerNonCamera ? { skip: offerNonCamera } : {});
             break;
           }
           case 'ready':
             view = 'lesson';
+            panel?.destroy();
             panel = null;
-            root.querySelector('section[aria-label="Calibration"]')?.parentElement?.remove();
+            root.querySelector('.bones-stage')?.setAttribute('data-view', 'lesson');
             break;
           default:
             break;
@@ -178,17 +208,15 @@ export function createShell(deps: ShellDeps): Shell {
     teardown();
     const reg = registrationOf(app.id);
     view = 'lesson';
-    root.replaceChildren();
-    root.append(backButton());
-    const container = doc.createElement('div');
-    root.append(container);
+    const { s, bar } = frame('lesson', app.title, { bottom: true, panels: true });
+    const container = s.main;
     const runner = createGateRunner({
       mode: app.manifest.normalisation ?? 'body',
       onDeliver: () => undefined,
       onEffect: (e, s) => mount?.sink.onGateEffect(e, s),
     });
     runner.dispatch({ kind: 'launch', needsTracking: false, required: [], nonCameraPath: true });
-    mount = deps.mountLesson({ app, registration: reg, camera: false, container, gateState: runner.state, newSession: () => startNoCamera(app) });
+    mount = deps.mountLesson({ app, registration: reg, camera: false, container, gateState: runner.state, newSession: () => startNoCamera(app), chrome: { topBar: bar, main: s.main, footer: s.footer as HTMLElement }, leave: () => shell.showHome() });
     mount.start();
   }
 
@@ -206,16 +234,13 @@ export function createShell(deps: ShellDeps): Shell {
       note.className = 'bones-author-note';
       note.setAttribute('role', 'status');
       note.textContent = 'Author Mode is not available in this build.';
-      root.querySelector('main')?.append(note);
+      (root.querySelector('.bones-apps') ?? root.querySelector('main'))?.append(note);
       return;
     }
     teardown();
     view = 'author';
-    root.replaceChildren();
-    root.append(backButton());
-    const container = doc.createElement('div');
-    root.append(container);
-    author = deps.mountAuthor({ container, registry: deps.registry, createTracker: deps.createTracker, leave: () => shell.showHome() });
+    const { s, bar } = frame('author', 'Make your own lesson');
+    author = deps.mountAuthor({ container: s.main, registry: deps.registry, createTracker: deps.createTracker, leave: () => shell.showHome(), topBar: bar });
   }
 
   const onKey = (e: KeyboardEvent): void => {

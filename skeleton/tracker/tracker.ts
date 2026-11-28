@@ -45,6 +45,8 @@ export interface Tracker {
   /** Stops all camera tracks and closes every landmarker (Req 2.5). */
   leave(): void;
   state(): GateState;
+  /** The open camera stream for the decorative preview, or null before the camera opens and after leave. Optional for fakes. */
+  stream?(): MediaStream | null;
 }
 
 /**
@@ -170,6 +172,7 @@ export function createTracker(config: TrackerConfig, deps: TrackerDeps): Tracker
       runner.dispatch({ kind: 'leave' });
     },
     state: () => runner.state(),
+    stream: () => (left ? null : (handle?.stream ?? null)),
   };
   return tracker;
 }

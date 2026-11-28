@@ -11,6 +11,12 @@ export const DEFAULT_CAMERA: CameraConstraints = { width: CAMERA_WIDTH, height: 
 export interface CameraHandle {
   /** Hidden, never mirrored in the DOM (design.md). */
   readonly video: HTMLVideoElement;
+  /**
+   * The open stream, for a decorative camera preview (visual-design design.md, "Camera preview"). The preview shows
+   * the same stream, so no second camera request is made, and `stop()` ends it for both. Optional so test fakes
+   * without a stream still satisfy the type.
+   */
+  readonly stream?: MediaStream;
   /** Stops every media track and removes the video element (Req 2.5). Safe to call twice. */
   stop(): void;
 }
@@ -55,6 +61,7 @@ export function createBrowserCameraSource(doc: Document, nav: Navigator): Camera
       let stopped = false;
       return {
         video,
+        stream,
         stop() {
           if (stopped) return;
           stopped = true;

@@ -122,6 +122,15 @@
   font-size: 1rem;
 }
 
+.bones-btn[aria-disabled='true'] {
+  background: var(--bones-surface);
+  border-color: var(--bones-border-control);
+  border-style: dashed;
+  color: var(--bones-text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .bones-btn[aria-pressed='true'] {
   border-color: var(--bones-accent);
   box-shadow: inset 0 0 0 1px var(--bones-accent);
@@ -196,6 +205,7 @@
 }
 
 .bones-card:hover,
+.bones-card:hover:not(:disabled),
 .bones-card:focus-visible {
   border-color: var(--bones-accent-warm);
 }
@@ -411,6 +421,436 @@
   fill: none;
   stroke: var(--bones-glow);
   stroke-linejoin: round;
+}
+
+/* ---- Layouts: home ----------------------------------------------------------------------------------------- */
+
+.bones-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bones-space-4);
+  padding: var(--bones-space-4) 0 var(--bones-space-5);
+}
+
+.bones-hero-art {
+  flex: none;
+  max-width: 100%;
+}
+
+.bones-hero-art .bones-char {
+  max-width: 100%;
+  height: auto;
+}
+
+.bones-hero-words {
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: 640px;
+}
+
+.bones-hero-title {
+  margin: 0 0 var(--bones-space-3);
+  font-size: 2.5rem;
+  line-height: 1.15;
+  font-weight: 800;
+  color: var(--bones-bone);
+  overflow-wrap: anywhere;
+}
+
+.bones-notice {
+  margin: 0;
+  color: var(--bones-text-muted);
+}
+
+.bones-apps > h2 {
+  margin: 0 0 var(--bones-space-3);
+  font-size: 1.5rem;
+}
+
+/* One column on phones, two at medium widths, four at wide widths (Req 12.1). */
+.bones-card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--bones-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bones-card-grid > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+  .bones-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .bones-card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.bones-card-action {
+  margin-top: var(--bones-space-2);
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+  color: var(--bones-accent-warm);
+}
+
+.bones-card-alt {
+  align-self: flex-start;
+}
+
+/* ---- Layouts: lesson stage --------------------------------------------------------------------------------- */
+
+.bones-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--bones-radius-md);
+}
+
+.bones-demo-canvas {
+  aspect-ratio: 8 / 7;
+  height: auto;
+}
+
+/* The camera image sits behind the learner canvas: mirrored and dimmed by CSS only (Req 10.1, 10.3). */
+.bones-you-stack {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 8 / 7;
+  overflow: hidden;
+  border-radius: var(--bones-radius-md);
+  background: var(--bones-bg);
+}
+
+.bones-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.bones-you-stack > .bones-learner-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Author Mode draws both skeletons in one canvas: the camera image sits behind the learner's half only. */
+.bones-author-stack {
+  aspect-ratio: 16 / 7;
+}
+
+.bones-author-stack > .bones-preview {
+  inset-inline-start: 50%;
+  width: 50%;
+}
+
+.bones-author-stack > .bones-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bones-preview-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bones-space-2);
+  padding: var(--bones-space-3);
+  color: var(--bones-text-muted);
+  text-align: center;
+  pointer-events: none;
+}
+
+.bones-preview-placeholder-text {
+  margin: 0;
+  max-width: 28ch;
+}
+
+.bones-item-line {
+  margin: var(--bones-space-2) 0;
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--bones-bone);
+}
+
+.bones-lesson-controls,
+.bones-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2);
+}
+
+.bones-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2);
+  flex: 1 1 100%;
+}
+
+.bones-ask label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2);
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.bones-ask input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.bones-input-host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  margin-top: var(--bones-space-3);
+}
+
+.bones-lesson {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-3);
+  width: 100%;
+}
+
+.bones-primary-action {
+  flex: none;
+}
+
+.bones-transcript {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* ---- Calibration checklist ---------------------------------------------------------------------------------- */
+
+.bones-calibration {
+  margin-top: var(--bones-space-3);
+}
+
+.bones-calibration-prompt {
+  margin: 0 0 var(--bones-space-2);
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.bones-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  margin: 0 0 var(--bones-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.bones-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2);
+  padding: var(--bones-space-2) var(--bones-space-3);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-sm);
+  background: var(--bones-bg);
+}
+
+.bones-check-icon {
+  flex: none;
+  display: inline-flex;
+  font-size: 1.5rem;
+  color: var(--bones-bone);
+}
+
+.bones-check-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.bones-check-label {
+  font-weight: 600;
+}
+
+.bones-check-hint {
+  color: var(--bones-text-muted);
+  font-size: 0.9375rem;
+}
+
+/* ---- Explanation, unavailable and other message screens ---------------------------------------------------- */
+
+.bones-message {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.bones-message-art {
+  flex: none;
+  color: var(--bones-bone);
+}
+
+.bones-message .bones-panel-title,
+.bones-message .bones-panel-body {
+  flex: 1 1 280px;
+}
+
+/* ---- Paused overlay ---------------------------------------------------------------------------------------- */
+
+.bones-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--bones-space-4);
+  background: var(--bones-overlay-dim);
+}
+
+.bones-overlay[hidden] {
+  display: none;
+}
+
+.bones-overlay--inline {
+  position: static;
+  padding: var(--bones-space-5) 0 0;
+  background: transparent;
+}
+
+.bones-overlay-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  padding: var(--bones-space-5) var(--bones-space-4) var(--bones-space-4);
+  background: var(--bones-surface);
+  border-radius: var(--bones-radius-lg);
+  box-shadow: var(--bones-shadow-soft);
+  color: var(--bones-text);
+  text-align: center;
+}
+
+/* The ghost peeks in over the top edge of the card. */
+.bones-overlay-peek {
+  position: absolute;
+  top: calc(-1 * var(--bones-space-6));
+  inset-inline-start: calc(50% - 44px);
+  width: 88px;
+  height: 88px;
+}
+
+.bones-overlay-title {
+  margin: var(--bones-space-3) 0 var(--bones-space-2);
+  font-size: 1.75rem;
+}
+
+.bones-overlay-reason {
+  margin: 0 0 var(--bones-space-4);
+}
+
+.bones-overlay-actions {
+  display: flex;
+  justify-content: center;
+}
+
+/* ---- Recap and Author Mode --------------------------------------------------------------------------------- */
+
+.bones-recap {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+
+.bones-recap-art {
+  flex: none;
+}
+
+.bones-recap-words {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.bones-recap-badge,
+.bones-recap-waiting-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-1);
+}
+
+.bones-recap-waiting {
+  margin: 0;
+}
+
+.bones-recap-icon {
+  display: inline-flex;
+}
+
+.bones-recap-icon[hidden] {
+  display: none;
+}
+
+.bones-rec-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  font-weight: 700;
+}
+
+.bones-rec-indicator[data-recording='true'] {
+  color: var(--bones-accent-warm);
+}
+
+.bones-note {
+  padding: var(--bones-space-2) var(--bones-space-3);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-sm);
+  background: var(--bones-bg);
+}
+
+.bones-note[hidden] {
+  display: none;
+}
+
+.bones-author-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-3);
+}
+
+.bones-author-preview {
+  margin-top: var(--bones-space-3);
 }
 
 /* ---- Motion: lifts and presses only where the person has not asked for less motion ------------------------ */

@@ -44,6 +44,9 @@ const goodPose: PoseResultLike = {
 };
 const handPts = Array.from({ length: 21 }, (_, i) => ({ x: 0.3 + i / 100, y: 0.5, z: 0 }));
 
+/** A stand-in stream: the preview only passes it on, so identity is all a test needs. */
+const fakeStream = { id: 'fake-stream' } as unknown as MediaStream;
+
 function world(opts: { camera?: 'ok' | 'denied' | 'none' | 'broken'; modelsFail?: boolean } = {}) {
   const log = { opened: [] as CameraConstraints[], stopped: 0, created: [] as string[], closed: [] as string[], effects: [] as GateEffect[], delivered: [] as DeliveredFrame[], errors: [] as string[], perf: [] as string[] };
   const results: { pose: PoseResultLike; hands: HandResultLike; face: FaceResultLike } = {
@@ -57,7 +60,7 @@ function world(opts: { camera?: 'ok' | 'denied' | 'none' | 'broken'; modelsFail?
       if (opts.camera === 'denied') throw Object.assign(new Error('denied'), { name: 'NotAllowedError' });
       if (opts.camera === 'none') throw Object.assign(new Error('none'), { name: 'NotFoundError' });
       if (opts.camera === 'broken') throw Object.assign(new Error('busy'), { name: 'NotReadableError' });
-      const h: CameraHandle = { video: fakeVideo, stop: () => void log.stopped++ };
+      const h: CameraHandle = { video: fakeVideo, stream: fakeStream, stop: () => void log.stopped++ };
       return h;
     },
   };
@@ -534,5 +537,20 @@ describe('hand-overlap-tracking: the loss and resume path is unchanged', () => {
     const atPause = w.log.delivered.length;
     for (let i = 0; i < 10; i++) w.scheduler.emit((now += STEP));
     expect(w.log.delivered.length).toBe(atPause);
+  });
+});
+
+
+describe('camera stream for the preview (visual-design 5.2)', () => {
+  it('stream() is null before the camera opens, the open stream while tracking, and null after leave', async () => {
+    const w = world();
+    const t = w.make(bodyConfig);
+    expect(t.stream?.()).toBeNull();
+    t.launch();
+    await t.confirmCamera();
+    expect(t.stream?.()).toBe(fakeStream);
+    expect(w.log.opened).toHaveLength(1); // the preview never opens a camera of its own
+    t.leave();
+    expect(t.stream?.()).toBeNull();
   });
 });

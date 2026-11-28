@@ -1,4 +1,9 @@
 import type { PartStatus, RequiredPartName } from '../types/frame';
+import { bonesSvg } from '../ui/characters/bones';
+import { button } from '../ui/components/button';
+import { calibrationChecklist, type ChecklistRow } from '../ui/components/checklist';
+import { panel } from '../ui/components/panel';
+import type { AnyIconId } from '../ui/icons';
 
 // ---- Permission explanation, denied and no-camera screens (Req 2.1 to 2.4) -------------------
 
@@ -85,7 +90,24 @@ export function calibrationRows(required: readonly RequiredPartName[], parts: Re
   });
 }
 
-// ---- DOM rendering (thin; checked by hand in a real browser, task 15.13) ----------------------
+// ---- DOM rendering (built from the shared UI builders; structure checked in jsdom, looks checked by hand) --------
+
+/** The fix for a part the camera cannot see, in plain words (visual-design Req 14.3). */
+export const PART_HINTS: Record<RequiredPartName, string> = {
+  leftShoulder: 'Step back so I can see both of your shoulders.',
+  rightShoulder: 'Step back so I can see both of your shoulders.',
+  head: 'Move so your whole head is in the picture.',
+  leftHand: 'Hold up your left hand where I can see it.',
+  rightHand: 'Hold up your right hand where I can see it.',
+};
+
+const PART_ICONS: Record<RequiredPartName, AnyIconId> = { leftShoulder: 'body', rightShoulder: 'body', head: 'face', leftHand: 'hands', rightHand: 'hands' };
+
+/** Checklist rows for the calibration screen. `null` parts means no frame has arrived yet: every row is waiting. */
+export function calibrationChecklistRows(required: readonly RequiredPartName[], parts: Readonly<Record<RequiredPartName, PartStatus>> | null): ChecklistRow[] {
+  if (parts === null) return ORDER.filter((p) => required.includes(p)).map((part) => ({ key: part, icon: PART_ICONS[part], label: LABELS[part], status: 'waiting' }));
+  return calibrationRows(required, parts).map((row) => ({ key: row.part, icon: PART_ICONS[row.part], label: row.label, status: row.detected ? 'done' : 'attention', ...(row.detected ? {} : { hint: PART_HINTS[row.part] }) }));
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
   const e = doc.createElement(tag);
@@ -94,57 +116,78 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?:
   return e;
 }
 
+/** A panel with Bones beside the text: the layout of the explanation and unavailable screens. */
+function messagePanel(doc: Document, titleText: string, expression: 'happy' | 'thinking', idBase: string): { section: HTMLElement; body: HTMLElement; actions: HTMLElement } {
+  const p = panel(doc, { title: titleText, titleId: `${idBase}-title` });
+  p.element.classList.add('bones-message');
+  const art = el(doc, 'div', undefined, 'bones-message-art');
+  art.append(bonesSvg(doc, { expression, size: 120, waving: expression === 'happy' }));
+  const actions = el(doc, 'div', undefined, 'bones-actions');
+  p.element.prepend(art);
+  p.body.append(actions);
+  return { section: p.element, body: p.body, actions };
+}
+
 export function renderExplanation(doc: Document, root: HTMLElement, on: { confirm(): void }): void {
   root.replaceChildren();
-  const section = el(doc, 'section');
-  section.setAttribute('aria-labelledby', 'bones-camera-title');
-  const h = el(doc, 'h2', EXPLANATION.title);
-  h.id = 'bones-camera-title';
-  const button = el(doc, 'button', EXPLANATION.confirmLabel);
-  button.type = 'button';
-  button.addEventListener('click', on.confirm);
-  section.append(h, el(doc, 'p', EXPLANATION.body), button);
-  root.append(section);
-  button.focus();
+  const m = messagePanel(doc, EXPLANATION.title, 'thinking', 'bones-camera');
+  const confirm = button(doc, { label: EXPLANATION.confirmLabel, variant: 'primary', icon: 'camera', onClick: () => on.confirm() });
+  m.body.prepend(el(doc, 'p', EXPLANATION.body));
+  m.actions.append(confirm);
+  root.append(m.section);
+  confirm.focus();
 }
 
 export function renderUnavailable(doc: Document, root: HTMLElement, view: UnavailableView, on: { retry(): void; nonCamera?(): void }): void {
   root.replaceChildren();
-  const section = el(doc, 'section');
-  section.setAttribute('role', 'alert');
-  const retry = el(doc, 'button', 'Try again');
-  retry.type = 'button';
-  retry.addEventListener('click', on.retry);
-  section.append(el(doc, 'h2', view.title), el(doc, 'p', view.message), retry);
+  const m = messagePanel(doc, view.title, 'thinking', 'bones-unavailable');
+  m.section.setAttribute('role', 'alert');
+  const retry = button(doc, { label: 'Try again', variant: 'primary', onClick: () => on.retry() });
+  m.body.prepend(el(doc, 'p', view.message));
+  m.actions.append(retry);
   if (view.nonCameraLabel && on.nonCamera) {
-    const alt = el(doc, 'button', view.nonCameraLabel);
-    alt.type = 'button';
-    alt.addEventListener('click', on.nonCamera);
-    section.append(alt);
+    const run = on.nonCamera;
+    m.actions.append(button(doc, { label: view.nonCameraLabel, variant: 'secondary', onClick: () => run() }));
   }
-  root.append(section);
+  root.append(m.section);
   retry.focus();
 }
 
 export interface CalibrationPanel {
   update(parts: Readonly<Record<RequiredPartName, PartStatus>>): void;
+  /** Removes the calibration section (calibration is complete, or the screen is left). */
+  destroy(): void;
 }
 
-export function renderCalibration(doc: Document, root: HTMLElement, required: readonly RequiredPartName[]): CalibrationPanel {
+export interface CalibrationOptions {
+  /** Offers "Skip, use the keyboard" where the App has a path without the camera (Req 14.5). */
+  readonly skip?: () => void;
+}
+
+export const SKIP_LABEL = 'Skip, use the keyboard';
+
+/**
+ * The calibration screen (Req 14.1 to 14.6): the prompt, then the illustrated checklist. Rows start as `waiting`
+ * and update in place from each frame, so focus never moves. The rows come from `calibrationRows`, unchanged.
+ */
+export function renderCalibration(doc: Document, root: HTMLElement, required: readonly RequiredPartName[], opts: CalibrationOptions = {}): CalibrationPanel {
   root.replaceChildren();
-  const section = el(doc, 'section');
+  const section = el(doc, 'section', undefined, 'bones-calibration');
   section.setAttribute('aria-label', 'Calibration');
-  const list = el(doc, 'ul');
-  list.setAttribute('aria-label', 'Body parts the camera needs to see');
-  section.append(el(doc, 'p', calibrationPrompt(required)), list);
+  const list = calibrationChecklist(doc, 'Body parts the camera needs to see', calibrationChecklistRows(required, null));
+  list.element.setAttribute('aria-live', 'polite');
+  section.append(el(doc, 'p', calibrationPrompt(required), 'bones-calibration-prompt'), list.element);
+  if (opts.skip) {
+    const skip = opts.skip;
+    section.append(button(doc, { label: SKIP_LABEL, variant: 'secondary', onClick: () => skip() }));
+  }
   root.append(section);
   return {
     update(parts) {
-      list.replaceChildren();
-      for (const row of calibrationRows(required, parts)) {
-        const li = el(doc, 'li', `${row.icon} ${row.label}: ${row.text}`, row.detected ? 'bones-part bones-part-ok' : 'bones-part bones-part-missing');
-        list.append(li);
-      }
+      list.update(calibrationChecklistRows(required, parts));
+    },
+    destroy() {
+      section.remove();
     },
   };
 }

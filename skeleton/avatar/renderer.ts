@@ -54,7 +54,17 @@ export function readColors(style: { getPropertyValue(name: string): string }): A
 }
 
 export interface AvatarOptions {
+  /** The single canvas of the `split` layout, or the demonstration canvas of the `panels` layout. */
   readonly canvas: HTMLCanvasElement;
+  /**
+   * `split` (default): Bones and the learner in one canvas, with a divider and a title chip on each half.
+   * `panels`: the coach in `canvas` and the learner, its overlays and the air trail in `learnerCanvas`, which is
+   * cleared to transparent so a camera preview behind it shows through. No divider or half chips: the HTML panel
+   * titles name the two sides (visual-design Req 9.9).
+   */
+  readonly layout?: 'split' | 'panels';
+  /** Required for the `panels` layout. */
+  readonly learnerCanvas?: HTMLCanvasElement;
   readonly win: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame' | 'devicePixelRatio'>;
   /** Same clock as the glow timing, in milliseconds. */
   readonly now: () => number;
@@ -158,8 +168,13 @@ function drawChip(ctx: CanvasRenderingContext2D, o: { text: string; icon: Overla
 /** The avatar: Bones on the left, the learner on the right, in one canvas with its own frame loop (design.md). */
 export function createAvatar(opts: AvatarOptions): Avatar {
   const { canvas, win, live } = opts;
+  const panels = opts.layout === 'panels';
+  if (panels && !opts.learnerCanvas) throw new Error('the panels layout needs a learnerCanvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas is not available');
+  const learnerCanvas = panels ? (opts.learnerCanvas as HTMLCanvasElement) : canvas;
+  const lctx = panels ? learnerCanvas.getContext('2d') : ctx;
+  if (!lctx) throw new Error('2D canvas is not available');
   const colors = opts.colors ?? readColors(getComputedStyle(canvas));
   const view = viewFor(opts.mode);
   const skin = getCoachSkin(opts.coach ?? 'bones');
@@ -175,6 +190,9 @@ export function createAvatar(opts: AvatarOptions): Avatar {
   let cssW = 0;
   let cssH = 0;
   let dpr = 1;
+  let lW = 0;
+  let lH = 0;
+  let lDpr = 1;
 
   const recompute = (): void => {
     const src = lastRaw === null ? null : mirror ? mirrorForPreview(lastRaw) : lastRaw;
@@ -182,43 +200,67 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     learner = n !== null && n.ok ? n.frame : null;
   };
 
+  const sizeOf = (c: HTMLCanvasElement): { w: number; h: number; dpr: number } => {
+    const w = c.clientWidth || c.width;
+    const h = c.clientHeight || c.height;
+    const b = backingSize(w, h, win.devicePixelRatio, RENDER_MAX_DPR);
+    c.width = b.width;
+    c.height = b.height;
+    return { w, h, dpr: b.dpr };
+  };
   const resize = (): void => {
-    cssW = canvas.clientWidth || canvas.width;
-    cssH = canvas.clientHeight || canvas.height;
-    const b = backingSize(cssW, cssH, win.devicePixelRatio, RENDER_MAX_DPR);
-    canvas.width = b.width;
-    canvas.height = b.height;
-    dpr = b.dpr;
+    const d = sizeOf(canvas);
+    cssW = d.w;
+    cssH = d.h;
+    dpr = d.dpr;
+    if (panels) {
+      const l = sizeOf(learnerCanvas);
+      lW = l.w;
+      lH = l.h;
+      lDpr = l.dpr;
+    }
   };
 
   const draw = (): void => {
     const t = opts.now();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
-    const half = cssW / 2;
+    if (panels) {
+      lctx.setTransform(lDpr, 0, 0, lDpr, 0, 0);
+      lctx.clearRect(0, 0, lW, lH); // transparent: the camera preview behind it shows through
+    }
     const reduced = opts.reducedMotion();
     const overlay = selectOverlay({ paused, result, reducedMotion: reduced });
     const gAlpha = overlay.glow === 'fade' ? glowAlpha(t - resultAt, reduced) : 0;
-    const leftProj = fitView(view, 0, 36, half, cssH - 36);
-    const rightProj = fitView(view, half, 36, half, cssH - 36);
+    // The learner area: the right half of the one canvas (split), or the whole learner canvas (panels).
+    const half = panels ? 0 : cssW / 2;
+    const top = panels ? 8 : 36;
+    const area = panels ? { x: 0, y: 0, w: lW, h: lH } : { x: half, y: 0, w: cssW - half, h: cssH };
+    const coachBox = panels ? { x: 0, y: 8, w: cssW, h: cssH - 16 } : { x: 0, y: 36, w: half, h: cssH - 36 };
+    const rightProj = fitView(view, area.x, top, area.w, area.h - top - (panels ? 8 : 0));
+    const lc = lctx;
 
-    // Divider and titles (text, not colour, says which skeleton is which).
-    ctx.strokeStyle = colors.border;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(half, 8);
-    ctx.lineTo(half, cssH - 8);
-    ctx.stroke();
-    drawChip(ctx, { text: coachName, icon: 'none', x: 8, y: 4, color: colors.bone, bg: colors.surface, border: colors.border, minX: 0, maxX: half });
-    drawChip(ctx, { text: 'You', icon: 'none', x: half + 8, y: 4, color: colors.accent, bg: colors.surface, border: colors.border, minX: half, maxX: cssW });
+    if (!panels) {
+      // Divider and titles (text, not colour, says which skeleton is which).
+      ctx.strokeStyle = colors.border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(half, 8);
+      ctx.lineTo(half, cssH - 8);
+      ctx.stroke();
+      drawChip(ctx, { text: coachName, icon: 'none', x: 8, y: 4, color: colors.bone, bg: colors.surface, border: colors.border, minX: 0, maxX: half });
+      drawChip(ctx, { text: 'You', icon: 'none', x: half + 8, y: 4, color: colors.accent, bg: colors.surface, border: colors.border, minX: half, maxX: cssW });
+    }
 
     // The coach is drawn by its skin. The learner skeleton, the mistake outline and label, the success glow and the
     // paused banner below are drawn here for both skins, so every skin shows the same feedback (Req 10.4, 10.9).
     if (bones) {
-      skin.draw(ctx, bones, { x: 0, y: 36, w: half, h: cssH - 36 }, { expression: expressionFor(paused ? null : result), reducedMotion: reduced, t, tokens: { bone: colors.bone, glow: colors.glow, surface: colors.surface, text: colors.text } });
+      skin.draw(ctx, bones, coachBox, { expression: expressionFor(paused ? null : result), reducedMotion: reduced, t, tokens: { bone: colors.bone, glow: colors.glow, surface: colors.surface, text: colors.text } });
     }
+    const minX = area.x + 4;
+    const maxX = area.x + area.w - 4;
     if (learner) {
-      drawGeometry(ctx, skeletonGeometry(learner), rightProj, colors.accent, overlay.dimLearner ? 0.3 : 1, { alpha: gAlpha, color: colors.glow, blur: GLOW_BLUR_PX }, colors.surface);
+      drawGeometry(lc, skeletonGeometry(learner), rightProj, colors.accent, overlay.dimLearner ? 0.3 : 1, { alpha: gAlpha, color: colors.glow, blur: GLOW_BLUR_PX }, colors.surface);
       const box = (b: Bounds | null): { x: number; y: number; w: number; h: number } | null => {
         if (!b) return null;
         const a = rightProj.project({ x: b.minX, y: b.minY });
@@ -229,16 +271,16 @@ export function createAvatar(opts: AvatarOptions): Avatar {
       if (overlay.kind === 'mistake' || overlay.kind === 'uncertain') {
         const r = box(outlineBounds(learner, overlay.target));
         if (r) {
-          ctx.save();
-          ctx.strokeStyle = overlay.kind === 'mistake' ? colors.mistake : colors.uncertain;
-          ctx.lineWidth = 3;
-          ctx.setLineDash(overlay.outline === 'dotted' ? [2, 7] : []);
-          ctx.lineCap = 'round';
-          roundRect(ctx, r.x, r.y, r.w, r.h, 14);
-          ctx.stroke();
-          ctx.restore();
+          lc.save();
+          lc.strokeStyle = overlay.kind === 'mistake' ? colors.mistake : colors.uncertain;
+          lc.lineWidth = 3;
+          lc.setLineDash(overlay.outline === 'dotted' ? [2, 7] : []);
+          lc.lineCap = 'round';
+          roundRect(lc, r.x, r.y, r.w, r.h, 14);
+          lc.stroke();
+          lc.restore();
           const color = overlay.kind === 'mistake' ? colors.mistake : colors.uncertain;
-          drawChip(ctx, { text: overlay.label, icon: overlay.icon, x: r.x, y: r.y - 34, color, bg: colors.surface, border: color, minX: half + 4, maxX: cssW - 4 });
+          drawChip(lc, { text: overlay.label, icon: overlay.icon, x: r.x, y: r.y - 34, color, bg: colors.surface, border: color, minX, maxX });
         }
       }
     }
@@ -246,22 +288,22 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     if (trail !== null && hasTrail(trail)) {
       // The writing area: the learner half, in width units. A dashed outline and a text label say what it is, so the
       // trail never relies on colour alone (Req 3.12, 15.6).
-      const area = { x: half + 8, y: 44, w: cssW - half - 16, h: cssH - 44 - 8 };
-      ctx.save();
-      ctx.strokeStyle = colors.border;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 6]);
-      roundRect(ctx, area.x, area.y, area.w, area.h, 14);
-      ctx.stroke();
-      ctx.restore();
-      drawAirTrail(ctx, trail, area, { color: colors.accent, reducedMotion: reduced });
-      drawChip(ctx, { text: trail.penDown ? 'Air writing: pen down' : 'Air writing: pen up', icon: 'none', x: area.x + 6, y: area.y + area.h - 36, color: colors.accent, bg: colors.surface, border: colors.accent, minX: half + 4, maxX: cssW - 4 });
+      const box = { x: area.x + 8, y: top + 8, w: area.w - 16, h: area.h - top - 16 };
+      lc.save();
+      lc.strokeStyle = colors.border;
+      lc.lineWidth = 2;
+      lc.setLineDash([4, 6]);
+      roundRect(lc, box.x, box.y, box.w, box.h, 14);
+      lc.stroke();
+      lc.restore();
+      drawAirTrail(lc, trail, box, { color: colors.accent, reducedMotion: reduced });
+      drawChip(lc, { text: trail.penDown ? 'Air writing: pen down' : 'Air writing: pen up', icon: 'none', x: box.x + 6, y: box.y + box.h - 36, color: colors.accent, bg: colors.surface, border: colors.accent, minX, maxX });
     }
     if (overlay.kind === 'success') {
-      drawChip(ctx, { text: overlay.label, icon: overlay.icon, x: cssW - 150, y: 4, color: colors.success, bg: colors.surface, border: colors.success, minX: half + 4, maxX: cssW - 4 });
+      drawChip(lc, { text: overlay.label, icon: overlay.icon, x: area.x + area.w - 150, y: 4, color: colors.success, bg: colors.surface, border: colors.success, minX, maxX });
     }
     if (overlay.banner) {
-      drawChip(ctx, { text: overlay.label, icon: overlay.icon, x: half + 8, y: cssH / 2 - 15, color: colors.paused, bg: colors.surface, border: colors.paused, minX: 4, maxX: cssW - 4 });
+      drawChip(lc, { text: overlay.label, icon: overlay.icon, x: area.x + 8, y: area.h / 2 - 15, color: colors.paused, bg: colors.surface, border: colors.paused, minX: panels ? minX : 4, maxX: panels ? maxX : cssW - 4 });
     }
   };
 

@@ -50,6 +50,8 @@ export interface LessonControlsDeps {
   readonly initialVoiceOn: boolean;
   /** What the coach is called in the question label. Defaults to `Bones`. */
   readonly coachName?: string;
+  /** Show the voice toggle here (default). The lesson screen sets false because its Top_Bar holds the voice toggle. */
+  readonly showVoice?: boolean;
 }
 
 export interface LessonControls {
@@ -73,6 +75,7 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
   const button = (text: string, onClick: () => void): HTMLButtonElement => {
     const b = doc.createElement('button');
     b.type = 'button';
+    b.className = 'bones-btn bones-btn--secondary';
     b.textContent = text;
     b.addEventListener('click', () => {
       if (b.getAttribute('aria-disabled') === 'true') return;
@@ -99,6 +102,7 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
   label.append(input);
   const ask = doc.createElement('button');
   ask.type = 'submit';
+  ask.className = 'bones-btn bones-btn--secondary';
   ask.textContent = 'Ask';
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -115,7 +119,9 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
 
   const demoNote = doc.createElement('p');
   demoNote.setAttribute('role', 'status');
-  group.append(start, retry, undo, redo, voice, form, notice, demoNote);
+  group.className = 'bones-lesson-controls';
+  form.className = 'bones-ask';
+  group.append(start, retry, undo, redo, ...(deps.showVoice === false ? [] : [voice]), form, notice, demoNote);
   root.append(group);
   let playerControls: PlayerControls | null = null;
   if (deps.player) {

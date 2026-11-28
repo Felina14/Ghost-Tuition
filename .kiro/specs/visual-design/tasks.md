@@ -121,7 +121,7 @@
     - Tests: P10 (focus moves in, never leaves, returns); Esc resumes only on manual pause; a tracking-loss pause closes when the gate resumes; the overlay uses no `--bones-danger`; the title differs for manual and tracking-loss pauses; the Ghost is static under Reduced_Motion. Existing pause behaviour tests stay green.
     - **(needs human)**: look at the overlay over the live lesson; check it never reads as a mistake.
     - _Req 15.1 to 15.7_
-  - [ ] 5.6 Recap
+  - [x] 5.6 Recap
     - Restyle `renderRecapPanel` in the Stage with the cheering character, the badge with an icon, the waiting state with an icon, and a Primary_Action to go home. Keep every string and flow.
     - Tests: heading, badge text, waiting text and icons; the plain recap text is present; the home button is the only primary; `recap` tests unchanged.
     - _Req 16.1 to 16.4_
@@ -130,7 +130,7 @@
     - Tests: names, one primary, indicator text, the existing author tests unchanged.
     - **(needs human)**: record a short movement and check the screen reads clearly.
     - _Req 17.1 to 17.3_
-  - [ ] 5.8 Checkpoint: run the full test suite, `tsc --noEmit` and `npm run check-boundaries`.
+  - [x] 5.8 Checkpoint: run the full test suite, `tsc --noEmit` and `npm run check-boundaries`.
 
 - [ ] 6. Styleguide
   - [ ] 6.1 Route

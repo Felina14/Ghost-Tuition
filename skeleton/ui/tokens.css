@@ -62,6 +62,7 @@
   --bones-radius-pill: 999px;
   --bones-shadow-soft: 0 8px 24px rgb(0 0 0 / 0.35);
   --bones-control-height: 48px;
+  --bones-overlay-dim: rgb(0 0 0 / 0.7); /* paused overlay backdrop: at most 70% black (theme.md) */
 
   /* Type */
   --bones-font-display: 'Baloo Thambi 2', 'Noto Sans Tamil', system-ui, sans-serif;

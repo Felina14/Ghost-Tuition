@@ -2,6 +2,9 @@ import { h } from '../dom';
 import { iconSvg, logoSvg, type UiIconId } from '../icons';
 import { button } from './button';
 
+/** The product's name. Not a coach name and not an App name. */
+export const PRODUCT_NAME = 'Bones';
+
 export type BarControlId = 'voice' | 'captions' | 'pause' | 'back';
 
 export interface BarControl {
@@ -27,13 +30,24 @@ export interface TopBar {
   control(id: BarControlId): HTMLButtonElement | undefined;
   /** Updates a toggle: `aria-pressed` and the icon change together, so state is never colour alone (Req 5.5). */
   setPressed(id: BarControlId, pressed: boolean): void;
+  /**
+   * Adds controls a screen owns (the lesson adds voice, captions and pause to the Shell's back control). Every control
+   * goes to its place in the fixed order voice, captions, pause, back, so DOM order stays the tab order. A control id
+   * that is already present is replaced. Returns a function that removes what was added.
+   */
+  add(controls: readonly BarControl[]): () => void;
 }
+
+const ORDER: readonly BarControlId[] = ['voice', 'captions', 'pause', 'back'];
 
 /** The header: logo and app name on the left, small icon-and-label controls on the right (Req 5.5, 5.6). */
 export function topBar(doc: Document, opts: TopBarOptions): TopBar {
   const element = h(doc, 'header', 'bones-topbar');
   const brand = h(doc, 'div', 'bones-brand');
-  brand.append(logoSvg(doc), h(doc, 'span', 'bones-sr-only', 'Bones'), h(doc, 'span', 'bones-brand-name', opts.appName));
+  brand.append(logoSvg(doc));
+  // The product name for screen readers, unless the visible name already is the product name.
+  if (opts.appName !== PRODUCT_NAME) brand.append(h(doc, 'span', 'bones-sr-only', PRODUCT_NAME));
+  brand.append(h(doc, 'span', 'bones-brand-name', opts.appName));
   const bar = h(doc, 'div', 'bones-bar-controls');
   const buttons = new Map<BarControlId, { readonly b: HTMLButtonElement; readonly spec: BarControl }>();
 
@@ -42,11 +56,23 @@ export function topBar(doc: Document, opts: TopBarOptions): TopBar {
     b.querySelector('svg')?.replaceWith(iconSvg(doc, next));
   };
 
-  for (const spec of opts.controls) {
+  const make = (spec: BarControl): HTMLButtonElement => {
     const b = button(doc, { label: spec.label, variant: 'icon', icon: pressedIcon(spec), ...(spec.pressed !== undefined ? { pressed: spec.pressed } : {}), onClick: () => spec.onClick() });
     b.classList.add('bones-bar-control');
     b.title = spec.label;
     b.dataset['control'] = spec.id;
+    return b;
+  };
+  const place = (spec: BarControl): void => {
+    buttons.get(spec.id)?.b.remove();
+    const b = make(spec);
+    buttons.set(spec.id, { b, spec });
+    const after = ORDER.slice(ORDER.indexOf(spec.id) + 1).map((id) => buttons.get(id)?.b).find((x) => x !== undefined && x.parentElement === bar);
+    bar.insertBefore(b, after ?? null);
+  };
+  // The given order is kept for the initial controls, as documented.
+  for (const spec of opts.controls) {
+    const b = make(spec);
     buttons.set(spec.id, { b, spec });
     bar.append(b);
   }
@@ -55,6 +81,16 @@ export function topBar(doc: Document, opts: TopBarOptions): TopBar {
   return {
     element,
     control: (id) => buttons.get(id)?.b,
+    add(controls) {
+      for (const spec of controls) place(spec);
+      const ids = controls.map((c) => c.id);
+      return () => {
+        for (const id of ids) {
+          buttons.get(id)?.b.remove();
+          buttons.delete(id);
+        }
+      };
+    },
     setPressed(id, pressed) {
       const entry = buttons.get(id);
       if (!entry || entry.spec.pressed === undefined) return;

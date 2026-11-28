@@ -13,6 +13,12 @@ import type { Tracker } from '../tracker/tracker';
 import { renderCalibration, renderExplanation, renderUnavailable, unavailableView, type CalibrationPanel } from '../tracker/ui';
 import type { LandmarkerName, NormalisationMode } from '../types/frame';
 import type { LessonManifest } from '../types/lesson';
+import { button } from '../ui/components/button';
+import { panel } from '../ui/components/panel';
+import { cameraPreview, type CameraPreview } from '../ui/components/preview';
+import { stage } from '../ui/components/stage';
+import { topBar } from '../ui/components/topbar';
+import { iconSvg } from '../ui/icons';
 import { configOfApp, configOfChoice, downloadText, gradeabilityText, type AuthorConfig, type DownloadDocument, type DownloadWindow } from './logic';
 import { createAuthorRecording, type AuthorRecording, type CapturedRecording } from './recording';
 
@@ -47,6 +53,15 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?:
  */
 export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
   const { doc, container } = deps;
+  // The Stage (visual-design Req 17.1): the Shell's, whose Top_Bar already has the back control, or our own.
+  let host: HTMLElement = container;
+  if (!deps.topBar) {
+    const st = stage(doc, { view: 'author' });
+    st.header.append(topBar(doc, { appName: 'Make your own lesson', controls: [{ id: 'back', label: 'Back to home', icon: 'back', onClick: () => deps.leave() }] }).element);
+    container.append(st.root);
+    host = st.main;
+  }
+  let preview: CameraPreview | null = null;
   let generation = 0;
   let tracker: Tracker | null = null;
   let avatar: AuthorAvatar | null = null;
@@ -55,18 +70,7 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
   let frameHandle: number | null = null;
   let view: 'setup' | 'explanation' | 'unavailable' | 'calibrating' | 'recording' = 'setup';
 
-  const backHome = (): HTMLButtonElement => {
-    const b = el(doc, 'button', 'Back to home');
-    b.type = 'button';
-    b.addEventListener('click', () => deps.leave());
-    return b;
-  };
-  const backToSetup = (): HTMLButtonElement => {
-    const b = el(doc, 'button', 'Back to Author Mode set-up');
-    b.type = 'button';
-    b.addEventListener('click', () => showSetup());
-    return b;
-  };
+  const backToSetup = (): HTMLButtonElement => button(doc, { label: 'Back to Author Mode set-up', variant: 'secondary', icon: 'back', onClick: () => showSetup() });
 
   function cleanup(): void {
     generation++;
@@ -79,14 +83,16 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
     frameHandle = null;
     avatar?.stop();
     avatar = null;
+    preview?.destroy();
+    preview = null;
   }
 
   // ---- 1. Set-up: an App or no App (Req 24.1 to 24.3) ----------------------------------------
   function showSetup(): void {
     cleanup();
     view = 'setup';
-    container.replaceChildren();
-    const form = el(doc, 'form');
+    host.replaceChildren();
+    const form = el(doc, 'form', undefined, 'bones-author-form');
     form.noValidate = true;
     const h = el(doc, 'h2', 'Author Mode');
     h.tabIndex = -1;
@@ -128,7 +134,7 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
 
     const errors = el(doc, 'ul');
     errors.setAttribute('role', 'alert');
-    const go = el(doc, 'button', 'Continue');
+    const go = el(doc, 'button', 'Continue', 'bones-btn bones-btn--primary');
     go.type = 'submit';
 
     const syncFree = (): void => void (free.hidden = select.value !== '');
@@ -153,7 +159,10 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
       start(result.config, null);
     });
     form.append(appLabel, free, errors, go);
-    container.append(backHome(), form);
+    const p = panel(doc, { title: 'Make your own lesson', titleId: 'bones-author-setup-title' });
+    p.heading.classList.add('bones-sr-only'); // the form's own heading names the step
+    p.body.append(form);
+    host.append(p.element);
     h.focus();
   }
 
@@ -162,7 +171,7 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
     cleanup();
     const mine = generation;
     const required = requiredParts(config.declared, config.requiredHands, config.mode);
-    let panel: CalibrationPanel | null = null;
+    let calPanel: CalibrationPanel | null = null;
     let rec: AuthorRecording | null = null;
     let ui: RecordingUi | null = null;
     const guard = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A): void => {
@@ -170,22 +179,23 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
     };
     const message = (title: string, text: string): void => {
       view = 'unavailable';
-      renderUnavailable(doc, container, { title, message: text }, { retry: () => start(config, manifest) });
-      container.append(backToSetup());
+      renderUnavailable(doc, host, { title, message: text }, { retry: () => start(config, manifest) });
+      host.append(backToSetup());
     };
     const callbacks: TrackerCallbacks = {
       onDeliver: guard((f) => rec?.onDeliver(f)),
       onRawFrame: guard((f) => {
-        panel?.update(f.parts);
+        calPanel?.update(f.parts);
         avatar?.setLearner(f);
+        preview?.setStream(tracker?.stream?.() ?? null);
       }),
       onError: guard((_k, m) => message('Tracking could not start', `The tracking models could not be loaded (${m}). Check your connection and try again.`)),
       onGateEffect: guard((effect: GateEffect, state: GateState) => {
         switch (effect.type) {
           case 'showExplanation':
             view = 'explanation';
-            renderExplanation(doc, container, { confirm: () => void tracker?.confirmCamera() });
-            container.append(backToSetup());
+            renderExplanation(doc, host, { confirm: () => void tracker?.confirmCamera() });
+            host.append(backToSetup());
             return;
           case 'showUnavailable': {
             const v = unavailableView(effect.reason, false);
@@ -194,19 +204,20 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
           }
           case 'startTracker': {
             view = 'calibrating';
-            container.replaceChildren();
-            container.append(backToSetup());
-            const cal = el(doc, 'div');
-            const body = el(doc, 'div');
-            container.append(cal, body);
-            panel = renderCalibration(doc, cal, required);
-            const canvas = el(doc, 'canvas');
+            host.replaceChildren();
+            host.append(backToSetup());
+            const cal = el(doc, 'div', undefined, 'bones-calibration-host');
+            const body = el(doc, 'div', undefined, 'bones-author-body');
+            host.append(cal, body);
+            calPanel = renderCalibration(doc, cal, required);
+            const canvas = el(doc, 'canvas', undefined, 'bones-canvas bones-author-canvas');
             canvas.width = 960;
             canvas.height = 420;
-            canvas.style.width = '100%';
-            canvas.style.maxWidth = '960px';
             canvas.setAttribute('role', 'img');
             canvas.setAttribute('aria-label', 'Your skeleton as the camera sees it, and the recording preview');
+            preview?.destroy();
+            preview = cameraPreview(doc);
+            preview.setStream(tracker?.stream?.() ?? null);
             avatar = deps.makeAvatar(canvas, config.mode);
             avatar.start();
             rec = createAuthorRecording({ clock: deps.clock, timers: deps.timers, mode: config.mode, manifest, gateActive: () => tracker?.state().phase === 'Active' });
@@ -226,8 +237,9 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
       }),
     };
     const cal_remove = (): void => {
-      panel = null;
-      container.querySelector('section[aria-label="Calibration"]')?.parentElement?.remove();
+      calPanel?.destroy();
+      calPanel = null;
+      host.querySelector('.bones-calibration-host')?.remove();
     };
     tracker = deps.createTracker({ declared: config.declared, mode: config.mode, ...(config.requiredHands ? { requiredHands: config.requiredHands } : {}), nonCameraPath: false }, callbacks);
     tracker.launch();
@@ -252,39 +264,55 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
       nameLabel.append(name, list);
     } else nameLabel.append(name);
 
-    const startButton = el(doc, 'button', 'Start recording');
+    const startButton = el(doc, 'button', 'Start recording', 'bones-btn bones-btn--primary');
     startButton.type = 'button';
-    const stopButton = el(doc, 'button', 'Stop recording');
+    const stopButton = el(doc, 'button', 'Stop recording', 'bones-btn bones-btn--secondary');
     stopButton.type = 'button';
+    // The recording state in words and a shape (a filled dot or a square), never colour alone (Req 17.2).
+    const indicator = el(doc, 'p', undefined, 'bones-rec-indicator');
+    indicator.setAttribute('role', 'status');
+    const showIndicator = (on: boolean): void => {
+      indicator.dataset['recording'] = String(on);
+      indicator.replaceChildren(iconSvg(doc, on ? 'record' : 'stop'), doc.createTextNode(on ? 'Recording' : 'Not recording'));
+    };
+    showIndicator(false);
     const error = el(doc, 'p');
     error.setAttribute('role', 'alert');
     const status = el(doc, 'p');
     status.setAttribute('role', 'status');
-    const gap = el(doc, 'p', undefined, 'bones-gap-warning');
+    const gap = el(doc, 'p', undefined, 'bones-gap-warning bones-note');
     gap.hidden = true;
 
-    const preview = el(doc, 'section');
-    preview.setAttribute('aria-label', 'Preview');
-    preview.hidden = true;
+    const preview_ = el(doc, 'section', undefined, 'bones-panel bones-author-preview');
+    preview_.setAttribute('aria-label', 'Preview');
+    preview_.hidden = true;
     const previewHeading = el(doc, 'h3', 'Preview');
     previewHeading.tabIndex = -1;
     const playerHost = el(doc, 'div');
-    const grading = el(doc, 'p', undefined, 'bones-grading');
+    const grading = el(doc, 'p', undefined, 'bones-grading bones-note');
     grading.setAttribute('role', 'status');
     grading.hidden = true;
-    const save = el(doc, 'button', 'Save recording');
+    const save = el(doc, 'button', 'Save recording', 'bones-btn bones-btn--secondary');
     save.type = 'button';
-    const again = el(doc, 'button', 'Record again');
+    const again = el(doc, 'button', 'Record again', 'bones-btn bones-btn--secondary');
     again.type = 'button';
-    preview.append(previewHeading, playerHost, grading, save, again);
+    preview_.append(previewHeading, playerHost, grading, save, again);
 
-    body.append(nameLabel, startButton, stopButton, error, status, gap, canvas, preview);
+    const stack = el(doc, 'div', undefined, 'bones-you-stack bones-author-stack');
+    if (preview) stack.append(preview.element);
+    stack.append(canvas);
+    const view_ = panel(doc, { title: 'You and your recording', titleId: 'bones-author-preview-title', tone: 'learner' });
+    view_.body.append(stack);
+    const controlsBox = el(doc, 'div', undefined, 'bones-actions');
+    controlsBox.append(startButton, stopButton);
+    body.append(nameLabel, controlsBox, indicator, error, status, gap, view_.element, preview_);
 
     let ready = false;
     let captured: CapturedRecording | null = null;
     const refresh = (): void => {
       startButton.setAttribute('aria-disabled', String(!ready || rec.recording()));
       stopButton.setAttribute('aria-disabled', String(!rec.recording()));
+      if (indicator.dataset['recording'] !== String(rec.recording())) showIndicator(rec.recording());
     };
     const guarded = (b: HTMLButtonElement, fn: () => void): void =>
       b.addEventListener('click', () => {
@@ -301,7 +329,7 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
         return;
       }
       captured = null;
-      preview.hidden = true;
+      preview_.hidden = true;
       gap.hidden = true;
       playerControls?.destroy();
       playerControls = null;
@@ -341,7 +369,7 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
         grading.textContent = '';
         grading.hidden = true;
       }
-      preview.hidden = false;
+      preview_.hidden = false;
       if (frameHandle === null) {
         const loop = (): void => {
           player?.tick();
@@ -359,7 +387,7 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
     });
     again.addEventListener('click', () => {
       captured = null;
-      preview.hidden = true;
+      preview_.hidden = true;
       gap.hidden = true;
       status.textContent = '';
       avatar?.setBones(null);

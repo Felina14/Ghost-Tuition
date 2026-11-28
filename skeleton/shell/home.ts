@@ -1,3 +1,9 @@
+import { bonesSvg } from '../ui/characters/bones';
+import { button } from '../ui/components/button';
+import { appCard, authorCard } from '../ui/components/card';
+import { panel } from '../ui/components/panel';
+import { stage } from '../ui/components/stage';
+import { topBar } from '../ui/components/topbar';
 import { DEFAULT_ICON, type IconId } from '../ui/icons';
 import type { AppFailure, Registry } from './registry';
 
@@ -37,6 +43,9 @@ export interface HomeHandlers {
   onAuthorMode(): void;
 }
 
+export const HOME_TAGLINE = 'A skeleton that teaches anything the body can do';
+export const APPS_HEADING = 'Pick something to practise';
+
 function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
   const e = doc.createElement(tag);
   if (text !== undefined) e.textContent = text;
@@ -45,60 +54,68 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?:
 }
 
 /**
- * Draws the home screen into `root`: the notice, the list of Apps (or the "no apps" message), a
- * separate section for Apps that failed to load, and the Author Mode entry. Native buttons only,
- * in reading order, so Tab follows the page (Req 23.3, 27.1).
+ * Draws the home screen into `root` (visual-design Req 11 to 13): the Stage with the brand bar, the hero (Bones waving
+ * and the tagline as the page heading), the practice notice, the grid of App cards followed by the "Make your own
+ * lesson" card, and a separate panel for Apps that failed to load. Every card is a native button in reading order,
+ * so Tab follows the page (Req 23.3, 27.1). The words on a card are the App's own title, description and audience;
+ * the Skeleton adds only generic verbs, never App-specific text.
  */
-export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, handlers: HomeHandlers): void {
+export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, handlers: HomeHandlers, opts: { readonly reducedMotion?: boolean } = {}): void {
   root.replaceChildren();
-  const main = el(doc, 'main');
-  const title = el(doc, 'h1', 'Bones');
+  const s = stage(doc, { view: 'home' });
+  s.header.append(topBar(doc, { appName: 'Bones', controls: [] }).element);
+
+  const hero = el(doc, 'section', undefined, 'bones-hero');
+  const title = el(doc, 'h1', HOME_TAGLINE, 'bones-hero-title');
   title.id = 'bones-home-title';
   title.tabIndex = -1;
-  main.setAttribute('aria-labelledby', title.id);
-  main.append(title, el(doc, 'p', 'A friendly skeleton that teaches anything the body can do.'));
-
+  hero.setAttribute('aria-labelledby', title.id);
+  s.main.setAttribute('aria-labelledby', title.id);
+  const art = el(doc, 'div', undefined, 'bones-hero-art');
+  art.append(bonesSvg(doc, { expression: 'happy', size: 200, waving: true, ...(opts.reducedMotion !== undefined ? { reducedMotion: opts.reducedMotion } : {}) }));
+  const words = el(doc, 'div', undefined, 'bones-hero-words');
   const notice = el(doc, 'p', model.notice, 'bones-notice');
   notice.setAttribute('role', 'note');
-  main.append(notice);
+  words.append(title, notice);
+  hero.append(art, words);
+  s.main.append(hero);
 
-  const apps = el(doc, 'section');
+  const apps = el(doc, 'section', undefined, 'bones-apps');
   apps.setAttribute('aria-labelledby', 'bones-apps-title');
-  const appsTitle = el(doc, 'h2', 'Apps');
+  const appsTitle = el(doc, 'h2', APPS_HEADING);
   appsTitle.id = 'bones-apps-title';
   apps.append(appsTitle);
-  if (model.emptyMessage !== null) {
-    apps.append(el(doc, 'p', model.emptyMessage));
-  } else {
-    const list = el(doc, 'ul', undefined, 'bones-app-list');
-    for (const app of model.apps) {
-      const li = el(doc, 'li');
-      const h = el(doc, 'h3', app.title);
-      // An App with no landmarkers never asks for the camera: one plain Start button (Req 1.4, 1.5).
-      const start = el(doc, 'button', app.cameraless ? 'Start' : 'Start with the camera');
-      start.type = 'button';
-      start.setAttribute('aria-label', app.cameraless ? `Start ${app.title}` : `Start ${app.title} with the camera`);
-      start.addEventListener('click', () => handlers.onSelectApp(app.id, !app.cameraless));
-      li.append(h, el(doc, 'p', app.description), start);
-      if (app.nonCameraPath && !app.cameraless) {
-        const alt = el(doc, 'button', 'Practise without the camera');
-        alt.type = 'button';
-        alt.setAttribute('aria-label', `Practise ${app.title} without the camera`);
-        alt.addEventListener('click', () => handlers.onSelectApp(app.id, false));
-        li.append(alt);
-      }
-      list.append(li);
+  if (model.emptyMessage !== null) apps.append(el(doc, 'p', model.emptyMessage, 'bones-empty'));
+  const grid = el(doc, 'ul', undefined, model.apps.length > 0 ? 'bones-card-grid bones-app-list' : 'bones-card-grid');
+  for (const app of model.apps) {
+    const li = el(doc, 'li', undefined, 'bones-app-item');
+    // An App with no landmarkers never asks for the camera: the card just starts it (Req 1.4, 1.5).
+    const action = app.cameraless ? 'Start' : 'Start with the camera';
+    const card = appCard(doc, { title: app.title, description: app.description, audience: app.audience, icon: app.icon, onStart: () => handlers.onSelectApp(app.id, !app.cameraless) });
+    card.dataset['app'] = app.id;
+    const descId = `bones-card-${app.id}-desc`;
+    const line = card.querySelector('.bones-card-line');
+    if (line) line.id = descId;
+    card.setAttribute('aria-describedby', descId);
+    card.setAttribute('aria-label', app.cameraless ? `Start ${app.title}` : `Start ${app.title} with the camera`);
+    if (app.audience !== null) card.setAttribute('aria-label', `${card.getAttribute('aria-label')}. ${app.audience}`);
+    card.querySelector('.bones-card-text')?.append(el(doc, 'span', action, 'bones-card-action'));
+    li.append(card);
+    if (app.nonCameraPath && !app.cameraless) {
+      const alt = button(doc, { label: 'Practise without the camera', variant: 'secondary', ariaLabel: `Practise ${app.title} without the camera`, onClick: () => handlers.onSelectApp(app.id, false) });
+      alt.classList.add('bones-card-alt');
+      li.append(alt);
     }
-    apps.append(list);
+    grid.append(li);
   }
-  main.append(apps);
+  const authorLi = el(doc, 'li', undefined, 'bones-author-item');
+  authorLi.append(authorCard(doc, { onOpen: () => handlers.onAuthorMode() }));
+  grid.append(authorLi);
+  apps.append(grid);
+  s.main.append(apps);
 
   if (model.failures.length > 0) {
-    const problems = el(doc, 'section');
-    problems.setAttribute('aria-labelledby', 'bones-problems-title');
-    const pt = el(doc, 'h2', 'Apps that could not be loaded');
-    pt.id = 'bones-problems-title';
-    problems.append(pt);
+    const problems = panel(doc, { title: 'Apps that could not be loaded', titleId: 'bones-problems-title' });
     const list = el(doc, 'ul', undefined, 'bones-problem-list');
     for (const f of model.failures) {
       const li = el(doc, 'li');
@@ -108,20 +125,10 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
       li.append(errs);
       list.append(li);
     }
-    problems.append(list);
-    main.append(problems);
+    problems.body.append(list);
+    s.main.append(problems.element);
   }
 
-  const author = el(doc, 'section');
-  author.setAttribute('aria-labelledby', 'bones-author-title');
-  const at = el(doc, 'h2', 'Make your own lessons');
-  at.id = 'bones-author-title';
-  const authorButton = el(doc, 'button', 'Open Author Mode');
-  authorButton.type = 'button';
-  authorButton.addEventListener('click', () => handlers.onAuthorMode());
-  author.append(at, el(doc, 'p', 'Record a movement with your camera and save it as a lesson recording.'), authorButton);
-  main.append(author);
-
-  root.append(main);
+  root.append(s.root);
   title.focus();
 }

@@ -476,7 +476,9 @@ describe('the manifest coach reaches the Avatar and the Voice_Coach (15.2)', () 
     const manifest = base({ id: 'ghost-app', inputs: ['touch'], coach: 'ghost' });
     const t = mount({ manifest, relay: true, registration: { transcriptChecker: { checker: wordChecker([]) as never, targetFor: (i) => i.target } } });
     t.ws()!.open();
-    expect(t.container.querySelector('canvas[role="img"]:not(.bones-touch-canvas)')?.getAttribute('aria-label')).toBe('Ghost on the left and your skeleton on the right');
+    // visual-design 5.3: the coach and the learner now have a canvas each, in their own panels.
+    expect(t.container.querySelector('canvas.bones-demo-canvas')?.getAttribute('aria-label')).toBe('Ghost showing the movement');
+    expect(t.container.querySelector('canvas.bones-learner-canvas')?.getAttribute('aria-label')).toBe('Your skeleton as the camera sees it');
     expect(t.container.querySelector('[aria-label="Ghost updates"]')).not.toBeNull();
     const input = t.container.querySelector('form[aria-label="Type your answer"] input') as HTMLInputElement;
     input.value = 'cat';
@@ -484,7 +486,9 @@ describe('the manifest coach reaches the Avatar and the Voice_Coach (15.2)', () 
     const events = t.ws()!.sent.filter((m) => m['type'] === 'voice_event').map((m) => (m['event'] as { coach: string }).coach);
     expect(events.length).toBeGreaterThan(0);
     expect(new Set(events)).toEqual(new Set(['ghost']));
-    expect(t.container.textContent).not.toContain('Bones');
+    // The lesson itself never says Bones for a ghost coach. The Top_Bar keeps the product name for screen readers only.
+    for (const part of t.container.querySelectorAll('main, footer')) expect(part.textContent).not.toContain('Bones');
+    expect(t.container.querySelector('header')?.textContent?.replace(/Bones/, '')).not.toContain('Bones');
   });
 
   it('an App without a coach field uses Bones', () => {
@@ -493,7 +497,7 @@ describe('the manifest coach reaches the Avatar and the Voice_Coach (15.2)', () 
     const input = t.container.querySelector('form[aria-label="Type your answer"] input') as HTMLInputElement;
     input.value = 'cat';
     (input.closest('form') as HTMLFormElement).requestSubmit();
-    expect(t.container.querySelector('canvas[role="img"]:not(.bones-touch-canvas)')?.getAttribute('aria-label')).toBe('Bones on the left and your skeleton on the right');
+    expect(t.container.querySelector('canvas.bones-demo-canvas')?.getAttribute('aria-label')).toBe('Bones showing the movement');
     const events = t.ws()!.sent.filter((m) => m['type'] === 'voice_event').map((m) => (m['event'] as { coach: string }).coach);
     expect(new Set(events)).toEqual(new Set(['bones']));
   });

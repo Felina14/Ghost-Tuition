@@ -2,7 +2,7 @@ import { createLiveRegion } from '../a11y/liveRegion';
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar, readColors } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
-import { canvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
+import { demoCanvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
 import { gradeability } from '../checker/features';
 import { framesOfRecording } from '../recorder/frames';
 import { PEN_KEY, TALK_KEY } from '../constants';
@@ -32,7 +32,17 @@ import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '..
 import type { Clock } from '../clock';
 import type { Item } from '../types/lesson';
 import { bundledRecordings } from './discovery';
-import type { LessonMount, LessonMountContext } from './shell';
+import type { LessonChrome, LessonMount, LessonMountContext } from './shell';
+import type { GateState } from '../gate/gate';
+import type { SessionView } from '../session/controller';
+import { coachCharacter, demoPanelTitle } from '../ui/characters/coach';
+import { speechBubble } from '../ui/components/bubble';
+import { pausedOverlay } from '../ui/components/overlay';
+import { panel } from '../ui/components/panel';
+import { cameraPlaceholder, cameraPreview } from '../ui/components/preview';
+import { stage } from '../ui/components/stage';
+import { topBar } from '../ui/components/topbar';
+import { button } from '../ui/components/button';
 
 export interface LessonScreenEnv {
   readonly win: Window & typeof globalThis;
@@ -43,6 +53,33 @@ export interface LessonScreenEnv {
   /** The Relay's WebSocket URL (from the Vite env), or null for text-only captions. */
   readonly relayUrl?: string | null;
 }
+
+/** What the one large button at the bottom of the lesson does now (visual-design Req 9.5). Pure. */
+export interface PrimaryAction {
+  readonly kind: 'start' | 'retry' | 'recap';
+  readonly label: string;
+  readonly enabled: boolean;
+}
+
+/**
+ * The primary action for a session view. A finished lesson offers its recap. After a result the learner can try
+ * again. A Checker App starts each attempt with Start; an App without a Start step (an Interpreter, strokes or
+ * answers) offers "Start over", which restarts the current attempt. Nothing can start while paused.
+ */
+export function primaryActionFor(view: SessionView, hasChecker: boolean): PrimaryAction {
+  if (view.lesson.complete) return { kind: 'recap', label: 'See your recap', enabled: true };
+  if (view.hasResult) return { kind: 'retry', label: 'Try again', enabled: view.started && !view.paused };
+  if (!hasChecker) return { kind: 'retry', label: 'Start over', enabled: view.started && !view.paused };
+  if (view.attemptInProgress) return { kind: 'start', label: 'Watching you…', enabled: false };
+  return { kind: 'start', label: view.paused ? 'Paused' : 'Start', enabled: view.canStart };
+}
+
+/** The first words in the speech bubble, before the coach has said anything. */
+export function openingLine(coachName: string): string {
+  return `Hi! I'm ${coachName}. Watch me first, then copy me.`;
+}
+
+let lessonCounter = 0;
 
 /** `/apps/demo/lesson.json` and `recordings/hello.json` give `/apps/demo/recordings/hello.json`. */
 function recordingPath(appPath: string, recording: string): string {
@@ -73,36 +110,90 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const usesVoice = inputs.includes('voice');
     const store = createAttemptStore();
     let airPen: AirPenController | null = null;
+    const uid = `bones-lesson-${++lessonCounter}`;
+    // ---- The Stage: the Shell's, or one of our own when mounted alone (visual-design Req 9.1). ----
+    let ownStage: HTMLElement | null = null;
+    let chrome: LessonChrome;
+    if (ctx.chrome) chrome = ctx.chrome;
+    else {
+      const st = stage(doc, { view: 'lesson', bottom: true, layout: 'panels' });
+      const bar = topBar(doc, { appName: m.title, controls: [] });
+      st.header.append(bar.element);
+      ctx.container.append(st.root);
+      ownStage = st.root;
+      chrome = { topBar: bar, main: st.main, footer: st.footer as HTMLElement };
+    }
     const wrap = doc.createElement('div');
     wrap.className = 'bones-lesson';
-    const heading = doc.createElement('h2');
-    heading.textContent = m.title;
+    const reduced = watchReducedMotion(win, () => undefined);
+    const hasCamera = ctx.camera && m.landmarkers.length > 0;
+
+    // Demo_Panel: the coach replays the recording, with the demonstration and lesson controls under it.
+    const character = coachCharacter(doc, coachId, { size: 64, reducedMotion: reduced.current() });
+    const demo = panel(doc, { title: demoPanelTitle(coachName), titleId: `${uid}-demo` });
+    demo.element.classList.add('bones-demo-panel');
     const canvas = doc.createElement('canvas');
-    canvas.width = 960;
+    canvas.width = 480;
     canvas.height = 420;
-    canvas.className = 'bones-canvas';
+    canvas.className = 'bones-canvas bones-demo-canvas';
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', canvasLabel(coachName));
-    canvas.style.width = '100%';
-    canvas.style.maxWidth = '960px';
-    canvas.style.height = 'auto';
+    canvas.setAttribute('aria-label', demoCanvasLabel(coachName));
     const itemLine = doc.createElement('p');
-    const captionPanel = createCaptionPanel(doc, coachName);
+    itemLine.className = 'bones-item-line';
+    const controlsHost = doc.createElement('div');
+    controlsHost.className = 'bones-demo-controls';
+    demo.body.append(canvas, itemLine, controlsHost);
+
+    // You_Panel: the dimmed, mirrored camera image behind the learner skeleton, then the learner's own inputs.
+    const you = panel(doc, { title: 'You', titleId: `${uid}-you`, tone: 'learner' });
+    you.element.classList.add('bones-you-panel');
+    const youStack = doc.createElement('div');
+    youStack.className = 'bones-you-stack';
+    const preview = hasCamera ? cameraPreview(doc) : null;
+    const learnerCanvas = doc.createElement('canvas');
+    learnerCanvas.width = 480;
+    learnerCanvas.height = 420;
+    learnerCanvas.className = 'bones-canvas bones-learner-canvas';
+    learnerCanvas.setAttribute('role', 'img');
+    learnerCanvas.setAttribute('aria-label', 'Your skeleton as the camera sees it');
+    if (preview) youStack.append(preview.element);
+    youStack.append(learnerCanvas);
+    if (!hasCamera) youStack.append(cameraPlaceholder(doc, reg?.nonCameraPath || m.landmarkers.length === 0 ? 'No camera needed here. Use the controls below.' : 'The camera is off.'));
+    const calibrationHost = doc.createElement('div');
+    calibrationHost.className = 'bones-calibration-host';
     const heard = doc.createElement('p');
     heard.setAttribute('role', 'status');
-    const controlsHost = doc.createElement('div');
     const inputHost = doc.createElement('div'); // the Touch_Canvas, the pen, the writing controls, the typed answer, the answer microphone
-    const endButton = doc.createElement('button');
-    endButton.type = 'button';
-    endButton.textContent = 'End lesson and see recap';
-    wrap.append(heading, canvas, itemLine, captionPanel.element, heard, controlsHost, inputHost, endButton);
-    ctx.container.append(wrap);
+    inputHost.className = 'bones-input-host';
+    you.body.append(youStack, calibrationHost, heard, inputHost);
+    chrome.main.append(demo.element, you.element);
 
+    // Bottom_Bar: the coach's speech bubble with the active prompt, the primary action, the transcript and End.
+    const bubble = speechBubble(doc, { character: character.element, coachName });
+    bubble.setText(openingLine(coachName));
+    const primary = button(doc, { label: 'Start', variant: 'primary' });
+    primary.classList.add('bones-primary-action');
+    const captionPanel = createCaptionPanel(doc, coachName);
+    const transcript = doc.createElement('div');
+    transcript.className = 'bones-transcript';
+    transcript.append(captionPanel.element);
+    const endButton = button(doc, { label: 'End lesson and see recap', variant: 'secondary' });
+    wrap.append(bubble.element, primary, transcript, endButton);
+    chrome.footer.append(wrap);
+    // The bubble repeats the active prompt; while the transcript log is visible, the log is the one that announces it.
+    bubble.setLive('off');
+
+    // A manual pause (the Top_Bar Pause control) makes the lesson see a Paused gate, exactly as tracking loss does,
+    // so nothing can start, be judged or be committed while it lasts (correctness.md). The gate itself is unchanged.
+    let manualPause = false;
+    const gateState = (): GateState => {
+      const real = ctx.gateState();
+      return manualPause && real.phase === 'Active' ? { ...real, phase: 'Paused' } : real;
+    };
     const live = createLiveRegion(doc);
     live.element.setAttribute('aria-label', liveRegionLabel(coachName));
     wrap.append(live.element as unknown as HTMLElement);
-    const reduced = watchReducedMotion(win, () => undefined);
-    const avatar = createAvatar({ canvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId, ...(usesAir ? { airTrail: () => airPen?.trail() ?? null } : {}) });
+    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId, ...(usesAir ? { airTrail: () => airPen?.trail() ?? null } : {}) });
 
     let voiceOn = true;
     const audio = createAudioOutput(() => new win.AudioContext() as unknown as AudioContextLike);
@@ -115,8 +206,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
       clientId: win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2),
       coach: coachId,
-      isPaused: () => pauseStatus(ctx.gateState()) === 'Paused',
-      showCaption: (text, source, meta) => captionPanel.show(text, source, meta),
+      isPaused: () => pauseStatus(gateState()) === 'Paused',
+      showCaption: (text, source, meta) => {
+        captionPanel.show(text, source, meta);
+        bubble.setText(text); // every spoken prompt is also in the bubble (Req 9.6)
+      },
       showNote: (text) => void (heard.textContent = text),
       playAudio: (m) => audio.play(m),
       onVoiceEventSent: () => void (heard.textContent = heardText(coachName)),
@@ -136,7 +230,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       newSession: ctx.newSession,
       language: typedLanguage(m.speechLanguages),
     });
-    const recapPanel = renderRecapPanel(doc, wrap, { flow: recapFlow, live, reducedMotion: reduced.current });
+    const recapPanel = renderRecapPanel(doc, wrap, {
+      flow: recapFlow,
+      live,
+      reducedMotion: reduced.current,
+      character: coachCharacter(doc, coachId, { size: 96, expression: 'cheering', reducedMotion: reduced.current() }).element,
+      ...(ctx.leave ? { onHome: ctx.leave } : {}),
+    });
     const ptt = createPushToTalk({
       capture: createBrowserMicCapture(win),
       send: (m) => client.send(m),
@@ -146,7 +246,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
 
     const controller: SessionController = createSessionController({
       manifest: m,
-      gateState: ctx.gateState,
+      gateState,
       now: () => clock.now(),
       coach,
       avatar,
@@ -158,7 +258,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     });
 
     // ---- The input slots (task 15.1). Every stroke, Done and Transcript goes through the controller to the slot router. ----
-    const gateActive = (): boolean => ctx.gateState().phase === 'Active';
+    const gateActive = (): boolean => gateState().phase === 'Active';
     const accent = readColors(win.getComputedStyle ? win.getComputedStyle(canvas) : { getPropertyValue: () => '' }).accent;
     let touch: MountedTouchCanvas | null = null;
     let penControl: PenControl | null = null;
@@ -212,7 +312,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       const v = controller.view();
       if (v.lesson.complete && !lessonWasComplete) {
         lessonWasComplete = true;
-        recapFlow.lessonComplete(v.lesson, pauseStatus(ctx.gateState()) === 'Paused');
+        recapFlow.lessonComplete(v.lesson, pauseStatus(gateState()) === 'Paused');
       }
     };
     const offComplete = controller.subscribe(watchComplete);
@@ -236,7 +336,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           const features = reg?.features?.(item);
           if (features) {
             const text = ungradableCaption(gradeability(framesOfRecording(parsed.recording), features), coachName);
-            if (text) captionPanel.show(text, 'local');
+            if (text) {
+              captionPanel.show(text, 'local');
+              bubble.setText(text);
+            }
           }
         } else {
           diagnostic('lesson', ctx.app.id, `recording for item "${item.id}" could not be loaded`);
@@ -254,8 +357,88 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           return voiceOn;
         },
         initialVoiceOn: voiceOn,
+        showVoice: false,
       });
     };
+    // ---- The primary action, the Top_Bar controls and the paused overlay (visual-design Req 9.5, 9.6, 15) ----
+    const hasChecker = reg?.checker !== undefined;
+    let action: PrimaryAction = primaryActionFor(controller.view(), hasChecker);
+    const refreshPrimary = (): void => {
+      action = primaryActionFor(controller.view(), hasChecker);
+      const label = primary.querySelector('.bones-btn-label');
+      if (label) label.textContent = action.label;
+      primary.setAttribute('aria-disabled', String(!action.enabled));
+      primary.dataset['action'] = action.kind;
+    };
+    primary.addEventListener('click', () => {
+      if (!action.enabled) return;
+      if (action.kind === 'start') controller.startAttempt();
+      else if (action.kind === 'retry') controller.retry();
+      else recapFlow.endSession(controller.view().lesson);
+    });
+    const offPrimary = controller.subscribe(refreshPrimary);
+    // While the recap is open it holds the screen's primary action, so the bottom one steps aside (one primary per screen).
+    const offRecapPrimary = recapFlow.subscribe(() => {
+      const phase = recapFlow.view().phase;
+      primary.hidden = phase !== 'Idle' && phase !== 'Closed';
+    });
+
+    const toggleVoice = (): boolean => {
+      voiceOn = !voiceOn;
+      coach.setVoiceOn(voiceOn); // off: audio is discarded, captions continue
+      if (!voiceOn) audio.flush();
+      return voiceOn;
+    };
+    let captionsOn = true;
+    const setCaptions = (on: boolean): void => {
+      captionsOn = on;
+      // Only the running transcript hides. The active prompt stays in the bubble, which announces it while the log is hidden.
+      transcript.hidden = !on;
+      bubble.setLive(on ? 'off' : 'polite');
+      chrome.topBar.setPressed('captions', on);
+    };
+    const overlay = pausedOverlay(doc, { reducedMotion: reduced.current, onResume: () => resumeManual() });
+    chrome.main.parentElement?.append(overlay.element);
+    const syncOverlay = (): void => {
+      const realPaused = pauseStatus(ctx.gateState()) === 'Paused';
+      if (manualPause) overlay.open('manual');
+      else if (realPaused && overlay.cause() !== 'tracking') overlay.open('tracking');
+      else if (!realPaused) overlay.close();
+    };
+    const pauseManual = (): void => {
+      if (manualPause || pauseStatus(ctx.gateState()) === 'Paused') return;
+      manualPause = true;
+      const state = gateState();
+      controller.onGateEffect({ type: 'pause' }, state);
+      setInputsActive(false);
+      player?.pause();
+      live.announce('Paused');
+      syncOverlay();
+    };
+    const resumeManual = (): void => {
+      if (!manualPause) return;
+      manualPause = false;
+      const state = gateState();
+      // Only a gate that is really Active resumes the attempt; after tracking loss the gate resumes it by itself.
+      if (state.phase === 'Active') {
+        controller.onGateEffect({ type: 'resume' }, state);
+        setInputsActive(true);
+        recapFlow.resume();
+        live.announce('Resumed');
+      }
+      syncOverlay();
+    };
+    const offBar = chrome.topBar.add([
+      { id: 'voice', label: 'Voice', icon: 'voice-on', offIcon: 'voice-off', pressed: voiceOn, onClick: () => chrome.topBar.setPressed('voice', toggleVoice()) },
+      { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: captionsOn, onClick: () => setCaptions(!captionsOn) },
+      { id: 'pause', label: 'Pause', icon: 'pause', onClick: () => pauseManual() },
+    ]);
+    setCaptions(true);
+
+    // The preview shows the tracker's own stream. It is checked on every frame because the tracker may reopen the
+    // camera at a lower resolution (the frame-rate ladder), which gives a new stream.
+    const syncPreview = (): void => preview?.setStream(ctx.cameraStream?.() ?? null);
+
     const refreshItem = (): void => {
       const v = controller.view();
       itemLine.textContent = v.currentItem ? `Now practising: ${v.currentItem.label}` : v.lesson.complete ? 'All done. Well played!' : '';
@@ -268,7 +451,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const offView = controller.subscribe(refreshItem);
     refreshItem();
 
+    refreshPrimary();
     let frameHandle = win.requestAnimationFrame(function loop() {
+      syncPreview();
       player?.tick();
       recapFlow.tick(); // ends a creative request that has waited too long
       answerPtt?.tick(); // stops a recording that is too long, and ends a wait for an answer that never comes
@@ -291,9 +476,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       sink: {
         onDeliver: (f) => controller.onDeliver(f),
         onGateEffect: (e, s) => {
-          controller.onGateEffect(e, s);
-          setInputsActive(s.phase === 'Active');
-          if (e.type === 'resume') recapFlow.resume();
+          const seen = manualPause && s.phase === 'Active' ? { ...s, phase: 'Paused' as const } : s;
+          controller.onGateEffect(e, seen);
+          setInputsActive(seen.phase === 'Active');
+          if (e.type === 'resume' && !manualPause) recapFlow.resume();
+          if (e.type === 'pause' || e.type === 'resume' || e.type === 'ready') syncOverlay();
+          syncPreview();
+          refreshPrimary();
         },
         onRawFrame: (f) => {
           avatar.setLearner(f);
@@ -301,7 +490,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         },
       },
       start: () => controller.begin(),
+      calibrationHost: () => calibrationHost,
       unmount() {
+        offPrimary();
+        offRecapPrimary();
+        offBar();
+        overlay.destroy();
+        preview?.destroy();
+        ownStage?.remove();
         doc.removeEventListener('keydown', onKey);
         win.cancelAnimationFrame(frameHandle);
         client.stop();

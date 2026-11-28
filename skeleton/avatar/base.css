@@ -159,7 +159,7 @@ button[aria-disabled='true'] {
 .bones-recap {
   background: var(--bones-surface);
   border: 2px solid var(--bones-border);
-  border-radius: var(--bones-radius);
+  border-radius: var(--bones-radius-lg);
   padding: var(--bones-space-3);
   margin-top: var(--bones-space-3);
 }

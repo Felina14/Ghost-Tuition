@@ -1,0 +1,282 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { accessibleName, operables, tabbables } from '../../tests/fixtures/accessibleName';
+import type { GateState } from '../gate/gate';
+import type { SessionView } from '../session/controller';
+import type { Checker, CheckResult } from '../types/judging';
+import type { Item, LessonManifest } from '../types/lesson';
+import { primaryButtons } from '../ui/components/button';
+import type { AppRegistration } from './appRegistry';
+import { createLessonMount, openingLine, primaryActionFor } from './lessonScreen';
+import type { LessonMount, LessonMountContext } from './shell';
+
+// visual-design 5.3 and 5.5: the lesson Stage, its Top_Bar controls and the paused overlay, with fakes only.
+
+const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
+const items = (...targets: string[]): Item[] => targets.map((expected, i) => ({ id: `i${i}`, label: expected, pass: { consecutiveCorrect: 1 }, target: { expected } }));
+const base = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'app', title: 'Sample', description: 'd', order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['s'], items: items('cat', 'dog'), levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
+const wordChecker = (calls: string[]): Checker<never, 'transcript'> => ({
+  check: (input, target): CheckResult => (calls.push(input.text), input.text === (target as { expected: string }).expected ? { status: 'correct' } : { status: 'mistake', mistake: { code: 'w', bodyPart: 'answer', expected: 'x', actual: 'y', hint: 'h' } }),
+});
+
+let mounts: LessonMount[] = [];
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true })) as never);
+});
+afterEach(() => {
+  mounts.forEach((m) => m.unmount());
+  mounts = [];
+  document.body.innerHTML = '';
+  vi.restoreAllMocks();
+});
+
+function fakeWindow() {
+  return {
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => undefined,
+    devicePixelRatio: 1,
+    setInterval: () => 1,
+    clearInterval: () => undefined,
+    AudioContext: class { close = async () => undefined; },
+    crypto: { randomUUID: (() => { let n = 0; return () => `id${++n}`; })() },
+    navigator: {},
+    matchMedia: undefined,
+  } as unknown as Window & typeof globalThis;
+}
+
+function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?: boolean; camera?: boolean; stream?: MediaStream | null } = {}) {
+  const container = document.createElement('div');
+  document.body.append(container);
+  const calls: string[] = [];
+  const manifest = o.manifest ?? base();
+  const registration = { transcriptChecker: { checker: wordChecker(calls) as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration;
+  const ctx: LessonMountContext = {
+    app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: `/apps/${manifest.id}/lesson.json` },
+    registration,
+    camera: o.camera ?? false,
+    container,
+    gateState: o.gate ?? (() => ACTIVE),
+    newSession: () => undefined,
+    ...(o.stream !== undefined ? { cameraStream: () => o.stream ?? null } : {}),
+  };
+  const m = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })(ctx);
+  mounts.push(m);
+  m.start();
+  const q = <T extends Element>(sel: string): T => container.querySelector(sel) as T;
+  const control = (id: string): HTMLButtonElement => q(`header [data-control="${id}"]`);
+  const answer = (text: string): void => {
+    const input = q<HTMLInputElement>('form[aria-label="Type your answer"] input');
+    input.value = text;
+    (input.closest('form') as HTMLFormElement).requestSubmit();
+  };
+  return { m, container, q, control, answer, calls };
+}
+
+describe('lesson Stage layout', () => {
+  it('has the header, main and footer landmarks, with the two panels titled by the coach and "You"', () => {
+    const t = mount();
+    const stage = t.q<HTMLElement>('.bones-stage');
+    expect([...stage.children].slice(0, 3).map((c) => c.tagName)).toEqual(['HEADER', 'MAIN', 'FOOTER']);
+    const panels = [...t.q('main').querySelectorAll(':scope > .bones-panel')];
+    expect(panels.map((p) => accessibleName(p))).toEqual(['Bones shows you', 'You']);
+    expect(panels[1]?.classList.contains('bones-panel--learner')).toBe(true);
+    expect(t.q('.bones-demo-panel canvas.bones-demo-canvas')).not.toBeNull();
+    expect(t.q('.bones-you-panel .bones-you-stack canvas.bones-learner-canvas')).not.toBeNull();
+  });
+
+  it('a ghost coach titles the demo panel "Ghost shows you" and puts the Ghost in the bubble', () => {
+    const t = mount({ manifest: base({ coach: 'ghost' }) });
+    expect(accessibleName(t.q('.bones-demo-panel'))).toBe('Ghost shows you');
+    expect(t.q('.bones-bubble [data-character="ghost"]')).not.toBeNull();
+    expect(openingLine('Ghost')).toBe("Hi! I'm Ghost. Watch me first, then copy me.");
+    expect(t.q('.bones-bubble').textContent).toContain('Ghost says:');
+    expect(t.q('.bones-bubble').textContent).not.toContain('Bones');
+  });
+
+  it('the footer holds the bubble, one primary action, the transcript and End as a secondary button', () => {
+    const t = mount();
+    const footer = t.q<HTMLElement>('footer');
+    expect(footer.querySelector('.bones-bubble')).not.toBeNull();
+    expect(primaryButtons(t.container).filter((b) => !b.closest('[hidden]'))).toHaveLength(1);
+    expect(footer.contains(primaryButtons(t.container)[0] as Node)).toBe(true);
+    expect(footer.querySelector('.bones-transcript [role="log"]')).not.toBeNull();
+    const end = [...footer.querySelectorAll('button')].find((b) => b.textContent === 'End lesson and see recap');
+    expect(end?.classList.contains('bones-btn--secondary')).toBe(true);
+  });
+
+  it('keeps every earlier control: Start, Retry, Undo, Redo, the question box, the input slots and End', () => {
+    const t = mount();
+    const names = operables(t.container).map((e) => accessibleName(e));
+    for (const n of ['Start', 'Retry', 'Undo', 'Redo', 'Ask', 'Done', 'Clear', 'End lesson and see recap']) expect(names.some((x) => x === n || x.startsWith(n)), n).toBe(true);
+    expect(t.q('form[aria-label="Type your answer"]')).not.toBeNull();
+    for (const e of operables(t.container)) expect(accessibleName(e), e.outerHTML.slice(0, 80)).not.toBe('');
+  });
+
+  it('tab order: Top_Bar controls, then the panels, then the primary action', () => {
+    const t = mount();
+    const order = tabbables(t.container);
+    const header = t.q('header');
+    const main = t.q('main');
+    const footer = t.q('footer');
+    const where = order.map((e) => (header.contains(e) ? 'header' : main.contains(e) ? 'main' : footer.contains(e) ? 'footer' : 'other'));
+    const firstMain = where.indexOf('main');
+    const firstFooter = where.indexOf('footer');
+    expect(where.slice(0, firstMain).every((w) => w === 'header')).toBe(true);
+    expect(where.slice(firstMain, firstFooter).every((w) => w === 'main')).toBe(true);
+    expect(where.slice(firstFooter).every((w) => w === 'footer')).toBe(true);
+    expect(order.slice(0, 3).map((e) => e.dataset['control'])).toEqual(['voice', 'captions', 'pause']);
+    expect(order[firstFooter]).toBe(t.q('.bones-primary-action'));
+  });
+
+  it('without a camera the You panel shows the friendly placeholder and no video', () => {
+    const t = mount();
+    expect(t.q('.bones-you-stack .bones-preview-placeholder')).not.toBeNull();
+    expect(t.q('video')).toBeNull();
+  });
+
+  it('with a camera the preview plays the tracker stream behind the learner canvas, and leaves with the lesson', () => {
+    const stream = { id: 's' } as unknown as MediaStream;
+    const t = mount({ manifest: base({ landmarkers: ['pose'], normalisation: 'body', inputs: undefined, items: items('cat').map((i) => ({ ...i, recording: 'r.json' })), levels: [{ id: 'L', items: ['i0'] }] }), camera: true, stream, gate: () => ({ ...ACTIVE, phase: 'Calibrating' }) });
+    const video = t.q<HTMLVideoElement>('.bones-you-stack video.bones-preview');
+    expect(video).not.toBeNull();
+    t.m.sink.onGateEffect({ type: 'ready' }, ACTIVE);
+    expect(video.srcObject).toBe(stream);
+    expect(video.nextElementSibling?.classList.contains('bones-learner-canvas')).toBe(true);
+    expect(t.m.calibrationHost?.()).toBe(t.q('.bones-you-panel .bones-calibration-host'));
+    t.m.unmount();
+    mounts = [];
+    expect(video.srcObject).toBeNull();
+    expect(t.container.querySelector('video')).toBeNull();
+  });
+});
+
+describe('Top_Bar controls', () => {
+  it('voice and captions are toggles with aria-pressed and an icon change; pause is a plain control', () => {
+    const t = mount();
+    const voice = t.control('voice');
+    const icon = voice.querySelector('svg')?.innerHTML;
+    expect(voice.getAttribute('aria-pressed')).toBe('true');
+    voice.click();
+    expect(voice.getAttribute('aria-pressed')).toBe('false');
+    expect(voice.querySelector('svg')?.innerHTML).not.toBe(icon);
+    voice.click();
+    expect(voice.getAttribute('aria-pressed')).toBe('true');
+    expect(t.control('captions').getAttribute('aria-pressed')).toBe('true');
+    expect(t.control('pause').hasAttribute('aria-pressed')).toBe(false);
+    // The lesson controls no longer carry a second voice toggle.
+    expect([...t.q('main').querySelectorAll('button')].some((b) => b.textContent?.startsWith('Voice'))).toBe(false);
+  });
+
+  it('captions off hides only the transcript: the active prompt stays in the bubble, which then announces it', () => {
+    const t = mount();
+    const bubble = t.q<HTMLElement>('.bones-bubble');
+    const transcript = t.q<HTMLElement>('.bones-transcript');
+    const prompt = bubble.querySelector('.bones-bubble-text')?.textContent;
+    expect(prompt).not.toBe('');
+    expect(transcript.hidden).toBe(false);
+    expect(bubble.getAttribute('aria-live')).toBe('off'); // the visible log announces it
+    t.control('captions').click();
+    expect(t.control('captions').getAttribute('aria-pressed')).toBe('false');
+    expect(transcript.hidden).toBe(true);
+    expect(bubble.querySelector('.bones-bubble-text')?.textContent).toBe(prompt);
+    expect(bubble.getAttribute('aria-live')).toBe('polite');
+    t.control('captions').click();
+    expect(transcript.hidden).toBe(false);
+    expect(bubble.getAttribute('aria-live')).toBe('off');
+  });
+
+  it('a caption shown in the transcript is also the active prompt in the bubble', () => {
+    const t = mount();
+    t.answer('cat');
+    const log = t.q('[role="log"]').textContent ?? '';
+    const bubble = t.q('.bones-bubble-text').textContent ?? '';
+    expect(bubble).not.toBe('');
+    expect(log).toContain(bubble);
+  });
+});
+
+describe('paused overlay wiring (5.5)', () => {
+  it('Pause opens the manual overlay, focus moves to Resume, nothing is judged, and Resume continues', () => {
+    const t = mount();
+    const pause = t.control('pause');
+    pause.focus();
+    pause.click();
+    const dialog = t.container.ownerDocument.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.dataset['cause']).toBe('manual');
+    expect(accessibleName(dialog)).toBe('Paused');
+    expect(document.activeElement?.textContent).toBe('Resume');
+    t.answer('cat');
+    expect(t.calls).toEqual([]); // a paused lesson never judges an answer
+    expect(t.q('.bones-primary-action').getAttribute('aria-disabled')).toBe('true');
+    (document.activeElement as HTMLButtonElement).click();
+    expect((dialog.parentElement as HTMLElement).hidden).toBe(true);
+    expect(document.activeElement).toBe(pause);
+    t.answer('cat');
+    expect(t.calls).toEqual(['cat']);
+  });
+
+  it('Esc resumes a manual pause', () => {
+    const t = mount();
+    t.control('pause').click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect((t.container.ownerDocument.querySelector('.bones-overlay') as HTMLElement).hidden).toBe(true);
+    t.answer('cat');
+    expect(t.calls).toEqual(['cat']);
+  });
+
+  it('tracking loss opens "I can not see you", Esc does not dismiss it, and it closes when the gate resumes', () => {
+    let gate = ACTIVE;
+    const t = mount({ gate: () => gate });
+    gate = PAUSED;
+    t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
+    const overlay = t.container.ownerDocument.querySelector('.bones-overlay') as HTMLElement;
+    const dialog = overlay.querySelector('[role="dialog"]') as HTMLElement;
+    expect(overlay.hidden).toBe(false);
+    expect(dialog.dataset['cause']).toBe('tracking');
+    expect(dialog.querySelector('h2')?.textContent).toBe("I can't see you");
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(overlay.hidden).toBe(false);
+    gate = ACTIVE;
+    t.m.sink.onGateEffect({ type: 'resume' }, ACTIVE);
+    expect(overlay.hidden).toBe(true);
+  });
+
+  it('the Pause control does nothing while tracking loss already pauses the lesson', () => {
+    let gate = ACTIVE;
+    const t = mount({ gate: () => gate });
+    gate = PAUSED;
+    t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
+    t.control('pause').click();
+    expect((t.container.ownerDocument.querySelector('.bones-overlay [role="dialog"]') as HTMLElement).dataset['cause']).toBe('tracking');
+  });
+});
+
+describe('recap and the primary action', () => {
+  it('while the recap is open the bottom primary action steps aside, so the screen still has one primary', () => {
+    const t = mount();
+    const end = [...t.container.querySelectorAll('button')].find((b) => b.textContent === 'End lesson and see recap') as HTMLButtonElement;
+    end.click();
+    const visiblePrimaries = primaryButtons(t.container).filter((b) => !b.closest('[hidden]') && !b.hidden);
+    expect(visiblePrimaries).toHaveLength(1);
+    expect(visiblePrimaries[0]?.textContent).toBe('Practise again');
+    expect(t.q('.bones-recap [data-character="bones"]')?.getAttribute('data-expression')).toBe('cheering');
+  });
+});
+
+describe('primaryActionFor', () => {
+  const view = (over: Partial<SessionView> = {}): SessionView => ({ lesson: { items: {}, currentItem: 'i0', supportLevel: 0, complete: false }, currentItem: null, started: true, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null, ...over });
+  it('Start for a Checker App, Try again after a result, See your recap when complete, Start over otherwise', () => {
+    expect(primaryActionFor(view(), true)).toEqual({ kind: 'start', label: 'Start', enabled: true });
+    expect(primaryActionFor(view({ attemptInProgress: true, canStart: false }), true)).toEqual({ kind: 'start', label: 'Watching you…', enabled: false });
+    expect(primaryActionFor(view({ hasResult: true }), true)).toEqual({ kind: 'retry', label: 'Try again', enabled: true });
+    expect(primaryActionFor(view({ lesson: { items: {}, currentItem: null, supportLevel: 0, complete: true } }), true).kind).toBe('recap');
+    expect(primaryActionFor(view(), false)).toEqual({ kind: 'retry', label: 'Start over', enabled: true });
+  });
+  it('is never enabled while paused, except the recap', () => {
+    expect(primaryActionFor(view({ paused: true, canStart: false }), true).enabled).toBe(false);
+    expect(primaryActionFor(view({ paused: true, hasResult: true }), true).enabled).toBe(false);
+    expect(primaryActionFor(view({ paused: true }), false).enabled).toBe(false);
+  });
+});
