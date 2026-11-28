@@ -28,10 +28,10 @@ describe('cleanField', () => {
 describe('the prompt is built only from the event fields', () => {
   const extras = fc.dictionary(fc.constantFrom('systemPrompt', 'instructions', 'secret', 'extra', 'role', 'apiKey', 'x1'), fc.constant('EXTRA_VALUE_SENTINEL'), { maxKeys: 4 });
   const event: fc.Arbitrary<VoiceEvent> = fc.oneof(
-    fc.tuple(plain, plain).map(([lessonId, item]): VoiceEvent => ({ type: 'lesson-start', lessonId, item })),
-    fc.tuple(plain, plain, plain, plain, plain, plain).map(([item, code, bodyPart, expected, actual, hint]): VoiceEvent => ({ type: 'mistake', item, code, bodyPart, expected, actual, hint })),
-    fc.tuple(plain, fc.nat(1000)).map(([item, streak]): VoiceEvent => ({ type: 'success', item, streak })),
-    fc.tuple(plain, plain).map(([item, text]): VoiceEvent => ({ type: 'question', item, text })),
+    fc.tuple(plain, plain).map(([lessonId, item]): VoiceEvent => ({ type: 'lesson-start', coach: 'bones', lessonId, item })),
+    fc.tuple(plain, plain, plain, plain, plain, plain).map(([item, code, bodyPart, expected, actual, hint]): VoiceEvent => ({ type: 'mistake', coach: 'bones', item, code, bodyPart, expected, actual, hint })),
+    fc.tuple(plain, fc.nat(1000)).map(([item, streak]): VoiceEvent => ({ type: 'success', coach: 'bones', item, streak })),
+    fc.tuple(plain, plain).map(([item, text]): VoiceEvent => ({ type: 'question', coach: 'bones', item, text })),
   );
 
   it('contains the value of every documented field and none of the extra properties', () => {
@@ -54,7 +54,7 @@ describe('the prompt is built only from the event fields', () => {
   });
 
   it('the Mistake_Event code is not part of the spoken prompt, and a mistake has the details between data tags', () => {
-    const p = buildUserTurn({ type: 'mistake', item: 'hello', code: 'CODE_X', bodyPart: 'left hand', expected: 'chin', actual: 'cheek', hint: 'move up' });
+    const p = buildUserTurn({ type: 'mistake', coach: 'bones', item: 'hello', code: 'CODE_X', bodyPart: 'left hand', expected: 'chin', actual: 'cheek', hint: 'move up' });
     expect(p).not.toContain('CODE_X');
     expect(p).toMatch(/<data>.*left hand.*chin.*cheek.*move up.*<\/data>/);
   });
@@ -62,13 +62,13 @@ describe('the prompt is built only from the event fields', () => {
   it('text inside a field cannot close the data block or add a second one', () => {
     fc.assert(
       fc.property(fc.string(), (text) => {
-        const p = buildUserTurn({ type: 'question', item: 'i', text });
+        const p = buildUserTurn({ type: 'question', coach: 'bones', item: 'i', text });
         return (p.match(/<data>/g) ?? []).length === 1 && (p.match(/<\/data>/g) ?? []).length === 1 && p.endsWith('</data>');
       }),
     );
   });
 
   it('the prompt asks for no judgement: a question about being right is redirected', () => {
-    expect(buildUserTurn({ type: 'question', item: 'i', text: 'was that right?' })).toMatch(/cannot judge/);
+    expect(buildUserTurn({ type: 'question', coach: 'bones', item: 'i', text: 'was that right?' })).toMatch(/cannot judge/);
   });
 });

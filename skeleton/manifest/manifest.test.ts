@@ -216,7 +216,7 @@ const validManifest: fc.Arbitrary<LessonManifest> = fc
       }),
   );
 
-const ctxFor = (m: LessonManifest) => ({ recordingPaths: new Set(m.items.map((i) => i.recording)) });
+const ctxFor = (m: LessonManifest) => ({ recordingPaths: new Set(m.items.flatMap((i) => (i.recording === undefined ? [] : [i.recording]))) });
 
 describe('P15 manifest round trip', () => {
   it('parse(print(m)) equals m', () => {

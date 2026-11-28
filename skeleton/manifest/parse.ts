@@ -201,7 +201,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     });
   });
   items.forEach(({ index, item }) => {
-    if (!ctx.recordingPaths.has(item.recording)) {
+    if (item.recording !== undefined && !ctx.recordingPaths.has(item.recording)) {
       errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" lists recording "${item.recording}", which is not included in the build` });
     }
   });

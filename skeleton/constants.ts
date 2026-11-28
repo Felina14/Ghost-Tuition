@@ -105,3 +105,39 @@ export const MIC_SAMPLE_RATE = 16000;
 export const MIC_CHUNK_MS = 100;
 /** The relay's speech output is 24 kHz mono 16-bit PCM (design.md, "Message schema"). */
 export const SPEECH_SAMPLE_RATE = 24000;
+
+// Input slots, coach skin and recap (skeleton-extensions design.md, "Named constants").
+// Stroke distances are in width units: touch CSS pixels divided by the canvas CSS width, air-pen image-width units.
+
+/** In width units. 0.4% of the width is about 1.4 px on a 360 px phone canvas and 2.6 px at 640 px. It drops the repeated points of a held finger and sub-pixel jitter while keeping curve shape. Air fingertip jitter of 0.005 to 0.01 is still sampled, which normalisation and the App's checker tolerate. */
+export const MIN_STROKE_POINT_DISTANCE = 0.004;
+/** Ten seconds of pointer events at about 60 per second, or twenty seconds of air-pen at 30 fps. A letter takes one to three seconds; the cap only stops a stuck pen-down from growing memory. */
+export const MAX_STROKE_POINTS = 600;
+/** Longer bounding-box side of a stroke attempt, in width units. 3% of the width is a tap or a hand tremor, not a letter, and about 3 to 6 times air fingertip jitter (0.005 to 0.01), so jitter alone never forms a shape. Below this the attempt is not normalisable and the Checker is not called. */
+export const MIN_STROKE_EXTENT = 0.03;
+/** Hand landmark index of the index fingertip. Fixed by the MediaPipe hand model, like HAND_WRIST. */
+export const HAND_INDEX_TIP = 8;
+/** A word or short phrase for a child (ages 4 to 8) in any of the four languages takes 1 to 4 seconds. 8 s leaves time to think after pressing, and bounds audio cost and the Transcribe session. */
+export const MAX_PUSH_TO_TALK_MS = 8000;
+/** Same value as the relay's TRANSCRIPTION_TIMEOUT_MS: the learner should not wait longer than this for text after letting go. */
+export const TRANSCRIPT_WAIT_MS = 10000;
+/** A spoken or typed answer here is a word or a short phrase. 200 code points covers a phrase in Tamil or Hindi (multi-code-point graphemes) and stays under the relay's MAX_FIELD_CHARS of 500. */
+export const MAX_TRANSCRIPT_CHARS = 200;
+/** A four-line rhyme or three short sentences is about 150 to 300 characters. 400 code points leaves room for Tamil and Hindi and keeps the panel readable on a phone without scrolling. The relay uses the same value. */
+export const MAX_RECAP_CHARS = 400;
+/** A short Bedrock Converse call returns in about 1 to 4 seconds. The Plain_Recap is already on screen, so waiting costs nothing, but swapping the text after many seconds would disturb a child who is reading, so late replies are dropped. */
+export const RECAP_TIMEOUT_MS = 8000;
+/** A lesson has at most a few dozen items; 20 labels per list bounds the request size (20 x 40 chars is far under the relay's MAX_MESSAGE_BYTES of 16 KB). Extra labels are dropped from the request; the Plain_Recap still lists all of them. */
+export const RECAP_MAX_LABELS = 20;
+/** An item label is a word or short phrase. */
+export const RECAP_LABEL_MAX_CHARS = 40;
+/** Nearly opaque bone-white so the sheet reads against the dark background at WCAG AA contrast, with a slight translucence that keeps the ghost look. */
+export const GHOST_FILL_ALPHA = 0.9;
+/** A small bob that is noticeable but never distracting or hiding landmarks. Zero under Reduced_Motion. */
+export const GHOST_BOB_PX = 3;
+/** One slow cycle every three seconds: calm, and far below any flashing rate. */
+export const GHOST_BOB_PERIOD_MS = 3000;
+/** Pen-down key for the air pen. A letter that does not clash with the Air Braille keys F, D, S, J, K, L. Ignored while a text field has focus. */
+export const PEN_KEY = 'p';
+/** Push-to-talk key for spoken answers. Does not clash with the Air Braille keys or PEN_KEY. Ignored while a text field has focus. */
+export const TALK_KEY = 't';

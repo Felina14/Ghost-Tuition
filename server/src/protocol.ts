@@ -1,4 +1,4 @@
-import type { ClientMessage, VoiceEvent } from '../../skeleton/voice/events';
+import type { ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
 import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES } from './limits';
 
 export type ProtocolErrorCode = 'too_large' | 'bad_json' | 'bad_version' | 'bad_type' | 'bad_field';
@@ -14,21 +14,30 @@ const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 const bad = (code: ProtocolErrorCode, fatal = false): ParseResult => ({ ok: false, code, fatal });
 
+const SPEECH_LANGUAGES: readonly SpeechLanguage[] = ['en-IN', 'en-US', 'ta-IN', 'hi-IN'];
+
+/** `coach` is required on every Voice_Event (Req 10.14). */
+function coachOf(v: unknown): CoachSkinId | null {
+  return v === 'bones' || v === 'ghost' ? v : null;
+}
+
 function voiceEvent(e: unknown): VoiceEvent | null {
   if (!isObj(e)) return null;
+  const coach = coachOf(e['coach']);
+  if (coach === null) return null;
   switch (e['type']) {
     case 'lesson-start':
-      return text(e['lessonId']) && text(e['item']) ? { type: 'lesson-start', lessonId: e['lessonId'], item: e['item'] } : null;
+      return text(e['lessonId']) && text(e['item']) ? { type: 'lesson-start', coach, lessonId: e['lessonId'], item: e['item'] } : null;
     case 'mistake':
       return text(e['item']) && text(e['code']) && text(e['bodyPart']) && text(e['expected']) && text(e['actual']) && text(e['hint'])
-        ? { type: 'mistake', item: e['item'], code: e['code'], bodyPart: e['bodyPart'], expected: e['expected'], actual: e['actual'], hint: e['hint'] }
+        ? { type: 'mistake', coach, item: e['item'], code: e['code'], bodyPart: e['bodyPart'], expected: e['expected'], actual: e['actual'], hint: e['hint'] }
         : null;
     case 'success':
       return text(e['item']) && typeof e['streak'] === 'number' && Number.isInteger(e['streak']) && e['streak'] >= 0 && e['streak'] <= 1_000_000
-        ? { type: 'success', item: e['item'], streak: e['streak'] }
+        ? { type: 'success', coach, item: e['item'], streak: e['streak'] }
         : null;
     case 'question':
-      return text(e['item']) && text(e['text']) ? { type: 'question', item: e['item'], text: e['text'] } : null;
+      return text(e['item']) && text(e['text']) ? { type: 'question', coach, item: e['item'], text: e['text'] } : null;
     default:
       return null;
   }
@@ -56,8 +65,16 @@ export function parseClientMessage(raw: string): ParseResult {
       const event = voiceEvent(m['event']);
       return text(m['id']) && event ? { ok: true, message: { v: 1, type: 'voice_event', id: m['id'], event } } : bad('bad_field');
     }
-    case 'audio_start':
-      return text(m['id']) && m['sampleRate'] === 16000 && m['format'] === 'pcm_s16le' ? { ok: true, message: { v: 1, type: 'audio_start', id: m['id'], sampleRate: 16000, format: 'pcm_s16le' } } : bad('bad_field');
+    case 'audio_start': {
+      // `purpose` is required (Req 7.1). Task 16.3 adds the rule that `answer` needs a language and the Transcribe path.
+      const purpose = m['purpose'];
+      if (purpose !== 'question' && purpose !== 'answer') return bad('bad_field');
+      const language = SPEECH_LANGUAGES.find((l) => l === m['language']);
+      if (m['language'] !== undefined && language === undefined) return bad('bad_field');
+      return text(m['id']) && m['sampleRate'] === 16000 && m['format'] === 'pcm_s16le'
+        ? { ok: true, message: { v: 1, type: 'audio_start', id: m['id'], sampleRate: 16000, format: 'pcm_s16le', purpose, ...(language !== undefined ? { language } : {}) } }
+        : bad('bad_field');
+    }
     case 'audio_chunk':
       return text(m['id']) && typeof m['seq'] === 'number' && Number.isInteger(m['seq']) && m['seq'] >= 0 && typeof m['data'] === 'string' && m['data'].length > 0 && BASE64.test(m['data'])
         ? { ok: true, message: { v: 1, type: 'audio_chunk', id: m['id'], seq: m['seq'], data: m['data'] } }

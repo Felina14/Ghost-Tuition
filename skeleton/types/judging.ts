@@ -1,4 +1,6 @@
 import type { LandmarkFrame, NormalisedFrame } from './frame';
+import type { NormalisedStrokes, Stroke } from './stroke';
+import type { Transcript } from './transcript';
 
 export type JsonValue = string | number | boolean | null | readonly JsonValue[] | JsonObject;
 export interface JsonObject {
@@ -20,9 +22,19 @@ export type CheckResult =
   | { readonly status: 'uncertain' }
   | { readonly status: 'mistake'; readonly mistake: MistakeEvent };
 
-export interface Checker<TTarget> {
+/** The kinds of input a Checker can judge: landmark frames, normalised strokes or a transcript. */
+export type InputSlot = 'frame' | 'stroke' | 'transcript';
+
+/** What a Checker receives for each slot. */
+export interface InputBySlot {
+  readonly frame: readonly NormalisedFrame[];
+  readonly stroke: NormalisedStrokes;
+  readonly transcript: Transcript;
+}
+
+export interface Checker<TTarget, TSlot extends InputSlot = 'frame'> {
   /** Pure and deterministic. */
-  check(frames: readonly NormalisedFrame[], target: TTarget): CheckResult;
+  check(input: InputBySlot[TSlot], target: TTarget): CheckResult;
 }
 
 /** payload is a plain serialisable object. */
@@ -33,7 +45,10 @@ export interface AppEvent {
 
 export type InterpreterInput =
   | { readonly kind: 'frame'; readonly t: number; readonly normalised: NormalisedFrame; readonly raw: LandmarkFrame }
-  | { readonly kind: 'key'; readonly t: number; readonly key: string };
+  | { readonly kind: 'key'; readonly t: number; readonly key: string }
+  | { readonly kind: 'stroke'; readonly t: number; readonly stroke: Stroke }
+  | { readonly kind: 'attempt-end'; readonly t: number }
+  | { readonly kind: 'transcript'; readonly t: number; readonly transcript: Transcript };
 
 /** A pure reducer: reads no clock, camera, network or audio. All timing comes from input.t. */
 export interface Interpreter<S> {

@@ -115,7 +115,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       controls?.destroy();
       controlsHost.replaceChildren();
       player = null;
-      if (item) {
+      if (item && item.recording !== undefined) {
         const text = recordings[recordingPath(ctx.app.path, item.recording)];
         const parsed = text === undefined ? null : parseRecording(text);
         if (parsed && parsed.ok) {

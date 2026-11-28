@@ -178,7 +178,7 @@ describe('push-to-talk', () => {
   it('press starts an utterance, audio goes out as 16 kHz chunks in order, release sends the rest and ends it', async () => {
     const s = setup();
     await s.ptt.press();
-    expect(s.sent).toEqual([{ v: 1, type: 'audio_start', id: 'u0', sampleRate: 16000, format: 'pcm_s16le' }]);
+    expect(s.sent).toEqual([{ v: 1, type: 'audio_start', id: 'u0', sampleRate: 16000, format: 'pcm_s16le', purpose: 'question' }]);
     s.speak(new Float32Array(48000 * 0.25).fill(0.2)); // 250 ms at 48 kHz
     s.ptt.release();
     const kinds = s.sent.map((m) => m.type);

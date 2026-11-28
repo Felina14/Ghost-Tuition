@@ -14,21 +14,21 @@
 
 ## Tasks
 
-- [ ] 1. Constants and shared types
-  - [ ] 1.1 Add the new constants to `skeleton/constants.ts`
+- [x] 1. Constants and shared types
+  - [x] 1.1 Add the new constants to `skeleton/constants.ts`
     - `MIN_STROKE_POINT_DISTANCE`, `MAX_STROKE_POINTS`, `MIN_STROKE_EXTENT`, `HAND_INDEX_TIP`, `MAX_PUSH_TO_TALK_MS`, `TRANSCRIPT_WAIT_MS`, `MAX_TRANSCRIPT_CHARS`, `MAX_RECAP_CHARS`, `RECAP_TIMEOUT_MS`, `RECAP_MAX_LABELS`, `RECAP_LABEL_MAX_CHARS`, `GHOST_FILL_ALPHA`, `GHOST_BOB_PX`, `GHOST_BOB_PERIOD_MS`, `PEN_KEY`, `TALK_KEY`, each with its rationale comment.
     - Extend `skeleton/constants.test.ts` so every new constant has a rationale comment and a value in its documented range.
     - _Requirements: 2.8, 4.10, 6.10, 8.4, 12.6, 13.7, 15.8_
-  - [ ] 1.2 Define the stroke, transcript, coach and recap types in `skeleton/types/`
+  - [x] 1.2 Define the stroke, transcript, coach and recap types in `skeleton/types/`
     - `StrokeSource`, `StrokePoint`, `Stroke`, `NormalisedStroke`, `NormalisedStrokes`, `SpeechLanguage`, `Transcript`, `CoachSkinId`, `CoachExpression`, `SessionRecap`, `RecapStyle`, `RecapRequest`, `RecapGenerator`. All readonly, serialisable, no `any`.
     - _Requirements: 1.9, 10.3, 11.2_
-  - [ ] 1.3 Extend the judging types
+  - [x] 1.3 Extend the judging types
     - `InputSlot`, `InputBySlot`, `Checker<TTarget, TSlot extends InputSlot = 'frame'>`, and three new `InterpreterInput` kinds: `stroke`, `attempt-end`, `transcript`. Existing call sites keep compiling because the slot defaults to `'frame'`.
     - _Requirements: 1.7, 9.5_
-  - [ ] 1.4 Extend the manifest types
+  - [x] 1.4 Extend the manifest types
     - `inputs`, `penHand`, `speechLanguages`, `coach` on `LessonManifest`; `recording` optional on `Item`.
     - _Requirements: 1.1, 3.1, 6.2, 10.1_
-  - [ ] 1.5 Extend `skeleton/voice/events.ts` (type-only, no runtime code)
+  - [x] 1.5 Extend `skeleton/voice/events.ts` (type-only, no runtime code)
     - `coach` on all four `VoiceEvent` variants; `audio_start` with `purpose` and optional `language`; client message `recap_request`; relay messages `transcript` and `recap_text`; `unavailable` with optional `scope` and `id`. Protocol stays `v: 1`.
     - Keep the existing test that the file has only type exports, so the relay can still `import type` from it.
     - _Requirements: 7.1, 7.5, 7.6, 7.13, 10.14, 13.1, 13.4_

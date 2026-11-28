@@ -237,7 +237,7 @@ describe('voice client with a fake socket', () => {
       else s.onerror?.();
       expect(w.client.mode()).toBe('TextOnly');
       w.client.coach.handleEffect({ type: 'success', item: 'hello', streak: 1 }, false);
-      expect(w.log.captions.at(-1)).toEqual({ text: captionFor({ type: 'success', item: 'hello', streak: 1 }), source: 'local' });
+      expect(w.log.captions.at(-1)).toEqual({ text: captionFor({ type: 'success', coach: 'bones', item: 'hello', streak: 1 }), source: 'local' });
       w.client.coach.ask('hello', 'help?', false);
       expect(w.log.captions.at(-1)?.source).toBe('local');
     }

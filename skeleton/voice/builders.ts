@@ -1,32 +1,33 @@
 import type { LessonEffect } from '../lesson/engine';
-import type { ClientMessage, VoiceEvent } from './events';
+import type { AudioPurpose, ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from './events';
 
 /** Shown before the browser asks for microphone permission (Req 20.10). */
 export const MIC_EXPLANATION =
   'Bones would like to use your microphone so you can ask questions out loud. Your voice is only sent while you hold the talk button. You can type your question instead.';
 
-export function lessonStartEvent(lessonId: string, item: string): VoiceEvent {
-  return { type: 'lesson-start', lessonId, item };
+/** `coach` is filled from the manifest by the lesson runtime (task 15.2); `bones` until then. */
+export function lessonStartEvent(lessonId: string, item: string, coach: CoachSkinId = 'bones'): VoiceEvent {
+  return { type: 'lesson-start', coach, lessonId, item };
 }
 
 /** Builds a Voice_Event from a lesson engine effect. Effects that Bones does not speak about give undefined. */
-export function eventFromEffect(effect: LessonEffect): VoiceEvent | undefined {
+export function eventFromEffect(effect: LessonEffect, coach: CoachSkinId = 'bones'): VoiceEvent | undefined {
   switch (effect.type) {
     case 'mistake': {
       const m = effect.mistake;
-      return { type: 'mistake', item: effect.item, code: m.code, bodyPart: m.bodyPart, expected: m.expected, actual: m.actual, hint: m.hint };
+      return { type: 'mistake', coach, item: effect.item, code: m.code, bodyPart: m.bodyPart, expected: m.expected, actual: m.actual, hint: m.hint };
     }
     case 'success':
-      return { type: 'success', item: effect.item, streak: effect.streak };
+      return { type: 'success', coach, item: effect.item, streak: effect.streak };
     default:
       return undefined;
   }
 }
 
 /** A question from a text box or a voice transcript. Works with no microphone permission (Req 20.9). */
-export function questionEvent(item: string, text: string): VoiceEvent | undefined {
+export function questionEvent(item: string, text: string, coach: CoachSkinId = 'bones'): VoiceEvent | undefined {
   const trimmed = text.trim();
-  return trimmed.length === 0 ? undefined : { type: 'question', item, text: trimmed };
+  return trimmed.length === 0 ? undefined : { type: 'question', coach, item, text: trimmed };
 }
 
 export function voiceEventMessage(id: string, event: VoiceEvent): ClientMessage {
@@ -41,8 +42,9 @@ export function pingMessage(t: number): ClientMessage {
   return { v: 1, type: 'ping', t };
 }
 
-export function audioStartMessage(id: string): ClientMessage {
-  return { v: 1, type: 'audio_start', id, sampleRate: 16000, format: 'pcm_s16le' };
+/** `purpose` is `question` (Nova Sonic) unless the push-to-talk answer flow of task 14 asks for `answer`, which needs a language. */
+export function audioStartMessage(id: string, purpose: AudioPurpose = 'question', language?: SpeechLanguage): ClientMessage {
+  return { v: 1, type: 'audio_start', id, sampleRate: 16000, format: 'pcm_s16le', purpose, ...(language !== undefined ? { language } : {}) };
 }
 
 export function audioChunkMessage(id: string, seq: number, data: string): ClientMessage {

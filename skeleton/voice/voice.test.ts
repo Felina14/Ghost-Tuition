@@ -11,7 +11,7 @@ import { cooldownStep, EMPTY_COOLDOWN, type CooldownState } from './cooldown';
 import type { ClientMessage, RelayMessage, VoiceEvent } from './events';
 import { acceptsAudio, startVoiceMode, voiceModeStep, type VoiceModeInput, type VoiceModeState } from './mode';
 
-const mistake: VoiceEvent = { type: 'mistake', item: 'hello', code: 'c', bodyPart: 'Left hand', expected: 'chin', actual: 'cheek', hint: 'move to chin' };
+const mistake: VoiceEvent = { type: 'mistake', coach: 'bones', item: 'hello', code: 'c', bodyPart: 'Left hand', expected: 'chin', actual: 'cheek', hint: 'move to chin' };
 
 // ---- Fakes ----------------------------------------------------------------------------------
 
@@ -51,15 +51,15 @@ const audioMsg: RelayMessage = { v: 1, type: 'audio', id: 'x', utteranceId: 'u',
 
 describe('captionFor', () => {
   it('builds text from the event fields for all four types', () => {
-    expect(captionFor({ type: 'lesson-start', lessonId: 'demo', item: 'hello' })).toContain('hello');
+    expect(captionFor({ type: 'lesson-start', coach: 'bones', lessonId: 'demo', item: 'hello' })).toContain('hello');
     const m = captionFor(mistake);
     for (const part of ['Left hand', 'move to chin', 'chin', 'cheek']) expect(m).toContain(part);
-    expect(captionFor({ type: 'success', item: 'hello', streak: 3 })).toContain('3 in a row');
-    expect(captionFor({ type: 'success', item: 'hello', streak: 1 })).not.toContain('in a row');
-    expect(captionFor({ type: 'question', item: 'hello', text: 'why?' })).toContain('"why?"');
+    expect(captionFor({ type: 'success', coach: 'bones', item: 'hello', streak: 3 })).toContain('3 in a row');
+    expect(captionFor({ type: 'success', coach: 'bones', item: 'hello', streak: 1 })).not.toContain('in a row');
+    expect(captionFor({ type: 'question', coach: 'bones', item: 'hello', text: 'why?' })).toContain('"why?"');
   });
   it('is deterministic', () => {
-    fc.assert(fc.property(fc.string(), fc.string(), (a, b) => captionFor({ type: 'question', item: a, text: b }) === captionFor({ type: 'question', item: a, text: b })));
+    fc.assert(fc.property(fc.string(), fc.string(), (a, b) => captionFor({ type: 'question', coach: 'bones', item: a, text: b }) === captionFor({ type: 'question', coach: 'bones', item: a, text: b })));
   });
 });
 
@@ -67,13 +67,13 @@ describe('builders', () => {
   it('maps engine effects to Voice_Events', () => {
     const e: LessonEffect = { type: 'mistake', item: 'hello', mistake: { code: 'c', bodyPart: 'Left hand', expected: 'chin', actual: 'cheek', hint: 'move to chin' } };
     expect(eventFromEffect(e)).toEqual(mistake);
-    expect(eventFromEffect({ type: 'success', item: 'hello', streak: 2 })).toEqual({ type: 'success', item: 'hello', streak: 2 });
+    expect(eventFromEffect({ type: 'success', item: 'hello', streak: 2 })).toEqual({ type: 'success', coach: 'bones', item: 'hello', streak: 2 });
     expect(eventFromEffect({ type: 'item-passed', item: 'hello' })).toBeUndefined();
     expect(eventFromEffect({ type: 'lesson-complete' })).toBeUndefined();
   });
   it('lesson-start, question and message envelopes', () => {
-    expect(lessonStartEvent('demo', 'hello')).toEqual({ type: 'lesson-start', lessonId: 'demo', item: 'hello' });
-    expect(questionEvent('hello', '  why?  ')).toEqual({ type: 'question', item: 'hello', text: 'why?' });
+    expect(lessonStartEvent('demo', 'hello')).toEqual({ type: 'lesson-start', coach: 'bones', lessonId: 'demo', item: 'hello' });
+    expect(questionEvent('hello', '  why?  ')).toEqual({ type: 'question', coach: 'bones', item: 'hello', text: 'why?' });
     expect(questionEvent('hello', '   ')).toBeUndefined();
     expect(voiceEventMessage('i', mistake)).toEqual({ v: 1, type: 'voice_event', id: 'i', event: mistake });
     expect(helloMessage('c1')).toEqual({ v: 1, type: 'hello', clientId: 'c1' });
@@ -227,7 +227,7 @@ describe('voice coach', () => {
     c.handleEffect({ type: 'success', item: 'hello', streak: 2 }, false);
     expect(w.log.sent).toHaveLength(0);
     expect(w.log.indications).toBe(0);
-    expect(w.log.captions).toEqual([{ text: captionFor({ type: 'success', item: 'hello', streak: 2 }), source: 'local' }]);
+    expect(w.log.captions).toEqual([{ text: captionFor({ type: 'success', coach: 'bones', item: 'hello', streak: 2 }), source: 'local' }]);
   });
 
   it('a failed send falls back to a local caption', () => {
@@ -279,10 +279,10 @@ describe('P27 voice cooldown and Paused suppression', () => {
     .tuple(fc.constantFrom('a', 'b'), fc.constantFrom('lesson-start', 'mistake', 'success', 'question'))
     .map(([item, type]): VoiceEvent => {
       switch (type) {
-        case 'lesson-start': return { type, lessonId: 'L', item };
-        case 'mistake': return { type, item, code: 'c', bodyPart: 'b', expected: 'e', actual: 'a', hint: 'h' };
-        case 'success': return { type, item, streak: 1 };
-        default: return { type: 'question', item, text: 'q' };
+        case 'lesson-start': return { type, coach: 'bones', lessonId: 'L', item };
+        case 'mistake': return { type, coach: 'bones', item, code: 'c', bodyPart: 'b', expected: 'e', actual: 'a', hint: 'h' };
+        case 'success': return { type, coach: 'bones', item, streak: 1 };
+        default: return { type: 'question', coach: 'bones', item, text: 'q' };
       }
     });
   const stream = fc.array(fc.record({ dt: fc.integer({ min: 0, max: 3000 }), event: eventArb, paused: fc.boolean() }), { maxLength: 80 });

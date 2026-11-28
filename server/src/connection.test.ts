@@ -79,7 +79,7 @@ function setup(opts: { transcriptionEnabled?: boolean; gateMax?: number } = {}) 
   });
   const say = (m: ClientMessage | Record<string, unknown>): void => conn.onMessage(JSON.stringify(m));
   const hello = (): void => say({ v: 1, type: 'hello', clientId: 'c1' });
-  const event = (id: string, text = 'why?'): void => say({ v: 1, type: 'voice_event', id, event: { type: 'question', item: 'hello', text } });
+  const event = (id: string, text = 'why?'): void => say({ v: 1, type: 'voice_event', id, event: { type: 'question', coach: 'bones', item: 'hello', text } });
   return { conn, sonic, timers, sent, logs, closes, gate, say, hello, event, types: () => sent.map((m) => m.type) };
 }
 
@@ -172,7 +172,7 @@ describe('speaking a turn', () => {
     t.event('e1', 'why?');
     expect(t.sent.at(-1)).toEqual({ v: 1, type: 'ack', id: 'e1' });
     expect(t.sonic.speaks).toHaveLength(1);
-    expect(t.sonic.speaks[0]?.request).toEqual({ systemPrompt: SYSTEM_PROMPT, userText: buildUserTurn({ type: 'question', item: 'hello', text: 'why?' }) });
+    expect(t.sonic.speaks[0]?.request).toEqual({ systemPrompt: SYSTEM_PROMPT, userText: buildUserTurn({ type: 'question', coach: 'bones', item: 'hello', text: 'why?' }) });
     expect(t.types()).toEqual(['ready', 'ack']);
   });
 
@@ -286,7 +286,7 @@ describe('unavailable mapping (Req 21.7)', () => {
 });
 
 describe('push-to-talk transcription (Req 20.4, 20.9)', () => {
-  const start = (t: ReturnType<typeof setup>, id = 'u1'): void => t.say({ v: 1, type: 'audio_start', id, sampleRate: 16000, format: 'pcm_s16le' });
+  const start = (t: ReturnType<typeof setup>, id = 'u1'): void => t.say({ v: 1, type: 'audio_start', id, sampleRate: 16000, format: 'pcm_s16le', purpose: 'question' });
   const chunk = (t: ReturnType<typeof setup>, seq: number, data = 'AAAA', id = 'u1'): void => t.say({ v: 1, type: 'audio_chunk', id, seq, data });
 
   it('forwards the audio in order to a listen-only stream and returns only the transcript', () => {
@@ -409,7 +409,7 @@ describe('session and cleanup', () => {
     const t = setup();
     t.hello();
     t.event('e1');
-    t.say({ v: 1, type: 'audio_start', id: 'u1', sampleRate: 16000, format: 'pcm_s16le' });
+    t.say({ v: 1, type: 'audio_start', id: 'u1', sampleRate: 16000, format: 'pcm_s16le', purpose: 'question' });
     t.conn.onClose();
     expect((t.sonic.speaks[0] as FakeSpeak).cancelled).toBe(true);
     expect((t.sonic.transcribes[0] as FakeTranscribe).cancelled).toBe(true);
@@ -434,13 +434,13 @@ describe('logging (design.md: event types and ids only)', () => {
   it('never contains question text, hints, audio or transcripts', () => {
     const t = setup();
     t.hello();
-    t.say({ v: 1, type: 'voice_event', id: 'e1', event: { type: 'question', item: 'hello', text: 'SECRET_QUESTION_TEXT' } });
-    t.say({ v: 1, type: 'voice_event', id: 'e2', event: { type: 'mistake', item: 'hello', code: 'c', bodyPart: 'BODYPART_SENTINEL', expected: 'e', actual: 'a', hint: 'HINT_SENTINEL' } });
+    t.say({ v: 1, type: 'voice_event', id: 'e1', event: { type: 'question', coach: 'bones', item: 'hello', text: 'SECRET_QUESTION_TEXT' } });
+    t.say({ v: 1, type: 'voice_event', id: 'e2', event: { type: 'mistake', coach: 'bones', item: 'hello', code: 'c', bodyPart: 'BODYPART_SENTINEL', expected: 'e', actual: 'a', hint: 'HINT_SENTINEL' } });
     const h = (t.sonic.speaks[0] as FakeSpeak).handlers;
     h.onCaption('CAPTION_SENTINEL', false);
     h.onAudio('QVVESU9TRU5USU5FTA==');
     h.onError('stream_error');
-    t.say({ v: 1, type: 'audio_start', id: 'u1', sampleRate: 16000, format: 'pcm_s16le' });
+    t.say({ v: 1, type: 'audio_start', id: 'u1', sampleRate: 16000, format: 'pcm_s16le', purpose: 'question' });
     t.say({ v: 1, type: 'audio_chunk', id: 'u1', seq: 0, data: 'QVVESU9DSFVOSw==' });
     (t.sonic.transcribes[0] as FakeTranscribe).handlers.onTranscript('TRANSCRIPT_SENTINEL');
     t.conn.onMessage('{"v":1,"type":"voice_event","id":"x","event":{"type":"question","item":"i","text":"BAD_MESSAGE_SENTINEL"');
@@ -462,7 +462,7 @@ describe('no judging logic', () => {
   it('the relay never tells the browser whether a move was right: it has no message for it', () => {
     const t = setup();
     t.hello();
-    t.say({ v: 1, type: 'voice_event', id: 'e1', event: { type: 'mistake', item: 'hello', code: 'c', bodyPart: 'hand', expected: 'chin', actual: 'cheek', hint: 'up' } });
+    t.say({ v: 1, type: 'voice_event', id: 'e1', event: { type: 'mistake', coach: 'bones', item: 'hello', code: 'c', bodyPart: 'hand', expected: 'chin', actual: 'cheek', hint: 'up' } });
     (t.sonic.speaks[0] as FakeSpeak).handlers.onCaption('Move up.', true);
     const allowed = new Set(['ready', 'ack', 'caption', 'audio', 'speech_end', 'user_transcript', 'unavailable', 'error', 'pong']);
     expect(t.types().every((x) => allowed.has(x))).toBe(true);

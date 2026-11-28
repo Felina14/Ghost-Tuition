@@ -1,0 +1,24 @@
+import type { CoachSkinId } from './coach';
+
+export type { RecapStyle } from '../voice/events';
+import type { RecapStyle } from '../voice/events';
+
+/** A read-only summary of one lesson session. It holds labels and counts only. */
+export interface SessionRecap {
+  readonly lessonId: string;
+  readonly coach: CoachSkinId;
+  /** Item labels, manifest order. */
+  readonly learned: readonly string[];
+  /** Item labels attempted but not passed, manifest order. */
+  readonly practise: readonly string[];
+  readonly totals: { readonly attempts: number; readonly mistakes: number };
+}
+
+/** What an App's recap generator returns. `creativeStyle` asks for a creative text through the relay. */
+export interface RecapRequest {
+  readonly plainText: string;
+  readonly creativeStyle?: RecapStyle;
+}
+
+/** Optional, pure: reads no clock, camera, microphone, network or Lesson_Engine. */
+export type RecapGenerator = (recap: SessionRecap) => RecapRequest;

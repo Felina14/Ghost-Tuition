@@ -1,7 +1,12 @@
 import type { LandmarkerName, NormalisationMode, NormalisedFrame, Side } from './frame';
+import type { CoachSkinId } from './coach';
+import type { SpeechLanguage } from './transcript';
 import type { CheckResult, JsonObject } from './judging';
 
 export type ItemId = string;
+
+/** The values of the manifest `inputs` list. */
+export type InputKind = 'touch' | 'air' | 'voice';
 
 export interface RecordingFrame {
   /** Milliseconds relative to the start of the recording. */
@@ -33,8 +38,8 @@ export type PassCriteria =
 export interface Item {
   readonly id: ItemId;
   readonly label: string;
-  /** Path of the recording file, relative to the app folder. */
-  readonly recording: string;
+  /** Path of the recording file, relative to the app folder. Absent for Apps that declare no landmarker, since they have nothing to demonstrate. */
+  readonly recording?: string;
   readonly citation?: Citation;
   readonly attemptWindowMs?: number;
   readonly pass: PassCriteria;
@@ -55,6 +60,14 @@ export interface LessonManifest {
   readonly normalisation: NormalisationMode;
   readonly requiredHands?: readonly Side[];
   readonly requiresCitation?: boolean;
+  /** Input slots the App uses beyond landmark frames: touch strokes, air-pen strokes, spoken or typed transcripts. */
+  readonly inputs?: readonly InputKind[];
+  /** Which hand holds the air pen. Only with the `air` input. Defaults to `right`. */
+  readonly penHand?: Side;
+  /** Languages the learner may speak in. Required with the `voice` input. */
+  readonly speechLanguages?: readonly SpeechLanguage[];
+  /** The coach character. Defaults to `bones`. */
+  readonly coach?: CoachSkinId;
   /** Ordered from most support to least support. */
   readonly supportLevels: readonly string[];
   readonly items: readonly Item[];
