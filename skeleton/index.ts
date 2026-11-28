@@ -18,6 +18,7 @@ export type { ClosestTakeResult, CrossDistance, TakeDistance, TakeDistanceMatrix
 export { createPlayer } from './player/player';
 export type { Player, PlayerOptions, PlayerState } from './player/player';
 export type { Clock } from './clock';
+export type { ConfusionConfig } from './author/confusionView';
 // Input slots (skeleton-extensions). Apps get strokes and transcripts only as Interpreter inputs or as the
 // normalised strokes and Transcript a Checker receives. The pure helpers are exported so an App's own tests
 // can build the same input the Skeleton delivers. No pointer handler, canvas, microphone or socket is exposed.

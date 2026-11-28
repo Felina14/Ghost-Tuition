@@ -50,6 +50,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
     ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),
     supportLevels: [...m.supportLevels],
+    ...(m.initialSupport !== undefined ? { initialSupport: m.initialSupport } : {}),
     ...(m.demoSpeeds ? { demoSpeeds: { ...m.demoSpeeds } } : {}),
     ...(m.lessonNotes ? { lessonNotes: [...m.lessonNotes] } : {}),
     items: m.items.map(item),

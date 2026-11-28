@@ -25,7 +25,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'demoSpeeds', 'lessonNotes', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -292,6 +292,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
     supportLevels: supportLevels as string[],
+    ...(doc['initialSupport'] !== undefined ? { initialSupport: doc['initialSupport'] as string } : {}),
     ...(doc['demoSpeeds'] !== undefined ? { demoSpeeds: { ...(doc['demoSpeeds'] as Record<string, number>) } } : {}),
     ...(doc['lessonNotes'] !== undefined ? { lessonNotes: [...(doc['lessonNotes'] as string[])] } : {}),
     items: items.map((x) => x.item),

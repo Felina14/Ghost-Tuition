@@ -4,6 +4,7 @@ import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judgi
 import type { RecapGenerator } from '../types/recap';
 import type { Item, Recording } from '../types/lesson';
 import type { FeatureSpec } from '../checker/features';
+import type { ConfusionConfig } from '../author/confusionView';
 
 /**
  * What an App registers (Req 25.1). An App is its lesson.json plus this: a Checker or an
@@ -30,6 +31,11 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
    * recording which of them can be graded (`gradeability`): Author Mode warns the author, and the learner is told what cannot be checked.
    */
   readonly features?: (item: Item) => readonly FeatureSpec[];
+  /**
+   * Optional. Lets Author_Mode list the items of this App whose takes are too alike: the landmarks to compare on and the distance at or below which a pair is
+   * too alike. Advice only; it changes nothing.
+   */
+  readonly confusion?: ConfusionConfig;
   /** True when the App can be used without the camera, for example with the keyboard (Req 2.3, 23.4). */
   readonly nonCameraPath?: boolean;
 }

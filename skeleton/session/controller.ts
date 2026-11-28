@@ -24,6 +24,8 @@ export interface CoachLike {
    * lesson. A coach that does not implement it simply says nothing.
    */
   notifyUnseen?(item: string, unseen: readonly UnseenFeature[], paused: boolean): void;
+  /** Optional. The lesson's own line for an item (`Item.prompt`): the coach shows it as a caption and may speak it. It never changes the lesson. */
+  sayPrompt?(item: string, text: string, paused: boolean): void;
 }
 
 /** What the session needs from the Avatar. */
@@ -168,11 +170,22 @@ export function createSessionController(deps: SessionDeps): SessionController {
   // The Interpreter is suspended until the gate is Active (Calibrating) and after loss (Paused).
   if (host && !active()) host = hostStep(host, { kind: 'suspend' }).host;
 
+  // The lesson's own line for an item (`Item.prompt`) is said once when the item becomes the current one, and again on a retry. It is output only.
+  let promptedItem: string | null = null;
+  function promptCurrent(): void {
+    const id = lesson.state.currentItem;
+    if (!started || id === null || id === promptedItem) return;
+    promptedItem = id;
+    const item = currentItem();
+    if (item?.prompt !== undefined) coach.sayPrompt?.(item.id, item.prompt, paused());
+  }
+
   function apply(action: Action): void {
     const out = stepSession(lesson, action, manifest);
     lesson = out.session;
     notice = out.notice ?? null;
     for (const effect of out.effects) coach.handleEffect(effect, paused());
+    promptCurrent();
   }
 
   function dispatchResult(result: CheckResult): void {
@@ -180,6 +193,9 @@ export function createSessionController(deps: SessionDeps): SessionController {
     if (!active() || item === null) return; // never judged outside Active
     avatar.showResult(result);
     hasResult = true;
+    // A result that counts (correct or a mistake) ends the attempt, whichever input it came from: a spoken answer must not leave a signing attempt open to
+    // produce a second result for the same item or the next one. An uncertain result changes nothing, so an attempt in progress carries on.
+    if (result.status !== 'uncertain') resetAttempt();
     apply({ type: 'result', item, result });
     observe((o) => o.result(item, { verdict: result.status, mistakeCode: result.status === 'mistake' ? result.mistake.code : '' }, deps.now()));
     // An uncertain result that says what could not be seen: tell the learner once per attempt. The engine ignored it above (no attempt,
@@ -300,6 +316,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
       started = true;
       if (host && active()) host = hostStep(host, { kind: 'resume' }).host;
       coach.startLesson(manifest.id, lesson.state.currentItem ?? '', paused());
+      promptCurrent();
       observeStart();
       notify();
     },
@@ -319,6 +336,8 @@ export function createSessionController(deps: SessionDeps): SessionController {
       avatar.clearResult();
       hasResult = false;
       resetAttempt();
+      promptedItem = null; // asked again: a retry repeats the lesson's line
+      promptCurrent();
       if (deps.checker && lesson.state.currentItem !== null) armed = true;
       resetGesture();
       observeStart();

@@ -1148,6 +1148,67 @@
   margin-top: var(--bones-space-3);
 }
 
+/* ---- Several takes, notes, citation and the confusion view (Author_Mode and the lesson screen) ----------------- */
+
+.bones-note-list,
+.bones-takes-list,
+.bones-confusion-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  margin: var(--bones-space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bones-note-row,
+.bones-confusion-row,
+.bones-card-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bones-space-2);
+  color: var(--bones-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.bones-card-note {
+  font-size: 0.9375rem;
+}
+
+.bones-take {
+  padding: var(--bones-space-3);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  background: var(--bones-surface);
+}
+
+.bones-take-title {
+  margin: 0 0 var(--bones-space-2);
+}
+
+.bones-takes,
+.bones-confusion {
+  margin-top: var(--bones-space-3);
+}
+
+.bones-citation {
+  overflow-wrap: anywhere;
+}
+
+.bones-citation-link {
+  color: var(--bones-accent-warm);
+  font-weight: 700;
+}
+
+.bones-take-picker {
+  display: block;
+  margin-top: var(--bones-space-2);
+}
+
+.bones-lesson-notes {
+  margin: var(--bones-space-2) 0;
+}
+
 /* ---- Styleguide route (/styleguide) ----------------------------------------------------------------------- */
 
 .bones-sg-intro {

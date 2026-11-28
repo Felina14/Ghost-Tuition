@@ -41,6 +41,12 @@ export function questionEvent(item: string, text: string, coach: CoachSkinId = '
   return trimmed.length === 0 ? undefined : { type: 'question', coach, item, text: trimmed };
 }
 
+/** The lesson's own line for an item (`Item.prompt`). With no text there is nothing to say and the result is undefined. */
+export function promptEvent(item: string, text: string, coach: CoachSkinId = 'bones'): VoiceEvent | undefined {
+  const trimmed = text.trim();
+  return trimmed.length === 0 ? undefined : { type: 'prompt', coach, item, text: trimmed };
+}
+
 export function voiceEventMessage(id: string, event: VoiceEvent): ClientMessage {
   return { v: 1, type: 'voice_event', id, event };
 }

@@ -29,10 +29,13 @@ function itemOf(manifest: LessonManifest, id: ItemId): Item | undefined {
   return manifest.items.find((i) => i.id === id);
 }
 
-/** Item ids of a level in manifest order, without duplicates, limited to items the manifest defines. */
+/**
+ * Item ids of a level in manifest order, without duplicates, limited to items the manifest defines. A level that is `unavailable` has none: it is never started,
+ * and it does not hold the lesson back (the shell says why it is not there).
+ */
 function levelItems(manifest: LessonManifest, levelIndex: number): ItemId[] {
   const level = manifest.levels[levelIndex];
-  if (!level) return [];
+  if (!level || level.unavailable !== undefined) return [];
   return [...new Set(level.items)].filter((id) => itemOf(manifest, id) !== undefined);
 }
 
@@ -86,11 +89,12 @@ function make(state: Omit<LessonState, never>): LessonState {
   return Object.freeze(state);
 }
 
-/** Starting state: nothing attempted, the most supportive level, the first item selected. */
+/** Starting state: nothing attempted, the manifest's `initialSupport` (the most supportive level when it names none), the first item selected. */
 export function initialLessonState(manifest: LessonManifest): LessonState {
   const items: Record<ItemId, ItemProgress> = {};
   for (const item of manifest.items) items[item.id] = fresh();
-  const base: LessonState = { items, currentItem: null, supportLevel: 0, complete: false };
+  const start = manifest.initialSupport === undefined ? -1 : manifest.supportLevels.indexOf(manifest.initialSupport);
+  const base: LessonState = { items, currentItem: null, supportLevel: Math.max(0, start), complete: false };
   return finish(base, manifest);
 }
 

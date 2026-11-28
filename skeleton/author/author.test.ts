@@ -239,7 +239,7 @@ describe('save as a local download', () => {
   it('the Author Mode code has no network, socket or beacon calls at all', () => {
     const dir = new URL('.', import.meta.url);
     const files = readdirSync(dir).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts'));
-    expect(files.sort()).toEqual(['logic.ts', 'recording.ts', 'screen.ts']);
+    expect(files.sort()).toEqual(['confusionPanel.ts', 'confusionView.ts', 'logic.ts', 'recording.ts', 'screen.ts', 'takeBook.ts', 'takesPanel.ts']);
     for (const n of files) {
       const code = readFileSync(new URL(n, dir), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*') && !l.trim().startsWith('/*')).join('\n');
       expect(code, n).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|navigator\./);

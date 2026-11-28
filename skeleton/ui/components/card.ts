@@ -9,6 +9,8 @@ export interface AppCardOptions {
   readonly audience: string | null;
   /** Falls back to the default icon. */
   readonly icon?: IconId;
+  /** Short notes the App gives about itself (its `lessonNotes`), each shown under the line with a small icon. Absent or empty: none. */
+  readonly notes?: readonly string[];
   readonly onStart: () => void;
 }
 
@@ -24,6 +26,11 @@ export function appCard(doc: Document, opts: AppCardOptions): HTMLButtonElement 
   const text = h(doc, 'span', 'bones-card-text');
   text.append(h(doc, 'span', 'bones-card-title', opts.title), h(doc, 'span', 'bones-card-line', opts.description));
   if (opts.audience !== null && opts.audience.trim() !== '') text.append(h(doc, 'span', 'bones-card-audience', opts.audience));
+  for (const note of opts.notes ?? []) {
+    const row = h(doc, 'span', 'bones-card-note');
+    row.append(iconSvg(doc, 'spark'), h(doc, 'span', undefined, note));
+    text.append(row);
+  }
   card.append(icon, text);
   card.addEventListener('click', () => opts.onStart());
   return card;

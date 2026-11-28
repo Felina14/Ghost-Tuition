@@ -123,3 +123,23 @@ describe('the not-visible prompt', () => {
     );
   });
 });
+
+// The lesson's own line for an item: phrased kindly, kept inside one data block, never judged.
+describe('the prompt prompt', () => {
+  const p = buildUserTurn({ type: 'prompt', coach: 'bones', item: 'ask-hello', text: 'What did I say?' });
+
+  it('puts the line between data tags and tells the coach not to answer it or to judge', () => {
+    expect(p).toMatch(/<data>.*ask-hello.*What did I say\?.*<\/data>/);
+    expect(p).toMatch(/Do not answer it yourself/i);
+    expect(p).toMatch(/whether they are right/i);
+  });
+
+  it('keeps hostile text in the line inside the single data block', () => {
+    fc.assert(
+      fc.property(fc.string(), (text) => {
+        const q = buildUserTurn({ type: 'prompt', coach: 'bones', item: 'i', text });
+        return (q.match(/<data>/g) ?? []).length === 1 && (q.match(/<\/data>/g) ?? []).length === 1 && q.endsWith('</data>');
+      }),
+    );
+  });
+});

@@ -123,6 +123,8 @@ export interface LessonManifest {
   readonly practiceTest?: boolean;
   /** Ordered from most support to least support. */
   readonly supportLevels: readonly string[];
+  /** The support level a lesson starts at, one of `supportLevels`. Absent: the first (the most support). Mistakes move the lesson towards the first level, and a streak of correct answers away from it. */
+  readonly initialSupport?: string;
   /** Demonstration speed for a support level, within the Player's range. A level that is not listed plays at normal speed. */
   readonly demoSpeeds?: Readonly<Record<string, number>>;
   /** Short notes shown on the lesson screen, for example what the App is and what it checks. */

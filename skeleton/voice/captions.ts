@@ -19,6 +19,8 @@ export function captionFor(event: VoiceEvent, coach: CoachSkinId = event.coach):
       return event.streak > 1 ? `Correct! ${event.streak} in a row on ${event.item}.` : `Correct! Nice work on ${event.item}.`;
     case 'not-visible':
       return unseenCaption(event.bodyParts.map((bodyPart) => ({ bodyPart })));
+    case 'prompt':
+      return event.text;
     case 'question':
       return `You asked: "${event.text}". Spoken answers are not available right now.`;
   }

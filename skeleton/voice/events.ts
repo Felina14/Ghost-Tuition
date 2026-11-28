@@ -18,6 +18,8 @@ export type VoiceEvent =
   | { type: 'mistake'; coach: CoachSkinId; item: string; code: string; bodyPart: string; expected: string; actual: string; hint: string }
   | { type: 'success'; coach: CoachSkinId; item: string; streak: number }
   | { type: 'question'; coach: CoachSkinId; item: string; text: string }
+  /** A line the lesson itself has for the learner when an item starts, for example a question the App asks. The coach says it kindly; it never answers it. */
+  | { type: 'prompt'; coach: CoachSkinId; item: string; text: string }
   /**
    * The learner's body parts that a checker could not see during an attempt. Not a mistake and not a judgement: the coach only asks the
    * learner to turn slightly or slow down. 1 to 8 names.

@@ -27,6 +27,7 @@
     "slow-motion",
     "normal"
   ],
+  "initialSupport": "normal",
   "demoSpeeds": {
     "slow-motion": 0.5,
     "normal": 1

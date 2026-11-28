@@ -56,6 +56,7 @@ function shapeViolations(d: Doc): string[] {
   if (d['practiceTest'] !== true) out.push('practiceTest');
   if (d['requiresCitation'] !== true) out.push('requiresCitation');
   if ('featured' in d) out.push('featured');
+  if (d['initialSupport'] !== 'normal') out.push('initialSupport');
   if (JSON.stringify(d['demoSpeeds']) !== JSON.stringify({ 'slow-motion': SLOW_MOTION_SPEED, normal: 1 })) out.push('demoSpeeds');
   return out;
 }
@@ -124,6 +125,7 @@ describe('P26: lesson.json is a valid manifest with the right shape', () => {
     expect([...(m.inputs ?? [])]).toEqual(['voice']);
     expect(m.speechLanguages?.length).toBe(1);
     expect([...m.supportLevels]).toEqual(['slow-motion', 'normal']);
+    expect(m.initialSupport).toBe('normal');
     expect(m.icon).toBe('hands');
     expect((m.audience ?? '').length).toBeGreaterThan(0);
     expect((m.audience ?? '').length).toBeLessThanOrEqual(80);
@@ -170,6 +172,8 @@ describe('P26: lesson.json is a valid manifest with the right shape', () => {
       (d) => delete d['requiresCitation'],
       (d) => (d['featured'] = true),
       (d) => (d['demoSpeeds']['slow-motion'] = 0.75),
+      (d) => (d['initialSupport'] = 'slow-motion'),
+      (d) => delete d['initialSupport'],
       (d) => (d['landmarkers'] = ['pose']),
       (d, k) => (d['items'] = d['items'].filter((_i: Doc, n: number) => n !== k % 24)),
     ];

@@ -212,6 +212,10 @@ export function noteProblem(v: unknown): string | null {
  */
 export function validateNoteFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
   const errors: ManifestError[] = [];
+  const initial = doc['initialSupport'];
+  if (initial !== undefined && !(typeof initial === 'string' && Array.isArray(doc['supportLevels']) && (doc['supportLevels'] as unknown[]).includes(initial))) {
+    errors.push({ path: 'initialSupport', message: `initialSupport must be one of the declared supportLevels, not ${show(initial)}` });
+  }
   const speeds = doc['demoSpeeds'];
   if (speeds !== undefined) {
     if (typeof speeds !== 'object' || speeds === null || Array.isArray(speeds)) errors.push({ path: 'demoSpeeds', message: 'demoSpeeds must be an object mapping a support level to a speed' });

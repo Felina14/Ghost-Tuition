@@ -49,6 +49,9 @@ function voiceEvent(e: unknown): VoiceEvent | null {
         : null;
     case 'question':
       return text(e['item']) && text(e['text']) ? { type: 'question', coach, item: e['item'], text: e['text'] } : null;
+    case 'prompt':
+      // A line of only spaces says nothing, so it is not accepted (the client never sends one).
+      return text(e['item']) && text(e['text']) && e['text'].trim().length > 0 ? { type: 'prompt', coach, item: e['item'], text: e['text'] } : null;
     case 'not-visible': {
       const parts = e['bodyParts'];
       return text(e['item']) && Array.isArray(parts) && parts.length >= 1 && parts.length <= MAX_NOT_VISIBLE_PARTS && parts.every((p) => text(p))

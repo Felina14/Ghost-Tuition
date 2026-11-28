@@ -22,6 +22,8 @@ export interface HomeApp {
   readonly nonCameraPath: boolean;
   /** The App declares no landmarkers (touch or voice only): it has no camera flow at all (Req 1.4, 1.5). */
   readonly cameraless: boolean;
+  /** The manifest's `lessonNotes`, shown on the card. Absent when it has none. */
+  readonly notes?: readonly string[];
 }
 
 /** The App the hero action starts (Req 22.3). */
@@ -43,7 +45,7 @@ export interface HomeModel {
 
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
 export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean): HomeModel {
-  const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 }));
+  const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
   const lead = registry.featuredId === undefined ? undefined : apps.find((a) => a.id === registry.featuredId);
   const featured = lead ? { id: lead.id, title: lead.title, cameraless: lead.cameraless } : null;
   return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
@@ -110,7 +112,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     const li = el(doc, 'li', undefined, 'bones-app-item');
     // An App with no landmarkers never asks for the camera: the card just starts it (Req 1.4, 1.5).
     const action = app.cameraless ? 'Start' : 'Start with the camera';
-    const card = appCard(doc, { title: app.title, description: app.description, audience: app.audience, icon: app.icon, onStart: () => handlers.onSelectApp(app.id, !app.cameraless) });
+    const card = appCard(doc, { title: app.title, description: app.description, audience: app.audience, icon: app.icon, ...(app.notes ? { notes: app.notes } : {}), onStart: () => handlers.onSelectApp(app.id, !app.cameraless) });
     card.dataset['app'] = app.id;
     const descId = `bones-card-${app.id}-desc`;
     const line = card.querySelector('.bones-card-line');

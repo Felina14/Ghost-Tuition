@@ -58,6 +58,8 @@ export function buildUserTurn(event: VoiceEvent): string {
       return `The learner got it right. Celebrate in a few words. ${data([['item', event.item], ['correct in a row', String(event.streak)]])}`;
     case 'not-visible':
       return `The camera could not see some of the learner's body parts clearly. This is not a mistake: do not say the learner did anything wrong. Kindly name the body parts, and ask them to turn a little or slow down and try again. ${data([['item', event.item], ['could not see', event.bodyParts.join(', ')]])}`;
+    case 'prompt':
+      return `The lesson has a line for the learner. Say it to them in a friendly way, keeping its meaning. Do not answer it yourself and do not add anything about whether they are right. ${data([['item', event.item], ['say', event.text]])}`;
     case 'question':
       return `The learner asks a question. Answer briefly. If they ask whether they did a move right, say you cannot judge that and suggest trying again. ${data([['item', event.item], ['question', event.text]])}`;
   }

@@ -172,26 +172,28 @@
     - _Requirements: 13.4, 17.1 to 17.6, 20.2_
 
 - [ ] 9. Skeleton additions, browser parts (generic, no sign words)
-  - [ ] 9.1 Author_Mode with several takes per item (K3)
+  - [x] 9.1 Author_Mode with several takes per item (K3)
     - Take numbers 1 to 5 per Item: record, preview, re-record, delete each Take; an optional `signer` label (a role, not a name); a gradeability warning per Take; a download per Take file named from the Item id and take number; every control keyboard-operable with visible focus and an accessible name. The saved-file round trip of skeleton-core stays true for each Take. Use the shared visual-design components and tokens only.
     - _Requirements: 5.7, 15.1, 19.2_
-  - [ ] 9.2 Write the Author_Mode view-model tests (SP5)
+  - [x] 9.2 Write the Author_Mode view-model tests (SP5)
     - SP5: for random sequences of record, delete and re-record actions, take numbers stay within 1 to `MAX_TAKES_PER_ITEM`, each saved Take parses back equal to what was recorded (with `meta`), and deleting one Take never changes another.
     - _Requirements: 5.7, 15.5_
-  - [ ] 9.3 Shell wiring for several takes (K1, K6, K7, K8)
+  - [x] 9.3 Shell wiring for several takes (K1, K6, K7, K8)
     - The shell loads every path of `recordings`; the demonstration plays the first Take by default and offers "Show another signer" to pick another Take by number; the Player speed follows `demoSpeeds` for the current support level (clamped, learner control kept); item `notices` and manifest `lessonNotes` are shown with icon and text on the lesson screen and the card; the current Item's citation (`source`, `url`, `variant`) is shown as a visible link with text; a Level with `unavailable` shows its text and does not start. The demonstration stays available in every session state.
+    - Built with one more generic manifest field the task found it needed: `initialSupport` (the support level a lesson starts at). The engine always started at the first (most supportive) level, so `slow-motion` would have come first; with `initialSupport: "normal"` the lesson starts at normal speed, two mistakes in a row move it to slow-motion and a streak moves it back (Req 9.3, 9.4). `lesson.json` sets it.
     - _Requirements: 2.8, 3.3, 5.6, 6.9, 9.3, 11.6, 13.1, 13.2, 19.7_
-  - [ ] 9.4 Prompt line and dual-slot Items (K5), from the finding in task 1.12
+  - [x] 9.4 Prompt line and dual-slot Items (K5), from the finding in task 1.12
     - **Finding from task 1.12 (read from `skeleton/session/controller.ts`, `skeleton/slots/router.ts`, `skeleton/voice/events.ts`):**
       (1) A result from either slot already reaches the current Item. `onDeliver` runs the frame Checker only while an attempt is collecting, and `onTranscript` goes through `deliverTranscript` to the transcript Checker, and both call the same `dispatchResult` on the current Item. An App may register both a `checker` and a `transcriptChecker`.
       (2) Gap: a Transcript result does not reset a frame attempt that is armed or collecting (`resetAttempt` is not called), so a later frame result could land for the same or the next Item. Fix generically: a result from any slot ends the attempt (reset the collector). A property test is needed for this.
       (3) Gap: no Item prompt exists. `Item.prompt` is parsed (task 1.9) but nothing shows it. The coach's `lesson_start` Voice_Event carries only ids, and the relay phrases structured events, so speaking a fixed question needs a new generic `prompt` Voice_Event (text spoken as given) and a relay change in `/server`, or the fallback: show the prompt as a caption in the coach bubble with no new voice event (Decision 20 of design.md does not cover this, so decide when building).
+    - **Done as built:** a result that counts (correct or a mistake) from any slot now ends the attempt (`resetAttempt` in `dispatchResult`); a new generic `prompt` Voice_Event carries the line (client builder, caption, `sayPrompt` on the coach, and relay validation and phrasing in `/server`, not deployed); the controller says an item's line when the item becomes current and again on a retry. Decision 20 (two items per question) was not needed.
     - Build `Item.prompt` (caption plus voice when the Item starts) and a result from either the frame slot or the transcript slot ending the attempt, generically. If the session controller makes that unsafe, apply Decision 20 instead (two Items per question) and update `lesson.json` and P26 accordingly. Every spoken prompt has its caption.
     - _Requirements: 11.1, 11.3, 11.7, 11.8, 19.1_
-  - [ ] 9.5 Confusion view in Author_Mode (K4)
+  - [x] 9.5 Confusion view in Author_Mode (K4)
     - A generic view listing pairs under a threshold given by the registration's `confusion: {parts, threshold}`, using `takeDistances`; keyboard-operable, shared components, text and icon for severity (colour never alone). Advice only: it changes nothing.
     - _Requirements: 14.4, 14.7, 15.1, 19.3_
-  - [ ] 9.6 Write the shell view-model tests (SP6)
+  - [x] 9.6 Write the shell view-model tests (SP6)
     - SP6: with fixture manifests using made-up ids, the take picker lists exactly the Takes of the Item; the speed for a support level equals `demoSpeeds` clamped to the Player range; an `unavailable` Level never starts; notices and notes render as icon plus text; the demonstration controls are enabled in every session state; the Skeleton still contains no App or sign name (the boundary scan of P29).
     - _Requirements: 3.3, 6.9, 9.3, 11.6, 15.3, 15.5_
   - [ ] 9.7 Look and keyboard check of the new shell parts **(needs human)**

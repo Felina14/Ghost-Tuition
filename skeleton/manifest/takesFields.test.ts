@@ -215,3 +215,17 @@ describe('SP1 and SP4: manifest fields and recording meta', () => {
     }
   });
 });
+
+describe('initialSupport (the lesson starts at a chosen support level)', () => {
+  it('accepts a declared level, round-trips, and rejects one that is not declared', () => {
+    const ok = parse({ ...base(), initialSupport: 'normal' });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.manifest.initialSupport).toBe('normal');
+      const again = parseManifest(printManifest(ok.manifest), ctx);
+      expect(again.ok && again.manifest).toEqual(ok.manifest);
+    }
+    expect(errorsOf({ ...base(), initialSupport: 'fast' }).some((e) => e.path === 'initialSupport')).toBe(true);
+    expect(errorsOf({ ...base(), initialSupport: 3 }).some((e) => e.path === 'initialSupport')).toBe(true);
+  });
+});

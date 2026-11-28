@@ -12,13 +12,18 @@ import { requiredParts } from '../tracker/confidence';
 import type { Tracker } from '../tracker/tracker';
 import { renderCalibration, renderExplanation, renderUnavailable, unavailableView, type CalibrationPanel } from '../tracker/ui';
 import type { LandmarkerName, NormalisationMode } from '../types/frame';
-import type { LessonManifest } from '../types/lesson';
+import type { LessonManifest, Recording } from '../types/lesson';
 import { button } from '../ui/components/button';
 import { panel } from '../ui/components/panel';
 import { cameraPreview, type CameraPreview } from '../ui/components/preview';
 import { stage } from '../ui/components/stage';
 import { topBar } from '../ui/components/topbar';
 import { iconSvg } from '../ui/icons';
+import { bundledRecordings } from '../shell/discovery';
+import { confusionView } from './confusionView';
+import { renderConfusionPanel } from './confusionPanel';
+import { deleteTake, EMPTY_BOOK, fileOf, nextFree, recordingOf, recordTake, setSigner, type TakeBook } from './takeBook';
+import { renderTakesPanel } from './takesPanel';
 import { configOfApp, configOfChoice, downloadText, gradeabilityText, type AuthorConfig, type DownloadDocument, type DownloadWindow } from './logic';
 import { createAuthorRecording, type AuthorRecording, type CapturedRecording } from './recording';
 
@@ -34,6 +39,8 @@ export interface AuthorScreenDeps extends AuthorMountContext {
   readonly makeAvatar: (canvas: HTMLCanvasElement, mode: NormalisationMode) => AuthorAvatar;
   /** Defaults to a local file download. Tests replace it. */
   readonly download?: (fileName: string, text: string) => void;
+  /** The bundled recordings by full path, for the confusion view. Defaults to the ones found at build time. */
+  readonly recordings?: Readonly<Record<string, string>>;
 }
 
 const LANDMARKERS: readonly LandmarkerName[] = ['pose', 'hands', 'face'];
@@ -308,6 +315,109 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
     controlsBox.append(startButton, stopButton);
     body.append(nameLabel, controlsBox, indicator, error, status, gap, view_.element, preview_);
 
+    // ---- Several takes of one item (K3). Only for an item whose manifest entry has `recordings`; other items keep the single-recording flow above. ----
+    let book: TakeBook = EMPTY_BOOK;
+    let recordInto: number | null = null;
+    const multiItem = (itemName: string) => {
+      const found = manifest?.items.find((i) => i.id === itemName.trim());
+      return found && found.recordings !== undefined ? found : null;
+    };
+    const gradingFor = (recording: Recording, itemName: string): string | null => {
+      const item = manifest?.items.find((i) => i.id === itemName);
+      if (!manifest || !item) return null;
+      const features = getAppRegistration(manifest.id)?.features?.(item);
+      return gradeabilityText(features ? gradeability(framesOfRecording(recording), features) : null);
+    };
+    const showPreview = (recording: Recording, itemName: string): void => {
+      player = createPlayer(recording, { clock: deps.clock, reducedMotion: deps.reducedMotion(), onFrame: (f) => avatar?.setBones(f) });
+      playerControls?.destroy();
+      playerHost.replaceChildren();
+      playerControls = renderPlayerControls(doc, playerHost, player);
+      const text = gradingFor(recording, itemName);
+      grading.textContent = text ?? '';
+      grading.hidden = text === null;
+      preview_.hidden = false;
+      if (frameHandle === null) {
+        const loop = (): void => {
+          player?.tick();
+          frameHandle = deps.win.requestAnimationFrame(loop);
+        };
+        frameHandle = deps.win.requestAnimationFrame(loop);
+      }
+      previewHeading.focus();
+    };
+    const takesHost = el(doc, 'div');
+    let shown: string | null = null;
+    const takesUi = renderTakesPanel(doc, takesHost, {
+      onPreview: (n) => {
+        const r = shown ? recordingOf(book, shown, n) : null;
+        if (r && shown) showPreview(r, shown);
+      },
+      onDownload: (n) => {
+        const f = shown ? fileOf(book, shown, n) : null;
+        if (!f) return;
+        (deps.download ?? ((fileName, text) => downloadText(doc as unknown as DownloadDocument, deps.win, fileName, text)))(f.fileName, f.text);
+        status.textContent = `Saved take ${n} as ${f.fileName} in your downloads.`;
+      },
+      onRecordOver: (n) => {
+        recordInto = n;
+        refreshTakes();
+        startButton.focus();
+      },
+      onDelete: (n) => {
+        if (!shown) return;
+        const r = deleteTake(book, shown, n);
+        if (!r.ok) {
+          error.textContent = r.error;
+          return;
+        }
+        book = r.book;
+        if (recordInto === n) recordInto = null;
+        error.textContent = '';
+        status.textContent = `Deleted take ${n} of "${shown}".`;
+        refreshTakes();
+        takesUi.focus();
+      },
+      onSigner: (n, label) => {
+        if (!shown) return null;
+        const r = setSigner(book, shown, n, label);
+        if (!r.ok) return r.error;
+        book = r.book;
+        status.textContent = `Signer role saved for take ${n}.`;
+        return null;
+      },
+      gradingText: (n) => {
+        const r = shown ? recordingOf(book, shown, n) : null;
+        return r && shown ? gradingFor(r, shown) : null;
+      },
+    });
+    const refreshTakes = (): void => {
+      const item = multiItem(name.value);
+      shown = item ? item.id : null;
+      if (item) takesUi.show(item.id, book, recordInto);
+      else takesUi.hide();
+    };
+    name.addEventListener('input', () => {
+      // "Record over take n" belongs to the item that was shown: another item name starts again at its next free take.
+      if ((multiItem(name.value)?.id ?? null) !== shown) recordInto = null;
+      refreshTakes();
+    });
+
+    // ---- Which items look too alike (K4), for an App that says how to compare its items. ----
+    const confusionHost = el(doc, 'div');
+    const confusionConfig = manifest ? getAppRegistration(manifest.id)?.confusion : undefined;
+    let confusionButton: HTMLButtonElement | null = null;
+    if (manifest && confusionConfig) {
+      const appPath = deps.registry.apps.find((a) => a.id === manifest.id)?.path ?? '';
+      confusionButton = button(doc, {
+        label: 'Check which items look too alike',
+        variant: 'secondary',
+        onClick: () => renderConfusionPanel(doc, confusionHost, confusionView(manifest.id, appPath, manifest, deps.recordings ?? bundledRecordings, confusionConfig)).focus(),
+      });
+    }
+
+    body.append(takesHost, ...(confusionButton ? [confusionButton] : []), confusionHost);
+
     let ready = false;
     let captured: CapturedRecording | null = null;
     const refresh = (): void => {
@@ -323,6 +433,12 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
 
     guarded(startButton, () => {
       error.textContent = '';
+      const multi = multiItem(name.value);
+      if (multi && recordInto === null && nextFree(book, multi.id) === null) {
+        error.textContent = `All takes of "${multi.id}" are used. Delete one, or choose "Record over" on one.`;
+        name.focus();
+        return;
+      }
       const r = rec.begin(name.value);
       if (!r.ok) {
         error.textContent = r.error;
@@ -356,29 +472,29 @@ export function mountAuthorScreen(deps: AuthorScreenDeps): AuthorMount {
         gap.replaceChildren(el(doc, 'span', '⚠', 'bones-gap-icon'), doc.createTextNode(' This recording contains a gap: tracking was lost while recording, so part of the movement is missing.'));
         gap.firstElementChild?.setAttribute('aria-hidden', 'true');
       } else gap.hidden = true;
-      player = createPlayer(r.captured.recording, { clock: deps.clock, reducedMotion: deps.reducedMotion(), onFrame: (f) => avatar?.setBones(f) });
-      playerControls?.destroy();
-      playerHost.replaceChildren();
-      playerControls = renderPlayerControls(doc, playerHost, player);
-      // The grading check needs an App, because only the App knows which features its checker judges for the item.
-      const item = manifest?.items.find((i) => i.id === r.captured.itemName);
-      if (manifest && item) {
-        const features = getAppRegistration(manifest.id)?.features?.(item);
-        grading.textContent = gradeabilityText(features ? gradeability(framesOfRecording(r.captured.recording), features) : null);
-        grading.hidden = false;
-      } else {
-        grading.textContent = '';
-        grading.hidden = true;
+      const multi = multiItem(r.captured.itemName);
+      if (multi) {
+        // One of several takes: it goes into the book (the next free number, or the one being recorded over), and the single-file buttons stay out of the way.
+        const put = recordTake(book, multi.id, r.captured.recording, recordInto ?? undefined);
+        if (!put.ok) {
+          error.textContent = put.error;
+          status.textContent = '';
+          return;
+        }
+        book = put.book;
+        recordInto = null;
+        captured = null;
+        save.hidden = true;
+        again.hidden = true;
+        status.textContent = `Captured ${r.captured.frameCount} frames as take ${put.take} of "${multi.id}".`;
+        refreshTakes();
+        const saved = recordingOf(book, multi.id, put.take);
+        if (saved) showPreview(saved, multi.id);
+        return;
       }
-      preview_.hidden = false;
-      if (frameHandle === null) {
-        const loop = (): void => {
-          player?.tick();
-          frameHandle = deps.win.requestAnimationFrame(loop);
-        };
-        frameHandle = deps.win.requestAnimationFrame(loop);
-      }
-      previewHeading.focus();
+      save.hidden = false;
+      again.hidden = false;
+      showPreview(r.captured.recording, r.captured.itemName);
     });
 
     save.addEventListener('click', () => {

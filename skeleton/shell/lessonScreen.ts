@@ -32,6 +32,8 @@ import type { Clock } from '../clock';
 import type { Item, Recording } from '../types/lesson';
 import { bundledRecordings } from './discovery';
 import { demonstrationPaths, loadTakes } from './takes';
+import { citationLine, demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
+import { citationParagraph, noteList, takePicker } from './notesView';
 import type { LessonChrome, LessonMount, LessonMountContext } from './shell';
 import type { GateState } from '../gate/gate';
 import type { SessionView } from '../session/controller';
@@ -117,13 +119,19 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const m = ctx.app.manifest;
     const reg = ctx.registration;
     // The takes of each item, parsed once (a bad file is reported once, naming its path).
-    const takeCache = new Map<string, { readonly takes: readonly Recording[]; readonly paths: readonly string[] }>();
-    const loadedTakes = (item: Item): { readonly takes: readonly Recording[]; readonly paths: readonly string[] } => {
+    interface Loaded {
+      readonly takes: readonly Recording[];
+      readonly paths: readonly string[];
+      /** The position of each loaded take in the manifest's list, for take numbers. */
+      readonly index: readonly number[];
+    }
+    const takeCache = new Map<string, Loaded>();
+    const loadedTakes = (item: Item): Loaded => {
       const cached = takeCache.get(item.id);
       if (cached) return cached;
       const { takes, index } = loadTakes(ctx.app.id, ctx.app.path, item, recordings);
       const all = demonstrationPaths(item);
-      const loaded = { takes, paths: index.map((i) => all[i] as string) };
+      const loaded = { takes, paths: index.map((i) => all[i] as string), index };
       takeCache.set(item.id, loaded);
       return loaded;
     };
@@ -171,7 +179,16 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     itemLine.className = 'bones-item-line';
     const controlsHost = doc.createElement('div');
     controlsHost.className = 'bones-demo-controls';
-    demo.body.append(canvas, itemLine, controlsHost);
+    // What the manifest says about the lesson and the current item: lesson notes, the item's notices, its citation, and levels that are not available yet.
+    // Each row is an icon and its text (K7, K8).
+    const notesHost = doc.createElement('div');
+    notesHost.className = 'bones-lesson-notes';
+    const lessonNotesHost = doc.createElement('div');
+    const itemNotesHost = doc.createElement('div');
+    itemNotesHost.setAttribute('role', 'status'); // announced politely when the item (and so its notices) changes
+    notesHost.append(lessonNotesHost, itemNotesHost);
+    for (const list of [noteList(doc, lessonNoteRows(m), 'bones-lesson-note-list'), noteList(doc, unavailableRows(m), 'bones-unavailable-list')]) if (list) lessonNotesHost.append(list);
+    demo.body.append(canvas, itemLine, notesHost, controlsHost);
 
     // You_Panel: the dimmed, mirrored camera image behind the learner skeleton, then the learner's own inputs.
     const you = panel(doc, { title: 'You', titleId: `${uid}-you`, tone: 'learner' });
@@ -440,20 +457,27 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let player: Player | null = null;
     let playerItem: string | null = null;
     let controls: LessonControls | null = null;
-    const loadPlayer = (item: Item | null): void => {
+    let appliedSupport = controller.view().lesson.supportLevel;
+    const loadPlayer = (item: Item | null, pick = 0, changedByLearner = false): void => {
       controls?.destroy();
       controlsHost.replaceChildren();
       player = null;
+      let options: readonly { readonly value: number; readonly label: string }[] = [];
       if (item && demonstrationPaths(item).length > 0) {
-        // The demonstration plays the first take that loads (the take picker is a later addition).
-        const first = takesOf(item)[0];
-        if (first) {
-          player = createPlayer(first, { clock, reducedMotion: reduced.current(), onFrame: (f) => avatar.setBones(f) });
+        // The first take that loads is shown by default; "Show another signer" picks another by number (K1).
+        const loaded = loadedTakes(item);
+        options = pickerOptions(loaded.takes, loaded.index);
+        const chosen = loaded.takes[pick] ?? loaded.takes[0];
+        if (chosen) {
+          player = createPlayer(chosen, { clock, reducedMotion: reduced.current(), onFrame: (f) => avatar.setBones(f) });
+          // The speed of the demonstration follows the support level (K6). The learner can still change it with the speed control.
+          appliedSupport = controller.view().lesson.supportLevel;
+          player.setSpeed(demoSpeedFor(m, appliedSupport));
           player.autoplay();
           // If the recording cannot be fully graded, say so now, in words, and point at the demonstration (requirement 2.10).
           const features = reg?.features?.(item);
-          if (features) {
-            const text = ungradableCaption(gradeability(framesOfRecording(first), features), coachName);
+          if (features && !changedByLearner) {
+            const text = ungradableCaption(gradeability(framesOfRecording(chosen), features), coachName);
             if (text) {
               captionPanel.show(text, 'local');
               bubble.setText(text);
@@ -477,6 +501,18 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         initialVoiceOn: voiceOn,
         showVoice: false,
       });
+      if (item && options.length > 1) {
+        const picker = takePicker(doc, options, Math.min(pick, options.length - 1), (value) => loadPlayer(item, value, true));
+        controlsHost.append(picker);
+        if (changedByLearner) picker.querySelector('select')?.focus();
+      }
+    };
+    const showItemNotes = (item: Item | null): void => {
+      itemNotesHost.replaceChildren();
+      const list = noteList(doc, itemNoticeRows(item), 'bones-item-notice-list');
+      if (list) itemNotesHost.append(list);
+      const cite = citationLine(item);
+      if (cite) itemNotesHost.append(citationParagraph(doc, cite));
     };
     // ---- The primary action, the Top_Bar controls and the paused overlay (visual-design Req 9.5, 9.6, 15) ----
     const hasChecker = reg?.checker !== undefined;
@@ -569,6 +605,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         avatar.clearResult();
         store.clear(); // writing for the last item is not the answer to the next one
         loadPlayer(v.currentItem);
+        showItemNotes(v.currentItem);
+      } else if (v.lesson.supportLevel !== appliedSupport) {
+        // A change of support level sets the demonstration speed again (K6); a speed the learner chose in between is replaced, as the support changed.
+        appliedSupport = v.lesson.supportLevel;
+        player?.setSpeed(demoSpeedFor(m, appliedSupport));
       }
     };
     const offView = controller.subscribe(refreshItem);

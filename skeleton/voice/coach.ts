@@ -2,7 +2,7 @@ import { getCoachSkin } from '../coach/skins';
 import { stillAnsweringNote } from '../coach/text';
 import type { UnseenFeature } from '../types/judging';
 import type { LessonEffect } from '../lesson/engine';
-import { eventFromEffect, helloMessage, lessonStartEvent, notVisibleEvent, questionEvent, voiceEventMessage } from './builders';
+import { eventFromEffect, helloMessage, lessonStartEvent, notVisibleEvent, promptEvent, questionEvent, voiceEventMessage } from './builders';
 import { captionFor } from './captions';
 import { cooldownStep, EMPTY_COOLDOWN, type CooldownState } from './cooldown';
 import type { ClientMessage, CoachSkinId, RelayMessage, VoiceEvent } from './events';
@@ -39,6 +39,11 @@ export interface VoiceCoach {
    * sent too when the coach is in Voice mode and the cooldown allows it. Not a mistake and never a judgement.
    */
   notifyUnseen(item: string, unseen: readonly UnseenFeature[], paused: boolean): void;
+  /**
+   * The lesson's own line for an item (`Item.prompt`), said when the item starts. The caption is always shown (local, the text as given), and the line is
+   * spoken too when the coach is in Voice mode and the cooldown allows it. It judges nothing.
+   */
+  sayPrompt(item: string, text: string, paused: boolean): void;
   onRelayMessage(message: RelayMessage, paused: boolean): void;
   socketOpened(clientId: string): void;
   socketClosed(): void;
@@ -103,6 +108,12 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
     },
     notifyUnseen(item, unseen, paused) {
       const event = notVisibleEvent(item, unseen, coachId);
+      if (!event) return;
+      deps.showCaption(captionFor(event), 'local'); // always, whatever the voice does (every spoken prompt has a caption)
+      emit(event, paused, false);
+    },
+    sayPrompt(item, text, paused) {
+      const event = promptEvent(item, text, coachId);
       if (!event) return;
       deps.showCaption(captionFor(event), 'local'); // always, whatever the voice does (every spoken prompt has a caption)
       emit(event, paused, false);
