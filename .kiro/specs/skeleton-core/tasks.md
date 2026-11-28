@@ -49,36 +49,36 @@
     - Add a test that the file contains only type exports, so the relay can `import type` from it.
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 21.11_
 
-- [ ] 3. Normalisation, confidence and mirroring (pure)
-  - [ ] 3.1 Implement `frameConfidence` and the low-confidence marker
+- [x] 3. Normalisation, confidence and mirroring (pure)
+  - [x] 3.1 Implement `frameConfidence` and the low-confidence marker
     - Confidence is the minimum over the Required_Parts of the declared landmarkers; clamp to 0..1. Equal to `CONFIDENCE_THRESHOLD` is not low.
     - Implement `requiredParts(declaredLandmarkers, requiredHands, mode)`.
     - _Requirements: 3.6, 3.7, 3.8, 4.1, 4.2, 4.4, 4.5_
-  - [ ] 3.2 Write the property test for the confidence boundary (P26)
+  - [x] 3.2 Write the property test for the confidence boundary (P26)
     - _Requirements: 4.4, 4.5_
-  - [ ] 3.3 Implement `normalise(frame, mode)` for `body` mode
+  - [x] 3.3 Implement `normalise(frame, mode)` for `body` mode
     - Aspect-correct x, origin at shoulder midpoint, unit equals shoulder distance, apply to pose, hands and face. Not normalisable when a shoulder is missing or distance is below `MIN_SHOULDER_DISTANCE`.
     - _Requirements: 5.2, 5.3, 5.9, 5.13_
-  - [ ] 3.4 Implement `normalise(frame, mode)` for `hand` mode
+  - [x] 3.4 Implement `normalise(frame, mode)` for `hand` mode
     - Per hand: origin at wrist, unit equals wrist to middle-finger MCP distance. Omit a hand that fails `MIN_WRIST_MCP_DISTANCE` or has a missing landmark. Not normalisable when no hand remains.
     - _Requirements: 5.4, 5.10, 5.11, 5.12_
-  - [ ] 3.5 Write example-based tests against a hand-written reference formula on fixed frames
+  - [x] 3.5 Write example-based tests against a hand-written reference formula on fixed frames
     - Independent reference, not a round trip (correctness.md).
     - _Requirements: 5.3, 5.4, 5.9, 5.10, 5.11_
-  - [ ] 3.6 Write the property tests for body-mode invariance (P2, P3)
+  - [x] 3.6 Write the property tests for body-mode invariance (P2, P3)
     - P2: translation invariance. P3: uniform scale invariance, scale factor in (0.1, 10).
     - _Requirements: 5.5, 5.6_
-  - [ ] 3.7 Write the property tests for hand-mode invariance (P4, P5)
+  - [x] 3.7 Write the property tests for hand-mode invariance (P4, P5)
     - _Requirements: 5.7, 5.8_
-  - [ ] 3.8 Write the property test that frames are not dropped for irrelevant missing parts (P7)
+  - [x] 3.8 Write the property test that frames are not dropped for irrelevant missing parts (P7)
     - Body mode without hands still delivers. Hand mode without shoulders still delivers.
     - _Requirements: 5.12, 5.13_
-  - [ ] 3.9 Implement `mirrorForPreview` and `readSides`
+  - [x] 3.9 Implement `mirrorForPreview` and `readSides`
     - Flip x on a copy used for drawing only. Never swap `hands.left` and `hands.right`. Also implement `toAnatomicalSide(label)` and the ambiguity filter (handedness score below `HAND_LABEL_MIN_SCORE`, or duplicate labels, omit the hands).
     - _Requirements: 1.4, 1.8, 6.1, 6.2, 6.5_
-  - [ ] 3.10 Write the property test that mirroring preserves anatomical sides in both modes (P6)
+  - [x] 3.10 Write the property test that mirroring preserves anatomical sides in both modes (P6)
     - _Requirements: 6.3, 6.4_
-  - [ ] 3.11 Write example tests for `toAnatomicalSide` and the ambiguity filter
+  - [x] 3.11 Write example tests for `toAnatomicalSide` and the ambiguity filter
     - _Requirements: 1.4, 1.8_
 
 - [ ] 4. Session gate state machine (pure)
