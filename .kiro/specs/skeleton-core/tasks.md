@@ -338,17 +338,17 @@
     - Look at Bones, the learner skeleton, mistake outline and label, success glow, paused banner, and reduced-motion mode. Confirm the render rate is at least 20 fps on the reference laptop, and that nothing looks scary for children.
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8_
 
-- [ ] 17. Player (browser)
-  - [ ] 17.1 Implement the Player controller
+- [x] 17. Player (browser)
+  - [x] 17.1 Implement the Player controller
     - States Stopped, Playing, PausedPlayback, Ended. Commands play, pause, resume, restart, seek, step, setSpeed clamped to `PLAYBACK_SPEED_MIN`..`PLAYBACK_SPEED_MAX`. Restart wins over pause or resume in the same tick. Reports completion once. The controller takes a `Clock` so it is testable.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7_
-  - [ ] 17.2 Implement Reduced_Motion behaviour
+  - [x] 17.2 Implement Reduced_Motion behaviour
     - No autoplay, step controls shown.
     - _Requirements: 10.5_
-  - [ ] 17.3 Write unit tests for the controller with a fake clock
+  - [x] 17.3 Write unit tests for the controller with a fake clock
     - Speed bounds, completion once, restart priority, seek shows a static pose, frames in timestamp order.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7_
-  - [ ] 17.4 Build the Player controls
+  - [x] 17.4 Build the Player controls
     - Play, pause, replay, speed select, step buttons. Native elements, keyboard operable, visible focus, labelled.
     - _Requirements: 27.1_
 

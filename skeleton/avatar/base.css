@@ -90,3 +90,9 @@ select:disabled {
     outline-color: Highlight;
   }
 }
+
+button[aria-disabled='true'] {
+  color: var(--bones-text-muted);
+  cursor: not-allowed;
+  border-style: dashed;
+}
