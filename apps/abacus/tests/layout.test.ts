@@ -118,5 +118,5 @@ describe('A6: zone table and mirroring (Req 3.4, 20.7)', () => {
     expect(rodCenterX(0)).toBeGreaterThan(rodCenterX(2));
   });
 
-  it.todo('same frames give the same events whatever a "preview mirrored" flag says (needs the Interpreter, task 5)');
+  // The events part of A6 (the Interpreter reads only raw x) is tested in interpreter.test.ts.
 });

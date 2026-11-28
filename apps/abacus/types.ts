@@ -1,4 +1,5 @@
 // Phantom Abacus types (design.md "Soroban model", "Interpreter"). All readonly and serialisable, no `any`.
+import type { JsonObject } from '../../skeleton/index';
 
 /** One rod: upper bead set (0 or 1) and the count of lower beads at the beam (0 to 4). Its value is 5 * upper + lower. */
 export type RodState = { readonly upper: 0 | 1; readonly lower: 0 | 1 | 2 | 3 | 4 };
@@ -76,7 +77,24 @@ export interface AbacusState {
   readonly moves: number;
   /** The air detector's memory, including the In_Progress_Gesture. */
   readonly air: AirState;
+  /** Rod of the latest move or key selection, for the board's highlight. Null until one happens in this attempt. */
+  readonly highlight: RodIndex | null;
+  /** The Problem as the ghost number shows it, built from the Item target at the lesson context. */
+  readonly prompt: string;
   readonly lastT: number;
+}
+
+/**
+ * The lesson context input (Skeleton addition S4, design.md). It is not in the Skeleton's InterpreterInput yet, so the App
+ * declares its shape here and the Interpreter recognises it by `kind`. `reason` is `start` (a new Item), `retry` or `support` (a support change).
+ */
+export interface ContextInput {
+  readonly kind: 'context';
+  readonly t: number;
+  readonly itemId: string;
+  readonly target: JsonObject;
+  readonly supportLevel: SupportLevel;
+  readonly reason: 'start' | 'retry' | 'support';
 }
 
 export type ItemKind = 'show' | 'add' | 'subtract' | 'complement';

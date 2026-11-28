@@ -1,4 +1,4 @@
-import type { Item, JsonValue } from '../../skeleton/index';
+import type { Item, JsonObject, JsonValue } from '../../skeleton/index';
 import { MAX_ANSWER } from './constants';
 import type { ItemKind, ItemTarget } from './types';
 
@@ -23,7 +23,11 @@ function stringList(v: JsonValue | undefined): readonly string[] | null {
  * `answer` is an integer 0 to 999, `rods` 1 to 3, `start` 0 to 999 (default 0), `kind` one of four values.
  */
 export function readTarget(item: Item | null | undefined): ItemTarget | null {
-  const t = item?.target;
+  return readTargetObject(item?.target);
+}
+
+/** Same validation for a bare `target` object, as the lesson context input carries it. */
+export function readTargetObject(t: JsonObject | undefined | null): ItemTarget | null {
   if (t === undefined || t === null || typeof t !== 'object' || Array.isArray(t)) return null;
   const kind = t['kind'];
   if (typeof kind !== 'string' || !(KINDS as readonly string[]).includes(kind)) return null;

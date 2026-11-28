@@ -1,5 +1,5 @@
 // Test helpers for the App: synthetic right-hand frames (design.md "Testing Strategy"). Not shipped code.
-import type { HandFlag, Landmark, LandmarkFrame, NormalisedFrame, Point3, RequiredPartName } from '../../../skeleton/index';
+import type { HandFlag, InterpreterInput, Landmark, LandmarkFrame, NormalisedFrame, Point3, RequiredPartName } from '../../../skeleton/index';
 import type { AirInput } from '../airGesture';
 import type { Finger } from '../types';
 
@@ -105,4 +105,19 @@ export function gestureFrames(finger: Finger, dx: number, dy: number, zone: 0 | 
     out.push(handFrame({ t: startT + k * FRAME_MS, tips, wristRaw }).input);
   }
   return out;
+}
+
+/** An Interpreter frame input made from a detector input (the same right-hand landmarks, a good frame). */
+export function toFrameInput(a: AirInput, o: { readonly flags?: HandFlag; readonly lowConfidence?: boolean; readonly noRightHand?: boolean } = {}): Extract<InterpreterInput, { kind: 'frame' }> {
+  const flags = o.flags !== undefined ? { handFlags: { right: o.flags } } : {};
+  const lowConfidence = o.lowConfidence === true;
+  const hands = o.noRightHand === true ? { left: a.raw } : { right: a.raw };
+  const nhands = o.noRightHand === true ? { left: a.norm } : { right: a.norm };
+  const confidence = lowConfidence ? 0.2 : 1;
+  return {
+    kind: 'frame',
+    t: a.t,
+    raw: { t: a.t, aspect: 4 / 3, confidence, lowConfidence, hands, parts: PARTS, ...flags },
+    normalised: { mode: 'hand', t: a.t, confidence, hands: nhands, ...flags },
+  };
 }

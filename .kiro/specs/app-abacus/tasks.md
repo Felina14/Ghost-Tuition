@@ -72,26 +72,26 @@
     - The chosen finger is the one with the largest peak when it passes both thresholds, otherwise a single `ambiguous` rejection and no state change. One gesture gives at most one event. Direction and bead follow the table. A whole-hand translation with fixed finger shape emits nothing.
     - _Requirements: 3.1, 3.2, 3.3, 3.5, 3.6, 3.7_
 
-- [ ] 5. Interpreter (pure)
-  - [ ] 5.1 Implement `interpreter.ts` as `Interpreter<AbacusState>`
+- [x] 5. Interpreter (pure)
+  - [x] 5.1 Implement `interpreter.ts` as `Interpreter<AbacusState>`
     - Event types `bead-moved`, `move-rejected`, `attempt-end-input`, `rods-reset`. `initial`, `step`, `inProgress`, `resetGesture` (keeps beads, start, rods and support), `committed` (with `board` and `prompt` for the Skeleton). Handle `context` (S4), `frame`, `stroke` (touch only), `key`, `attempt-end` and `transcript` (ignored) inputs. Wrong Rod and `out-of-range` give `move-rejected` with no state change. In `invisible` mode frames, strokes, keys and attempt ends are ignored. A frame with a right-hand Hand_Flag, low confidence or no right hand is ignored.
     - _Requirements: 2.6, 2.7, 3.7, 3.9, 4.1, 4.2, 4.3, 5.1, 5.2, 5.3, 5.4, 5.5, 6.1, 6.3, 6.4, 8.5, 13.5, 14.1_
-  - [ ] 5.2 Write the property test that tracking loss never changes beads (A4)
+  - [x] 5.2 Write the property test that tracking loss never changes beads (A4)
     - Streams of only low-confidence, flagged (`held`, `overlap`, `duplicate-label`) and right-hand-less frames emit no event and keep the start state. With a loss interval in the middle, the first event after it equals the first event of the same inputs on a fresh instance after `resetGesture`.
     - _Requirements: 4.1, 4.2, 4.3, 20.5_
-  - [ ] 5.3 Write the property test for determinism (A5)
+  - [x] 5.3 Write the property test for determinism (A5)
     - Same mixed input sequence, two runs (one on a fresh instance), identical events and identical `committed` values. Add the source scan that no judging module reads `Date`, `Math.random` or a timer.
     - _Requirements: 4.4, 4.5, 20.6_
-  - [ ] 5.4 Write the property test that invisible mode ignores every input (A10)
+  - [x] 5.4 Write the property test that invisible mode ignores every input (A10)
     - After a `context` with `support: invisible`, no frame, stroke, key or attempt end changes the beads or emits an event.
     - _Requirements: 6.4, 13.5, 14.1, 20.11_
-  - [ ] 5.5 Write the property test for touch (A15)
+  - [x] 5.5 Write the property test for touch (A15)
     - Any stroke sequence keeps the state in range, a stroke that hits no bead emits nothing, tap counts follow the "and every bead between it and the beam" rule, no event carries a `finger`, and hit tests agree with `layout.beadAt`.
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 5.6_
-  - [ ] 5.6 Write the property test for keys (A16)
+  - [x] 5.6 Write the property test for keys (A16)
     - `selected` stays in `0..rods-1`, keys move only the selected Rod, `Enter` emits exactly one `attempt-end-input`, `Backspace` restores the start state, no key moves a bead in invisible mode.
     - _Requirements: 6.1, 6.2, 6.4_
-  - [ ] 5.7 Write the property test for the lesson context (A20)
+  - [x] 5.7 Write the property test for the lesson context (A20)
     - After a `context` input the beads equal the Item's `start`, the move count is 0, no gesture is open, `rods-reset` is emitted for `start` and `retry`, and a `support` context keeps the beads.
     - _Requirements: 2.7, 7.6_
 
