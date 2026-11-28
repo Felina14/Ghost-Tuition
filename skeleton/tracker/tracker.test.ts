@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { CALIBRATION_HOLD_DURATION_MS, LOSS_DEBOUNCE_WINDOW_MS } from '../constants';
+import { CALIBRATION_HOLD_DURATION_MS, LOSS_DEBOUNCE_WINDOW_MS, RESUME_HOLD_DURATION_MS } from '../constants';
 import type { GateEffect } from '../gate/gate';
 import type { LandmarkerName } from '../types/frame';
 import { classifyCameraError, createWatchdog, type CameraConstraints, type CameraHandle, type CameraSource, type FrameScheduler, type TimerHost } from './camera';
@@ -442,5 +442,97 @@ describe('hand-overlap-tracking: hands in the tracker pipeline', () => {
         },
       ),
     );
+  });
+});
+
+// ---- hand-overlap-tracking, task 2.3: the loss path is unchanged (pass before and after the fix; requirements 3.2, 3.4) ----
+describe('hand-overlap-tracking: the loss and resume path is unchanged', () => {
+  const handConfig: TrackerConfig = { declared: ['hands'], mode: 'hand', nonCameraPath: false };
+  const STEP = 33;
+
+  async function active(config: TrackerConfig) {
+    const w = world();
+    const t = w.make(config);
+    t.launch();
+    await t.confirmCamera();
+    w.scheduler.emit(0);
+    w.scheduler.emit(CALIBRATION_HOLD_DURATION_MS);
+    expect(t.state().phase).toBe('Active');
+    return { w, t };
+  }
+  const count = (w: ReturnType<typeof world>, type: GateEffect['type']) => w.log.effects.filter((e) => e.type === type).length;
+
+  it('a hand missing for HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1 ms or longer always pauses, once, and no frame is delivered once it is paused', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ min: HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1, max: 3000 }), async (missingMs) => {
+        const { w, t } = await active(handConfig);
+        let now = CALIBRATION_HOLD_DURATION_MS;
+        w.scheduler.emit((now += STEP));
+        const lastLive = now;
+        const deliveredBefore = w.log.delivered.length;
+        w.results.hands = NO_HANDS;
+        while (now < lastLive + missingMs + STEP) w.scheduler.emit((now += STEP));
+        expect(t.state().phase).toBe('Paused');
+        expect(count(w, 'pause')).toBe(1);
+        // Frames delivered after the loss started: none that came after the pause (frames inside the grace period may exist after the fix).
+        expect(w.log.delivered.length - deliveredBefore).toBeLessThanOrEqual(Math.ceil((HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS) / STEP) + 1);
+        const deliveredAtPause = w.log.delivered.length;
+        w.scheduler.emit((now += STEP));
+        expect(w.log.delivered.length).toBe(deliveredAtPause);
+      }),
+    );
+  });
+
+  it('after a pause, the lesson resumes only after RESUME_HOLD_DURATION_MS of good frames', async () => {
+    const { w, t } = await active(handConfig);
+    const live = w.results.hands;
+    let now = CALIBRATION_HOLD_DURATION_MS;
+    w.results.hands = NO_HANDS;
+    for (let i = 0; i < 60; i++) w.scheduler.emit((now += STEP));
+    expect(t.state().phase).toBe('Paused');
+    w.results.hands = live;
+    const firstGood = (now += STEP);
+    w.scheduler.emit(firstGood);
+    while (now + STEP - firstGood < RESUME_HOLD_DURATION_MS) {
+      w.scheduler.emit((now += STEP));
+      expect(t.state().phase).toBe('Paused');
+      expect(count(w, 'resume')).toBe(0);
+    }
+    w.scheduler.emit((now += STEP));
+    expect(now - firstGood).toBeGreaterThanOrEqual(RESUME_HOLD_DURATION_MS);
+    expect(t.state().phase).toBe('Active');
+    expect(count(w, 'resume')).toBe(1);
+  });
+
+  it('a gap in the good frames restarts the resume hold', async () => {
+    const { w, t } = await active(handConfig);
+    const live = w.results.hands;
+    let now = CALIBRATION_HOLD_DURATION_MS;
+    w.results.hands = NO_HANDS;
+    for (let i = 0; i < 60; i++) w.scheduler.emit((now += STEP));
+    expect(t.state().phase).toBe('Paused');
+    w.results.hands = live;
+    for (let i = 0; i < 10; i++) w.scheduler.emit((now += STEP)); // about 330 ms of good frames
+    w.results.hands = NO_HANDS;
+    w.scheduler.emit((now += STEP));
+    w.results.hands = live;
+    for (let i = 0; i < 10; i++) w.scheduler.emit((now += STEP)); // again about 330 ms: still under the hold, because the run restarted
+    expect(t.state().phase).toBe('Paused');
+  });
+
+  it('low shoulder visibility pauses the lesson and no frame is delivered while it lasts', async () => {
+    const { w, t } = await active(bodyConfig);
+    let now = CALIBRATION_HOLD_DURATION_MS;
+    w.scheduler.emit((now += STEP));
+    expect(w.log.delivered.length).toBeGreaterThan(0);
+    const delivered = w.log.delivered.length;
+    w.results.pose = { landmarks: [goodPose.landmarks[0]!.map((p) => ({ ...p, visibility: 0.2 }))] };
+    for (let i = 0; i < 20; i++) w.scheduler.emit((now += STEP));
+    expect(t.state().phase).toBe('Paused');
+    expect(count(w, 'pause')).toBe(1);
+    expect(w.log.delivered.length).toBeLessThanOrEqual(delivered + Math.ceil(LOSS_DEBOUNCE_WINDOW_MS / STEP));
+    const atPause = w.log.delivered.length;
+    for (let i = 0; i < 10; i++) w.scheduler.emit((now += STEP));
+    expect(w.log.delivered.length).toBe(atPause);
   });
 });

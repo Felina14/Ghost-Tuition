@@ -66,26 +66,32 @@
     - Stub created by 1.8: `skeleton/checker/features.ts` (types final, functions throw "not implemented"); task 5.1 replaces it. Test constants for this spec come from `tests/fixtures/handTestSupport.ts`, which reads them from `skeleton/constants.ts` with the design's start values as fallback until task 3.1 adds them (task 3.1 may then import them directly).
     - _Requirements: 1.1 to 1.9_
 
-- [ ] 2. Write preservation tests (expected to PASS before and after the fix)
-  - [ ] 2.1 Reference copy of the old rule
+- [x] 2. Write preservation tests (expected to PASS before and after the fix)
+  - [x] 2.1 Reference copy of the old rule
     - In the test file only, keep a copy of the old `labelHands` behaviour as the independent reference: swapped label, drop hands whose score is below `HAND_LABEL_MIN_SCORE`.
     - _Requirements: 3.1, 3.3_
-  - [ ] 2.2 Property P-H6: well-separated, differently-labelled hands, no gap
+  - [x] 2.2 Property P-H6: well-separated, differently-labelled hands, no gap
     - Generated hands, one `Left` and one `Right`, apart by more than the overlap and assignment margins, scores above `HAND_LABEL_MIN_SCORE`, with and without pose. Assert the output equals the reference, landmark by landmark, and no `handFlags`.
     - With pose present, generate pose wrists consistent with the labels (the cases where all sources agree), so this also passes after the fix.
     - _Requirements: 3.1, 3.5, 3.6_
-  - [ ] 2.3 Loss path unchanged
+  - [x] 2.3 Loss path unchanged
     - Hand missing for at least `HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS + 1` ms pauses; resume needs `RESUME_HOLD_DURATION_MS` of good frames; low pose visibility still pauses and never delivers.
     - _Requirements: 3.2, 3.4_
-  - [ ] 2.4 Single low-score hand, no pose, no previous frame, is omitted
+  - [x] 2.4 Single low-score hand, no pose, no previous frame, is omitted
     - _Requirements: 3.3_
-  - [ ] 2.5 Pose-only, `body` and `hand` normalisation, `comparePose`, DTW and the lesson engine give the same results for flag-free frames
+  - [x] 2.5 Pose-only, `body` and `hand` normalisation, `comparePose`, DTW and the lesson engine give the same results for flag-free frames
     - Existing tests cover most of this, including the DTW comparison with the naive full-matrix reference. Add one property that flag-free windows pass through `runChecker` untouched for both aware and unaware fixture checkers, and one that `comparePose` and `compareSequence` on fully visible frames equal results recorded from the current code (golden values written into the test before the fix).
     - _Requirements: 3.6, 3.7, 3.9, 3.10_
-  - [ ] 2.6 `uncertain` leaves the lesson engine unchanged
+  - [x] 2.6 `uncertain` leaves the lesson engine unchanged
     - Property on the engine reducer: any `uncertain` result (with or without `unseen`) returns the same state.
     - _Requirements: 3.11_
-  - [ ] 2.7 Run the suite and confirm preservation tests pass on the current code
+  - [x] 2.7 Run the suite and confirm preservation tests pass on the current code
+    - **Completion comment (task 2).** All preservation tests pass on the current code (npm test: 1079 passed, 13 expected failures from task 1). Where they live:
+      - `skeleton/tracker/hands.test.ts`: 2.1 (old `labelHands` rule as an in-test reference), 2.2 (P-H6, with and without pose) and 2.4 (single low-score hand omitted, boundary kept at exactly `HAND_LABEL_MIN_SCORE`).
+      - `skeleton/tracker/tracker.test.ts`: 2.3 (a long hand loss always pauses, resume needs `RESUME_HOLD_DURATION_MS`, a gap restarts the resume hold, low shoulder visibility pauses and delivers nothing).
+      - `skeleton/checker/goldens.test.ts` (golden values for `comparePose` and `compareSequence`, recorded from the unfixed code) and `skeleton/checker/handFlags.test.ts` (flag-free windows pass through `runChecker` for aware and unaware checkers): 2.5. Normalisation (`body` and `hand`), pose-only conversion, DTW against the naive reference and the lesson engine are covered by the existing `normalise.test.ts`, `convert.test.ts`, `sequence.test.ts` and `engine.test.ts`, which are unchanged.
+      - `skeleton/lesson/uncertain.test.ts`: 2.6 (`uncertain`, with and without `unseen`, leaves `reduceLesson` and `stepSession` unchanged).
+    - P-H6 only generates labels that agree with the learner's geometry (MediaPipe "Right" on the larger x, "Left" on the smaller x). When a label contradicts the geometry, the fix intentionally differs from the old rule (design.md, tier 3); P-H2 covers that case.
     - _Requirements: 3.1 to 3.11_
 
 - [ ] 3. Constants and types

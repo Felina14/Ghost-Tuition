@@ -1,6 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { handResultOf, poseWithWrists, HAND_POSE_WRIST_MAX_DIST } from '../../tests/fixtures/handTestSupport';
+import { HAND_LABEL_MIN_SCORE } from '../constants';
+import type { HandsOf, Landmark } from '../types/frame';
+import type { HandResultLike } from './landmarkers';
 import type { LandmarkerName } from '../types/frame';
 import { requiredParts } from './confidence';
 import { toLandmarkFrame } from './convert';
@@ -81,5 +84,87 @@ describe('P-H2: label resolution never swaps anatomy when pose wrists are presen
     });
     expect(frame.hands?.left?.[0]?.x).toBeCloseTo(0.8, 9);
     expect(frame.hands?.right?.[0]?.x).toBeCloseTo(0.2, 9);
+  });
+});
+
+// ---- hand-overlap-tracking, task 2: preservation tests (pass before and after the fix) ----------------------------------
+
+// 2.1. Independent reference: a copy of the OLD `labelHands` rule, written from the old design (Req 1.4, 1.8 and skeleton-core
+// decisions 5 and 6): MediaPipe's "Left" label is the learner's anatomical right hand (the video is un-mirrored), a hand whose
+// score is below HAND_LABEL_MIN_SCORE is omitted, two hands with the same label are both omitted, and each landmark's
+// visibility is the score clamped to 0..1. It lives only in this test and is never imported by the code under test.
+function oldLabelHands(result: HandResultLike): HandsOf<Landmark> {
+  const detected = result.landmarks.map((landmarks, i) => ({ landmarks, label: result.handedness[i]?.[0]?.categoryName, score: result.handedness[i]?.[0]?.score ?? 0 }));
+  const labelled = detected.filter((h) => h.label === 'Left' || h.label === 'Right');
+  const out: { left?: Landmark[]; right?: Landmark[] } = {};
+  for (const h of labelled) {
+    if (labelled.filter((o) => o.label === h.label).length !== 1 || !(h.score >= HAND_LABEL_MIN_SCORE)) continue;
+    const visibility = Math.min(1, Math.max(0, h.score));
+    out[h.label === 'Left' ? 'right' : 'left'] = h.landmarks.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility }));
+  }
+  return out;
+}
+
+describe('P-H6: well-separated, differently-labelled hands and no gap give the old output', () => {
+  const okScore = fc.double({ min: HAND_LABEL_MIN_SCORE, max: 1, noNaN: true });
+  const y = fc.double({ min: 0.3, max: 0.7, noNaN: true });
+  // Hand boxes are about 0.2 wide, so these ranges keep the two boxes apart (IoU 0) and the wrists more than 0.3 apart.
+  const anatomicalLeftX = fc.double({ min: 0.6, max: 0.75, noNaN: true }); // larger x in the un-mirrored image
+  const anatomicalRightX = fc.double({ min: 0.05, max: 0.3, noNaN: true });
+
+  /**
+   * DECISION: the arbitraries only generate labels that agree with the learner's geometry (MediaPipe "Right" on the larger x, "Left" on
+   * the smaller x), which is the case where every source agrees. When a label contradicts the geometry the fix intentionally
+   * differs from the old rule (design.md, label resolution tier 3), and that case is covered by P-H2 instead.
+   */
+  const scene = fc.oneof(
+    fc.record({ kind: fc.constant('both' as const), xl: anatomicalLeftX, xr: anatomicalRightX, yl: y, yr: y, sl: okScore, sr: okScore, swapOrder: fc.boolean() }),
+    fc.record({ kind: fc.constant('left-only' as const), xl: anatomicalLeftX, xr: anatomicalRightX, yl: y, yr: y, sl: okScore, sr: okScore, swapOrder: fc.boolean() }),
+    fc.record({ kind: fc.constant('right-only' as const), xl: anatomicalLeftX, xr: anatomicalRightX, yl: y, yr: y, sl: okScore, sr: okScore, swapOrder: fc.boolean() }),
+  );
+
+  it.each([[true], [false]])('equals the reference landmark by landmark, with pose wrists consistent with the labels: %s', (withPose) => {
+    fc.assert(
+      fc.property(scene, (s) => {
+        // MediaPipe label "Right" is the anatomical left hand and "Left" is the anatomical right hand.
+        const specs = [
+          ...(s.kind !== 'right-only' ? [{ label: 'Right', score: s.sl, x: s.xl, y: s.yl }] : []),
+          ...(s.kind !== 'left-only' ? [{ label: 'Left', score: s.sr, x: s.xr, y: s.yr }] : []),
+        ];
+        if (s.swapOrder) specs.reverse();
+        const hands = handResultOf(...specs);
+        const declared: LandmarkerName[] = withPose ? ['pose', 'hands'] : ['hands'];
+        const frame = toLandmarkFrame({
+          t: 100,
+          aspect: ASPECT,
+          declared,
+          required: requiredParts(declared, undefined, withPose ? 'body' : 'hand'),
+          // Both wrists are always given with pose, the missing hand's wrist far from the visible one.
+          ...(withPose ? { pose: poseWithWrists({ left: { x: s.xl, y: s.yl }, right: { x: s.xr, y: s.yr } }) } : {}),
+          hands,
+        });
+        expect(frame.hands ?? {}).toEqual(oldLabelHands(hands));
+        expect((frame as { handFlags?: unknown }).handFlags).toBeUndefined();
+      }),
+    );
+  });
+});
+
+describe('a single hand that nothing can place', () => {
+  // 2.4, requirement 3.3: no pose, no previous frame, handedness score below HAND_LABEL_MIN_SCORE: the hand is omitted.
+  it('is omitted when its score is below HAND_LABEL_MIN_SCORE, for either label and any position', () => {
+    fc.assert(
+      fc.property(fc.constantFrom('Left', 'Right'), fc.double({ min: 0, max: HAND_LABEL_MIN_SCORE - 1e-6, noNaN: true }), fc.double({ min: 0.05, max: 0.75, noNaN: true }), (label, score, x) => {
+        const f = toLandmarkFrame({ t: 1, aspect: ASPECT, declared: ['hands'], required: requiredParts(['hands'], undefined, 'hand'), hands: handResultOf({ label, score, x }) });
+        expect(f.hands).toBeUndefined();
+        expect(f.parts.leftHand.detected || f.parts.rightHand.detected).toBe(false);
+      }),
+    );
+  });
+
+  it('is kept when its score is exactly HAND_LABEL_MIN_SCORE (the old boundary)', () => {
+    const f = toLandmarkFrame({ t: 1, aspect: ASPECT, declared: ['hands'], required: requiredParts(['hands'], undefined, 'hand'), hands: handResultOf({ label: 'Left', score: HAND_LABEL_MIN_SCORE, x: 0.3 }) });
+    expect(f.hands?.right).toBeDefined();
+    expect(f.hands?.left).toBeUndefined();
   });
 });

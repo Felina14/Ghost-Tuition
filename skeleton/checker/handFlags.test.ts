@@ -74,12 +74,17 @@ describe('P-H1: no correct or mistake from a checker that is not occlusion-aware
     );
   });
 
-  // Passes today and after: windows without flags pass the checker's own result through unchanged (requirements 3.6, 3.9).
-  it('flag-free windows pass the checker result through unchanged', () => {
+  // Passes today and after (task 2.5, requirements 3.6, 3.9): windows without flags pass the checker's own result through
+  // unchanged, for a checker that is not occlusion-aware and for one that declares `occlusionAware`.
+  it('flag-free windows pass the checker result through unchanged, for aware and unaware checkers', () => {
+    // `occlusionAware` is a field added by task 3.2, so the aware fixtures are built through a cast.
+    const aware = (c: Checker<null>): Checker<null> => ({ ...c, occlusionAware: true }) as unknown as Checker<null>;
     fc.assert(
       fc.property(windowArb, (frames) => {
-        expect(runChecker('always-correct', alwaysCorrect, frames, null)).toEqual({ status: 'correct' });
-        expect(runChecker('always-mistake', alwaysMistake, frames, null)).toEqual(MISTAKE);
+        for (const wrap of [(c: Checker<null>) => c, aware]) {
+          expect(runChecker('always-correct', wrap(alwaysCorrect), frames, null)).toEqual({ status: 'correct' });
+          expect(runChecker('always-mistake', wrap(alwaysMistake), frames, null)).toEqual(MISTAKE);
+        }
       }),
     );
   });
