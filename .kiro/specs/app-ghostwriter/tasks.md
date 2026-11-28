@@ -19,17 +19,17 @@
 
 ## Tasks
 
-- [ ] 1. Scaffold, constants and types
-  - [ ] 1.1 Check which Skeleton additions exist
+- [x] 1. Scaffold, constants and types
+  - [x] 1.1 Check which Skeleton additions exist
     - Read `skeleton/index.ts`, the manifest parser, `session/controller.ts`, `slots/router.ts` and `recap/*`. Record in `apps/ghostwriter/README.md`, section "Skeleton needs", whether each of G1 (ordered steps with `targetFor(item, ctx)`), G2 (stroke guide and `guideModes`), G3 (`beatBpm` and read recap aloud) and G4 (step progress text) already exists, and where.
     - _Requirements: 16.2, 16.3_
-  - [ ] 1.2 Create the folder and `constants.ts`
+  - [x] 1.2 Create the folder and `constants.ts`
     - `RESAMPLE_POINTS`, `MATCH_MAX_DISTANCE`, `MISMATCH_MIN_DISTANCE`, `TEMPLATE_MIN_POINTS`, `MAX_TEMPLATE_STROKES`, `STROKE_MIN_LENGTH` (from the Skeleton's `MIN_STROKE_EXTENT`), `ATTEMPT_MAX_STROKES`, `BEAT_BPM`, `MAX_CHANT_LABELS`, `CHANT_VOCABULARY`, each with its rationale comment and the starting values of the design.
     - _Requirements: 4.9, 10.3, 11.3, 18.17_
-  - [ ] 1.3 Define the App types in `apps/ghostwriter/types.ts`
+  - [x] 1.3 Define the App types in `apps/ghostwriter/types.ts`
     - `Point`, `TemplateStroke`, `Template`, `MatchOutcome`, `WriteTarget`, `SayTarget`, `Cells`. All readonly, serialisable, no `any`. Import `NormalisedStrokes`, `Item`, `Checker`, `SessionRecap`, `RecapRequest` and `SpeechLanguage` from `skeleton/index.ts`. Define `StepContext` locally as a type for now and mark it to be replaced by the Skeleton's export from task 6.
     - _Requirements: 1.10, 16.5_
-  - [ ] 1.4 Write the test that every constant has a comment (P19)
+  - [x] 1.4 Write the test that every constant has a comment (P19)
     - Scan `apps/ghostwriter/constants.ts`: every `export const` has a comment line directly above it.
     - _Requirements: 4.9, 18.17_
 
