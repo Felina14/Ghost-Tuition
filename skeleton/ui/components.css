@@ -489,6 +489,11 @@
   color: var(--bones-text-muted);
 }
 
+.bones-hero-action {
+  margin-top: var(--bones-space-4);
+  max-width: 100%;
+}
+
 .bones-apps > h2 {
   margin: 0 0 var(--bones-space-3);
   font-size: 1.5rem;

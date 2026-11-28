@@ -66,6 +66,8 @@ export interface LessonManifest {
   /** Who the App is for, one short line on its home card (at most MAX_AUDIENCE_CHARS characters). Absent: no line. */
   readonly audience?: string;
   readonly order: number;
+  /** Makes this App the first card and the hero action of the home screen. Defaults to false. If several Apps set it, the first by `(order, id)` is the featured one. */
+  readonly featured?: boolean;
   readonly landmarkers: readonly LandmarkerName[];
   /** Absent only for Apps with no landmarker (touch or voice only), which have nothing to normalise. */
   readonly normalisation?: NormalisationMode;

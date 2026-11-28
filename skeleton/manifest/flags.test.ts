@@ -4,9 +4,9 @@ import type { LessonManifest } from '../types/lesson';
 import { parseManifest } from './parse';
 import { printManifest } from './print';
 
-// A30: the manifest flags (app-abacus Req 1.11, 21.1, 22.1). `practiceTest` is parsed now. `featured` is added by task 14.1, which adds it to FLAGS below.
+// A30: the manifest flags (Req 1.11, 21.1, 22.1 of the practice-test and featured-app specs): `practiceTest` and `featured`.
 
-const FLAGS = ['practiceTest'] as const;
+const FLAGS = ['practiceTest', 'featured'] as const;
 
 const base = (): LessonManifest => ({
   id: 'fixture', title: 'Fixture', description: 'd', order: 1, landmarkers: [], supportLevels: ['s'], inputs: ['touch'],
@@ -40,10 +40,11 @@ describe('A30: manifest flags', () => {
 
   it('prints the flags and parse then print then parse gives an equal manifest', () => {
     fc.assert(
-      fc.property(fc.option(fc.boolean(), { nil: undefined }), (practiceTest) => {
-        const m: LessonManifest = { ...base(), ...(practiceTest !== undefined ? { practiceTest } : {}) };
+      fc.property(fc.option(fc.boolean(), { nil: undefined }), fc.option(fc.boolean(), { nil: undefined }), (practiceTest, featured) => {
+        const m: LessonManifest = { ...base(), ...(practiceTest !== undefined ? { practiceTest } : {}), ...(featured !== undefined ? { featured } : {}) };
         const text = printManifest(m);
         expect(text.includes('practiceTest')).toBe(practiceTest !== undefined);
+        expect(text.includes('"featured"')).toBe(featured !== undefined);
         const first = parseManifest(text, ctx);
         expect(first.ok).toBe(true);
         if (!first.ok) return;
@@ -54,11 +55,13 @@ describe('A30: manifest flags', () => {
     );
   });
 
-  it('prints every flag after `coach` and before `supportLevels`, in a fixed place', () => {
+  it('prints `featured` straight after `order`, and `practiceTest` after `coach` and before `supportLevels`', () => {
+    const f = printManifest({ ...base(), featured: true });
+    expect(f.indexOf('"order"')).toBeLessThan(f.indexOf('"featured"'));
+    expect(f.indexOf('"featured"')).toBeLessThan(f.indexOf('"landmarkers"'));
     const text = printManifest({ ...base(), coach: 'ghost', practiceTest: true });
     expect(text.indexOf('"coach"')).toBeLessThan(text.indexOf('"practiceTest"'));
     expect(text.indexOf('"practiceTest"')).toBeLessThan(text.indexOf('"supportLevels"'));
   });
 
-  it.todo('rejects a non-boolean `featured` and prints it (task 14.1 adds `featured` to FLAGS)');
 });

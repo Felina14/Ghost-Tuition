@@ -23,7 +23,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'speechLanguages', 'coach', 'practiceTest', 'supportLevels', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'citation', 'attemptWindowMs', 'pass', 'target'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -148,6 +148,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     if (!isNonEmptyStr(doc[k])) errors.push({ path: k, message: `${k} must be a non-empty string` });
   }
   if (typeof doc['order'] !== 'number' || !Number.isFinite(doc['order'])) errors.push({ path: 'order', message: 'order must be a number' });
+  if (doc['featured'] !== undefined && typeof doc['featured'] !== 'boolean') errors.push({ path: 'featured', message: 'featured must be true or false' });
   if (doc['practiceTest'] !== undefined && typeof doc['practiceTest'] !== 'boolean') errors.push({ path: 'practiceTest', message: 'practiceTest must be true or false' });
   if (doc['requiresCitation'] !== undefined && typeof doc['requiresCitation'] !== 'boolean') {
     errors.push({ path: 'requiresCitation', message: 'requiresCitation must be true or false' });
@@ -234,6 +235,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['icon'] !== undefined ? { icon: doc['icon'] as IconId } : {}),
     ...(doc['audience'] !== undefined ? { audience: doc['audience'] as string } : {}),
     order: doc['order'] as number,
+    ...(doc['featured'] !== undefined ? { featured: doc['featured'] as boolean } : {}),
     landmarkers: doc['landmarkers'] as LandmarkerName[],
     ...(doc['normalisation'] !== undefined ? { normalisation: doc['normalisation'] as NormalisationMode } : {}),
     ...(rh !== undefined ? { requiredHands: rh as Side[] } : {}),

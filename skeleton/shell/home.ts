@@ -24,8 +24,18 @@ export interface HomeApp {
   readonly cameraless: boolean;
 }
 
+/** The App the hero action starts (Req 22.3). */
+export interface HomeFeatured {
+  readonly id: string;
+  /** The title exactly as the manifest gives it. */
+  readonly title: string;
+  readonly cameraless: boolean;
+}
+
 export interface HomeModel {
   readonly apps: readonly HomeApp[];
+  /** The Featured_App, or null when no App is featured: then there is no hero action and the home is unchanged (Req 22.4). */
+  readonly featured: HomeFeatured | null;
   readonly failures: readonly AppFailure[];
   readonly notice: string;
   readonly emptyMessage: string | null;
@@ -34,7 +44,9 @@ export interface HomeModel {
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
 export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean): HomeModel {
   const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 }));
-  return { apps, failures: registry.failures, notice: PRACTICE_NOTICE, emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
+  const lead = registry.featuredId === undefined ? undefined : apps.find((a) => a.id === registry.featuredId);
+  const featured = lead ? { id: lead.id, title: lead.title, cameraless: lead.cameraless } : null;
+  return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
 }
 
 export interface HomeHandlers {
@@ -77,6 +89,13 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   const notice = el(doc, 'p', model.notice, 'bones-notice');
   notice.setAttribute('role', 'note');
   words.append(title, notice);
+  // The Hero_Action (Req 22.3, 22.5): the only primary button on the home. It starts the Featured_App exactly as its card does, and only when pressed (Req 22.6).
+  if (model.featured) {
+    const f = model.featured;
+    const hero = button(doc, { label: `Start ${f.title}`, variant: 'primary', ariaLabel: f.cameraless ? `Start ${f.title}` : `Start ${f.title} with the camera`, onClick: () => handlers.onSelectApp(f.id, !f.cameraless) });
+    hero.classList.add('bones-hero-action');
+    words.append(hero);
+  }
   hero.append(art, words);
   s.main.append(hero);
 

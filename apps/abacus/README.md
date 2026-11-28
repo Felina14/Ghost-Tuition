@@ -100,9 +100,9 @@ Checked against `skeleton/index.ts`, `skeleton/types/` and the manifest parser (
 | S4 | `context` Interpreter_Input | **missing** | `InterpreterInput` has `frame`, `key`, `stroke`, `attempt-end`, `transcript` only. |
 | S5 | Items with `demo` and no `recording` | **missing** | The parser reports `items[n].recording` as an error for any App with a landmarker. |
 | S6 | Practice-test mode (generic) | built (task 13) | In `skeleton/practice/`. On only with `practiceTest: true` in the manifest and `?test=1` in the address. The real-camera check (13.13) is still to do. |
-| S7 | Featured App and hero action (generic) | not built yet | Built in this spec, task 14. |
+| S7 | Featured App and hero action (generic) | built (task 14) | `featured` in the manifest, the registry puts the featured App first, and the home shows one primary "Start <title>" button. It shows up once `lesson.json` parses (S5). The look check (14.7) is still to do. |
 
-What this blocks (from `tasks.md`): task 9.3 (blocked on S1, S2, S3); the context cases of task 9.2 and the Interpreter's `context` input (S4); the parse of `lesson.json` as it is (S5, and the `featured` and `practiceTest` flags of tasks 13 and 14). Until those exist, the Skeleton lists Phantom Abacus under "Apps that could not be loaded". If S4 is not built, the design's fallback is to start every attempt at 0 and drop requirements 2.7 and 11.2. If S5 is not built, a hand demonstration per Item has to be recorded in Author Mode (needs a person).
+What this blocks (from `tasks.md`): task 9.3 (blocked on S1, S2, S3); the context cases of task 9.2 and the Interpreter's `context` input (S4); the parse of `lesson.json` as it is (S5; the `featured` and `practiceTest` flags are parsed now). Until those exist, the Skeleton lists Phantom Abacus under "Apps that could not be loaded". If S4 is not built, the design's fallback is to start every attempt at 0 and drop requirements 2.7 and 11.2. If S5 is not built, a hand demonstration per Item has to be recorded in Author Mode (needs a person).
 
 ### More Skeleton needs found while building the App
 

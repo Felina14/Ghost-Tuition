@@ -35,6 +35,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.icon !== undefined ? { icon: m.icon } : {}),
     ...(m.audience !== undefined ? { audience: m.audience } : {}),
     order: m.order,
+    ...(m.featured !== undefined ? { featured: m.featured } : {}),
     landmarkers: [...m.landmarkers],
     ...(m.normalisation !== undefined ? { normalisation: m.normalisation } : {}),
     ...(m.requiredHands ? { requiredHands: [...m.requiredHands] } : {}),

@@ -19,10 +19,14 @@ export interface AppFailure {
 }
 
 export interface Registry {
-  /** Valid Apps in `(order, id)` order. */
+  /** Valid Apps: the Featured_App first when there is one, then the rest in `(order, id)` order. */
   readonly apps: readonly AppEntry[];
   /** Apps that failed parsing or lost a duplicate id, in path order. */
   readonly failures: readonly AppFailure[];
+  /** The id of the Featured_App, present only when a valid App sets `featured`. A featured App that failed to load is never chosen. */
+  readonly featuredId?: string;
+  /** Notes about the registry that are not failures, present only when there are any. For example: several Apps set `featured`. */
+  readonly diagnostics?: readonly string[];
 }
 
 export interface RegistryContext {
@@ -48,7 +52,8 @@ function recordingsOf(path: string, all: ReadonlySet<string>): Set<string> {
 
 /**
  * Builds the registry from bundled manifest texts, keyed by path (Req 22.4 to 22.8). Valid Apps
- * are listed by `(order, id)`, then path. The result does not depend on the order in which the
+ * are listed by `(order, id)`, then path, except that the Featured_App comes first (Req 22.2 of the featured-app spec): of the valid Apps
+ * that set `featured`, the first by `(order, id)`. The others that set it are ordered normally and named in `diagnostics`. The result does not depend on the order in which the
  * texts are supplied: texts are processed in path order, and when two Apps share an id the one
  * that sorts later by `(order, id, path)` is excluded with an error naming the id.
  */
@@ -84,5 +89,14 @@ export function buildRegistry(manifestTexts: Readonly<Record<string, string>>, c
     }
   }
   failures.sort((a, b) => byCodePoint(a.path, b.path));
-  return { apps, failures };
+  const featured = apps.filter((a) => a.manifest.featured === true);
+  const chosen = featured[0];
+  if (chosen === undefined) return { apps, failures };
+  const diagnostics = featured.length > 1 ? [`More than one app sets featured (${featured.map((a) => `"${a.id}"`).join(', ')}). "${chosen.id}" is the featured app; the others are listed normally.`] : [];
+  return {
+    apps: [chosen, ...apps.filter((a) => a !== chosen)],
+    failures,
+    featuredId: chosen.id,
+    ...(diagnostics.length > 0 ? { diagnostics } : {}),
+  };
 }

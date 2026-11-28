@@ -9,14 +9,12 @@ import { printManifest } from '../skeleton/manifest/print';
 const text = readFileSync(new URL('../apps/abacus/lesson.json', import.meta.url), 'utf8');
 const doc = JSON.parse(text) as Record<string, unknown> & { items: Array<Record<string, unknown>> };
 
-/** Things the Skeleton does not parse yet: `featured` (task 14.1), `practiceTest` (task 13.1) and `demo` with no recording (Skeleton addition S5). */
-const PENDING = (path: string): boolean => path === 'featured' || path === 'practiceTest' || /^items\[\d+\]\.(?:demo|recording)$/.test(path);
+/** What the Skeleton does not parse yet: `demo` with no recording (Skeleton addition S5). `featured` and `practiceTest` are parsed now. */
+const PENDING = (path: string): boolean => /^items\[\d+\]\.(?:demo|recording)$/.test(path);
 
-/** The manifest with the pending parts replaced by what today's parser needs: a recording path per Item, no `demo`, no new flags. */
+/** The manifest with the pending part replaced by what today's parser needs: a recording path per Item and no `demo`. */
 function parseable(): { readonly json: string; readonly paths: ReadonlySet<string> } {
   const copy = structuredClone(doc);
-  delete copy['featured'];
-  delete copy['practiceTest'];
   const paths = new Set<string>();
   for (const it of copy.items) {
     delete it['demo'];
@@ -35,9 +33,9 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
     expect(unexpected).toEqual([]);
   });
 
-  it.todo('parses as it is, with `demo` and no recording (Skeleton addition S5), `featured` (task 14.1) and `practiceTest` (task 13.1)');
+  it.todo('parses as it is, with `demo` and no recording (Skeleton addition S5)');
 
-  it('parses once the pending parts are set aside, and keeps every field it reads', () => {
+  it('parses once the pending part is set aside, and keeps every field it reads', () => {
     const { json, paths } = parseable();
     const r = parseManifest(json, { recordingPaths: paths });
     expect(r.ok, r.ok ? '' : JSON.stringify(r.errors)).toBe(true);

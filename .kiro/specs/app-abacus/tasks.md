@@ -225,22 +225,22 @@
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.7_
 
 - [ ] 14. Featured App and hero action in the Skeleton (generic)
-  - [ ] 14.1 Parse and print `featured`
+  - [x] 14.1 Parse and print `featured`
     - Optional boolean on `LessonManifest`, rejected with the field path when not a boolean, printed after `order`. (The shared test is in 13.12.)
     - _Requirements: 22.1_
-  - [ ] 14.2 Order the registry with the Featured_App first
+  - [x] 14.2 Order the registry with the Featured_App first
     - First sort key `featured`, then `(order, id)`, then path. Return `featuredId` and a diagnostic naming extra featured ids. A featured App that failed to parse is never chosen.
     - _Requirements: 22.2, 22.7_
-  - [ ] 14.3 Write the property test for the featured order (A28)
+  - [x] 14.3 Write the property test for the featured order (A28)
     - Random manifest sets with 0, 1 or several featured, any input order, shuffles, and failed manifests. Independent reference: a hand-written sort.
     - _Requirements: 22.2, 22.7, 20.19_
-  - [ ] 14.4 Add the Hero_Action to the home
+  - [x] 14.4 Add the Hero_Action to the home
     - `HomeModel.featured` and one primary button in the hero: `Start <title>`, accessible name with the camera note, 56 px high, focus ring, `onSelectApp(id, !cameraless)`. No autostart, no hero action when none is featured. The card buttons stay as they are, so the home has one primary button.
     - _Requirements: 22.3, 22.4, 22.5, 22.6, 22.9_
-  - [ ] 14.5 Write the property test for the hero action and card order (A29)
+  - [x] 14.5 Write the property test for the hero action and card order (A29)
     - Exactly one primary button in the hero when a Featured_App exists, label from the manifest title, nothing called before the click, click calls `onSelectApp(id, !cameraless)`, the featured card first, hero before the first card in DOM order, none when no App is featured. Use fixture manifests with made-up ids.
     - _Requirements: 22.3, 22.4, 22.5, 22.6, 20.19_
-  - [ ] 14.6 Check this App's manifest picks the right card (A30)
+  - [x] 14.6 Check this App's manifest picks the right card (A30)
     - Load `apps/abacus/lesson.json` with a set of fixture manifests that have lower `order` and no `featured`: the abacus card is first and the hero action starts it. If another App is also featured, the first by `(order, id)` wins and the diagnostic names the other.
     - _Requirements: 22.2, 22.8_
   - [ ] 14.7 Look at the home screen at 320, 900 and 1280 px **(needs human)**
