@@ -15,7 +15,7 @@
 
 ## Design tokens
 
-All tokens are CSS variables defined once in `/skeleton` (for example `skeleton/shell/tokens.css`). No component or app hard-codes a colour, radius, font or shadow. App themes may override only `--accent-warm` and decoration.
+All tokens are CSS variables defined once in `/skeleton` (`skeleton/ui/tokens.css`; in CSS each name carries the `--bones-` prefix, for example `--bones-bone`). No component or app hard-codes a colour, radius, font or shadow. App themes may override only `--accent-warm` and decoration.
 
 Contrast ratios were computed (WCAG relative luminance) against `--bg-night` and `--bg-panel`.
 
@@ -25,10 +25,11 @@ Contrast ratios were computed (WCAG relative luminance) against `--bg-night` and
 | `--bg-night-2` | `#17123a` | gradient top (violet) | n/a |
 | `--bg-panel` | `#1a1633` | panels, cards | n/a |
 | `--bone` | `#f4efe4` | body text, Bones, skeleton | 16.9 / 15.2 |
-| `--text-muted` | `#b9b3d1` | secondary text | 9.6 / 8.7 |
-| `--accent-warm` | `#ffa94d` | pumpkin/amber: primary buttons, highlights, logo | 10.2 / 9.2 |
+| `--text-muted` | `#b9b3d1` | secondary text | 9.6 / 8.6 |
+| `--accent-warm` | `#ffa94d` | pumpkin/amber: primary buttons, highlights, logo | 10.2 / 9.1 |
 | `--accent-learner` | `#5eead4` | mint: the learner skeleton only, plus "You" panel label | 13.1 / 11.8 |
 | `--danger` | `#ff8a9b` | mistake outline and label (always with text and shape) | 8.6 / 7.8 |
+| `--border-control` | `#8b86b8` | borders of inputs, selects and disabled buttons (3:1 or more) | 5.7 / 5.1 |
 | `--focus-ring` | `#ffd166` | focus outline | 13.4 / 12.1 |
 | `--on-warm` | `#1a1033` | text on amber button | 9.5 on amber |
 | `--on-learner` | `#0d2b27` | text on mint | 10.2 on mint |

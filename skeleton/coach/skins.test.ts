@@ -346,7 +346,7 @@ describe('bones skin', () => {
 // ---- Contrast (AA) of the ghost and its text -----------------------------------------------------------
 
 describe('ghost and text contrast', () => {
-  const css = readFileSync(new URL('../avatar/tokens.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../ui/tokens.css', import.meta.url), 'utf8');
   const token = (name: string): string => {
     const m = new RegExp(`${name}\\s*:\\s*(#[0-9a-fA-F]{6})`).exec(css);
     if (!m) throw new Error(`token ${name} not found`);

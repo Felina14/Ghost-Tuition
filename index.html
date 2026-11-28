@@ -3,13 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
     <title>Bones</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&amp;family=Noto+Sans:wght@400;600;700&amp;family=Noto+Sans+Tamil:wght@400;600;700&amp;display=swap"
+    />
     <style>
-      body { margin: 0; background: #0b0b1a; color: #f2eee3; }
+      /* Shown before the stylesheet bundle loads: dark, readable, no white flash. */
+      body { margin: 0; background: #0d0b1e; color: #f4efe4; font-family: system-ui, sans-serif; }
     </style>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <p style="margin: 24px; font-size: 18px; line-height: 1.5">Bones needs JavaScript to run. Please turn it on in your browser and reload this page.</p>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -2,7 +2,7 @@
  * Base styles for the Skeleton shell: page colours, keyboard focus, buttons, inputs and selects.
  * Uses only tokens from tokens.css. Focus is always visible (Req 23.3, 27.1).
  */
-@import './tokens.css';
+@import '../ui/tokens.css';
 
 html {
   color-scheme: dark;
@@ -10,10 +10,27 @@ html {
 
 body {
   margin: 0;
-  background: var(--bones-bg);
+  min-height: 100vh;
+  background: var(--bones-bg); /* shown while the gradient layers paint, and if they fail */
+  background-image: var(--bones-backdrop);
+  background-attachment: fixed;
   color: var(--bones-text);
-  font-family: var(--bones-font);
+  font-family: var(--bones-font-body);
+  font-size: 16px; /* body text is at least 16px (Req 2.4) */
   line-height: 1.5;
+}
+
+/* Tamil has stacked marks: more line height, and never letter-spacing (Req 2.4). */
+:lang(ta) {
+  line-height: 1.7;
+  letter-spacing: normal;
+}
+
+h1,
+h2,
+h3,
+button {
+  font-family: var(--bones-font-display);
 }
 
 :focus-visible {
@@ -28,10 +45,10 @@ textarea {
   font: inherit;
   color: var(--bones-text);
   background: var(--bones-surface);
-  border: 2px solid var(--bones-border);
+  border: 2px solid var(--bones-border-control);
   border-radius: var(--bones-radius);
   min-height: var(--bones-control-height);
-  padding: var(--bones-space-2) var(--bones-space-4);
+  padding: var(--bones-space-2) var(--bones-space-3);
   box-sizing: border-box;
 }
 
@@ -74,14 +91,24 @@ select:disabled {
   border: 0;
 }
 
+/* Success glow: a steady glow, with the check icon and text the component adds (Req 6.4). */
+.bones-glow-success {
+  box-shadow: var(--bones-glow-success);
+}
+
+/* Reduced motion: every decorative loop, pulse and transition is off (Req 6.3, 6.5). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  .bones-glow-success {
+    animation: none !important;
+    box-shadow: var(--bones-glow-success);
   }
 }
 
@@ -103,7 +130,7 @@ button[aria-disabled='true'] {
   color: var(--bones-text);
   border: 2px solid var(--bones-border);
   border-radius: var(--bones-radius);
-  padding: var(--bones-space-3) var(--bones-space-4);
+  padding: var(--bones-space-3) var(--bones-space-3);
   min-height: 3em;
   max-height: 10em;
   overflow-y: auto;
@@ -132,8 +159,8 @@ button[aria-disabled='true'] {
   background: var(--bones-surface);
   border: 2px solid var(--bones-border);
   border-radius: var(--bones-radius);
-  padding: var(--bones-space-4);
-  margin-top: var(--bones-space-4);
+  padding: var(--bones-space-3);
+  margin-top: var(--bones-space-3);
 }
 
 .bones-recap h2:focus {

@@ -30,13 +30,13 @@ export interface AvatarColors {
 
 /** The same values as tokens.css. Used when a custom property cannot be read (a test checks they match). */
 export const DEFAULT_COLORS: AvatarColors = {
-  bone: '#f2eee3',
-  accent: '#6ee7c8',
-  glow: 'rgba(242, 238, 227, 0.55)',
-  text: '#f2eee3',
-  surface: '#16162b',
+  bone: '#f4efe4',
+  accent: '#5eead4',
+  glow: 'rgba(244, 239, 228, 0.55)',
+  text: '#f4efe4',
+  surface: '#1a1633',
   border: '#3a3a5c',
-  mistake: '#ff9d8f',
+  mistake: '#ff8a9b',
   success: '#8df0b8',
   paused: '#ffd37a',
   uncertain: '#c7c3e8',
@@ -48,7 +48,7 @@ export function readColors(style: { getPropertyValue(name: string): string }): A
   const d = DEFAULT_COLORS;
   return {
     bone: v('--bones-bone', d.bone), accent: v('--bones-accent', d.accent), glow: v('--bones-glow', d.glow), text: v('--bones-text', d.text),
-    surface: v('--bones-surface', d.surface), border: v('--bones-border', d.border), mistake: v('--bones-label-mistake', d.mistake),
+    surface: v('--bones-surface', d.surface), border: v('--bones-border', d.border), mistake: v('--bones-danger', d.mistake),
     success: v('--bones-label-success', d.success), paused: v('--bones-label-paused', d.paused), uncertain: v('--bones-label-uncertain', d.uncertain),
   };
 }

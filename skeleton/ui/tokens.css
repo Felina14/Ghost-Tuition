@@ -1,0 +1,110 @@
+/*
+ * Shared design tokens for every Bones app (.kiro/steering/theme.md, the Token_Table).
+ * Dark night background, bone-white skeletons, one warm accent (pumpkin/amber) and one learner
+ * accent (mint). Names keep the `--bones-` prefix (visual-design design.md, "Token names").
+ *
+ * Apps may override ONLY the decorative accents (--bones-decor-1, --bones-decor-2) and
+ * --bones-accent-warm in their own theme file. Every other token is fixed.
+ * Every text, label and control colour is checked for WCAG AA in tokens.test.ts, and the ratios
+ * in the Theme_Spec table are checked against the computed ones.
+ */
+:root {
+  /* Surfaces */
+  --bones-bg: #0d0b1e;
+  --bones-bg-2: #17123a; /* gradient top (violet) */
+  --bones-surface: #1a1633; /* panels, cards */
+  --bones-border: #3a3a5c; /* decorative dividers only (1.6:1): controls use --bones-border-control */
+  --bones-border-control: #8b86b8; /* control and disabled-button borders, at least 3:1 on bg and surface */
+
+  /* Skeletons and text */
+  --bones-bone: #f4efe4;
+  --bones-text: #f4efe4; /* same value as --bones-bone, kept literal so tests can read it */
+  --bones-text-muted: #b9b3d1;
+  --bones-accent: #5eead4; /* mint: the learner's skeleton, one colour in every app */
+  --bones-accent-warm: #ffa94d; /* pumpkin/amber: primary buttons, highlights, logo */
+  --bones-on-warm: #1a1033; /* text on amber */
+  --bones-on-learner: #0d2b27; /* text on mint */
+  --bones-danger: #ff8a9b; /* mistake outline and label, always with text and shape */
+
+  /* Glow */
+  --bones-glow: rgba(244, 239, 228, 0.55); /* canvas glow colour */
+  --bones-glow-blur: 8px; /* GLOW_BLUR_PX, at most 12px */
+  --bones-glow-duration: 800ms; /* SUCCESS_GLOW_MS: a fade, never a flash */
+  --bones-glow-success: 0 0 12px 2px rgb(94 234 212 / 0.55);
+  --bones-glow-bone: 0 0 10px rgb(244 239 228 / 0.35);
+
+  /* Labels, always paired with an icon, text or shape (never colour alone) */
+  --bones-label-mistake: var(--bones-danger); /* alias kept for existing code */
+  --bones-label-success: #8df0b8;
+  --bones-label-paused: #ffd37a;
+  --bones-label-uncertain: #c7c3e8;
+
+  /* Decorative accents: the only tokens (with --bones-accent-warm) an app theme may override */
+  --bones-decor-1: #b79cff;
+  --bones-decor-2: #ffb86b;
+
+  /* Focus */
+  --bones-focus-color: #ffd166;
+  --bones-focus-width: 3px;
+  --bones-focus-offset: 3px;
+
+  /* Spacing (4, 8, 16, 24, 40, 64), radius, shadow */
+  --bones-space-1: 4px;
+  --bones-space-2: 8px;
+  --bones-space-3: 16px;
+  --bones-space-4: 24px;
+  --bones-space-5: 40px;
+  --bones-space-6: 64px;
+  --bones-radius-sm: 16px; /* inputs and chips */
+  --bones-radius-md: 20px; /* cards */
+  --bones-radius-lg: 24px; /* panels */
+  --bones-radius: var(--bones-radius-sm); /* alias kept for existing code */
+  --bones-radius-pill: 999px;
+  --bones-shadow-soft: 0 8px 24px rgb(0 0 0 / 0.35);
+  --bones-control-height: 48px;
+
+  /* Type */
+  --bones-font-display: 'Baloo Thambi 2', 'Noto Sans Tamil', system-ui, sans-serif;
+  --bones-font-body: 'Noto Sans', 'Noto Sans Tamil', system-ui, sans-serif;
+  --bones-font: var(--bones-font-body); /* alias kept for existing code */
+
+  /* Background: static stars (24 dots, opacity at most 0.5), fog, then the night gradient */
+  --bones-stars:
+    radial-gradient(1px 1px at 6% 12%, rgb(244 239 228 / 0.5), transparent),
+    radial-gradient(1px 1px at 14% 38%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 22% 8%, rgb(244 239 228 / 0.5), transparent),
+    radial-gradient(1px 1px at 28% 62%, rgb(244 239 228 / 0.3), transparent),
+    radial-gradient(1px 1px at 35% 26%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 41% 80%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1px 1px at 47% 14%, rgb(244 239 228 / 0.5), transparent),
+    radial-gradient(1px 1px at 53% 48%, rgb(244 239 228 / 0.3), transparent),
+    radial-gradient(1px 1px at 58% 90%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 64% 6%, rgb(244 239 228 / 0.5), transparent),
+    radial-gradient(1px 1px at 69% 34%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1px 1px at 74% 70%, rgb(244 239 228 / 0.3), transparent),
+    radial-gradient(1px 1px at 79% 20%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 84% 55%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1px 1px at 88% 86%, rgb(244 239 228 / 0.5), transparent),
+    radial-gradient(1px 1px at 92% 10%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1px 1px at 96% 42%, rgb(244 239 228 / 0.3), transparent),
+    radial-gradient(1px 1px at 10% 74%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1px 1px at 18% 92%, rgb(244 239 228 / 0.3), transparent),
+    radial-gradient(1.5px 1.5px at 31% 44%, rgb(244 239 228 / 0.3), transparent),
+    radial-gradient(1px 1px at 62% 60%, rgb(244 239 228 / 0.3), transparent),
+    radial-gradient(1px 1px at 72% 94%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1px 1px at 4% 56%, rgb(244 239 228 / 0.4), transparent),
+    radial-gradient(1px 1px at 50% 72%, rgb(244 239 228 / 0.3), transparent);
+  --bones-fog:
+    radial-gradient(ellipse 60% 30% at 20% 100%, rgb(183 156 255 / 0.12), transparent),
+    radial-gradient(ellipse 50% 25% at 85% 95%, rgb(94 234 212 / 0.08), transparent);
+  --bones-backdrop: var(--bones-stars), var(--bones-fog), linear-gradient(180deg, var(--bones-bg-2), var(--bones-bg));
+
+  /* Motion switch: 1 by default, 0 when the person asks for less motion (design.md, "Motion token") */
+  --bones-motion-ok: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bones-motion-ok: 0;
+  }
+}

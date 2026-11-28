@@ -13,30 +13,30 @@
 
 ## Tasks
 
-- [ ] 1. Tokens and fonts
-  - [ ] 1.1 Create `skeleton/ui/tokens.css` from `avatar/tokens.css`
+- [x] 1. Tokens and fonts
+  - [x] 1.1 Create `skeleton/ui/tokens.css` from `avatar/tokens.css`
     - Move the file, then set every Token to the Theme_Spec values using the names in `design.md` ("Token names"). Add `--bones-bg-2`, `--bones-accent-warm`, `--bones-on-warm`, `--bones-on-learner`, `--bones-danger`, `--bones-glow-success`, `--bones-glow-bone`, `--bones-radius-sm/md/lg`, `--bones-shadow-soft`, `--bones-border-control`, `--bones-font-display`, `--bones-font-body`, and the new spacing scale.
     - Keep `--bones-label-*` and `--bones-decor-*`. Keep `--bones-label-mistake` and `--bones-radius` as aliases of the new Tokens.
     - Add the gradient background, the star layer (at most 60 dots, opacity at most 0.5), the fog layer, and the focus outline offset of 3px.
     - Update `avatar/base.css` to import the new file and to use the new spacing names. Update `avatar/tokens.test.ts` to read the new path and the new values.
     - _Req 1.1, 1.2, 1.4, 1.5, 1.7_
-  - [ ] 1.2 Add `skeleton/ui/contrast.ts` and the token contrast tests
+  - [x] 1.2 Add `skeleton/ui/contrast.ts` and the token contrast tests
     - Move `luminance` and `contrast` from `tokens.test.ts` to `contrast.ts` (pure), export `parseTokens(css)`.
     - Tests: P1 (every text, accent, danger, on-colour, border-control and focus pair meets its threshold), P2 (property test of the helper over random `#rrggbb`), P3 (the ratios in `.kiro/steering/theme.md` Token_Table equal the computed ones to one decimal).
     - _Req 3.1, 3.2, 3.3_
-  - [ ] 1.3 Add the border-control row to the Theme_Spec
+  - [x] 1.3 Add the border-control row to the Theme_Spec
     - Edit `.kiro/steering/theme.md` Token_Table to add `--border-control` (`#8b86b8`, 5.1 / 5.7) so P3 covers it. Keep the precedence clause and the accessibility rules.
     - _Req 3.3_
-  - [ ] 1.4 Fonts
+  - [x] 1.4 Fonts
     - Add `skeleton/ui/fonts.ts` with `FONT_STYLESHEET_URL` (the Theme_Spec URL) and `injectFonts(doc)`. Add the two `preconnect` links, the single stylesheet link, a dark `<body>` background and a readable `<noscript>` message to `index.html`.
     - Set `--bones-font-display` and `--bones-font-body` stacks, body size and line height, and the `:lang(ta)` rule (line height at least 1.7, `letter-spacing: normal`).
     - Tests: the `index.html` stylesheet `href` equals `FONT_STYLESHEET_URL`; the stacks list the Tamil family second and `system-ui` last; the `:lang(ta)` rule exists.
     - _Req 2.1 to 2.5, 20.6_
-  - [ ] 1.5 Motion token and reduced-motion rules
+  - [x] 1.5 Motion token and reduced-motion rules
     - Add `--bones-motion-ok`, the `@media (prefers-reduced-motion: no-preference)` block as the only place for decorative `@keyframes` use, and the `reduce` block that turns animation and transition off and makes the success glow steady.
     - Tests: the media rule exists; every `animation:` use sits inside the `no-preference` block; the `reduce` block sets `animation: none` and `transition: none`.
     - _Req 6.3, 6.4, 6.5_
-  - [ ] 1.6 Checkpoint: run the full test suite and `tsc --noEmit`. Fix regressions in the avatar and shell tests caused by renamed Tokens.
+  - [x] 1.6 Checkpoint: run the full test suite and `tsc --noEmit`. Fix regressions in the avatar and shell tests caused by renamed Tokens.
 
 - [ ] 2. Base components (`skeleton/ui/components/`, `components.css`)
   - [ ] 2.1 Buttons and focus

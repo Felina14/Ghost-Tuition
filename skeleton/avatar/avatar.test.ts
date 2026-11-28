@@ -143,12 +143,12 @@ describe('skeleton geometry and layout', () => {
 });
 
 describe('colours', () => {
-  const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../ui/tokens.css', import.meta.url), 'utf8');
   const token = (n: string): string => new RegExp(`${n}:\\s*([^;]+);`).exec(css)?.[1]?.trim() ?? '';
   it('the fallback colours match tokens.css', () => {
     expect(DEFAULT_COLORS).toEqual({
       bone: token('--bones-bone'), accent: token('--bones-accent'), glow: token('--bones-glow'), text: token('--bones-text'), surface: token('--bones-surface'),
-      border: token('--bones-border'), mistake: token('--bones-label-mistake'), success: token('--bones-label-success'), paused: token('--bones-label-paused'), uncertain: token('--bones-label-uncertain'),
+      border: token('--bones-border'), mistake: token('--bones-danger'), success: token('--bones-label-success'), paused: token('--bones-label-paused'), uncertain: token('--bones-label-uncertain'),
     });
   });
   it('readColors uses CSS custom properties when present and the defaults otherwise', () => {
