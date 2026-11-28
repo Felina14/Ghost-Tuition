@@ -75,7 +75,7 @@
     - _Req 12.5_
 
 - [ ] 4. Characters
-  - [ ] 4.1 Expression mapping
+  - [x] 4.1 Expression mapping
     - `skeleton/ui/characters/expression.ts`: `Expression` type and `toExpression(CoachExpression)`.
     - Tests: P4 (total, exactly three outputs; a type-level exhaustiveness check).
     - _Req 7.4_
@@ -89,11 +89,11 @@
     - Tests: same as 4.2 plus the hem has scallops.
     - **(needs human)**: look at the ghost at bubble size and peeking over the overlay edge.
     - _Req 8.1, 8.2, 8.5_
-  - [ ] 4.4 Coach skin integration
+  - [x] 4.4 Coach skin integration
     - Make the canvas coach skins read their palette from the Tokens (they already take `CoachTokens`; remove any literal fallback colours that are not Token defaults). The speech bubble, overlay and panel titles pick the character and the coach name from the manifest `coach` value through the existing skin lookup.
     - Tests: a ghost manifest gives the ghost character and "Ghost" in the title and bubble; a bones manifest gives Bones. Existing coach skin tests keep passing.
     - _Req 1.5, 8.3, 8.4_
-  - [ ] 4.5 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 4.5 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 5. Layouts
   - [ ] 5.1 Home

@@ -89,4 +89,25 @@ describe('components.css', () => {
     expect(rule(css, '.bones-btn:hover:not(:disabled)')).toMatch(/border-color/);
     expect(rule(css, '.bones-card:hover')).toMatch(/border-color/);
   });
+
+  it('the character animations are gentle loops of 3 seconds or longer, declared inside the no-preference block', () => {
+    const at = css.indexOf('@media (prefers-reduced-motion: no-preference)');
+    const inside = css.slice(at);
+    const outside = css.slice(0, at);
+    expect(outside).not.toMatch(/animation\s*:/);
+    expect(outside).not.toMatch(/@keyframes/);
+    for (const cls of ['bones-bob', 'bones-blink', 'bones-wave']) {
+      const m = new RegExp(`\\.${cls}\\s*\\{[^}]*animation:\\s*${cls}\\s+([\\d.]+)s`).exec(inside);
+      expect(m, cls).not.toBeNull();
+      expect(Number(m?.[1]), cls).toBeGreaterThanOrEqual(3);
+      expect(inside).toContain(`@keyframes ${cls}`);
+    }
+  });
+
+  it('the character colours come from tokens: skin, ink and glow classes exist', () => {
+    expect(rule(css, '.bones-char-ink')).toMatch(/fill:\s*var\(--bones-bg\)/);
+    expect(rule(css, '.bones-char-skin')).toMatch(/fill:\s*currentColor/);
+    expect(rule(css, '.bones-char')).toMatch(/color:\s*var\(--bones-bone\)/);
+    expect(rule(css, '.bones-char-glow')).toMatch(/stroke:\s*var\(--bones-glow\)/);
+  });
 });

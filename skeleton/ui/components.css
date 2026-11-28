@@ -357,6 +357,62 @@
   color: var(--bones-label-uncertain);
 }
 
+/* ---- Characters (Bones and the Ghost) --------------------------------------------------------------------- */
+
+.bones-char {
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  color: var(--bones-bone);
+}
+
+.bones-char-skin {
+  fill: currentColor;
+}
+
+.bones-char-edge {
+  stroke: var(--bones-bg);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.bones-char-ink {
+  fill: var(--bones-bg);
+}
+
+.bones-char-shine {
+  fill: var(--bones-bone);
+}
+
+.bones-char-line {
+  fill: none;
+  stroke: var(--bones-bg);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bones-char-line--thick {
+  stroke-width: 3.6;
+}
+
+.bones-char-line--thin {
+  stroke-width: 1.8;
+}
+
+.bones-char-arm {
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+/* The glow: layered translucent strokes, not a blur filter (cheap, theme.md). */
+.bones-char-glow {
+  fill: none;
+  stroke: var(--bones-glow);
+  stroke-linejoin: round;
+}
+
 /* ---- Motion: lifts and presses only where the person has not asked for less motion ------------------------ */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -376,5 +432,56 @@
 
   .bones-btn:active:not(:disabled) {
     transform: translateY(1px);
+  }
+
+  /* Gentle loops, each 3 seconds or longer and with no flashing (Req 7.5). */
+  .bones-bob {
+    animation: bones-bob 4s ease-in-out infinite;
+  }
+
+  .bones-blink {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bones-blink 5s ease-in-out infinite;
+  }
+
+  .bones-wave {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: bones-wave 3s ease-in-out infinite;
+  }
+
+  @keyframes bones-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes bones-blink {
+    0%,
+    92%,
+    100% {
+      transform: scaleY(1);
+    }
+
+    96% {
+      transform: scaleY(0.1);
+    }
+  }
+
+  @keyframes bones-wave {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+
+    50% {
+      transform: rotate(14deg);
+    }
   }
 }
