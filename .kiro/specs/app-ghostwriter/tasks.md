@@ -85,11 +85,11 @@
     - Table one lists different pairs (for example `A` against `C`, `b` against `p`, `அ` against `ப்`, `m` against `a`) that must give `mistake` `shape`. Table two lists close pairs (`அ` and `ஆ`, `ம்` and `மா`) that must give `mistake` or `uncertain`, never `correct`. The tables are typed by hand. This test runs against the authored Templates after task 9; until then it is skipped with a visible `todo`.
     - _Requirements: 4.3, 18.7_
 
-- [ ] 4. Say-back Checker (pure)
-  - [ ] 4.1 Implement `say.ts`: `foldSay`, the transcript Checker and `targetFor(item, ctx)`
+- [x] 4. Say-back Checker (pure)
+  - [x] 4.1 Implement `say.ts`: `foldSay`, the transcript Checker and `targetFor(item, ctx)`
     - `foldSay`: NFC, lower case, remove everything that is not a letter, mark, number or space, collapse and trim. `check`: equal to an accepted form is `correct`, anything else is `uncertain`, never `mistake`; the result ignores `source`, `language` and `timestamp`. An invalid target gives `uncertain` and a diagnostic.
     - _Requirements: 8.2, 8.3, 8.4, 8.9_
-  - [ ] 4.2 Write the property test for say-back, with an independent reference (P11)
+  - [x] 4.2 Write the property test for say-back, with an independent reference (P11)
     - Each accepted form, with case changes, punctuation, extra spaces and Tamil text in composed and decomposed Unicode (the reference builds the NFD form with `String.prototype.normalize`), gives `correct`. Any other text gives `uncertain`. `speech` and `typed` give equal results. The result is never `mistake`.
     - _Requirements: 8.2, 8.3, 8.4, 18.10_
 
