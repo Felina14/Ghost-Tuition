@@ -36,7 +36,7 @@ describe('public API surface (8.4)', () => {
         'judgeFeatures', 'contactFromPose', 'gradeability', 'featureKind', 'isFeatureVisible', 'visibleFrames',
         'normaliseStrokes', 'normaliseTranscript',
         'tallyOf', 'attemptsToCsv', 'parseAttemptsCsv', 'attemptsToJson', 'parseAttemptsJson',
-        'columnAtX', 'columnCenterX', 'columnWidth', 'counterAt', 'counterPositions', 'lowerCounterY', 'upperCounterY', 'BOARD_BEAM_Y', 'BOARD_COUNTER_H',
+        'columnAtX', 'columnCenterX', 'columnWidth', 'counterAt', 'counterPositions', 'lowerCounterY', 'upperCounterY', 'BOARD_BEAM_Y', 'BOARD_COUNTER_H', 'PROMPT_MAX_CHARS',
         'POSE_LEFT_SHOULDER', 'POSE_RIGHT_SHOULDER', 'HAND_WRIST', 'HAND_MIDDLE_MCP', 'CONFIDENCE_THRESHOLD', 'DEFAULT_POSE_TOLERANCE',
         'UNCERTAIN_MARGIN', 'DTW_MATCH_THRESHOLD', 'DTW_BAND_FRACTION', 'DTW_MIN_TIME_SCALE', 'DTW_MAX_TIME_SCALE', 'MIN_SEQUENCE_FRAMES',
         'RECORDING_FRAME_RATE_HZ', 'DEFAULT_ATTEMPT_WINDOW_MS', 'WEAK_ITEM_THRESHOLD', 'LOWER_SUPPORT_TRIGGER', 'RAISE_SUPPORT_TRIGGER',
@@ -116,5 +116,12 @@ describe('counter board on the public API (task 15.1)', () => {
     const pos: api.CounterPos[] = api.counterPositions(board.columns);
     const plain: api.CounterColumn = column;
     expect([mode, kind, pos.length, plain.lower, ref?.counter]).toEqual(['faded', 'upper', 5, 2, 'lower']);
+  });
+});
+
+describe('prompt tokens on the public API (task 16)', () => {
+  it('exports only the length limit an App may read, and nothing that draws or holds a DOM node', () => {
+    expect(api.PROMPT_MAX_CHARS).toBe(40);
+    expect(Object.keys(api).filter((n) => /(prompt|ghost|banish|stage|token)/i.test(n) && n !== 'PROMPT_MAX_CHARS')).toEqual([]);
   });
 });

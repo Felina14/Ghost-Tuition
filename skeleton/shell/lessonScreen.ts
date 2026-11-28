@@ -45,6 +45,9 @@ import { topBar } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
 import { boardMode, modeStyle } from '../board/mode';
 import { readCommitted } from '../board/read';
+import { readCommittedPrompt } from '../prompt/read';
+import { createPromptStage, type PromptStage } from '../prompt/stage';
+import type { AttemptObserver } from '../practice/types';
 import { renderBoard, type BoardView } from '../board/render';
 import { MAX_PRACTICE_RECORDS } from '../constants';
 import { createBrowserDownloader } from '../practice/download';
@@ -87,13 +90,12 @@ export function openingLine(coachName: string): string {
   return `Hi! I'm ${coachName}. Watch me first, then copy me.`;
 }
 
-/** True when the App's Interpreter commits a valid board in its starting state. The decision is made once, at mount. */
-function hasBoardAtStart(interpreter: { initial(): unknown; committed(state: never): unknown }): boolean {
+/** What the App's Interpreter commits in its starting state, or null if it throws. The decision to draw a board or a prompt is made once, from this. */
+function initialCommitted(interpreter: { initial(): unknown; committed(state: never): unknown }): unknown {
   try {
-    const c = readCommitted(interpreter.committed(interpreter.initial() as never));
-    return c.board !== null;
+    return interpreter.committed(interpreter.initial() as never);
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -270,9 +272,18 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       : null;
     if (practicePanel) chrome.footer.append(practicePanel.element);
 
+    // The prompt token hears results and skips through a read-only observer. The stage is made later, once the learner's panel exists.
+    let promptStage: PromptStage | null = null;
+    const promptObserver: AttemptObserver = {
+      attemptStarted: () => undefined,
+      trackingLoss: () => undefined,
+      result: (item, outcome) => promptStage?.onResult(item, outcome.verdict),
+      itemAbandoned: (item) => promptStage?.onAbandon(item),
+    };
+
     const controller: SessionController = createSessionController({
       manifest: m,
-      ...(practiceLog ? { observer: practiceLog } : {}),
+      observer: practiceLog ? [practiceLog, promptObserver] : [promptObserver],
       gateState,
       now: () => clock.now(),
       coach,
@@ -298,7 +309,25 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The counter board (tasks.md task 15): drawn when the App's Interpreter commits a `board`. The touch surface is placed over it in the
     // same square, so touch points (width units) and the drawing share one coordinate system.
     let board: BoardView | null = null;
-    if (reg?.interpreter && hasBoardAtStart(reg.interpreter)) {
+    const startCommitted = reg?.interpreter ? initialCommitted(reg.interpreter) : null;
+    // The prompt token (task 16): drawn above the board when the Interpreter commits a `prompt`. Results and skips reach it through an observer.
+    if (readCommittedPrompt(startCommitted).prompt !== null) {
+      promptStage = createPromptStage({
+        doc,
+        reducedMotion: () => reduced.current(),
+        after: (callback, ms) => {
+          if (typeof win.setTimeout !== 'function') {
+            callback();
+            return () => undefined;
+          }
+          const handle = win.setTimeout(callback, ms);
+          return () => win.clearTimeout(handle);
+        },
+        onBanished: () => live.announce('Banished!'),
+      });
+      inputHost.append(promptStage.element);
+    }
+    if (readCommitted(startCommitted).board !== null) {
       board = renderBoard(doc);
       inputHost.append(board.element);
     }
@@ -334,6 +363,18 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     };
     refreshBoard();
     const offBoard = controller.subscribe(refreshBoard);
+    let invalidPromptReported = false;
+    const refreshPrompt = (): void => {
+      if (!promptStage) return;
+      const c = readCommittedPrompt(controller.committed());
+      if (c.hasPrompt && c.prompt === null && !invalidPromptReported) {
+        invalidPromptReported = true;
+        diagnostic('lesson', ctx.app.id, 'the prompt the Interpreter committed is not valid, so no new ghost is drawn');
+      }
+      promptStage.sync(c.prompt, controller.view().currentItem?.id ?? null);
+    };
+    refreshPrompt();
+    const offPrompt = controller.subscribe(refreshPrompt);
     if (usesAir) {
       airPen = createAirPenController({ penHand: m.penHand ?? DEFAULT_PEN_HAND, store, initialActive: gateActive(), onStroke: (stroke) => controller.onStroke(stroke) });
       penControl = renderPenControl(doc, inputHost, airPen);
@@ -581,6 +622,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         recapPanel.destroy();
         controls?.destroy();
         reduced.stop();
+        offPrompt();
+        promptStage?.destroy();
         offBoard();
         board?.destroy();
         practicePanel?.destroy();

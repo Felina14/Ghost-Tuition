@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Task 15.8: the Skeleton names no App and uses neutral words for the counter board (Req 1.10, 19.2, 19.6).
+// Tasks 15.8 and 16.5: the Skeleton names no App and uses neutral words for the counter board and the prompt tokens (Req 1.10, 19.2, 19.6).
 const root = join(import.meta.dirname, '../..');
 const rel = (p: string): string => relative(root, p).split('\\').join('/');
 const isTest = (p: string): boolean => /\.test\.[cm]?[jt]sx?$/.test(p);
@@ -15,14 +15,17 @@ function walk(dir: string): string[] {
 }
 
 const all = walk(join(root, 'skeleton')).filter((p) => /\.(ts|css|json|mjs)$/.test(p) && !isTest(p));
-const added = walk(join(root, 'skeleton/board')).filter((p) => /\.(ts|css)$/.test(p) && !isTest(p));
+const added = [...walk(join(root, 'skeleton/board')), ...walk(join(root, 'skeleton/prompt'))].filter((p) => /\.(ts|css)$/.test(p) && !isTest(p));
 const NAMES = /abacus|soroban|\brods?\b|\bbeads?\b/i;
 /** Device names that no counter-board code may use: it draws and reads JSON, nothing else. */
 const DEVICES = new RegExp(['get' + 'UserMedia', 'media' + 'Devices', '(?:webkit)?Audio' + 'Context', 'Web' + 'Socket', 'MediaRecorder', 'Pointer' + 'Event', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB'].join('|').replace(/^/, '\\b(?:') + ')\\b|\\bfetch\\s*\\(|@media' + 'pipe');
 
 describe('15.8: neutral words and no device code', () => {
   it('finds the files it is meant to scan', () => {
-    expect(added.map(rel).sort()).toEqual(['skeleton/board/layout.ts', 'skeleton/board/mode.ts', 'skeleton/board/move.ts', 'skeleton/board/read.ts', 'skeleton/board/render.ts', 'skeleton/board/types.ts']);
+    expect(added.map(rel).sort()).toEqual([
+      'skeleton/board/layout.ts', 'skeleton/board/mode.ts', 'skeleton/board/move.ts', 'skeleton/board/read.ts', 'skeleton/board/render.ts', 'skeleton/board/types.ts',
+      'skeleton/prompt/model.ts', 'skeleton/prompt/read.ts', 'skeleton/prompt/render.ts', 'skeleton/prompt/stage.ts',
+    ]);
     expect(all.length).toBeGreaterThan(100);
     expect(all.map(rel)).toContain('skeleton/ui/icons.ts');
   });
@@ -38,7 +41,7 @@ describe('15.8: neutral words and no device code', () => {
     expect(text).toContain("'beads'");
   });
 
-  it('has no device, storage or network code in the counter-board files, comments aside', () => {
+  it('has no device, storage or network code in the counter-board and prompt-token files, comments aside', () => {
     for (const p of added) {
       const code = readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
       expect(code, rel(p)).not.toMatch(DEVICES);

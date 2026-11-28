@@ -45,6 +45,8 @@ export interface AttemptObserver {
   attemptStarted(itemId: string, t: number): void;
   trackingLoss(t: number): void;
   result(itemId: string, outcome: PracticeOutcome, t: number): void;
+  /** The learner skipped (abandoned) the Item. Optional: an observer that does not care about skips leaves it out. */
+  itemAbandoned?(itemId: string, t: number): void;
 }
 
 /** A Clock that can also give epoch milliseconds, for the `timestamp` of a record. */

@@ -163,6 +163,15 @@ export const BOARD_LABEL_MAX_CHARS = 40;
 /** How long counters take to slide when the board shows a described move. Long enough to follow with the eye (more than a third of a second), short enough not to hold the learner up; a jump under Reduced_Motion. */
 export const BOARD_MOVE_MS = 600;
 
+// Prompt tokens (the prompt-token addition, tasks.md task 16).
+
+/** Longest prompt text a token shows, in characters. A short sum such as "12 + 13" is 7; 40 fits a longer phrase on one line next to the ghost on a 320 px screen and stops a bad shape from filling the panel. */
+export const PROMPT_MAX_CHARS = 40;
+/** How long the ghost takes to fade up and away when its Problem is solved, in milliseconds. A single fade, not a flash: long enough for a child to see it go (nearly a second), short enough not to hold up the next Problem, and far slower than the 3 changes a second the steering allows. */
+export const BANISH_MS = 900;
+/** Width and height of the little ghost on a prompt token, in CSS pixels. Big enough to read its friendly face, small enough to sit beside the text on a 320 px screen. */
+export const PROMPT_GHOST_PX = 56;
+
 // Practice-test mode (the practice-test spec, design.md, "Practice-test mode").
 
 /** Most Attempt_Records the practice log keeps. A long test session at about 10 attempts a minute for 1.5 hours is about 900 rows, and 1000 rows is under 100 KB as CSV, so memory and download size stay small. When the log is full it stops adding and says so; it never drops an earlier row. */

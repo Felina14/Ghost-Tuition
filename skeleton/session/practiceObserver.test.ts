@@ -25,7 +25,7 @@ const checker: Checker<never, 'transcript'> = {
 type Op = 'begin' | 'retry' | 'start' | 'correct' | 'mistake' | 'uncertain' | 'loss' | 'resume' | 'undo' | 'abandon';
 const arbOps = fc.array(fc.constantFrom<Op>('begin', 'retry', 'start', 'correct', 'mistake', 'uncertain', 'loss', 'resume', 'undo', 'abandon', 'correct', 'mistake'), { maxLength: 50 });
 
-function run(ops: readonly Op[], observer: AttemptObserver | undefined) {
+function run(ops: readonly Op[], observer: AttemptObserver | readonly AttemptObserver[] | undefined) {
   const out = { views: [] as unknown[], coach: [] as string[], shown: [] as string[], cleared: 0, effects: [] as LessonEffect[] };
   let t = 0;
   const controller = createSessionController({
@@ -81,12 +81,42 @@ describe('A21: practice-test mode never changes judging (Req 21.5, 21.11, 20.17)
           expect(on).toEqual(off);
           expect(broken).toEqual(off);
           // Whatever the recorder reported, it never reached the lesson, and every line names it.
-          expect(lines.every((l) => l.includes('practice'))).toBe(true);
+          expect(lines.every((l) => l.includes('observer'))).toBe(true);
         } finally {
           setDiagnosticSink(before);
         }
       }),
     );
+  });
+
+  it('still holds with two observers, one of which throws: the lesson is unchanged and the other still hears everything, in either order', () => {
+    fc.assert(
+      fc.property(arbOps, (ops) => {
+        const before = setDiagnosticSink(() => undefined);
+        try {
+          const off = run(ops, undefined);
+          const first = createPracticeLog(clock(), 1000);
+          const second = createPracticeLog(clock(), 1000);
+          expect(run(ops, [first, throwing])).toEqual(off);
+          expect(run(ops, [throwing, second])).toEqual(off);
+          // The one that works records exactly what the lesson judged, whichever place the broken one has.
+          expect(first.records().map((r) => r.verdict)).toEqual(off.shown);
+          expect(second.records().map((r) => r.verdict)).toEqual(off.shown);
+        } finally {
+          setDiagnosticSink(before);
+        }
+      }),
+    );
+  });
+
+  it('tells every observer about a skip, and an observer that does not care about skips can leave it out', () => {
+    const heard: string[] = [];
+    const a: AttemptObserver = { attemptStarted: () => undefined, trackingLoss: () => undefined, result: () => undefined, itemAbandoned: (item) => void heard.push(`a:${item}`) };
+    const b: AttemptObserver = { attemptStarted: () => undefined, trackingLoss: () => undefined, result: () => undefined };
+    const off = run(['begin', 'abandon'], undefined);
+    const on = run(['begin', 'abandon'], [a, b]);
+    expect(on).toEqual(off);
+    expect(heard).toEqual(['a:a']);
   });
 
   it('records one row per result that reached the lesson, with the verdict and the item the lesson judged', () => {
@@ -114,14 +144,14 @@ describe('A21: practice-test mode never changes judging (Req 21.5, 21.11, 20.17)
     expect(log.records().map((r) => [r.verdict, r.trackingLossCount])).toEqual([['mistake', 2], ['correct', 0]]);
   });
 
-  it('writes a diagnostic naming the recorder when it throws, and carries on', () => {
+  it('writes a diagnostic naming the observer when it throws, and carries on', () => {
     const lines: string[] = [];
     const before = setDiagnosticSink((l) => void lines.push(l));
     try {
       const out = run(['begin', 'mistake', 'correct'], throwing);
       expect(out.shown).toEqual(['mistake', 'correct']);
       expect(lines.length).toBeGreaterThan(0);
-      expect(lines.every((l) => l.includes('practice') && l.includes('recorder') && l.includes('boom'))).toBe(true);
+      expect(lines.every((l) => l.includes('observer') && l.includes('boom'))).toBe(true);
     } finally {
       setDiagnosticSink(before);
     }

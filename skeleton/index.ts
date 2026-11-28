@@ -56,6 +56,7 @@ export {
   MAX_PUSH_TO_TALK_MS,
   BOARD_BEAM_Y,
   BOARD_COUNTER_H,
+  PROMPT_MAX_CHARS,
 } from './constants';
 export type * from './types';
 // The icon ids an App may name in its manifest (`icon`). The drawings stay inside the Skeleton.

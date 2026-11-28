@@ -72,10 +72,10 @@ export interface SessionDeps {
   /** The App's rule that turns a validated App_Event into a Check_Result, or null when the event does not end an attempt. */
   readonly onAppEvent?: (event: AppEvent, item: Item | null) => CheckResult | null;
   /**
-   * A read-only observer for practice-test mode (practice-test Req 21). It hears of attempt starts, tracking loss and results after the lesson has
-   * taken them, returns nothing, and an error in it is logged and goes no further.
+   * Read-only observers: practice-test mode and the prompt tokens. Each hears of attempt starts, tracking loss, results and skips after the
+   * lesson has taken them and returns nothing. An error in one is logged and reaches neither the lesson nor the other observers.
    */
-  readonly observer?: AttemptObserver;
+  readonly observer?: AttemptObserver | readonly AttemptObserver[];
 }
 
 export interface SessionView {
@@ -148,13 +148,15 @@ export function createSessionController(deps: SessionDeps): SessionController {
   const paused = (): boolean => pauseStatus(gate()) === 'Paused';
   const currentItem = (): Item | null => manifest.items.find((i) => i.id === lesson.state.currentItem) ?? null;
   const notify = (): void => listeners.forEach((l) => l());
-  // The observer never reaches the lesson: it is called after the lesson has acted, and a failure is only a diagnostic (Req 21.5).
+  // Observers never reach the lesson: each is called after the lesson has acted, on its own, and a failure is only a diagnostic (Req 21.5).
+  const observers: readonly AttemptObserver[] = deps.observer === undefined ? [] : Array.isArray(deps.observer) ? deps.observer : [deps.observer as AttemptObserver];
   const observe = (call: (o: AttemptObserver) => void): void => {
-    if (!deps.observer) return;
-    try {
-      call(deps.observer);
-    } catch (error) {
-      diagnostic('practice', 'recorder', `threw an error: ${error instanceof Error ? error.message : String(error)}`);
+    for (const o of observers) {
+      try {
+        call(o);
+      } catch (error) {
+        diagnostic('session', 'observer', `threw an error: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   };
   const observeStart = (): void => {
@@ -355,6 +357,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
       const item = lesson.state.currentItem;
       if (item === null) return;
       apply({ type: 'abandon', item });
+      observe((o) => o.itemAbandoned?.(item, deps.now()));
       resetAttempt();
       avatar.clearResult();
       hasResult = false;

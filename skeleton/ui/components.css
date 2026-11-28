@@ -60,6 +60,80 @@
   min-width: 0;
 }
 
+/* ---- Prompt tokens: a little ghost carrying the Problem, banished when it is solved ------------------------ */
+
+.bones-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bones-space-2);
+}
+
+.bones-prompt-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--bones-space-3);
+}
+
+.bones-prompt-token {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+}
+
+.bones-prompt-ghost {
+  display: inline-flex;
+  border-radius: var(--bones-radius-pill);
+}
+
+.bones-prompt-text {
+  font-family: var(--bones-font-display);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--bones-bone);
+  overflow-wrap: anywhere;
+}
+
+/* A solved Problem: the ghost glows as it goes, and the words and the check stay. A skipped one has none of this. */
+.bones-prompt-token--solved .bones-prompt-ghost {
+  box-shadow: var(--bones-glow-success);
+}
+
+.bones-prompt-result {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  margin: 0;
+  color: var(--bones-label-success);
+  font-family: var(--bones-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.bones-prompt-result[hidden] {
+  display: none;
+}
+
+/* One fade up and away, played once. Under reduced motion there is no animation: the token is removed at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .bones-prompt-token--banishing {
+    animation: bones-banish 1s ease-out forwards;
+  }
+
+  @keyframes bones-banish {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    to {
+      opacity: 0;
+      transform: translateY(-1.5rem);
+    }
+  }
+}
+
 /* ---- Counter board (drawn when an App commits a board) ---------------------------------------------------- */
 
 .bones-board {

@@ -278,21 +278,21 @@
     - In `apps/abacus`: change `committed(state).board` to the contract above (`columns` with `value` and `label` taken from `describeState` and `rodLabel`, `inUse`, `selected`, `highlight`), make `layout.ts` delegate to the exported Skeleton layout (one source of truth, keeping only the air constants), and drop `BEAM_Y` and `BEAD_H` from `constants.ts` (and the design's constants table) in favour of the Skeleton ones, with a test that the touch positions are unchanged. Update the App tests and keep A1 to A20 passing.
     - _Requirements: 5.2, 17.4, 19.2, 19.3_
 
-- [ ] 16. Prompt tokens in the Skeleton (generic, addition S2)
+- [x] 16. Prompt tokens in the Skeleton (generic, addition S2)
   - The Skeleton shows a Problem as a small friendly ghost carrying its text, and banishes it when the learner solves it. The Skeleton reads `committed(state).prompt`, which is `{ text: string }`, after every event. It draws one token per prompt text. Nothing in `/skeleton` knows what the text means.
-  - [ ] 16.1 Define the prompt reader and constants (pure `readPrompt`)
+  - [x] 16.1 Define the prompt reader and constants (pure `readPrompt`)
     - Returns `{ text }` or `null` for anything malformed or empty after trimming. The text is cut to `PROMPT_MAX_CHARS` (40) code points. Add `PROMPT_MAX_CHARS` and `BANISH_MS` (a fade, about 900 ms) to `skeleton/constants.ts` with rationale comments, and extend the constants test. Property test: never throws, deterministic, never longer than the limit.
     - _Requirements: 15.1, 15.5_
-  - [ ] 16.2 Draw the ghost token
+  - [x] 16.2 Draw the ghost token
     - A small inline SVG ghost (rounded, smiling or neutral, the Skeleton's own friendly ghost, `aria-hidden`) with the text in the display font in bone-white. The text is a real text node and the element's accessible name is that text, so the Problem is never only an image. Gentle bob with a period of 3 seconds or more, only when motion is allowed. Tokens only, contrast at least 4.5:1, never scary. jsdom tests for the name, the text, the absence of a loop under reduced motion, and the token-only CSS.
     - _Requirements: 15.1, 15.2, 15.5, 15.7_
-  - [ ] 16.3 Model and draw the Banish
+  - [x] 16.3 Model and draw the Banish
     - A small pure state: `pending`, `banishing`, `gone`. A `correct` result for the token's Item moves it to `banishing`: the ghost fades up and away over `BANISH_MS` with the success glow, a check icon and the text "Banished!". Under reduced motion the ghost is replaced at once by a static fade-out with the check icon and the text, no loop. A mistake or an uncertain result leaves the ghost where it is. Abandoning or skipping the Item fades it without the success effect and without the check or the text. Property test over random result sequences: only `correct` ever banishes, the same sequence always gives the same states, the effect is never shown for a skip, and the effect has no flash faster than 3 per second.
     - _Requirements: 15.3, 15.4, 15.6, 18.6, 18.7_
-  - [ ] 16.4 Let the lesson screen hear results
+  - [x] 16.4 Let the lesson screen hear results
     - Fan the controller's read-only observer out (the hook of task 13.8) so that practice mode and the prompt token can both listen, without a result ever changing because of either (the property of task 13.9 still holds with two observers, one of which throws). The lesson screen shows the token in the learner's panel above the board, replaces it with a new floating ghost when the prompt text changes, and announces "Banished!" in the polite live region. Show nothing when the App commits no `prompt`. Tests with a fixture Interpreter: a token appears, a correct result banishes it, a mistake keeps it, a new Item brings a new ghost, nothing for an App with no `prompt`, removed on unmount.
     - _Requirements: 15.1, 15.3, 15.4, 15.6, 21.5_
-  - [ ] 16.5 Keep the Skeleton free of App words, and check the App's prompts
+  - [x] 16.5 Keep the Skeleton free of App words, and check the App's prompts
     - Extend the neutral-words scan of task 15.8 to the new files. In `apps/abacus` add a test that builds the committed state for every Item of `lesson.json` and checks that `prompt.text` is present and at most `PROMPT_MAX_CHARS` characters (a Skeleton constant exported only if the public API allows it, otherwise the test restates the limit).
     - _Requirements: 1.10, 15.1, 19.6_
 
