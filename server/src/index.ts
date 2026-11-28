@@ -4,8 +4,9 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import type { RelayMessage } from '../../skeleton/voice/events';
 import { isOriginAllowed, loadConfig } from './config';
 import { createConnection, createStreamGate, type Logger } from './connection';
-import { HEARTBEAT_MS, MAX_CONCURRENT_SONIC_STREAMS, MAX_CONNECTIONS, SHUTDOWN_GRACE_MS, WS_MAX_PAYLOAD_BYTES } from './limits';
+import { HEARTBEAT_MS, MAX_CONCURRENT_SONIC_STREAMS, MAX_CONCURRENT_TRANSCRIBE_STREAMS, MAX_CONNECTIONS, SHUTDOWN_GRACE_MS, WS_MAX_PAYLOAD_BYTES } from './limits';
 import { createBedrockSonicClient } from './sonic';
+import { createAwsTranscribeClient, languageUnsupportedInRegion } from './transcribe';
 
 // The relay service. It is the only place AWS access exists. Credentials come from the SDK's default
 // chain (the App Runner instance role in the cloud, the developer's own profile locally). Nothing
@@ -14,6 +15,8 @@ import { createBedrockSonicClient } from './sonic';
 const config = loadConfig(process.env);
 const sonic = createBedrockSonicClient({ region: config.region, modelId: config.modelId, voiceId: config.voiceId });
 const gate = createStreamGate(MAX_CONCURRENT_SONIC_STREAMS);
+const transcribe = createAwsTranscribeClient({ region: config.transcribeRegion });
+const transcribeGate = createStreamGate(MAX_CONCURRENT_TRANSCRIBE_STREAMS);
 
 /** JSON lines with primitive fields only. */
 const log: Logger = { info: (fields) => console.log(JSON.stringify({ t: new Date().toISOString(), ...fields })) };
@@ -56,6 +59,9 @@ wss.on('connection', (ws: WebSocket) => {
     close: (code, reason) => ws.close(code, reason),
     sonic,
     gate,
+    transcribe,
+    transcribeGate,
+    transcribeRegion: config.transcribeRegion,
     timers: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as NodeJS.Timeout) },
     now: () => Date.now(),
     log,
@@ -79,6 +85,8 @@ wss.on('connection', (ws: WebSocket) => {
   });
   ws.on('error', () => ws.terminate());
 });
+
+if (languageUnsupportedInRegion('ta-IN', config.transcribeRegion)) log.info({ event: 'warning', why: 'transcribe_no_tamil_region', region: config.transcribeRegion });
 
 http.listen(config.port, () => log.info({ event: 'listening', port: config.port, origins: config.allowedOrigins.length, model: config.modelId, region: config.region }));
 

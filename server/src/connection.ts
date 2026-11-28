@@ -1,17 +1,21 @@
-import type { RelayMessage, VoiceEvent } from '../../skeleton/voice/events';
+import type { RelayMessage, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
 import {
   EVENT_WINDOW_MS,
+  MAX_ANSWER_AUDIO_BYTES,
   MAX_EVENTS_PER_10S,
+  MAX_PUSH_TO_TALK_MS,
   MAX_QUEUED_TURNS,
   MAX_SESSION_MS,
   MAX_UTTERANCE_AUDIO_BYTES,
   MAX_VIOLATIONS,
   SONIC_TURN_TIMEOUT_MS,
+  TRANSCRIBE_GRACE_MS,
   TRANSCRIPTION_TIMEOUT_MS,
 } from './limits';
 import { parseClientMessage, type ProtocolErrorCode } from './protocol';
 import { buildUserTurn, LISTEN_ONLY_PROMPT, SYSTEM_PROMPT } from './prompt';
 import type { AudioTurn, SonicClient, SonicErrorKind, SonicTurn } from './sonic';
+import { joinFinalSegments, languageUnsupportedInRegion, transcribeUnavailableFor, type TranscribeClient, type TranscribeErrorKind, type TranscribeStream } from './transcribe';
 
 /** Log fields are primitives chosen by this module. Event types and ids only: no question text, no audio. */
 export type LogFields = Readonly<Record<string, string | number | boolean>>;
@@ -50,6 +54,12 @@ export interface ConnectionDeps {
   readonly newId: () => string;
   /** False when push-to-talk transcription cannot be used; voice questions are then refused and the text box remains. */
   readonly transcriptionEnabled?: boolean;
+  /** Amazon Transcribe streaming for spoken answers. Absent means answers are unavailable. */
+  readonly transcribe?: TranscribeClient;
+  /** Counts open Transcribe streams across connections. Defaults to `gate` when absent. */
+  readonly transcribeGate?: StreamGate;
+  /** The Region Transcribe runs in, used for the Tamil early exit. */
+  readonly transcribeRegion?: string;
 }
 
 export interface Connection {
@@ -110,6 +120,20 @@ interface Utterance {
   ended: boolean;
 }
 
+/** One spoken answer: one Transcribe stream, at most one per connection at a time. */
+interface Answer {
+  readonly id: string;
+  readonly language: SpeechLanguage;
+  stream: TranscribeStream;
+  bytes: number;
+  expectedSeq: number;
+  timer: unknown;
+  /** No more audio is accepted: the learner let go, or the push-to-talk limit plus grace passed. */
+  ended: boolean;
+  /** Completed segments so far. Their text is never logged. */
+  readonly finals: string[];
+}
+
 /**
  * One WebSocket connection (design.md, "Relay behaviour"). It validates every message, limits how
  * fast events may arrive, sends `ack` at once, speaks one turn at a time through Sonic, and turns Sonic
@@ -125,6 +149,8 @@ export function createConnection(deps: ConnectionDeps): Connection {
   const queue: Turn[] = [];
   let active: ActiveTurn | null = null;
   let utterance: Utterance | null = null;
+  let answer: Answer | null = null;
+  const transcribeGate = deps.transcribeGate ?? gate;
   let turnCount = 0;
   /** Utterances that ended early. The browser may still send their last chunks and audio_end, which are ignored, not violations. */
   const retired: string[] = [];
@@ -154,6 +180,12 @@ export function createConnection(deps: ConnectionDeps): Connection {
       utterance.handle.cancel();
       gate.release();
       utterance = null;
+    }
+    if (answer) {
+      timers.clearTimeout(answer.timer);
+      answer.stream.cancel();
+      transcribeGate.release();
+      answer = null;
     }
     queue.length = 0;
     deps.close(code, reason);
@@ -229,6 +261,85 @@ export function createConnection(deps: ConnectionDeps): Connection {
       endActive();
     }, SONIC_TURN_TIMEOUT_MS);
     if (active !== a) timers.clearTimeout(a.timer); // the turn already ended inside speak()
+  }
+
+  function transcribeUnavailable(id: string, kind: TranscribeErrorKind): void {
+    const { reason, retryable } = transcribeUnavailableFor(kind);
+    log.info({ event: 'transcribe_error', kind });
+    send({ v: 1, type: 'unavailable', scope: 'transcribe', reason, retryable, id });
+  }
+
+  function closeAnswer(a: Answer): void {
+    if (answer !== a) return;
+    timers.clearTimeout(a.timer);
+    transcribeGate.release();
+    answer = null;
+    retire(a.id);
+  }
+
+  /** Ends the answer's audio and waits at most TRANSCRIPTION_TIMEOUT_MS for the last results. */
+  function endAnswerAudio(a: Answer): void {
+    a.ended = true;
+    timers.clearTimeout(a.timer);
+    a.stream.end();
+    a.timer = timers.setTimeout(() => {
+      if (answer !== a) return;
+      a.stream.cancel();
+      closeAnswer(a);
+      transcribeUnavailable(a.id, 'timeout');
+    }, TRANSCRIPTION_TIMEOUT_MS);
+  }
+
+  function startAnswer(id: string, language: SpeechLanguage): void {
+    if (!withinRate()) return rateLimited(id);
+    if (answer || utterance) return violation('bad_state', id);
+    // Chunks and the end of a refused answer are ignored, not violations.
+    if (deps.transcribe === undefined) {
+      retire(id);
+      // Not configured: asking again will not help.
+      log.info({ event: 'transcribe_error', kind: 'unavailable' });
+      send({ v: 1, type: 'unavailable', scope: 'transcribe', reason: 'transcribe_unavailable', retryable: false, id });
+      return;
+    }
+    if (deps.transcribeRegion !== undefined && languageUnsupportedInRegion(language, deps.transcribeRegion)) {
+      retire(id);
+      return transcribeUnavailable(id, 'unsupported_language');
+    }
+    if (!transcribeGate.tryAcquire()) {
+      retire(id);
+      return transcribeUnavailable(id, 'throttled');
+    }
+    const a: Answer = { id, language, stream: { sendAudio: () => undefined, end: () => undefined, cancel: () => undefined }, bytes: 0, expectedSeq: 0, timer: null, ended: false, finals: [] };
+    answer = a;
+    a.stream = deps.transcribe.start(
+      { language },
+      {
+        onResult: (text, isPartial) => {
+          if (answer !== a) return;
+          if (!isPartial) a.finals.push(text);
+          // The caption so far: completed segments plus the segment still being recognised.
+          send({ v: 1, type: 'transcript', id, text: joinFinalSegments(isPartial ? [...a.finals, text] : a.finals), language, final: false });
+        },
+        onEnd: () => {
+          if (answer !== a) return;
+          const text = joinFinalSegments(a.finals);
+          closeAnswer(a);
+          send({ v: 1, type: 'transcript', id, text, language, final: true });
+        },
+        onError: (kind) => {
+          if (answer !== a) return;
+          closeAnswer(a);
+          transcribeUnavailable(id, kind);
+        },
+      },
+    );
+    // The learner may never let go: the stream ends after the push-to-talk limit plus a grace period.
+    if (answer === a) {
+      a.timer = timers.setTimeout(() => {
+        if (answer === a && !a.ended) endAnswerAudio(a);
+      }, MAX_PUSH_TO_TALK_MS + TRANSCRIBE_GRACE_MS);
+    }
+    log.info({ event: 'audio_start', id });
   }
 
   function rateLimited(id: string): void {
@@ -329,11 +440,9 @@ export function createConnection(deps: ConnectionDeps): Connection {
 
         case 'audio_start':
           if (m.purpose === 'answer') {
-            // Interim until the Transcribe path exists (task 17): never send an answer to the Sonic question path.
-            // Its chunks and end are ignored through `retired`.
-            if (!withinRate()) return rateLimited(m.id);
-            retire(m.id);
-            send({ v: 1, type: 'unavailable', scope: 'transcribe', reason: 'transcribe_unavailable', retryable: false, id: m.id });
+            // An answer never goes to the Sonic question path. The parser guarantees a valid language.
+            if (m.language === undefined) return violation('bad_field', m.id);
+            startAnswer(m.id, m.language);
             return;
           }
           startUtterance(m.id);
@@ -347,6 +456,21 @@ export function createConnection(deps: ConnectionDeps): Connection {
           return;
 
         case 'audio_chunk': {
+          if (answer && answer.id === m.id) {
+            const a = answer;
+            if (a.ended) return; // late chunks after the end are dropped quietly
+            if (m.seq !== a.expectedSeq) return violation('bad_state', m.id);
+            a.expectedSeq++;
+            a.bytes += Math.floor((m.data.length * 3) / 4);
+            if (a.bytes > MAX_ANSWER_AUDIO_BYTES) {
+              a.stream.cancel();
+              closeAnswer(a);
+              send({ v: 1, type: 'unavailable', scope: 'transcribe', reason: 'transcribe_audio_too_long', retryable: true, id: m.id });
+              return;
+            }
+            a.stream.sendAudio(m.data);
+            return;
+          }
           if (!utterance && retired.includes(m.id)) return;
           if (!utterance || utterance.id !== m.id || utterance.ended) return violation('bad_state', m.id);
           if (m.seq !== utterance.expectedSeq) return violation('bad_state', m.id);
@@ -367,6 +491,12 @@ export function createConnection(deps: ConnectionDeps): Connection {
         }
 
         case 'audio_end':
+          if (answer && answer.id === m.id) {
+            if (answer.ended) return;
+            endAnswerAudio(answer);
+            log.info({ event: 'audio_end', id: m.id });
+            return;
+          }
           if (!utterance && retired.includes(m.id)) return;
           if (!utterance || utterance.id !== m.id || utterance.ended) return violation('bad_state', m.id);
           utterance.ended = true;

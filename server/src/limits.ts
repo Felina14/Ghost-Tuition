@@ -60,3 +60,6 @@ export const MAX_RECAP_CHARS = 400;
 export const RECAP_MAX_LABELS = 20;
 export const RECAP_LABEL_MAX_CHARS = 40;
 export const MAX_PUSH_TO_TALK_MS = 8_000;
+
+/** Open Amazon Transcribe streams across all connections of one relay. Separate from the Sonic cap because it is a different service with its own account quota. A modest value for a hackathon-scale relay; check the account's Service Quotas value before raising it. */
+export const MAX_CONCURRENT_TRANSCRIBE_STREAMS = 15;

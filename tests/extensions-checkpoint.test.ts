@@ -55,8 +55,8 @@ function rows(): Row[] {
     });
 }
 
-/** Properties whose code exists now and must have a test. P54 and P55 come with the relay (tasks 17 and 18); P56 is the relay validators (task 16). */
-const PURE: number[] = [...Array.from({ length: 16 }, (_, i) => 33 + i), 49, 50, 51, 52, 53, 56, 57];
+/** Properties whose code exists now and must have a test. P55 comes with the recap relay (task 18); P54 and P56 is the relay validators (task 16). */
+const PURE: number[] = [...Array.from({ length: 16 }, (_, i) => 33 + i), 49, 50, 51, 52, 53, 54, 56, 57];
 
 describe('9 checkpoint: pure logic of skeleton-extensions', () => {
   it('design.md lists P33 to P57, each with a property statement', () => {
@@ -79,7 +79,7 @@ describe('9 checkpoint: pure logic of skeleton-extensions', () => {
     }
   });
 
-  it('P33 to P53, P56 and P57 each appear in the title of at least one test', () => {
+  it('P33 to P54, P56 and P57 each appear in the title of at least one test', () => {
     for (const n of PURE) expect(titles.some((t) => new RegExp(`\\bP${n}\\b`).test(t.title)), `P${n} has a test`).toBe(true);
   });
 
@@ -92,9 +92,9 @@ describe('9 checkpoint: pure logic of skeleton-extensions', () => {
     for (const f of testFiles) for (const m of read(f).matchAll(/numRuns\s*:\s*(\d+)/g)) expect(Number(m[1]), `${f} sets numRuns`).toBeGreaterThanOrEqual(100);
   });
 
-  it('the relay properties are not claimed yet: P54 and P55 belong to tasks 17 and 18', () => {
+  it('the relay properties are not claimed yet: P55 belongs to task 18', () => {
     // If one of these starts to exist this test reminds whoever added it to move it into PURE.
-    for (const n of [54, 55]) {
+    for (const n of [55]) {
       const has = titles.some((t) => new RegExp(`\\bP${n}\\b`).test(t.title));
       if (has) expect(PURE, `P${n} now has a test: add it to PURE in tests/extensions-checkpoint.test.ts`).toContain(n);
     }

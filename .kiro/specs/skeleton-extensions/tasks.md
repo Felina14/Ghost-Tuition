@@ -286,21 +286,21 @@
     - _Requirements: 7.1, 13.1_
 
 - [ ] 17. Relay: Transcribe streaming (`/server`)
-  - [ ] 17.1 Verify the current `@aws-sdk/client-transcribe-streaming` API and add it to `server/package.json`
+  - [x] 17.1 Verify the current `@aws-sdk/client-transcribe-streaming` API and add it to `server/package.json`
     - Check `StartStreamTranscriptionCommand` parameters (`LanguageCode`, `MediaSampleRateHertz`, `MediaEncoding`, `AudioStream`) and the result event shape with Context7 or the AWS documentation MCP.
     - _Requirements: 7.2_
-  - [ ] 17.2 Implement `server/src/transcribe.ts` behind a `TranscribeClient` interface
+  - [x] 17.2 Implement `server/src/transcribe.ts` behind a `TranscribeClient` interface
     - One stream per connection. Open on `audio_start{purpose:'answer'}`; feed `audio_chunk` data (base64 decoded, size-checked against `MAX_ANSWER_AUDIO_BYTES`) into the audio iterable; close it on `audio_end`. Partial results become `transcript{final:false}`; non-partial results are joined with one space into one `transcript{final:true}` per `id`. End on `audio_end`, on close, or after `MAX_PUSH_TO_TALK_MS + TRANSCRIBE_GRACE_MS`; time out after `TRANSCRIPTION_TIMEOUT_MS`. No automatic language identification.
     - _Requirements: 7.2, 7.4, 7.5, 7.6, 7.8, 7.12_
-  - [ ] 17.3 Implement the Region early exit and the failure mapping
+  - [x] 17.3 Implement the Region early exit and the failure mapping
     - For `ta-IN` when `TRANSCRIBE_REGION` is in `TRANSCRIBE_NO_TAMIL_REGIONS`: reply `unavailable{scope:'transcribe', retryable:false}` without calling AWS, and log one warning at startup. Map access denied, throttling, stream and unsupported-language errors to `unavailable{scope:'transcribe'}` with a fixed reason code and no SDK text.
     - _Requirements: 7.3, 7.7_
-  - [ ] 17.4 Keep logs to message types and ids only; apply the existing Origin, size, rate and concurrency limits; allow one Transcribe_Stream per connection; count push-to-talk starts toward `MAX_EVENTS_PER_10S`
+  - [x] 17.4 Keep logs to message types and ids only; apply the existing Origin, size, rate and concurrency limits; allow one Transcribe_Stream per connection; count push-to-talk starts toward `MAX_EVENTS_PER_10S`
     - _Requirements: 7.11, 7.12_
-  - [ ] 17.5 Write the property test for the Transcribe protocol with a fake `TranscribeClient` (P54)
+  - [x] 17.5 Write the property test for the Transcribe protocol with a fake `TranscribeClient` (P54)
     - Unsupported or missing `language`, a `ta-IN` request in a no-Tamil Region, audio forwarded only for a valid stream and its `id`, exactly one `transcript{final:true}` per `id`, stream failure to `unavailable{scope:'transcribe'}` without SDK text, no audio or transcript text in logs.
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.7, 7.11_
-  - [ ] 17.6 Add the Transcribe IAM policy document to `server/iam/`
+  - [x] 17.6 Add the Transcribe IAM policy document to `server/iam/`
     - Allow only `transcribe:StartStreamTranscription` (resource `*`, as the documentation's examples show). Re-check the action name against the current documentation. Write the file only; create nothing in AWS.
     - _Requirements: 7.10_
   - [ ] 17.7 Run the relay against real Amazon Transcribe streaming in each of the four languages **(needs human)**
