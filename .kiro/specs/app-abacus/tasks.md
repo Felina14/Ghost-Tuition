@@ -33,17 +33,17 @@
     - Scan `constants.ts` text: each `export const` has a comment line directly above it.
     - _Requirements: 9.4, 20.15_
 
-- [ ] 2. Soroban model (pure)
-  - [ ] 2.1 Implement `soroban.ts`: `stateOf`, `valueOf`, `applyMove`, `clampCount`
+- [x] 2. Soroban model (pure)
+  - [x] 2.1 Implement `soroban.ts`: `stateOf`, `valueOf`, `applyMove`, `clampCount`
     - `5 * upper + lower` per Rod, `stateOf` throws `RangeError` outside 0..999, `applyMove` never throws and rejects with `out-of-range`, `clampCount` returns 0 when no bead can move.
     - _Requirements: 2.1, 2.2, 2.4, 2.5, 2.6_
-  - [ ] 2.2 Write the property test for the bead/number bijection against an independent table (A1)
+  - [x] 2.2 Write the property test for the bead/number bijection against an independent table (A1)
     - Build the reference by enumerating every `(upper, lower)` per Rod. Check all 1000 states are distinct and both directions of the mapping.
     - _Requirements: 2.2, 2.3, 20.2_
-  - [ ] 2.3 Write the property test that every move keeps the state in range (A2)
+  - [x] 2.3 Write the property test that every move keeps the state in range (A2)
     - Arbitrary states and moves, including counts 0, negative and above 4. A rejection returns the state unchanged. Never throws.
     - _Requirements: 2.1, 2.4, 2.5, 20.3_
-  - [ ] 2.4 Write the property test that set then remove restores the state (A3)
+  - [x] 2.4 Write the property test that set then remove restores the state (A3)
     - Also Remove then Set, and the same with `clampCount` applied first.
     - _Requirements: 2.4, 2.6, 20.4_
 
