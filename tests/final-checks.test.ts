@@ -80,7 +80,10 @@ describe('23.1 no test needs a camera, microphone or network', () => {
     for (const f of testFiles) {
       const code = stripComments(read(f));
       expect(code, f).not.toMatch(NETWORK_IMPORT);
-      if (f !== 'tests/final-checks.test.ts') expect(code, f).not.toMatch(REAL_AWS);
+      // landmarkers.test.ts builds the real MediaPipe factory only with a fake `load` argument (it records the options and never loads the
+      // package), so those calls, and only those, are allowed there.
+      const checked = f === 'skeleton/tracker/landmarkers.test.ts' ? code.replace(/createMediaPipeFactory\(\s*[\w.]+\s*,\s*load\s*\)/g, 'createMediaPipeFactoryWithFakeLoad') : code;
+      if (f !== 'tests/final-checks.test.ts') expect(checked, f).not.toMatch(REAL_AWS);
     }
   });
   it('no test asks for a browser, so all of them run under Node (jsdom where a DOM is needed)', () => {

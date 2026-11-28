@@ -1,4 +1,11 @@
-import { MP_MIN_DETECTION_CONFIDENCE, MP_MIN_TRACKING_CONFIDENCE } from '../constants';
+import {
+  HAND_MIN_DETECTION_CONFIDENCE,
+  HAND_MIN_PRESENCE_CONFIDENCE,
+  HAND_MIN_TRACKING_CONFIDENCE,
+  HAND_NUM_HANDS,
+  MP_MIN_DETECTION_CONFIDENCE,
+  MP_MIN_TRACKING_CONFIDENCE,
+} from '../constants';
 import { diagnostic } from '../diagnostic';
 import type { LandmarkerName } from '../types/frame';
 import type { ModelUrls } from './config';
@@ -99,9 +106,13 @@ type TasksVision = typeof import('@mediapipe/tasks-vision');
 
 /**
  * The real factory. Options follow @mediapipe/tasks-vision 1.2.3 (checked against the package's
- * type definitions and Google's Web docs): runningMode "VIDEO", one pose, two hands, one face,
- * no blendshapes and no transformation matrices. One shared FilesetResolver. The package is loaded
- * with a dynamic import, so Node tests never load it.
+ * type definitions and Google's Web docs): runningMode "VIDEO", one pose, HAND_NUM_HANDS hands, one
+ * face, no blendshapes and no transformation matrices. One shared FilesetResolver. The package is
+ * loaded with a dynamic import, so Node tests never load it.
+ *
+ * The hand options are their own named constants (HAND_*), tuned for hands that meet or overlap; the
+ * docs findings and the reasons are in .kiro/specs/hand-overlap-tracking/design.md, "MediaPipe docs
+ * findings". Pose and face keep the shared MP_MIN_* defaults.
  */
 export function createMediaPipeFactory(urls: ModelUrls, load: () => Promise<TasksVision> = () => import('@mediapipe/tasks-vision')): LandmarkerFactory {
   let fileset: Promise<Awaited<ReturnType<TasksVision['FilesetResolver']['forVisionTasks']>>> | undefined;
@@ -127,10 +138,10 @@ export function createMediaPipeFactory(urls: ModelUrls, load: () => Promise<Task
       return mp.HandLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetPath: urls.hands, delegate },
         runningMode: 'VIDEO',
-        numHands: 2,
-        minHandDetectionConfidence: MP_MIN_DETECTION_CONFIDENCE,
-        minHandPresenceConfidence: MP_MIN_DETECTION_CONFIDENCE,
-        minTrackingConfidence: MP_MIN_TRACKING_CONFIDENCE,
+        numHands: HAND_NUM_HANDS,
+        minHandDetectionConfidence: HAND_MIN_DETECTION_CONFIDENCE,
+        minHandPresenceConfidence: HAND_MIN_PRESENCE_CONFIDENCE,
+        minTrackingConfidence: HAND_MIN_TRACKING_CONFIDENCE,
       });
     },
     async createFace(delegate) {

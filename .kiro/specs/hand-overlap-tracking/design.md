@@ -28,7 +28,7 @@ Correctness rules kept: judgement stays deterministic code, tracking trouble is 
 
 ## MediaPipe docs findings (Context7, `/websites/developers_google_edge_mediapipe`, Hand Landmarker)
 
-Recorded on the date of this spec. The repo pins `@mediapipe/tasks-vision` 1.2.3.
+Recorded on the date of this spec. The repo pins `@mediapipe/tasks-vision` 1.2.3. **Re-checked at implementation (task 7.2):** Context7 (`/websites/developers_google_edge_mediapipe`, Web options of the Hand Landmarker) and the option names in the installed package's `vision.d.ts` give the same names, defaults and meanings, so nothing in this table or in the constants changed. The "Current repo value" column is the value before the fix; after task 7.1 `createHands` uses the `HAND_*` constants listed under "Tuning decisions".
 
 | Option | Docs say | Default | Current repo value |
 |---|---|---|---|

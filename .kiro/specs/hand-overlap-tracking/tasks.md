@@ -175,14 +175,16 @@
     - The caption panel (`role="log"`, `aria-live="polite"`) is the existing live region that announces the notice; the notice is announced once per attempt.
     - `MAX_UNSEEN_FEATURES` moved to `skeleton/constants.ts` (the voice module may not import checkers at runtime) and is re-exported by `checker/validate.ts`.
 
-- [ ] 7. Fix: hand landmarker options
-  - [ ] 7.1 Use `HAND_NUM_HANDS`, `HAND_MIN_DETECTION_CONFIDENCE`, `HAND_MIN_PRESENCE_CONFIDENCE`, `HAND_MIN_TRACKING_CONFIDENCE` in `createHands` (`skeleton/tracker/landmarkers.ts`)
+- [x] 7. Fix: hand landmarker options
+  - [x] 7.1 Use `HAND_NUM_HANDS`, `HAND_MIN_DETECTION_CONFIDENCE`, `HAND_MIN_PRESENCE_CONFIDENCE`, `HAND_MIN_TRACKING_CONFIDENCE` in `createHands` (`skeleton/tracker/landmarkers.ts`)
     - Update `landmarkers.test.ts` to assert the options passed to a fake `HandLandmarker.createFromOptions`. Pose and face options stay on the shared constants and are asserted unchanged.
     - Update the doc comment above `createMediaPipeFactory` to point at the findings in this spec's `design.md`.
     - _Requirements: 2.5_
-  - [ ] 7.2 Re-check the options against Context7 at implementation time
+  - [x] 7.2 Re-check the options against Context7 at implementation time
     - If the docs changed since `design.md` was written (option names, defaults, meaning), update the findings table in `design.md` and the constants.
     - _Requirements: 2.5_
+    - **Completion comment (task 7).** `createHands` now passes `HAND_NUM_HANDS`, `HAND_MIN_DETECTION_CONFIDENCE`, `HAND_MIN_PRESENCE_CONFIDENCE` and `HAND_MIN_TRACKING_CONFIDENCE` (2, 0.5, 0.4, 0.3); the doc comment of `createMediaPipeFactory` points at this spec's `design.md`. `landmarkers.test.ts` runs the real factory against a fake `tasks-vision` package and asserts the hand options, the unchanged pose and face options, and that the hand option names exist in the installed package's `vision.d.ts`.
+    - Docs re-check (7.2), Context7 and `vision.d.ts` of 1.2.3: option names, defaults (1, 0.5, 0.5, 0.5) and meanings are unchanged, so no constant and no table row changed. A note with the result is in `design.md`. The values themselves are still start values; tuning on a camera is task 8.8 (needs human).
 
 - [ ] 8. Verification
   - [ ] 8.1 Re-run every test from task 1: all must now pass
