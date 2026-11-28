@@ -243,18 +243,18 @@
     - _Requirements: 11.6, 13.13, 15.5_
 
 - [ ] 14. Voice transcript client (browser)
-  - [ ] 14.1 Implement the Push_To_Talk state machine as a pure reducer
+  - [x] 14.1 Implement the Push_To_Talk state machine as a pure reducer
     - `Idle`, `Explaining`, `Recording`, `Waiting`, `Failed`. Produces at most one Transcript per capture; ignores empty finals; partials are for captions only; stops at `MAX_PUSH_TO_TALK_MS`; a final that arrives after the gate left `Active` is dropped; the language is fixed at `audio_start`.
     - _Requirements: 6.7, 6.9, 6.11, 6.12, 6.13, 6.14, 6.15_
-  - [ ] 14.2 Write the property test for the state machine (P48)
+  - [x] 14.2 Write the property test for the state machine (P48)
     - _Requirements: 6.11, 6.13, 6.14, 6.15_
-  - [ ] 14.3 Implement the Push_To_Talk control and the language selector
+  - [x] 14.3 Implement the Push_To_Talk control and the language selector
     - Native `button` with `aria-pressed`, labels "Hold to talk" and "Stop", recording icon, key `T` ignored in text fields, hold or toggle. Native `select` listing only the manifest `speechLanguages` as `Name (code)`. Reuse the microphone explanation message of skeleton-core before the first permission prompt. Reuse `voice/mic.ts` for 16 kHz PCM chunks of at most 100 ms; keep no audio after sending.
     - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.7, 6.8, 6.16_
-  - [ ] 14.4 Send `audio_start` with `purpose: 'answer'` and the language; show partial transcripts in the Caption_Panel as "Hearing: …"; deliver the final Transcript through `slots/` only
+  - [x] 14.4 Send `audio_start` with `purpose: 'answer'` and the language; show partial transcripts in the Caption_Panel as "Hearing: …"; deliver the final Transcript through `slots/` only
     - On mic denial, no mic, `unavailable` with scope `transcribe`, or `TRANSCRIPT_WAIT_MS` timeout: show a text message and keep the typed-answer control. These never switch the Voice_Coach to text-only mode.
     - _Requirements: 6.6, 6.11, 6.12, 7.7_
-  - [ ] 14.5 Write unit tests with a fake `MicSource` and a fake socket
+  - [x] 14.5 Write unit tests with a fake `MicSource` and a fake socket
     - Message order, chunk size, language, scope handling, no audio retained.
     - _Requirements: 6.7, 6.16, 7.7_
   - [ ] 14.6 Check push-to-talk in each of `en-IN`, `en-US`, `hi-IN` and `ta-IN` with a real microphone against a relay the user has deployed **(needs human)**

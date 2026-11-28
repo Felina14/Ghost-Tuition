@@ -1,3 +1,4 @@
+import { ignoresShortcutKey } from '../a11y/shortcutKey';
 import { PEN_KEY } from '../constants';
 import type { AirPenController, AirPenView } from './airPenController';
 
@@ -25,12 +26,7 @@ export function penControlModel(view: AirPenView): PenControlModel {
 }
 
 /** True for a key event the Pen_Control must leave alone: typing in a field, or a shortcut with a modifier. */
-export function ignoresPenKey(e: { readonly target: EventTarget | null; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey: boolean }): boolean {
-  if (e.ctrlKey || e.metaKey || e.altKey) return true;
-  const t = e.target as { tagName?: string; isContentEditable?: boolean } | null;
-  const tag = t?.tagName?.toUpperCase();
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable === true;
-}
+export const ignoresPenKey = ignoresShortcutKey;
 
 export interface PenControl {
   readonly element: HTMLElement;

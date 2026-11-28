@@ -8,6 +8,11 @@ export interface CaptionPanel {
    * in words, so the source is never shown by colour alone.
    */
   show(text: string, source: 'local' | 'relay', meta?: { readonly utteranceId: string; readonly final: boolean }): void;
+  /**
+   * Shows a live preview of what the microphone is hearing as one line, "Hearing: …", updated in place (Req 6.11).
+   * `null` removes it. A preview is a caption only: it is never judged.
+   */
+  hearing(text: string | null): void;
   clear(): void;
 }
 
@@ -24,6 +29,7 @@ export function createCaptionPanel(doc: Document, coachName = 'Bones'): CaptionP
   element.setAttribute('aria-live', 'polite');
   element.setAttribute('aria-label', 'Captions');
   const open = new Map<string, HTMLElement>();
+  let preview: HTMLElement | null = null;
 
   return {
     element,
@@ -44,9 +50,23 @@ export function createCaptionPanel(doc: Document, coachName = 'Bones'): CaptionP
         else open.set(meta.utteranceId, line);
       }
     },
+    hearing(value) {
+      if (value === null || value.trim().length === 0) {
+        preview?.remove();
+        preview = null;
+        return;
+      }
+      if (!preview) {
+        preview = doc.createElement('p');
+        preview.className = 'bones-caption bones-caption-hearing';
+        element.append(preview);
+      }
+      preview.textContent = `Hearing: ${value}`;
+    },
     clear() {
       element.replaceChildren();
       open.clear();
+      preview = null;
     },
   };
 }
