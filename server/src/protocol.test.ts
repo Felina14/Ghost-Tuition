@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { ClientMessage } from '../../skeleton/voice/events';
-import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS } from './limits';
+import { validateRelayMessage } from '../../skeleton/voice/validate';
+import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS, RECAP_LABEL_MAX_CHARS, RECAP_MAX_LABELS } from './limits';
 import { parseClientMessage } from './protocol';
 
 const s = (n: number): string => 'a'.repeat(n);
@@ -119,5 +120,87 @@ describe('the not-visible voice event', () => {
       const r = parseClientMessage(msg(bad));
       expect(r.ok, JSON.stringify(bad)).toBe(false);
     }
+  });
+});
+
+describe('audio_start purpose and recap_request (extensions)', () => {
+  const start = (o: Record<string, unknown>) => JSON.stringify({ v: 1, type: 'audio_start', id: 'u', sampleRate: 16000, format: 'pcm_s16le', ...o });
+  const recap = (o: Record<string, unknown>) => JSON.stringify({ v: 1, type: 'recap_request', id: 'r', coach: 'bones', style: 'rhyme', language: 'en-US', learned: ['a'], practise: ['b'], ...o });
+
+  it('audio_start needs a purpose; an answer needs a valid language; a question drops any language', () => {
+    expect(parseClientMessage(start({})).ok).toBe(false);
+    expect(parseClientMessage(start({ purpose: 'speech' })).ok).toBe(false);
+    expect(parseClientMessage(start({ purpose: 'answer' })).ok).toBe(false);
+    expect(parseClientMessage(start({ purpose: 'answer', language: 'fr-FR' })).ok).toBe(false);
+    for (const language of ['en-IN', 'en-US', 'ta-IN', 'hi-IN']) {
+      expect(parseClientMessage(start({ purpose: 'answer', language }))).toMatchObject({ ok: true, message: { purpose: 'answer', language } });
+    }
+    expect(parseClientMessage(start({ purpose: 'question', language: 'ta-IN' }))).toEqual({
+      ok: true,
+      message: { v: 1, type: 'audio_start', id: 'u', sampleRate: 16000, format: 'pcm_s16le', purpose: 'question' },
+    });
+    expect(parseClientMessage(start({ purpose: 'question', language: 'xx' })).ok).toBe(false);
+  });
+
+  it('recap_request is accepted with valid fields, empty lists, and drops extra properties', () => {
+    expect(parseClientMessage(recap({ learned: [], practise: [], extra: 1 }))).toEqual({
+      ok: true,
+      message: { v: 1, type: 'recap_request', id: 'r', coach: 'bones', style: 'rhyme', language: 'en-US', learned: [], practise: [] },
+    });
+    const full = Array.from({ length: RECAP_MAX_LABELS }, () => 'x'.repeat(RECAP_LABEL_MAX_CHARS));
+    expect(parseClientMessage(recap({ learned: full, practise: full })).ok).toBe(true);
+  });
+
+  it('recap_request rejects bad style, language, coach, lists, labels', () => {
+    const tooMany = Array.from({ length: RECAP_MAX_LABELS + 1 }, () => 'a');
+    for (const o of [
+      { style: 'poem' }, { style: undefined }, { language: 'fr-FR' }, { language: undefined }, { coach: 'zombie' }, { coach: undefined },
+      { learned: tooMany }, { practise: tooMany }, { learned: 'a' }, { practise: undefined },
+      { learned: ['x'.repeat(RECAP_LABEL_MAX_CHARS + 1)] }, { learned: [''] }, { practise: ['  '] }, { learned: [5] }, { id: '' },
+    ]) {
+      expect(parseClientMessage(recap(o)).ok, JSON.stringify(o)).toBe(false);
+    }
+  });
+
+  it('labels are counted in code points, not UTF-16 units', () => {
+    expect(parseClientMessage(recap({ learned: ['😀'.repeat(RECAP_LABEL_MAX_CHARS)] })).ok).toBe(true);
+    expect(parseClientMessage(recap({ learned: ['😀'.repeat(RECAP_LABEL_MAX_CHARS + 1)] })).ok).toBe(false);
+  });
+});
+
+// P56: relay protocol validation (design.md, Property 56).
+describe('P56 relay validators reject malformed purpose, recap and scope', () => {
+  const scopes = new Set(['voice', 'transcribe', 'recap']);
+  it('audio_start without a purpose is rejected', () => {
+    fc.assert(fc.property(fc.string({ minLength: 1, maxLength: 20 }), fc.constantFrom('en-IN', 'en-US', 'ta-IN', 'hi-IN', undefined), (id, language) => {
+      const raw = JSON.stringify({ v: 1, type: 'audio_start', id, sampleRate: 16000, format: 'pcm_s16le', ...(language ? { language } : {}) });
+      return !parseClientMessage(raw).ok;
+    }));
+  });
+  it('recap_request with an oversize list, an oversize label or an unknown style is rejected', () => {
+    const base = { v: 1, type: 'recap_request', id: 'r', coach: 'bones', language: 'en-US' };
+    fc.assert(fc.property(
+      fc.oneof(
+        fc.record({ style: fc.constant('rhyme'), learned: fc.array(fc.constant('a'), { minLength: RECAP_MAX_LABELS + 1, maxLength: RECAP_MAX_LABELS + 10 }), practise: fc.constant([]) }),
+        fc.record({ style: fc.constant('story'), learned: fc.constant([]), practise: fc.array(fc.constant('a'), { minLength: RECAP_MAX_LABELS + 1, maxLength: RECAP_MAX_LABELS + 10 }) }),
+        fc.record({ style: fc.constant('rhyme'), learned: fc.integer({ min: RECAP_LABEL_MAX_CHARS + 1, max: RECAP_LABEL_MAX_CHARS + 30 }).map((n) => ['b'.repeat(n)]), practise: fc.constant([]) }),
+        fc.record({ style: fc.string().filter((x) => x !== 'rhyme' && x !== 'story'), learned: fc.constant(['a']), practise: fc.constant(['b']) }),
+      ),
+      (rest) => !parseClientMessage(JSON.stringify({ ...base, ...rest })).ok,
+    ));
+  });
+  it('a valid recap_request within the limits is accepted', () => {
+    fc.assert(fc.property(
+      fc.constantFrom('rhyme', 'story'),
+      fc.array(fc.string({ minLength: 1, maxLength: RECAP_LABEL_MAX_CHARS }).filter((x) => x.trim().length > 0 && [...x].length <= RECAP_LABEL_MAX_CHARS), { maxLength: RECAP_MAX_LABELS }),
+      (style, learned) => parseClientMessage(JSON.stringify({ v: 1, type: 'recap_request', id: 'r', coach: 'ghost', style, language: 'hi-IN', learned, practise: [] })).ok,
+    ));
+  });
+  it('the client validator rejects an unavailable message with an unknown scope', () => {
+    fc.assert(fc.property(fc.string().filter((x) => !scopes.has(x)), fc.boolean(), (scope, retryable) =>
+      validateRelayMessage(JSON.stringify({ v: 1, type: 'unavailable', reason: 'x', retryable, scope })).ok === false));
+  });
+  it('the client validator accepts every known scope', () => {
+    for (const scope of scopes) expect(validateRelayMessage(JSON.stringify({ v: 1, type: 'unavailable', reason: 'x', retryable: true, scope })).ok).toBe(true);
   });
 });

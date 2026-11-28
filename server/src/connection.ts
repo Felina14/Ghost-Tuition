@@ -328,7 +328,22 @@ export function createConnection(deps: ConnectionDeps): Connection {
         }
 
         case 'audio_start':
+          if (m.purpose === 'answer') {
+            // Interim until the Transcribe path exists (task 17): never send an answer to the Sonic question path.
+            // Its chunks and end are ignored through `retired`.
+            if (!withinRate()) return rateLimited(m.id);
+            retire(m.id);
+            send({ v: 1, type: 'unavailable', scope: 'transcribe', reason: 'transcribe_unavailable', retryable: false, id: m.id });
+            return;
+          }
           startUtterance(m.id);
+          return;
+
+        case 'recap_request':
+          // Interim until the recap path exists (task 18). It counts against the rate limit like a voice event.
+          if (!withinRate()) return rateLimited(m.id);
+          log.info({ event: 'recap_request', id: m.id });
+          send({ v: 1, type: 'unavailable', scope: 'recap', reason: 'recap_unavailable', retryable: false, id: m.id });
           return;
 
         case 'audio_chunk': {

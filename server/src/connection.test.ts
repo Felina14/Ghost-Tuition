@@ -511,3 +511,36 @@ describe('the not-visible event', () => {
     expect(t.logs.some((l) => l['event'] === 'voice_event' && l['type'] === 'not-visible' && l['id'] === 'n1')).toBe(true);
   });
 });
+
+describe('answers and recap before the Transcribe and Bedrock paths exist (interim)', () => {
+  it('an answer never reaches the Sonic question path; its chunks and end are ignored', () => {
+    const t = setup();
+    t.hello();
+    t.say({ v: 1, type: 'audio_start', id: 'a1', sampleRate: 16000, format: 'pcm_s16le', purpose: 'answer', language: 'ta-IN' });
+    t.say({ v: 1, type: 'audio_chunk', id: 'a1', seq: 0, data: 'AAAA' });
+    t.say({ v: 1, type: 'audio_end', id: 'a1' });
+    expect(t.sonic.transcribes).toHaveLength(0);
+    expect(t.sent.slice(1)).toEqual([{ v: 1, type: 'unavailable', scope: 'transcribe', reason: 'transcribe_unavailable', retryable: false, id: 'a1' }]);
+    expect(t.closes).toEqual([]);
+  });
+  it('a question still goes to Sonic', () => {
+    const t = setup();
+    t.hello();
+    t.say({ v: 1, type: 'audio_start', id: 'q1', sampleRate: 16000, format: 'pcm_s16le', purpose: 'question' });
+    expect(t.sonic.transcribes).toHaveLength(1);
+  });
+  it('a recap request gets a recap-scoped unavailable and logs only type and id', () => {
+    const t = setup();
+    t.hello();
+    t.say({ v: 1, type: 'recap_request', id: 'r1', coach: 'bones', style: 'rhyme', language: 'en-US', learned: ['secretlabel'], practise: [] });
+    expect(t.sent[1]).toEqual({ v: 1, type: 'unavailable', scope: 'recap', reason: 'recap_unavailable', retryable: false, id: 'r1' });
+    expect(JSON.stringify(t.logs)).not.toContain('secretlabel');
+  });
+  it('recap requests and answers count against the event rate limit', () => {
+    const t = setup();
+    t.hello();
+    for (let i = 0; i < MAX_EVENTS_PER_10S; i++) t.say({ v: 1, type: 'recap_request', id: `r${i}`, coach: 'ghost', style: 'story', language: 'en-IN', learned: [], practise: [] });
+    t.say({ v: 1, type: 'recap_request', id: 'rx', coach: 'ghost', style: 'story', language: 'en-IN', learned: [], practise: [] });
+    expect(t.sent[t.sent.length - 1]).toMatchObject({ type: 'error', code: 'rate_limited', id: 'rx' });
+  });
+});

@@ -271,17 +271,17 @@
     - Touch-only cameraless App, an air-pen App, a voice App; judging results are unchanged when the relay is absent.
     - _Requirements: 1.5, 1.6, 15.9_
 
-- [ ] 16. Relay protocol and limits (`/server`)
-  - [ ] 16.1 Add the relay constants to `server/src/limits.ts`
+- [x] 16. Relay protocol and limits (`/server`)
+  - [x] 16.1 Add the relay constants to `server/src/limits.ts`
     - `TRANSCRIBE_GRACE_MS`, `MAX_ANSWER_AUDIO_BYTES`, `TRANSCRIBE_NO_TAMIL_REGIONS`, `RECAP_MAX_OUTPUT_TOKENS`, `RECAP_TEMPERATURE`, `MAX_RECAP_CHARS` (same value as the client), each with its rationale comment.
     - _Requirements: 7.8, 13.3, 13.4_
-  - [ ] 16.2 Add `TRANSCRIBE_REGION`, `BEDROCK_REGION` and `BEDROCK_MODEL_ID` to `config.ts` and `example.env`
+  - [x] 16.2 Add `TRANSCRIBE_REGION`, `BEDROCK_REGION` and `BEDROCK_MODEL_ID` to `config.ts` and `example.env`
     - Defaults: `TRANSCRIBE_REGION` and `BEDROCK_REGION` fall back to `AWS_REGION`. No credentials, no key in any file.
     - _Requirements: 7.9, 13.8_
-  - [ ] 16.3 Extend the relay message validator
+  - [x] 16.3 Extend the relay message validator
     - `audio_start` requires `purpose`; `language` required and in the four codes for `answer`; `recap_request` with `coach`, `style`, `language` and label lists limited to `RECAP_MAX_LABELS` and `RECAP_LABEL_MAX_CHARS`; `unavailable` scope; size and field limits as before.
     - _Requirements: 7.1, 7.3, 13.1_
-  - [ ] 16.4 Write the property test for the message validators (P56)
+  - [x] 16.4 Write the property test for the message validators (P56)
     - `audio_start` without `purpose`, `recap_request` with oversize lists or an unknown style, `unavailable` with an unknown scope: rejected by the correct side's validator.
     - _Requirements: 7.1, 13.1_
 

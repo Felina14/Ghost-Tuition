@@ -1,5 +1,5 @@
 import type { ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
-import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS } from './limits';
+import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS, RECAP_LABEL_MAX_CHARS, RECAP_MAX_LABELS } from './limits';
 
 export type ProtocolErrorCode = 'too_large' | 'bad_json' | 'bad_version' | 'bad_type' | 'bad_field';
 
@@ -19,6 +19,17 @@ const SPEECH_LANGUAGES: readonly SpeechLanguage[] = ['en-IN', 'en-US', 'ta-IN', 
 /** `coach` is required on every Voice_Event (Req 10.14). */
 function coachOf(v: unknown): CoachSkinId | null {
   return v === 'bones' || v === 'ghost' ? v : null;
+}
+
+/** A list of item labels for the recap: at most RECAP_MAX_LABELS entries, each 1 to RECAP_LABEL_MAX_CHARS characters (code points) and not blank. May be empty. */
+function labelList(v: unknown): string[] | null {
+  if (!Array.isArray(v) || v.length > RECAP_MAX_LABELS) return null;
+  const out: string[] = [];
+  for (const l of v) {
+    if (typeof l !== 'string' || l.trim().length === 0 || [...l].length > RECAP_LABEL_MAX_CHARS) return null;
+    out.push(l);
+  }
+  return out;
 }
 
 function voiceEvent(e: unknown): VoiceEvent | null {
@@ -72,13 +83,24 @@ export function parseClientMessage(raw: string): ParseResult {
       return text(m['id']) && event ? { ok: true, message: { v: 1, type: 'voice_event', id: m['id'], event } } : bad('bad_field');
     }
     case 'audio_start': {
-      // `purpose` is required (Req 7.1). Task 16.3 adds the rule that `answer` needs a language and the Transcribe path.
+      // `purpose` is required (Req 7.1). An `answer` needs a valid language (Req 7.3); a `question` goes to Nova Sonic, which has no language setting, so any language is dropped.
       const purpose = m['purpose'];
       if (purpose !== 'question' && purpose !== 'answer') return bad('bad_field');
       const language = SPEECH_LANGUAGES.find((l) => l === m['language']);
-      if (m['language'] !== undefined && language === undefined) return bad('bad_field');
+      if (purpose === 'answer' && language === undefined) return bad('bad_field');
+      if (purpose === 'question' && m['language'] !== undefined && language === undefined) return bad('bad_field');
       return text(m['id']) && m['sampleRate'] === 16000 && m['format'] === 'pcm_s16le'
-        ? { ok: true, message: { v: 1, type: 'audio_start', id: m['id'], sampleRate: 16000, format: 'pcm_s16le', purpose, ...(language !== undefined ? { language } : {}) } }
+        ? { ok: true, message: { v: 1, type: 'audio_start', id: m['id'], sampleRate: 16000, format: 'pcm_s16le', purpose, ...(purpose === 'answer' && language !== undefined ? { language } : {}) } }
+        : bad('bad_field');
+    }
+    case 'recap_request': {
+      const coach = coachOf(m['coach']);
+      const style = m['style'] === 'rhyme' || m['style'] === 'story' ? m['style'] : null;
+      const language = SPEECH_LANGUAGES.find((l) => l === m['language']);
+      const learned = labelList(m['learned']);
+      const practise = labelList(m['practise']);
+      return text(m['id']) && coach !== null && style !== null && language !== undefined && learned !== null && practise !== null
+        ? { ok: true, message: { v: 1, type: 'recap_request', id: m['id'], coach, style, language, learned, practise } }
         : bad('bad_field');
     }
     case 'audio_chunk':

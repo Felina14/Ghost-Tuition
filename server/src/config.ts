@@ -5,6 +5,12 @@ export interface RelayConfig {
   readonly region: string;
   readonly modelId: string;
   readonly voiceId: string;
+  /** Region for Amazon Transcribe streaming. Defaults to `region`. */
+  readonly transcribeRegion: string;
+  /** Region for the Bedrock recap call. Defaults to `region`. */
+  readonly bedrockRegion: string;
+  /** Bedrock model for the recap. null means the recap is unavailable (no default is assumed). */
+  readonly bedrockModelId: string | null;
 }
 
 /** Nova 2 Sonic. Text input that makes the model speak (cross-modal input) is a Nova 2 Sonic feature. */
@@ -39,7 +45,15 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): R
   if (!/^[A-Za-z0-9.:_-]+$/.test(modelId)) throw new ConfigError('NOVA_SONIC_MODEL_ID has characters a model id cannot have');
   const region = pick(env['AWS_REGION'], DEFAULT_REGION);
   if (!/^[a-z]{2}(-[a-z]+)+-\d$/.test(region)) throw new ConfigError('AWS_REGION must look like us-east-1');
-  return { port, allowedOrigins, region, modelId, voiceId };
+  const regionRe = /^[a-z]{2}(-[a-z]+)+-\d$/;
+  const transcribeRegion = pick(env['TRANSCRIBE_REGION'], region);
+  if (!regionRe.test(transcribeRegion)) throw new ConfigError('TRANSCRIBE_REGION must look like us-east-1');
+  const bedrockRegion = pick(env['BEDROCK_REGION'], region);
+  if (!regionRe.test(bedrockRegion)) throw new ConfigError('BEDROCK_REGION must look like us-east-1');
+  const rawBedrock = pick(env['BEDROCK_MODEL_ID'], '');
+  if (rawBedrock !== '' && !/^[A-Za-z0-9.:/_-]+$/.test(rawBedrock)) throw new ConfigError('BEDROCK_MODEL_ID has characters a model id or inference profile id cannot have');
+  const bedrockModelId = rawBedrock === '' ? null : rawBedrock;
+  return { port, allowedOrigins, region, modelId, voiceId, transcribeRegion, bedrockRegion, bedrockModelId };
 }
 
 /** Exact match against the allow-list. A request without an Origin header (not a browser) is refused. */

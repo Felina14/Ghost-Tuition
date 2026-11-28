@@ -34,3 +34,29 @@ export const SHUTDOWN_GRACE_MS = 5_000;
 
 /** Most body-part names in one `not-visible` event. A sign has a handful of features, and the client never sends more than 8 (skeleton MAX_UNSEEN_FEATURES). */
 export const MAX_NOT_VISIBLE_PARTS = 8;
+
+// --- Spoken answers (Transcribe streaming) and session recap (Bedrock) ---
+
+/** Time after the push-to-talk limit (MAX_PUSH_TO_TALK_MS on the client) for the last audio chunks to arrive and for Transcribe to return the final result. 2 s covers a slow mobile network without keeping a stream open long. */
+export const TRANSCRIBE_GRACE_MS = 2_000;
+/** 10 s of 16 kHz mono 16-bit audio is 320,000 bytes: the 8 s push-to-talk limit plus the grace period, and it bounds what one spoken answer can cost. */
+export const MAX_ANSWER_AUDIO_BYTES = 320_000;
+/** Regions where Amazon Transcribe streaming does not offer ta-IN (AWS docs, "Supported languages"). A Tamil answer from a relay running in one of these gets a clear `unavailable` instead of a failed stream. */
+export const TRANSCRIBE_NO_TAMIL_REGIONS: readonly string[] = [
+  'af-south-1',
+  'ap-northeast-1',
+  'ap-southeast-5',
+  'ap-southeast-7',
+  'cn-northwest-1',
+];
+/** The recap is at most 400 characters, about 100 tokens in English. 800 leaves room for Tamil and Hindi, which need more tokens per character, and still caps the cost of one reply. */
+export const RECAP_MAX_OUTPUT_TOKENS = 800;
+/** A little warmer than the default so the recap does not read like a template. Judgement never depends on it. */
+export const RECAP_TEMPERATURE = 0.7;
+/** Same value as MAX_RECAP_CHARS in skeleton/constants.ts: the relay trims a longer reply, and the client rejects it. A test keeps the two equal. */
+export const MAX_RECAP_CHARS = 400;
+
+/** Same values as RECAP_MAX_LABELS, RECAP_LABEL_MAX_CHARS and MAX_PUSH_TO_TALK_MS in skeleton/constants.ts. The relay never imports the skeleton, so a test compares the two files. */
+export const RECAP_MAX_LABELS = 20;
+export const RECAP_LABEL_MAX_CHARS = 40;
+export const MAX_PUSH_TO_TALK_MS = 8_000;
