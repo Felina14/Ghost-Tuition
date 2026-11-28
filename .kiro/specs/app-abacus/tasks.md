@@ -321,10 +321,10 @@
     - _Requirements: 3.4, 17.8, 20.16_
 
 - [ ] 18. Final checks
-  - [ ] 18.1 Run `npm test` and `npm run build`
+  - [x] 18.1 Run `npm test` and `npm run build`
     - A1 to A31 are present, each runs at least 100 cases and maps to the requirements in `design.md`. Skeleton tests still pass, and so do the tests of tasks 13 to 17. Nothing in the suite needs a camera, microphone, network or AWS call. Context-dependent cases that wait on S4 or S5 are listed as todo, not hidden. Run it again now that tasks 15 to 17 changed `/skeleton` and the App's `committed` JSON, and re-run the display test of 9.3.
     - _Requirements: 19.5, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 20.12, 20.13, 20.14, 20.15, 20.17, 20.18, 20.19_
-  - [ ] 18.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
+  - [x] 18.2 Confirm no secret, credential or AWS resource was added and nothing was deployed
     - Include the files added by tasks 15 to 17.
     - _Requirements: 19.5_
   - [ ] 18.3 Real-camera test of the air moves **(needs human)**
@@ -339,6 +339,6 @@
   - [ ] 18.6 Measure real accuracy with practice-test mode and put the numbers in the README **(needs human)**
     - With a webcam and `?test=1`, record at least a few sessions per level (mid-air, touch and keyboard where relevant). Download the CSV and JSON files, compute correct / (correct + mistake) per Item and per level, the `uncertain` rate and the mean `trackingLossCount`, and write them into `apps/abacus/README.md` with the date, camera, distance and number of attempts. Keep the files out of the repository if they hold anything personal (they hold only the six fields). Do not write numbers that were not measured.
     - _Requirements: 20.16, 21.3, 21.7, 21.8_
-  - [ ] 18.7 Confirm the five generic features name no App
+  - [x] 18.7 Confirm the five generic features name no App
     - Run the boundary scan over `skeleton/practice/`, the featured code, the counter board, the prompt tokens and the zone guide, and search `/skeleton` for `abacus` and `soroban`, and (outside the existing `beads` icon id) for the words `rod` and `bead`.
     - _Requirements: 19.6, 22.9_

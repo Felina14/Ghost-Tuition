@@ -1,4 +1,4 @@
-// Final checks for Phantom Abacus (app-abacus tasks 15.1, 15.2, 15.7). Static checks over the repository: they read files and run the
+// Final checks for Phantom Abacus (app-abacus tasks 18.1, 18.2, 18.7). Static checks over the repository: they read files and run the
 // boundary scan. They need no camera, microphone, network or AWS call. Judging by eye and real devices stay with the human tasks.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -20,7 +20,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 const testFiles = [...walk(join(root, 'apps'), (p) => p.endsWith('.test.ts')), ...walk(join(root, 'skeleton'), (p) => p.endsWith('.test.ts')), ...walk(join(root, 'tests'), (p) => p.endsWith('.test.ts')), ...walk(join(root, 'scripts'), (p) => p.endsWith('.test.ts'))];
 const designText = read(join(root, '.kiro/specs/app-abacus/design.md'));
 
-describe('15.1: the properties A1 to A31 are all present and mapped (Req 20.1 to 20.19)', () => {
+describe('18.1: the properties A1 to A31 are all present and mapped (Req 20.1 to 20.19)', () => {
   const rows = [...designText.matchAll(/^\| (A\d+)\b[^|]*\|(.*)\|\s*$/gm)].map((m) => ({ id: m[1] as string, cells: (m[2] as string).split('|').map((c) => c.trim()) }));
 
   it('lists A1 to A31 once each in the design, each with the requirements it covers', () => {
@@ -66,10 +66,12 @@ describe('15.1: the properties A1 to A31 are all present and mapped (Req 20.1 to
   });
 });
 
-describe('15.2: no secret, credential or AWS resource in what this spec added (Req 19.5)', () => {
+describe('18.2: no secret, credential or AWS resource in what this spec added (Req 19.5)', () => {
   const added = [
     ...walk(join(root, 'apps/abacus'), () => true),
     ...walk(join(root, 'skeleton/practice'), () => true),
+    // Added by tasks 15 to 17: the counter board, the prompt tokens and the zone guide.
+    ...['skeleton/board', 'skeleton/prompt', 'skeleton/zones'].flatMap((d) => walk(join(root, d), () => true)),
     ...walk(join(root, '.kiro/specs/app-abacus'), () => true),
     ...walk(join(root, 'tests'), (p) => /abacus/.test(p)),
   ].filter((p) => rel(p) !== SELF); // this file holds the patterns it searches for
@@ -103,7 +105,7 @@ describe('15.2: no secret, credential or AWS resource in what this spec added (R
   });
 });
 
-describe('15.7: the two generic features name no App (Req 19.6, 22.9)', () => {
+describe('18.7: the five generic features name no App (Req 19.6, 22.9)', () => {
   it('passes the repository boundary check', () => {
     expect(checkRepo(root)).toEqual([]);
   });
@@ -120,6 +122,13 @@ describe('15.7: the two generic features name no App (Req 19.6, 22.9)', () => {
   it('has no "abacus" or "soroban" anywhere in the Skeleton or the host entry outside tests', () => {
     const files = [...walk(join(root, 'skeleton'), (p) => /\.(ts|css|json|mjs)$/.test(p) && !/\.test\.ts$/.test(p)), ...walk(join(root, 'src'), (p) => /\.(ts|css)$/.test(p))];
     expect(files.filter((f) => /abacus|soroban/i.test(read(f))).map(rel)).toEqual([]);
+  });
+
+  it('has no "rod" or "bead" in the counter board, prompt tokens, zone guide or anywhere else in the Skeleton, outside tests and the existing `beads` icon id', () => {
+    const files = walk(join(root, 'skeleton'), (p) => /\.(ts|css|json|mjs)$/.test(p) && !/\.test\.ts$/.test(p));
+    for (const d of ['skeleton/board', 'skeleton/prompt', 'skeleton/zones', 'skeleton/practice']) expect(files.filter((f) => rel(f).startsWith(`${d}/`)).length, d).toBeGreaterThan(0);
+    const hits = files.filter((f) => /\brods?\b|\bbeads?\b/i.test(read(f).replace(/['"`]beads['"`]|^\s*beads:/gm, ''))).map(rel);
+    expect(hits).toEqual([]);
   });
 
   it('takes the words of the hero action and the cards only from the manifest', () => {
