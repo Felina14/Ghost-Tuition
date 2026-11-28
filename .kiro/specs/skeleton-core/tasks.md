@@ -281,33 +281,33 @@
     - _Requirements: 23.3, 27.1_
 
 - [ ] 15. Tracker (browser)
-  - [ ] 15.1 Implement the rolling FPS meter and the degradation ladder as pure functions
+  - [x] 15.1 Implement the rolling FPS meter and the degradation ladder as pure functions
     - Minimum rate over sliding windows of `FPS_WINDOW_MS`. Step down when below `FPS_DEGRADE_THRESHOLD` for `FPS_DEGRADE_HOLD_MS`; never step back up in a session.
     - _Requirements: 1.3_
-  - [ ] 15.2 Write unit tests for the FPS meter and the ladder
+  - [x] 15.2 Write unit tests for the FPS meter and the ladder
     - _Requirements: 1.3_
-  - [ ] 15.3 Implement the landmarker factory layer
+  - [x] 15.3 Implement the landmarker factory layer
     - One optional instance per kind, created only for declared landmarkers, shared `FilesetResolver`, GPU delegate with CPU fallback, `close()` on leave. Model and wasm URLs from pinned constants with Vite env overrides. Confirm current option names against Context7 before writing.
     - _Requirements: 1.1, 1.2, 1.6_
-  - [ ] 15.4 Write the property test that only declared landmarkers are created (P31)
+  - [x] 15.4 Write the property test that only declared landmarkers are created (P31)
     - Fake `LandmarkerFactory`, every non-empty subset of `{pose, hands, face}`.
     - _Requirements: 1.2_
-  - [ ] 15.5 Implement the camera source and the frame loop
+  - [x] 15.5 Implement the camera source and the frame loop
     - `getUserMedia` at 640×480 and 30 fps, hidden `<video>`, `requestVideoFrameCallback` with fallback, drop frames while busy, watchdog `tick` input every `GATE_WATCHDOG_MS`. Stop all tracks on leave.
     - _Requirements: 1.1, 1.5, 2.2, 2.5_
-  - [ ] 15.6 Implement result-to-`LandmarkFrame` conversion
+  - [x] 15.6 Implement result-to-`LandmarkFrame` conversion
     - Anatomical hand sides, visibility rules (pose visibility, handedness score for hands, 1.0 for face), per-frame confidence, timestamp, `parts` status.
     - _Requirements: 1.4, 1.5, 1.7, 1.8, 4.1, 4.2_
-  - [ ] 15.7 Write unit tests for the conversion using recorded MediaPipe-shaped fixtures
+  - [x] 15.7 Write unit tests for the conversion using recorded MediaPipe-shaped fixtures
     - Hands labelled left and right, ambiguous label omitted, missing face, clamped visibility.
     - _Requirements: 1.4, 1.8, 4.2_
-  - [ ] 15.8 Wire the frame loop to the session gate and deliver normalised frames to consumers
+  - [x] 15.8 Wire the frame loop to the session gate and deliver normalised frames to consumers
     - Raw and normalised frames are delivered together. No network call carries video or landmarks.
     - _Requirements: 1.6, 1.7, 5.2_
-  - [ ] 15.9 Implement the permission explanation, denied and no-camera screens
+  - [x] 15.9 Implement the permission explanation, denied and no-camera screens
     - Explanation shown before the browser prompt, with text that video stays in the browser. Denied and no-camera messages offer the non-camera path where the App provides one.
     - _Requirements: 2.1, 2.2, 2.3, 2.4_
-  - [ ] 15.10 Implement the Calibration UI
+  - [x] 15.10 Implement the Calibration UI
     - Prompt naming the Required_Parts, per-part detected status with text and icon in addition to colour, parts omitted according to the declared landmarkers.
     - _Requirements: 3.1, 3.2, 3.6, 3.7, 3.8, 27.4_
   - [ ] 15.11 Verify the left/right hand label on a real camera **(needs human)**

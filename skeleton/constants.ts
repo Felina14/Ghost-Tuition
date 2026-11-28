@@ -85,3 +85,15 @@ export const SUCCESS_GLOW_MS = 800;
 export const GLOW_BLUR_PX = 8;
 /** Caps canvas fill cost on high-density displays. */
 export const RENDER_MAX_DPR = 1.5;
+/** First rung of the frame-rate ladder: 480x360 has about 40% fewer pixels than 640x480, which cuts detection time without changing the models. */
+export const DEGRADED_CAMERA_WIDTH = 480;
+/** See DEGRADED_CAMERA_WIDTH. */
+export const DEGRADED_CAMERA_HEIGHT = 360;
+/** Last rung of the ladder: the face landmarker runs on every second frame and its last result is carried forward. */
+export const DEGRADED_FACE_FRAME_STRIDE = 2;
+/** The sustained frame rate Req 1.3 asks for, used by the benchmark verdict. */
+export const TARGET_MIN_FPS = 20;
+/** Length of the manual `?bench=1` run (design.md, "Measurement"): long enough to contain many 5-second windows. */
+export const BENCH_DURATION_MS = 60000;
+/** Pinned @mediapipe/tasks-vision version for the wasm files. A test checks it equals the installed package version. */
+export const MEDIAPIPE_VERSION = '1.2.3';
