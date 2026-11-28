@@ -6,13 +6,117 @@
 
 - Dark background (near-black with a slight blue or violet tint).
 - Bone-white skeletons with a soft glow.
-- The learner's skeleton uses one accent colour, used consistently across all apps.
+- The learner's skeleton uses one accent colour (mint), used consistently across all apps.
 - Bones, the character, is drawn in bone-white.
 - Success = the bones glow. Mistakes highlight the specific body part with an outline and a label (see accessibility.md).
 - Friendly-spooky, never scary. Users include children. No gore, no jump scares, rounded and playful shapes, a warm voice and tone.
 - Each app may adjust accents and decoration in its own theme file, but keeps the dark background, bone-white skeletons and single learner accent colour.
+- Target feel: a modern kids' learning app at night. Warm, polished, child-safe. Never a page of default browser controls.
+
+## Design tokens
+
+All tokens are CSS variables defined once in `/skeleton` (for example `skeleton/shell/tokens.css`). No component or app hard-codes a colour, radius, font or shadow. App themes may override only `--accent-warm` and decoration.
+
+Contrast ratios were computed (WCAG relative luminance) against `--bg-night` and `--bg-panel`.
+
+| Token | Value | Use | Contrast on bg / panel |
+|---|---|---|---|
+| `--bg-night` | `#0d0b1e` | page base | n/a |
+| `--bg-night-2` | `#17123a` | gradient top (violet) | n/a |
+| `--bg-panel` | `#1a1633` | panels, cards | n/a |
+| `--bone` | `#f4efe4` | body text, Bones, skeleton | 16.9 / 15.2 |
+| `--text-muted` | `#b9b3d1` | secondary text | 9.6 / 8.7 |
+| `--accent-warm` | `#ffa94d` | pumpkin/amber: primary buttons, highlights, logo | 10.2 / 9.2 |
+| `--accent-learner` | `#5eead4` | mint: the learner skeleton only, plus "You" panel label | 13.1 / 11.8 |
+| `--danger` | `#ff8a9b` | mistake outline and label (always with text and shape) | 8.6 / 7.8 |
+| `--focus-ring` | `#ffd166` | focus outline | 13.4 / 12.1 |
+| `--on-warm` | `#1a1033` | text on amber button | 9.5 on amber |
+| `--on-learner` | `#0d2b27` | text on mint | 10.2 on mint |
+| `--glow-success` | `0 0 12px 2px rgb(94 234 212 / .55)` | success glow (small radius, cheap) | n/a |
+| `--glow-bone` | `0 0 10px rgb(244 239 228 / .35)` | soft bone glow | n/a |
+| `--radius-sm` / `--radius-md` / `--radius-lg` | `16px` / `20px` / `24px` | inputs and chips / cards / panels | n/a |
+| `--radius-pill` | `999px` | buttons | n/a |
+| `--space-1..6` | `4, 8, 16, 24, 40, 64px` | spacing scale; panel padding at least `--space-4` | n/a |
+| `--shadow-soft` | `0 8px 24px rgb(0 0 0 / .35)` | cards, panels | n/a |
+
+- Background: `linear-gradient(180deg, var(--bg-night-2), var(--bg-night))` plus a faint stars layer (static dots, at most 60, opacity at most 0.5) and a low-opacity fog gradient. Stars may twinkle only when motion is allowed.
+- Every text/background pair used in the UI must be at least 4.5:1 (3:1 for large text 24px+ or bold 19px+, and for UI component borders). A unit test over the token table enforces this.
+- Colour is never the only signal (see accessibility.md): success also shows a check icon and text, mistakes also show an outline and a label.
+
+## Typography
+
+Both families come from Google Fonts and load with one CSS2 request. Verified on the Google Fonts metadata and CSS2 API (Context7 `/websites/developers_google_fonts`, `/google/fonts`; live check of `fonts.googleapis.com/css2`):
+
+- **Display: Baloo Thambi 2.** Category Display, subsets `latin`, `latin-ext`, `tamil`, `vietnamese`. Weights 400 to 800. Rounded and friendly, with Tamil glyphs in the same style, so Tamil headings match Latin ones.
+- **Body: Noto Sans** (Latin) **+ Noto Sans Tamil** (Tamil script, served as a separate family). Both return 200 from the CSS2 API for weights 400, 600, 700.
+- Not verified: Tamil rendering quality at small sizes on low-end Android. Check visually in the styleguide.
+
+Rules:
+
+- `--font-display: "Baloo Thambi 2", "Noto Sans Tamil", system-ui, sans-serif;`
+- `--font-body: "Noto Sans", "Noto Sans Tamil", system-ui, sans-serif;` Listing the Tamil family second lets the browser fall back per glyph.
+- Load with `<link rel="preconnect">` for `fonts.googleapis.com` and `fonts.gstatic.com`, and one stylesheet: `https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap`.
+- `font-display: swap` so text is never invisible. The UI must remain usable with the system fallback if the fonts fail to load (offline).
+- Display font for the logo, headings, buttons and card titles. Body font for everything else. Body text at least 16px, line-height at least 1.5. Tamil text line-height at least 1.7 (stacked marks). Never use `letter-spacing` on Tamil text.
+- Text in Ghost Writer's Tamil lessons uses `lang="ta"`, English uses `lang="en"`.
+
+## Layout
+
+- Full-height stage (`min-height: 100dvh`), content centred, max width about 1280px, generous padding. No controls stacked in the top-left corner on a bare page.
+- **Top bar:** Bones logo (small skull SVG) + app name on the left; small icon-and-label controls on the right: voice on/off, captions on/off, pause, back. Each has an accessible name and a visible label or tooltip, a 44px minimum hit area, and a toggle state shown with `aria-pressed` and an icon change (not colour alone).
+- **Main area:** two large rounded panels (`--radius-lg`, `--bg-panel`, `--shadow-soft`) side by side:
+  - Left, titled "Bones shows you": the demo character playing the recorded skeleton.
+  - Right, titled "You": the live camera video, **mirrored and dimmed to about 25% opacity**, behind the glowing mint learner skeleton, so learners see themselves. Mirroring is visual only and never changes left/right anatomy (see correctness.md). If the camera is off or denied, the panel shows a friendly illustrated placeholder and the non-camera path.
+  - Below 900px width the panels stack vertically, "Bones shows you" first. Nothing overflows horizontally at 320px.
+- **Bottom:** a coach speech bubble (Bones's avatar head, tail pointing at him) that always shows the caption text, plus one large primary action button ("Start", "Try again", "Next"). Every spoken prompt has its caption in the bubble (see accessibility.md). The captions control may hide only the extra running transcript, never the active prompt.
+- The speech bubble uses `aria-live="polite"`. The primary action is reachable by Tab in a logical order: top bar, panels, bubble, action.
+
+## Home
+
+- **Hero:** illustrated Bones (SVG: rounded skull, friendly eyes, a waving bony hand) beside the tagline "A skeleton that teaches anything the body can do" in the display font.
+- **Four app cards** in a responsive grid (4 across at wide, 2 across at medium, 1 on mobile), each a single focusable link or button with: an icon (SVG, not an emoji font), title, one-line description, and who it is for. Cards: Phantom Abacus, Bones Sign, Ghost Writer, Air Braille. Hover and focus lift the card slightly and show the focus ring.
+- **"Make your own lesson" card:** visually distinct (dashed `--accent-warm` border, plus icon), links to the authoring flow.
+- Home must include a one-line "practice companion, not a replacement for teachers" note, and Bones Sign's card says so too (see sign-accuracy.md).
+
+## Characters
+
+- **Bones:** bone-white rounded SVG skeleton, soft `--glow-bone`, large expressive eyes. Required expressions: `happy`, `thinking`, `cheering`. Expression is shown by eye and mouth shape and a small icon-free pose change, not colour alone. The expression is chosen from a coach event type, never from a judgement made by the model.
+- **Ghost:** soft floating ghost (SVG) for Ghost Writer, with a gentle bob. Also used in the paused overlay.
+- Both animate gently (bob, blink, small wave) using CSS or canvas, with periods of 3s or longer and no flashing. Under `prefers-reduced-motion: reduce` they render as a static pose with no loops.
+- Characters are decorative: `aria-hidden="true"` unless they convey state not available as text.
+
+## Calibration
+
+- Shown as a friendly illustrated checklist, not a bullet list. Each step is a row with an icon (for example: camera, hand, full body in frame, light), a short label, and a status badge with an icon and text: `done` (check), `needs attention` (warning shape + hint text), `waiting` (hourglass). Colour reinforces but never carries the status.
+- Hints name the fix in plain words ("Step back so I can see your elbows").
+- The list is a real `<ul>` or `role="list"` with each row's status readable by screen readers, and calibration is fully completable by keyboard. A "Skip, use the keyboard" path is available where one exists.
+
+## Paused state
+
+- Tracking loss or manual pause shows a big centred overlay card (`--radius-lg`, `--shadow-soft`, dimmed backdrop at most 70% black) with the Ghost peeking in over one edge, a title ("Paused" or "I can't see you"), one sentence explaining why, and a primary "Resume" button. Focus moves into the card and returns to the previous control on close. `role="dialog"`, `aria-modal="true"`, with a text label. Esc resumes where manual pause applies.
+- The overlay never reads as a mistake: no `--danger` colour, no outline on body parts (see correctness.md).
+
+## Buttons and focus
+
+- Large pill buttons (`--radius-pill`), at least 48px tall (56px for the primary action), horizontal padding at least `--space-4`, display font.
+- **Primary:** `--accent-warm` fill, `--on-warm` text. **Secondary:** transparent fill, 2px `--bone` border, `--bone` text. **Ghost/icon (top bar):** panel-coloured fill, bone text. One primary button per screen.
+- Disabled buttons keep 3:1 contrast on the border and show a text reason where it is not obvious. Never remove a control to disable it.
+- Focus: `:focus-visible` shows a 3px `--focus-ring` outline with 3px offset on every interactive element, never `outline: none` without a replacement. The ring is visible on both the dark background and the panels.
+- Hover and press states change shape or lift (translate and shadow), not only colour.
+
+## Motion
+
+- All loops, glows that pulse, flashes, twinkling stars and parallax sit behind a single token, `--motion-ok`, resolved from `prefers-reduced-motion`. When reduced, replace them with static indicators: a success shows a steady glow plus a check icon, not a pulse.
+- No flashes faster than 3 per second anywhere.
+
+## Styleguide route
+
+- `/styleguide` renders live: every colour token with name, value and contrast ratio; the type scale in Latin and Tamil samples; spacing and radius samples; shadows and glow; buttons (primary, secondary, icon, disabled, focus state); top bar; the two panels with placeholder content; speech bubble; Bones in all three expressions; the Ghost; calibration checklist with all three statuses; the paused overlay card; app card and "Make your own lesson" card.
+- It needs no camera, voice or network (fonts fall back). It is keyboard-navigable and passes the same contrast rules. It lives in `/skeleton/shell` and names no app in code.
 
 ## Implementation notes
 
-- Define colours, glow and spacing as shared design tokens (CSS variables) in `/skeleton`; app themes override only the allowed accents.
-- 2D canvas rendering. Keep glow cheap (layered strokes or shadowBlur at a small radius) to hold 20+ fps.
+- Define colours, glow, radii, fonts, shadows and spacing as shared design tokens (CSS variables) in `/skeleton`; app themes override only the allowed accents.
+- 2D canvas rendering. Keep glow cheap (layered strokes or `shadowBlur` at a small radius, at most 12px) to hold 20+ fps.
+- Characters and icons are inline SVG with `currentColor` or token fills, so they scale without blur and need no extra network requests.
+- Testable rules: unit test the token contrast table (AA), assert a `:focus-visible` rule exists, assert every top bar control has an accessible name, and assert the reduced-motion media query disables animations.
