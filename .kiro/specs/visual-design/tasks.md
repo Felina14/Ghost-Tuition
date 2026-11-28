@@ -133,7 +133,7 @@
   - [x] 5.8 Checkpoint: run the full test suite, `tsc --noEmit` and `npm run check-boundaries`.
 
 - [ ] 6. Styleguide
-  - [ ] 6.1 Route
+  - [x] 6.1 Route
     - `skeleton/shell/route.ts` with `routeOf`; `src/main.ts` renders the Styleguide for `/styleguide` and `#/styleguide`, listens for `hashchange`, and does not create the shell, tracker, voice client or relay on that route.
     - Tests: `routeOf` over pathname and hash cases; with a fake `main`, the shell factory is not called for the Styleguide.
     - _Req 19.1, 19.7_
@@ -142,7 +142,7 @@
     - Tests: every section heading exists; every Token in `tokens.css` appears; the contrast shown matches `contrast()`; no network or camera API is touched (the doubles are never called); keyboard order starts at the first interactive element; no App names (P9); the paused card is not modal and does not trap focus.
     - **(needs human)**: review the Styleguide against `theme.md`, including Tamil rendering at small sizes on a low-end Android phone.
     - _Req 19.2 to 19.6, 2.7_
-  - [ ] 6.3 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 6.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 7. Final checks
   - [ ] 7.1 Cross-cutting tests

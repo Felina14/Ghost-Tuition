@@ -1,0 +1,317 @@
+/// <reference types="vite/client" />
+import { calibrationChecklist } from '../ui/components/checklist';
+import { bonesSvg } from '../ui/characters/bones';
+import { EXPRESSIONS, type Expression } from '../ui/characters/expression';
+import { ghostSvg } from '../ui/characters/ghost';
+import { button } from '../ui/components/button';
+import { speechBubble } from '../ui/components/bubble';
+import { appCard, authorCard } from '../ui/components/card';
+import { pausedOverlay } from '../ui/components/overlay';
+import { panel } from '../ui/components/panel';
+import { cameraPlaceholder } from '../ui/components/preview';
+import { stage } from '../ui/components/stage';
+import { topBar } from '../ui/components/topbar';
+import { contrast, parseTokens } from '../ui/contrast';
+import { h } from '../ui/dom';
+import { injectFonts } from '../ui/fonts';
+import tokensCss from '../ui/tokens.css?raw';
+
+/** The section headings, in page order. Tests check every one exists. */
+export const STYLEGUIDE_SECTIONS = [
+  'Colour tokens',
+  'Other tokens',
+  'Type',
+  'Spacing and radius',
+  'Shadows and glow',
+  'Buttons',
+  'Top bar',
+  'Panels',
+  'Speech bubble',
+  'Bones',
+  'Ghost',
+  'Calibration checklist',
+  'Paused card',
+  'Cards',
+] as const;
+
+export const STYLEGUIDE_TITLE = 'Styleguide';
+
+/** Generic sample words. The styleguide names no App (Req 19.3). */
+const SAMPLE = {
+  title: 'Sample lesson',
+  line: 'A short line that says what you will practise.',
+  audience: 'For anyone who wants to try',
+  latin: 'A skeleton that teaches anything the body can do',
+  tamil: 'வணக்கம்! நாம் சேர்ந்து கற்போம்.',
+  tamilLetters: 'அ ஆ இ ஈ உ ஊ எ ஏ',
+  prompt: 'Watch me first, then copy me.',
+} as const;
+
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Values longer than this are shortened in the table (the full value is in the cell's title). */
+const MAX_VALUE_CHARS = 72;
+
+export interface TokenRow {
+  readonly name: string;
+  readonly value: string;
+  /** Contrast on the page background and on the panel, for `#rrggbb` colours only. */
+  readonly onBg: number | null;
+  readonly onPanel: number | null;
+}
+
+/**
+ * Every token declared in `tokens.css`, with its live value (from the page's computed style, falling back to the
+ * declared value where the stylesheet is not applied, as in tests) and its contrast on the two backgrounds (pure).
+ */
+export function tokenRows(read: (name: string) => string): TokenRow[] {
+  const declared = parseTokens(tokensCss);
+  const value = (name: string): string => read(name).trim() || (declared.get(name) ?? '');
+  const bg = value('--bones-bg');
+  const panelBg = value('--bones-surface');
+  return [...declared.keys()].map((name) => {
+    const v = value(name);
+    const colour = HEX.test(v) && HEX.test(bg) && HEX.test(panelBg);
+    return { name, value: v, onBg: colour ? contrast(v, bg) : null, onPanel: colour ? contrast(v, panelBg) : null };
+  });
+}
+
+const isColour = (row: TokenRow): boolean => row.onBg !== null || /^(rgb|rgba|hsl|hsla)\(/.test(row.value);
+
+export interface StyleguidePage {
+  readonly element: HTMLElement;
+  destroy(): void;
+}
+
+function section(doc: Document, title: string): { readonly element: HTMLElement; readonly body: HTMLElement } {
+  const id = `bones-sg-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+  const element = h(doc, 'section', 'bones-sg-section');
+  element.setAttribute('aria-labelledby', id);
+  const heading = h(doc, 'h2', 'bones-sg-heading', title);
+  heading.id = id;
+  const body = h(doc, 'div', 'bones-sg-body');
+  element.append(heading, body);
+  return { element, body };
+}
+
+function tokenTable(doc: Document, rows: readonly TokenRow[], caption: string, swatches: boolean): HTMLTableElement {
+  const table = h(doc, 'table', 'bones-sg-table');
+  table.append(h(doc, 'caption', 'bones-sr-only', caption));
+  const head = h(doc, 'tr');
+  for (const c of swatches ? ['Swatch', 'Token', 'Value', 'On background', 'On panel'] : ['Token', 'Value']) {
+    const th = h(doc, 'th', undefined, c);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const thead = h(doc, 'thead');
+  thead.append(head);
+  const tbody = h(doc, 'tbody');
+  for (const r of rows) {
+    const tr = h(doc, 'tr');
+    tr.dataset['token'] = r.name;
+    if (swatches) {
+      const sw = h(doc, 'td');
+      const chip = h(doc, 'span', 'bones-sg-swatch');
+      chip.setAttribute('aria-hidden', 'true');
+      chip.style.background = `var(${r.name})`; // the token itself, never a literal colour
+      sw.append(chip);
+      tr.append(sw);
+    }
+    const name = h(doc, 'th');
+    name.scope = 'row';
+    name.append(h(doc, 'code', undefined, r.name));
+    const value = h(doc, 'td');
+    const shown = r.value.length > MAX_VALUE_CHARS ? `${r.value.slice(0, MAX_VALUE_CHARS - 1)}…` : r.value;
+    const code = h(doc, 'code', undefined, shown);
+    if (shown !== r.value) code.title = r.value;
+    value.append(code);
+    tr.append(name, value);
+    if (swatches) {
+      for (const ratio of [r.onBg, r.onPanel]) tr.append(h(doc, 'td', 'bones-sg-ratio', ratio === null ? 'n/a' : `${ratio.toFixed(1)}:1`));
+    }
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  return table;
+}
+
+function figure(doc: Document, art: Element, caption: string): HTMLElement {
+  const f = h(doc, 'figure', 'bones-sg-figure');
+  f.append(art, h(doc, 'figcaption', undefined, caption));
+  return f;
+}
+
+const EXPRESSION_NAMES: Readonly<Record<Expression, string>> = { happy: 'Happy', thinking: 'Thinking', cheering: 'Cheering' };
+
+/**
+ * The `/styleguide` page (visual-design Req 19): every token and every shared component, drawn with the same
+ * builders the real screens use. It needs no camera, microphone, relay or network (the fonts fall back), it uses
+ * generic sample words only, and its paused card is an inline sample that does not trap focus.
+ */
+export function renderStyleguide(doc: Document, root: HTMLElement, opts: { readonly fonts?: boolean } = {}): StyleguidePage {
+  if (opts.fonts !== false) injectFonts(doc);
+  root.replaceChildren();
+  const view = doc.defaultView;
+  const style = view?.getComputedStyle ? view.getComputedStyle(doc.documentElement) : null;
+  const rows = tokenRows((name) => style?.getPropertyValue(name) ?? '');
+  const reduced = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const noop = (): void => undefined;
+
+  const s = stage(doc, { view: 'styleguide' });
+  s.header.append(topBar(doc, { appName: STYLEGUIDE_TITLE, controls: [] }).element);
+  const intro = h(doc, 'div', 'bones-sg-intro');
+  const title = h(doc, 'h1', 'bones-hero-title', STYLEGUIDE_TITLE);
+  title.tabIndex = -1;
+  title.id = 'bones-sg-title';
+  s.main.setAttribute('aria-labelledby', title.id);
+  const back = h(doc, 'a', 'bones-sg-back', 'Back to the app');
+  back.href = '#/';
+  intro.append(title, h(doc, 'p', 'bones-notice', 'Every design token and shared component, live. Nothing here uses the camera, the microphone or the network.'), back);
+  s.main.append(intro);
+  const add = (t: (typeof STYLEGUIDE_SECTIONS)[number]): HTMLElement => {
+    const sec = section(doc, t);
+    s.main.append(sec.element);
+    return sec.body;
+  };
+
+  // Tokens.
+  add('Colour tokens').append(tokenTable(doc, rows.filter(isColour), 'Colour tokens with contrast on the page background and on a panel', true));
+  add('Other tokens').append(tokenTable(doc, rows.filter((r) => !isColour(r)), 'Spacing, radius, shadow, font, motion and background tokens', false));
+
+  // Type.
+  const type = add('Type');
+  const scale: readonly [string, string][] = [
+    ['bones-sg-type-xl', 'Display, 40px'],
+    ['bones-sg-type-lg', 'Display, 28px'],
+    ['bones-sg-type-md', 'Display, 22px'],
+    ['bones-sg-type-body', 'Body, 16px'],
+  ];
+  for (const [cls, label] of scale) {
+    const row = h(doc, 'div', 'bones-sg-type-row');
+    row.append(h(doc, 'span', 'bones-sg-label', label));
+    const latin = h(doc, 'p', cls, SAMPLE.latin);
+    latin.lang = 'en';
+    const tamil = h(doc, 'p', cls, SAMPLE.tamil);
+    tamil.lang = 'ta';
+    row.append(latin, tamil);
+    type.append(row);
+  }
+  const letters = h(doc, 'p', 'bones-sg-type-lg', SAMPLE.tamilLetters);
+  letters.lang = 'ta';
+  type.append(letters);
+
+  // Spacing and radius.
+  const space = add('Spacing and radius');
+  const bars = h(doc, 'ul', 'bones-sg-bars');
+  for (let i = 1; i <= 6; i++) {
+    const li = h(doc, 'li');
+    const bar = h(doc, 'span', 'bones-sg-bar');
+    bar.style.width = `var(--bones-space-${i})`;
+    bar.setAttribute('aria-hidden', 'true');
+    li.append(bar, h(doc, 'code', undefined, `--bones-space-${i}`));
+    bars.append(li);
+  }
+  const radii = h(doc, 'ul', 'bones-sg-boxes');
+  for (const r of ['sm', 'md', 'lg', 'pill']) {
+    const li = h(doc, 'li');
+    const box = h(doc, 'span', 'bones-sg-box');
+    box.style.borderRadius = `var(--bones-radius-${r})`;
+    box.setAttribute('aria-hidden', 'true');
+    li.append(box, h(doc, 'code', undefined, `--bones-radius-${r}`));
+    radii.append(li);
+  }
+  space.append(bars, radii);
+
+  // Shadows and glow.
+  const shadows = h(doc, 'ul', 'bones-sg-boxes');
+  for (const t of ['--bones-shadow-soft', '--bones-glow-success', '--bones-glow-bone']) {
+    const li = h(doc, 'li');
+    const box = h(doc, 'span', 'bones-sg-box bones-sg-box--panel');
+    box.style.boxShadow = `var(${t})`;
+    box.setAttribute('aria-hidden', 'true');
+    li.append(box, h(doc, 'code', undefined, t));
+    shadows.append(li);
+  }
+  add('Shadows and glow').append(shadows);
+
+  // Buttons.
+  const buttons = h(doc, 'div', 'bones-actions');
+  const focusSample = button(doc, { label: 'Focus ring', variant: 'secondary' });
+  focusSample.classList.add('bones-sg-focus');
+  buttons.append(
+    button(doc, { label: 'Primary', variant: 'primary', onClick: noop }),
+    button(doc, { label: 'Secondary', variant: 'secondary', onClick: noop }),
+    button(doc, { label: 'Pause', variant: 'icon', icon: 'pause', onClick: noop }),
+    button(doc, { label: 'Next', variant: 'primary', disabled: true, disabledReason: 'Finish this step first' }),
+    focusSample,
+  );
+  add('Buttons').append(buttons);
+
+  // Top bar.
+  const bar = topBar(doc, {
+    appName: SAMPLE.title,
+    controls: [
+      { id: 'voice', label: 'Voice', icon: 'voice-on', offIcon: 'voice-off', pressed: true, onClick: () => bar.setPressed('voice', bar.control('voice')?.getAttribute('aria-pressed') !== 'true') },
+      { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: false, onClick: () => bar.setPressed('captions', bar.control('captions')?.getAttribute('aria-pressed') !== 'true') },
+      { id: 'pause', label: 'Pause', icon: 'pause', onClick: noop },
+      { id: 'back', label: 'Back to home', icon: 'back', onClick: noop },
+    ],
+  });
+  add('Top bar').append(bar.element);
+
+  // Panels.
+  const panels = h(doc, 'div', 'bones-main--panels');
+  const demo = panel(doc, { title: 'Bones shows you', titleId: 'bones-sg-demo' });
+  demo.body.append(bonesSvg(doc, { expression: 'happy', size: 160, waving: true, reducedMotion: reduced }));
+  const you = panel(doc, { title: 'You', titleId: 'bones-sg-you', tone: 'learner' });
+  const stack = h(doc, 'div', 'bones-you-stack');
+  stack.append(cameraPlaceholder(doc, 'The camera image and your glowing skeleton appear here.'));
+  you.body.append(stack);
+  panels.append(demo.element, you.element);
+  add('Panels').append(panels);
+
+  // Speech bubble.
+  const bubble = speechBubble(doc, { character: bonesSvg(doc, { expression: 'happy', size: 64, reducedMotion: reduced }), coachName: 'Bones' });
+  bubble.setText(SAMPLE.prompt);
+  bubble.setLive('off'); // a sample, not a live prompt
+  add('Speech bubble').append(bubble.element);
+
+  // Characters.
+  const bonesRow = h(doc, 'div', 'bones-sg-figures');
+  for (const e of EXPRESSIONS) bonesRow.append(figure(doc, bonesSvg(doc, { expression: e, size: 140, waving: e === 'happy', reducedMotion: reduced }), EXPRESSION_NAMES[e]));
+  add('Bones').append(bonesRow);
+  const ghostRow = h(doc, 'div', 'bones-sg-figures');
+  for (const e of EXPRESSIONS) ghostRow.append(figure(doc, ghostSvg(doc, { expression: e, size: 140, reducedMotion: reduced }), EXPRESSION_NAMES[e]));
+  add('Ghost').append(ghostRow);
+
+  // Calibration checklist.
+  add('Calibration checklist').append(
+    calibrationChecklist(doc, 'Sample calibration steps', [
+      { key: 'camera', icon: 'camera', label: 'Camera on', status: 'done' },
+      { key: 'body', icon: 'body', label: 'Shoulders in the picture', status: 'attention', hint: 'Step back so I can see your elbows.' },
+      { key: 'light', icon: 'light', label: 'Enough light', status: 'waiting' },
+    ]).element,
+  );
+
+  // Paused card: an inline sample with no backdrop, no modal flag and no focus trap.
+  const paused = pausedOverlay(doc, { onResume: noop, reducedMotion: () => reduced, inline: true });
+  add('Paused card').append(paused.element);
+
+  // Cards.
+  const grid = h(doc, 'ul', 'bones-card-grid');
+  const one = h(doc, 'li');
+  one.append(appCard(doc, { title: SAMPLE.title, description: SAMPLE.line, audience: SAMPLE.audience, icon: 'star', onStart: noop }));
+  const two = h(doc, 'li');
+  two.append(authorCard(doc, { onOpen: noop }));
+  grid.append(one, two);
+  add('Cards').append(grid);
+
+  root.append(s.root);
+  title.focus();
+  return {
+    element: s.root,
+    destroy() {
+      paused.destroy();
+      s.root.remove();
+    },
+  };
+}

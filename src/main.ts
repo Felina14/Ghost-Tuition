@@ -13,13 +13,17 @@ import { mountAuthorScreen } from '../skeleton/author/screen';
 import { createAvatar } from '../skeleton/avatar/renderer';
 import { createLiveRegion } from '../skeleton/a11y/liveRegion';
 import { watchReducedMotion } from '../skeleton/a11y/reducedMotion';
+import { startRouter } from '../skeleton/shell/route';
+import { renderStyleguide } from '../skeleton/shell/styleguide';
 
 // Host entry. Each App's index.ts registers its code with the Skeleton. Reading the manifests is
 // done by the Skeleton's build-time discovery, and this glob only runs the registrations.
 import.meta.glob('/apps/*/index.ts', { eager: true });
 
 const root = document.getElementById('app');
-if (root) {
+
+/** The app: the Shell with its home screen, lessons and Author Mode. Returns how to take it down. */
+function showApp(root: HTMLElement): () => void {
   const bench = isBenchMode(window.location.search) ? createBenchRecorder() : null;
   const shell = createShell({
     doc: document,
@@ -67,4 +71,16 @@ if (root) {
       }),
   });
   shell.showHome();
+  return () => shell.destroy();
+}
+
+if (root) {
+  // `/styleguide` or `#/styleguide` shows the styleguide only: no Shell, Tracker, voice client or Relay is created.
+  startRouter(window, {
+    home: () => showApp(root),
+    styleguide: () => {
+      const page = renderStyleguide(document, root);
+      return () => page.destroy();
+    },
+  });
 }
