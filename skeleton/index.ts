@@ -1,2 +1,39 @@
-// Public entry of the Skeleton. Apps import only from here.
-export {};
+// Public entry of the Skeleton. Apps import only from here (skeleton-boundary.md).
+// It exposes types, the App registration, the judging helpers, the Player and readable constants.
+// It exposes no camera stream, MediaPipe object, audio context or WebSocket.
+
+export { registerApp } from './shell/appRegistry';
+export type { AppRegistration } from './shell/appRegistry';
+export { registerChecker } from './checker/registry';
+export { registerInterpreter } from './interpreter/registry';
+export { comparePose } from './checker/pose';
+export type { PartComparison, PartMismatch, PartVerdict, PoseComparison, PoseConfig } from './checker/pose';
+export { compareSequence } from './checker/sequence';
+export type { PartContribution, SequenceComparison, SequenceConfig, SequenceStatus } from './checker/sequence';
+export type { LandmarkSource, PartSpec } from './checker/landmarks';
+export { createPlayer } from './player/player';
+export type { Player, PlayerOptions, PlayerState } from './player/player';
+export type { Clock } from './clock';
+// Constants Apps may read. Camera, tracker and relay settings are deliberately not exported.
+export {
+  POSE_LEFT_SHOULDER,
+  POSE_RIGHT_SHOULDER,
+  HAND_WRIST,
+  HAND_MIDDLE_MCP,
+  CONFIDENCE_THRESHOLD,
+  DEFAULT_POSE_TOLERANCE,
+  UNCERTAIN_MARGIN,
+  DTW_MATCH_THRESHOLD,
+  DTW_BAND_FRACTION,
+  DTW_MIN_TIME_SCALE,
+  DTW_MAX_TIME_SCALE,
+  MIN_SEQUENCE_FRAMES,
+  RECORDING_FRAME_RATE_HZ,
+  DEFAULT_ATTEMPT_WINDOW_MS,
+  WEAK_ITEM_THRESHOLD,
+  LOWER_SUPPORT_TRIGGER,
+  RAISE_SUPPORT_TRIGGER,
+  PLAYBACK_SPEED_MIN,
+  PLAYBACK_SPEED_MAX,
+} from './constants';
+export type * from './types';

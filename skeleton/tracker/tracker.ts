@@ -1,6 +1,6 @@
 import { DEGRADED_FACE_FRAME_STRIDE } from '../constants';
 import type { GateEffect, GateState } from '../gate/gate';
-import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
+import type { LandmarkFrame, LandmarkerName, NormalisationMode, Side } from '../types/frame';
 import { classifyCameraError, createWatchdog, DEFAULT_CAMERA, type CameraHandle, type CameraSource, type FrameScheduler, type TimerHost } from './camera';
 import { requiredParts } from './confidence';
 import { createFrameLoop, type FrameLoop } from './frameLoop';
@@ -29,6 +29,8 @@ export interface TrackerDeps {
   readonly onGateEffect: (effect: GateEffect, state: GateState) => void;
   /** The tracking models could not be loaded. The gate returns to Idle so the learner is not stuck. */
   readonly onError?: (kind: 'models', message: string) => void;
+  /** Every Raw_Frame, delivered or not: the Avatar draws the learner from it and the calibration view shows part status. */
+  readonly onRawFrame?: (frame: LandmarkFrame) => void;
   /** The degradation ladder stepped down: show the performance-mode indicator. */
   readonly onPerformanceMode?: (action: DegradeAction) => void;
 }
@@ -78,6 +80,7 @@ export function createTracker(config: TrackerConfig, deps: TrackerDeps): Tracker
       required,
       onFrame: (raw) => {
         watchdog.noteFrame(raw.t);
+        deps.onRawFrame?.(raw);
         runner.frame(raw);
         meter = recordFrame(meter, raw.t);
         const r = ladderStep(ladder, raw.t, currentFps(meter, raw.t), faceDeclared);

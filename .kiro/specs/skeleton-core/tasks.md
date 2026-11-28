@@ -364,16 +364,16 @@
     - _Requirements: 3.4, 7.4, 7.5, 7.6_
 
 - [ ] 19. Shell and home screen (browser)
-  - [ ] 19.1 Build the home screen
+  - [x] 19.1 Build the home screen
     - Lists Apps with title and description, non-camera entries where provided, "no apps found" message, separate parse-error section with App identifier and errors, the practice-companion notice, an Author Mode entry. Selecting an App starts the permission flow and Calibration.
     - _Requirements: 23.1, 23.2, 23.4, 23.5, 23.6, 23.7, 23.8_
-  - [ ] 19.2 Make every Shell control keyboard-operable with a visible focus indicator and logical tab order
+  - [x] 19.2 Make every Shell control keyboard-operable with a visible focus indicator and logical tab order
     - Escape closes dialogs.
     - _Requirements: 23.3, 27.1_
-  - [ ] 19.3 Wire `skeleton/index.ts` with the public API and the host entry `src/main.ts`
+  - [x] 19.3 Wire `skeleton/index.ts` with the public API and the host entry `src/main.ts`
     - Exports: `registerApp`, `registerChecker`, `registerInterpreter`, `comparePose`, `compareSequence`, `createPlayer`, types and readable constants. Exports no camera stream, MediaPipe object, audio context or WebSocket. Re-run the boundary check.
     - _Requirements: 25.1, 25.2, 25.6, 25.7_
-  - [ ] 19.4 Write a DOM-level test of the home screen with fake registry data (jsdom)
+  - [x] 19.4 Write a DOM-level test of the home screen with fake registry data (jsdom)
     - Empty, errors and normal listing; presence of the notice and the Author Mode entry.
     - _Requirements: 23.1, 23.5, 23.6, 23.7, 23.8_
   - [ ] 19.5 Keyboard-only walkthrough of the home screen and a lesson **(needs human)**
