@@ -126,10 +126,10 @@
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 20.13_
 
 - [ ] 9. Registration and Skeleton contract
-  - [ ] 9.1 Write `index.ts`
+  - [x] 9.1 Write `index.ts`
     - `registerApp('abacus', { interpreter, onAppEvent, transcriptChecker: { checker, targetFor }, recap, nonCameraPath: true })`. No frame checker, no `features`, no DOM code.
     - _Requirements: 1.1, 1.7, 6.5, 19.1_
-  - [ ] 9.2 Write the contract test against the Skeleton registry
+  - [x] 9.2 Write the contract test against the Skeleton registry
     - Registration succeeds, the Interpreter registers its four event types with no duplicates, `onAppEvent` returns `null` or a valid Check_Result for every declared type. If S4 is missing, mark the context-dependent cases `it.todo` naming S4.
     - _Requirements: 1.7, 19.4_
   - [ ] 9.3 Wire the Skeleton display contract **(blocked on S1, S2, S3)**
