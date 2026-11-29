@@ -51,6 +51,11 @@ export function voiceEventMessage(id: string, event: VoiceEvent): ClientMessage 
   return { v: 1, type: 'voice_event', id, event };
 }
 
+/** The request to read the recap text aloud (G3). The text is sent as it is shown; the Relay cuts it to MAX_RECAP_CHARS. */
+export function recapSpeakMessage(id: string, coach: CoachSkinId, text: string): ClientMessage {
+  return { v: 1, type: 'recap_speak', id, coach, text };
+}
+
 export function helloMessage(clientId: string): ClientMessage {
   return { v: 1, type: 'hello', clientId };
 }

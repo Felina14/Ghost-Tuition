@@ -145,22 +145,22 @@
     - _Requirements: 7.5, 12.10, 13.5_
 
 - [ ] 8. Skeleton G3: beat player and read recap aloud (generic)
-  - [ ] 8.1 Add `beatBpm` to `RecapRequest` and validate it
+  - [x] 8.1 Add `beatBpm` to `RecapRequest` and validate it
     - Optional number within a documented range in `skeleton/constants.ts` (with a comment). An out-of-range or non-number value is ignored with a diagnostic. The default Plain_Recap and the existing flow are unchanged.
     - _Requirements: 10.1, 11.3, 11.9_
-  - [ ] 8.2 Implement the pure beat model in `skeleton/recap/beat.ts`
+  - [x] 8.2 Implement the pure beat model in `skeleton/recap/beat.ts`
     - From `bpm`, the fixed pattern (steady low pulse and lighter off-beat tick), the beat times for a given length, the marker index at a time, the fade-in gain curve and the stop rule. Deterministic, no clock inside.
     - _Requirements: 11.3, 11.5, 11.6_
-  - [ ] 8.3 Implement the beat player behind a thin audio interface
+  - [x] 8.3 Implement the beat player behind a thin audio interface
     - Web Audio behind an `AudioLike` interface so tests use a fake. Starts only on the learner's action, fades in so nothing starts at full volume, stops on the stop control, on recap close and on pause, and falls back to no sound with the visual beat and the text when audio cannot start. Verify the Web Audio API details with Context7 first.
     - _Requirements: 11.1, 11.3, 11.4, 11.6, 11.7_
-  - [ ] 8.4 Add the "Chant with the ghost" control and the visual beat row to the recap panel
+  - [x] 8.4 Add the "Chant with the ghost" control and the visual beat row to the recap panel
     - Keyboard-operable with a text label and `aria-pressed` for mute or stop, visible focus. A row of beat markers; the current marker is shown by shape and position (outline), not colour alone; under reduced motion, a static row with the current beat outlined and no animation. Reuses the Skeleton's recap panel, close and "practise again" unchanged.
     - _Requirements: 11.1, 11.4, 11.5, 13.1, 13.6_
-  - [ ] 8.5 Add the read-recap-aloud path to the Voice_Coach and the relay
+  - [x] 8.5 Add the read-recap-aloud path to the Voice_Coach and the relay
     - A generic recap-speech event in `skeleton/voice/events.ts` (type only; same `v: 1` protocol), a client call that sends the shown Recap_Text, and a relay handler that speaks the given text cut to `MAX_RECAP_CHARS`, one per connection per lesson, with the existing Origin, size, rate and concurrency limits, message types and ids only in logs, and `unavailable` mapped without SDK text. The caption stays on screen. Verify current Nova Sonic details with Context7 or the AWS documentation MCP first. Create no AWS resource and add no policy beyond what the relay already has; if a new action looks needed, stop and record it under "Findings".
     - _Requirements: 10.5, 10.6, 11.2, 11.7, 11.8, 16.2_
-  - [ ] 8.6 Write the tests for the beat and the read-aloud path
+  - [x] 8.6 Write the tests for the beat and the read-aloud path
     - Property: for all bpm in range and lengths, beat times are strictly increasing, the marker index is within range, and the gain never exceeds the cap and starts below it. Fake `AudioLike`: nothing plays before the action; stop and close stop it; a failing audio start shows the text and the visual row. Relay tests with a fake client: text is cut, a second request is rejected, errors map to `unavailable`, no text in logs. Read-aloud and the beat never change Lesson_State.
     - _Requirements: 11.1, 11.3, 11.4, 11.6, 11.7, 11.8_
   - [ ] 8.7 Listen to the ghost and the beat together, in English, on a phone and a laptop **(needs human)**

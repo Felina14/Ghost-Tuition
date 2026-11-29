@@ -1,5 +1,5 @@
 import type { ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
-import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS, RECAP_LABEL_MAX_CHARS, RECAP_MAX_LABELS } from './limits';
+import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS, RECAP_LABEL_MAX_CHARS, RECAP_MAX_LABELS, RECAP_SPEAK_MAX_UNITS } from './limits';
 
 export type ProtocolErrorCode = 'too_large' | 'bad_json' | 'bad_version' | 'bad_type' | 'bad_field';
 
@@ -104,6 +104,14 @@ export function parseClientMessage(raw: string): ParseResult {
       const practise = labelList(m['practise']);
       return text(m['id']) && coach !== null && style !== null && language !== undefined && learned !== null && practise !== null
         ? { ok: true, message: { v: 1, type: 'recap_request', id: m['id'], coach, style, language, learned, practise } }
+        : bad('bad_field');
+    }
+    case 'recap_speak': {
+      // The text to read aloud: not blank, and short enough for the wire. The relay cuts it to MAX_RECAP_CHARS characters.
+      const coach = coachOf(m['coach']);
+      const t = m['text'];
+      return text(m['id']) && coach !== null && typeof t === 'string' && t.trim().length > 0 && t.length <= RECAP_SPEAK_MAX_UNITS
+        ? { ok: true, message: { v: 1, type: 'recap_speak', id: m['id'], coach, text: t } }
         : bad('bad_field');
     }
     case 'audio_chunk':

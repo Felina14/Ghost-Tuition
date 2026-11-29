@@ -12,10 +12,12 @@ function link() {
 const request: ClientMessage = { v: 1, type: 'recap_request', id: 'r', coach: 'ghost', style: 'rhyme', language: 'hi-IN', learned: ['a'], practise: ['b'] };
 
 describe('recap relay adapter (13.2)', () => {
-  it('sends only a recap_request, and refuses everything else', () => {
+  it('sends only a recap_request and a recap_speak, and refuses everything else', () => {
     const k = link();
     const relay = createRecapRelay(k.l);
     expect(relay.send(request)).toBe(true);
+    const speak: ClientMessage = { v: 1, type: 'recap_speak', id: 's', coach: 'ghost', text: 'a little chant' };
+    expect(relay.send(speak)).toBe(true);
     const others: ClientMessage[] = [
       { v: 1, type: 'hello', clientId: 'c' },
       { v: 1, type: 'voice_event', id: 'e', event: { type: 'question', coach: 'bones', item: 'i', text: 'q' } },
@@ -25,7 +27,7 @@ describe('recap relay adapter (13.2)', () => {
       { v: 1, type: 'ping', t: 1 },
     ];
     for (const m of others) expect(relay.send(m), m.type).toBe(false);
-    expect(k.sent).toEqual([request]);
+    expect(k.sent).toEqual([request, speak]);
   });
 
   it('reports a closed link as not sent', () => {
@@ -34,7 +36,7 @@ describe('recap relay adapter (13.2)', () => {
     expect(createRecapRelay(k.l).send(request)).toBe(false);
   });
 
-  it('hears only recap_text, unavailable and error, and never captions, audio or transcripts', () => {
+  it('hears only recap_text, unavailable, error and speech_end, and never captions, audio or transcripts', () => {
     const k = link();
     const heard: string[] = [];
     createRecapRelay(k.l).onMessage((m) => void heard.push(m.type));
@@ -52,7 +54,7 @@ describe('recap relay adapter (13.2)', () => {
       { v: 1, type: 'pong', t: 1 },
     ];
     all.forEach(k.emit);
-    expect(heard).toEqual(['recap_text', 'unavailable', 'error']);
+    expect(heard).toEqual(['speech_end', 'recap_text', 'unavailable', 'error']);
   });
 
   it('unsubscribes through the link', () => {

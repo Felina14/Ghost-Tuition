@@ -139,6 +139,37 @@ export const GUIDE_DEMO_GAP_MS = 500;
 export const GUIDE_DOT_LENGTH = 0.06;
 
 
+// Beat under the recap (G3).
+
+/** The slowest beat a recap may ask for, in beats per minute. 40 is a slow lullaby pulse, one beat every 1.5 seconds; below it the beat stops feeling like a rhythm. */
+export const BEAT_MIN_BPM = 40;
+/** The fastest beat a recap may ask for. At 160 beats per minute the visual marker changes 2.7 times a second, which stays under the limit of three changes a second, and a child can still chant along. */
+export const BEAT_MAX_BPM = 160;
+/** Markers in the visual beat row, and beats in a bar. Four is the usual count of a chant and fits a phone screen. */
+export const BEAT_MARKERS = 4;
+/** The beat fades in over this many milliseconds, so it never starts suddenly at full volume. Two seconds is clearly gradual and still short enough that the learner hears the beat before the chant is over. */
+export const BEAT_FADE_IN_MS = 2000;
+/** The most any beat tone is amplified, on a scale where 1 is full scale. 0.2 keeps the beat well under the voice (the coach's voice is played at full scale), so the words stay clear. */
+export const BEAT_MAX_GAIN = 0.2;
+/** How strong the off-beat tick is next to the low pulse, as a fraction. The tick is lighter (0.4), so the pulse carries the beat and the tick only fills it. */
+export const BEAT_TICK_GAIN_FRAC = 0.4;
+/** Pitch of the low pulse, in hertz: a soft drum-like thump that sits below the human voice. */
+export const BEAT_PULSE_HZ = 110;
+/** Pitch of the light off-beat tick, in hertz: high and short, like a rim click. */
+export const BEAT_TICK_HZ = 880;
+/** Length of the low pulse, in milliseconds. Long enough to be felt as a thump, short enough to end before the off-beat. */
+export const BEAT_PULSE_MS = 140;
+/** Length of the off-beat tick, in milliseconds: a click, not a note. */
+export const BEAT_TICK_MS = 50;
+/** The longest the beat plays, in milliseconds. A 400-character chant is read aloud in about 30 seconds; 45 seconds covers a slow reading and ends a beat whose reader never finishes. */
+export const BEAT_MAX_MS = 45_000;
+/** How long a chant with no voice is given, per character of text, in milliseconds. 70 ms a character is about 14 characters a second, a child reading aloud at an easy pace. */
+export const BEAT_TEXT_MS_PER_CHAR = 70;
+/** How far ahead of now the beat player schedules tones, in milliseconds. A second is far longer than a timer can be late on a busy phone, so no beat is missed, and short enough that stopping is prompt. */
+export const BEAT_LOOKAHEAD_MS = 1000;
+/** How often the beat player wakes to schedule tones and move the visual marker, in milliseconds. 100 ms is finer than the shortest beat (375 ms at 160 per minute), so the marker is never more than a tenth of a second late. */
+export const BEAT_TICK_INTERVAL_MS = 100;
+
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
 // Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
 

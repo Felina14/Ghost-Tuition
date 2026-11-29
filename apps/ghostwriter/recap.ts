@@ -3,11 +3,8 @@
 // from the same labels (`creativeStyle: 'rhyme'`) and for a beat (`beatBpm`). The Chant uses only the session's labels and the fixed words of
 // CHANT_VOCABULARY (Req 10.3). The fixed lines have no apostrophes or hyphens, so every word in them is one token for the tokenizer below.
 import { MAX_RECAP_CHARS } from '../../skeleton/index';
-import type { RecapGenerator, RecapRequest, SessionRecap } from '../../skeleton/index';
+import type { RecapGenerator, SessionRecap } from '../../skeleton/index';
 import { BEAT_BPM, CHANT_LABEL_MAX_CHARS, MAX_CHANT_LABELS } from './constants';
-
-/** What the generator returns. `beatBpm` is added to the Skeleton's RecapRequest by task 8.1 (G3). */
-export type GhostRecapRequest = RecapRequest & { readonly beatBpm: number };
 
 /** The fixed lines. `{w}` is where a label goes. */
 export const CHANT_LINES = {
@@ -80,12 +77,8 @@ export function chant(recap: SessionRecap): string {
   return lines.join(' ');
 }
 
-export const recapGenerator: (recap: SessionRecap) => GhostRecapRequest = (recap) => ({
+export const recapGenerator: RecapGenerator = (recap: SessionRecap) => ({
   plainText: chant(recap),
   creativeStyle: 'rhyme',
   beatBpm: BEAT_BPM,
 });
-
-// The generator is a RecapGenerator: its return type only adds a field.
-const _check: RecapGenerator = recapGenerator;
-void _check;

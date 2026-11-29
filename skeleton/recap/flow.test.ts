@@ -87,9 +87,9 @@ const reply = (id: string, text: string): RelayMessage => ({ v: 1, type: 'recap_
 describe('recap flow (unit)', () => {
   it('shows the default plain text at once, sends nothing without a style, and emits only once', () => {
     const s = setup();
-    expect(s.flow.view()).toEqual({ phase: 'Idle', text: '', creative: false });
+    expect(s.flow.view()).toEqual({ phase: 'Idle', text: '', creative: false, beatBpm: null });
     s.flow.lessonComplete(s.snapshot, false);
-    expect(s.flow.view()).toEqual({ phase: 'ShowingPlain', text: 'Today you learned: cat. Keep practising: dog.', creative: false });
+    expect(s.flow.view()).toEqual({ phase: 'ShowingPlain', text: 'Today you learned: cat. Keep practising: dog.', creative: false, beatBpm: null });
     expect(s.relay.sent).toEqual([]);
     s.flow.lessonComplete(s.snapshot, false);
     s.flow.endSession(s.snapshot);
@@ -104,7 +104,7 @@ describe('recap flow (unit)', () => {
     expect(s.relay.sent).toEqual([{ v: 1, type: 'recap_request', id: 'r1', coach: 'ghost', style: 'rhyme', language: 'ta-IN', learned: ['cat'], practise: ['dog'] }]);
     expect(s.flow.view()).toMatchObject({ phase: 'Requesting', text: 'Plain: 1', creative: false });
     s.relay.deliver(reply('r1', 'A little rhyme\nabout a cat'));
-    expect(s.flow.view()).toEqual({ phase: 'ShowingCreative', text: 'A little rhyme\nabout a cat', creative: true });
+    expect(s.flow.view()).toEqual({ phase: 'ShowingCreative', text: 'A little rhyme\nabout a cat', creative: true, beatBpm: null });
     expect(seen.map((v) => v.phase)).toEqual(['ShowingPlain', 'Requesting', 'ShowingCreative']);
     expect(s.relay.live()).toBe(0); // unsubscribed
   });
@@ -164,7 +164,7 @@ describe('recap flow (unit)', () => {
     s.flow.tick();
     expect(s.flow.view().phase).toBe('Requesting');
     s.relay.deliver(reply('r1', 'just in time'));
-    expect(s.flow.view()).toEqual({ phase: 'ShowingCreative', text: 'just in time', creative: true });
+    expect(s.flow.view()).toEqual({ phase: 'ShowingCreative', text: 'just in time', creative: true, beatBpm: null });
     s.relay.deliver(reply('r1', 'duplicate'));
     expect(s.flow.view().text).toBe('just in time');
   });
@@ -331,8 +331,8 @@ function model(ops: readonly Op[], style: boolean, relayOpen: boolean, plain: st
   let creative: string | null = null;
   let sends = 0;
   let sessions = 0;
-  const views: { phase: string; text: string; creative: boolean }[] = [];
-  const view = () => ({ phase: !emitted ? 'Idle' : closed ? 'Closed' : creative !== null ? 'ShowingCreative' : req ? 'Requesting' : 'ShowingPlain', text: creative ?? (emitted ? plain : ''), creative: creative !== null });
+  const views: { phase: string; text: string; creative: boolean; beatBpm: number | null }[] = [];
+  const view = () => ({ phase: !emitted ? 'Idle' : closed ? 'Closed' : creative !== null ? 'ShowingCreative' : req ? 'Requesting' : 'ShowingPlain', text: creative ?? (emitted ? plain : ''), creative: creative !== null, beatBpm: null as number | null });
   const emit = () => {
     if (emitted) return;
     emitted = true;
@@ -448,7 +448,7 @@ describe('P49 creative text is display-only', () => {
         const expected = cleanRef(text);
         const v = flow.view();
         if (expected.length === 0) expect(v).toMatchObject({ phase: 'ShowingPlain', creative: false });
-        else expect(v).toEqual({ phase: 'ShowingCreative', text: expected, creative: true });
+        else expect(v).toEqual({ phase: 'ShowingCreative', text: expected, creative: true, beatBpm: null });
         expect(Array.from(v.text).length).toBeLessThanOrEqual(MAX_RECAP_CHARS);
         expect(r.sent).toHaveLength(1); // only the recap request: no Voice_Event, no judging message
         expect(r.sent[0]!.type).toBe('recap_request');
@@ -462,7 +462,7 @@ describe('P49 creative text is display-only', () => {
     s.flow.endSession(s.snapshot);
     s.relay.deliver(reply('r1', '<b>hi</b>'));
     const v = s.flow.view();
-    expect(Object.keys(v).sort()).toEqual(['creative', 'phase', 'text']);
+    expect(Object.keys(v).sort()).toEqual(['beatBpm', 'creative', 'phase', 'text']);
     expect(v.text).toBe('<b>hi</b>');
   });
 });

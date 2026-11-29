@@ -42,7 +42,13 @@ export type ClientMessage =
       language: SpeechLanguage;
       learned: string[];
       practise: string[];
-    };
+    }
+  /**
+   * Asks the Relay to read the recap text aloud, in the coach's voice. The text is what is on screen (plain or creative); the Relay cuts it to
+   * MAX_RECAP_CHARS, speaks it through the same turn queue as a voice event, and answers with `ack`, `caption`, `audio` and `speech_end` (the same
+   * ids), or with `unavailable` scoped to `recap`. One per connection per lesson. Display and speech only: it never reaches any judgement.
+   */
+  | { v: ProtocolVersion; type: 'recap_speak'; id: string; coach: CoachSkinId; text: string };
 
 export type RelayMessage =
   | { v: ProtocolVersion; type: 'ready'; sessionId: string }

@@ -1,4 +1,4 @@
-import { MAX_RECAP_CHARS } from '../constants';
+import { BEAT_MAX_BPM, BEAT_MIN_BPM, MAX_RECAP_CHARS } from '../constants';
 import type { RecapGenerator, RecapRequest, SessionRecap } from '../types/recap';
 
 /** Shown instead of the "learned" clause when nothing was passed (Req 11.5). */
@@ -18,18 +18,24 @@ export function defaultPlainText(recap: SessionRecap): string {
 const codePoints = (s: string): number => Array.from(s).length;
 
 /** Returns the request as a clean copy, or the reason it is not acceptable (Req 12.3). */
-function validate(value: unknown): { readonly ok: true; readonly request: RecapRequest } | { readonly ok: false; readonly reason: string } {
+type Validated = { readonly ok: true; readonly request: RecapRequest; /** Set when `beatBpm` was dropped: why. The rest of the request is used. */ readonly ignored?: string } | { readonly ok: false; readonly reason: string };
+
+function validate(value: unknown): Validated {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return { ok: false, reason: 'did not return an object' };
   const o = value as Record<string, unknown>;
   for (const key of Object.keys(o)) {
-    if (key !== 'plainText' && key !== 'creativeStyle') return { ok: false, reason: `returned an unknown field "${key}"` };
+    if (key !== 'plainText' && key !== 'creativeStyle' && key !== 'beatBpm') return { ok: false, reason: `returned an unknown field "${key}"` };
   }
   const text = o['plainText'];
   if (typeof text !== 'string' || text.trim().length === 0) return { ok: false, reason: 'plainText must be a non-empty string' };
   if (codePoints(text) > MAX_RECAP_CHARS) return { ok: false, reason: `plainText is longer than ${MAX_RECAP_CHARS} characters` };
   const style = o['creativeStyle'];
   if (style !== undefined && style !== 'rhyme' && style !== 'story') return { ok: false, reason: 'creativeStyle must be "rhyme" or "story"' };
-  return { ok: true, request: style === undefined ? { plainText: text } : { plainText: text, creativeStyle: style } };
+  const bpm = o['beatBpm'];
+  const bpmOk = typeof bpm === 'number' && Number.isFinite(bpm) && bpm >= BEAT_MIN_BPM && bpm <= BEAT_MAX_BPM;
+  const request: RecapRequest = { plainText: text, ...(style === undefined ? {} : { creativeStyle: style }), ...(bpmOk ? { beatBpm: bpm } : {}) };
+  if (bpm !== undefined && !bpmOk) return { ok: true, request, ignored: `beatBpm must be a number from ${BEAT_MIN_BPM} to ${BEAT_MAX_BPM}, so no beat is offered` };
+  return { ok: true, request };
 }
 
 /**
@@ -53,5 +59,6 @@ export function resolveRequest(recap: SessionRecap, generator: RecapGenerator | 
     diag(`recap generator ${checked.reason}; the default recap is used`);
     return fallback;
   }
+  if (checked.ignored !== undefined) diag(`recap generator: ${checked.ignored}`);
   return checked.request;
 }

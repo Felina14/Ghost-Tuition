@@ -64,6 +64,11 @@ export const MAX_PUSH_TO_TALK_MS = 8_000;
 /** Open Amazon Transcribe streams across all connections of one relay. Separate from the Sonic cap because it is a different service with its own account quota. A modest value for a hackathon-scale relay; check the account's Service Quotas value before raising it. */
 export const MAX_CONCURRENT_TRANSCRIBE_STREAMS = 15;
 
+/** A recap read aloud is up to MAX_RECAP_CHARS (400) characters, about 70 words: roughly 30 s at a relaxed pace. 60 s is double that, so a slow reading is not cut off, and a stuck stream still ends. (An ordinary spoken turn is two sentences and uses SONIC_TURN_TIMEOUT_MS.) */
+export const READ_ALOUD_TURN_TIMEOUT_MS = 60_000;
+/** The most UTF-16 units a `recap_speak` text may hold on the wire: twice MAX_RECAP_CHARS, so 400 characters outside the Basic Multilingual Plane (two units each) are accepted. The relay then cuts to MAX_RECAP_CHARS characters. */
+export const RECAP_SPEAK_MAX_UNITS = 800;
+
 /** The relay stops waiting for Bedrock 1 s before the client stops waiting (RECAP_TIMEOUT_MS is 8 s there), so a slow call ends with a clear `unavailable` and not with a silent client timeout. */
 export const RECAP_CALL_TIMEOUT_MS = 7_000;
 /** Simultaneous Bedrock recap calls across all connections of one relay. A recap is a short, rare call (once per lesson per learner), so a small cap bounds cost and quota use. */

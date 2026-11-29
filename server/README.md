@@ -49,6 +49,7 @@ There are no static AWS keys anywhere in this directory, in `example.env` or in 
 Two more policy documents cover the optional features. Attach them to the same role only if you use the feature:
 
 - `iam/relay-transcribe-policy.json`: `transcribe:StartStreamTranscription` for spoken answers (the action has no resource type, so the resource is `*`).
+- A `recap_speak` message asks the relay to read the recap text aloud (cut to 400 characters) through the same Sonic turn queue as a voice event, once per connection. A failed reading is an `unavailable` message with `scope: "recap"` and the request id, so the coach's voice stays on. It needs no IAM change.
 - `iam/relay-bedrock-recap-policy.json`: `bedrock:InvokeModel` on the suggested recap model. It is written for the `us.amazon.nova-2-lite-v1:0` inference profile: replace `ACCOUNT_ID`, and confirm the destination Regions of the profile in the current AWS documentation before use, because an inference profile can route to any Region listed for it. If you pick another `BEDROCK_MODEL_ID`, change the resources to match. Nothing here creates anything in AWS.
 
 ## Run it locally

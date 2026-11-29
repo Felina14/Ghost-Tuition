@@ -1475,3 +1475,57 @@
   margin: 0;
   color: var(--bones-text-muted);
 }
+
+/* The guide control is hidden when the step has no guide; a flex rule would otherwise show it. */
+.bones-guide[hidden],
+.bones-guide-captions[hidden] {
+  display: none;
+}
+
+/* The chant: the start and mute controls, the row of beat markers, and a note in words. The current marker has a ring and a different symbol, not only a colour. */
+.bones-chant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2);
+  margin: var(--bones-space-3) 0;
+}
+
+.bones-chant[hidden],
+.bones-beat-row[hidden] {
+  display: none;
+}
+
+.bones-beat-row {
+  display: flex;
+  gap: var(--bones-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bones-beat-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-pill);
+  color: var(--bones-text);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.bones-beat-marker[data-current='true'] {
+  border-color: var(--bones-bone);
+  outline: 3px solid var(--bones-bone);
+  outline-offset: 2px;
+}
+
+.bones-chant-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--bones-text-muted);
+}
+

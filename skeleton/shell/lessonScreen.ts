@@ -2,7 +2,7 @@ import { createLiveRegion } from '../a11y/liveRegion';
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar, readColors } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
-import { demoCanvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
+import { chantLabel, demoCanvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
 import { gradeability } from '../checker/features';
 import { framesOfRecording } from '../recorder/frames';
 import { PEN_KEY, TALK_KEY } from '../constants';
@@ -16,6 +16,9 @@ import { createAudioOutput, type AudioContextLike } from '../voice/audio';
 import { createRecapFlow } from '../recap/flow';
 import { renderRecapPanel } from '../recap/panel';
 import { createRecapRelay } from '../recap/relayAdapter';
+import { createChant } from '../recap/chant';
+import { createBeatPlayer } from '../recap/beatPlayer';
+import { createWebBeatAudio, type WebAudioContextLike } from '../recap/webBeatAudio';
 import { createAirPenController, type AirPenController } from '../strokes/airPenController';
 import { createAttemptStore } from '../strokes/attemptStore';
 import { renderPenControl, type PenControl } from '../strokes/penControl';
@@ -307,8 +310,25 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       newSession: ctx.newSession,
       language: typedLanguage(m.speechLanguages),
     });
+    // The chant (G3): a beat made in the browser and the coach reading the recap aloud, both only when the learner asks. The beat's sound is Web Audio
+    // behind a thin interface; with no Web Audio, or no sound allowed, the visual beat and the text are still there.
+    const beatPlayer = createBeatPlayer({
+      audio: typeof win.AudioContext === 'function' ? createWebBeatAudio(() => new win.AudioContext() as unknown as WebAudioContextLike) : null,
+      timers: { setInterval: (f, ms) => win.setInterval(f, ms), clearInterval: (h) => win.clearInterval(h as number) },
+      now: () => clock.now(),
+    });
+    const chant = createChant({
+      player: beatPlayer,
+      link: createRecapRelay(client),
+      coach: coachId,
+      text: () => recapFlow.view().text,
+      bpm: () => recapFlow.view().beatBpm,
+      canSpeak: () => voiceOn && client.mode() === 'Voice',
+      newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
+    });
     const recapPanel = renderRecapPanel(doc, wrap, {
       flow: recapFlow,
+      chant: { controller: chant, label: chantLabel(coachId, coachName), coachName },
       live,
       reducedMotion: reduced.current,
       character: coachCharacter(doc, coachId, { size: 96, expression: 'cheering', reducedMotion: reduced.current() }).element,
@@ -669,6 +689,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const pauseManual = (): void => {
       if (manualPause || pauseStatus(ctx.gateState()) === 'Paused') return;
       manualPause = true;
+      chant.stop(); // the beat does not play over a pause
       const state = gateState();
       controller.onGateEffect({ type: 'pause' }, state);
       setInputsActive(false);
@@ -749,6 +770,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         onGateEffect: (e, s) => {
           const seen = manualPause && s.phase === 'Active' ? { ...s, phase: 'Paused' as const } : s;
           controller.onGateEffect(e, seen);
+          if (e.type === 'pause') chant.stop();
           setInputsActive(seen.phase === 'Active');
           if (e.type === 'resume' && !manualPause) recapFlow.resume();
           if (e.type === 'pause' || e.type === 'resume' || e.type === 'ready') syncOverlay();
@@ -793,6 +815,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         offPrompt();
         offStep();
         offGuide();
+        chant.destroy();
         guideView?.destroy();
         promptStage?.destroy();
         offBoard();

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MAX_RECAP_CHARS, MIN_STROKE_EXTENT } from '../../../skeleton/index';
+import { BEAT_MAX_BPM, BEAT_MIN_BPM, MAX_RECAP_CHARS, MIN_STROKE_EXTENT } from '../../../skeleton/index';
 import * as c from '../constants';
 
 describe('ghostwriter constants (P19)', () => {
@@ -26,6 +26,8 @@ describe('ghostwriter constants (P19)', () => {
     expect(c.STROKE_MIN_LENGTH).toBe(MIN_STROKE_EXTENT);
     expect(c.ATTEMPT_MAX_STROKES).toBe(8);
     expect(c.BEAT_BPM).toBe(90);
+    expect(c.BEAT_BPM).toBeGreaterThanOrEqual(BEAT_MIN_BPM); // a tempo the Skeleton will play
+    expect(c.BEAT_BPM).toBeLessThanOrEqual(BEAT_MAX_BPM);
     expect(c.MAX_CHANT_LABELS).toBe(6);
   });
 

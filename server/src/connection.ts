@@ -1,4 +1,4 @@
-import type { ClientMessage, RelayMessage, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
+import type { ClientMessage, CoachSkinId, RelayMessage, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
 import {
   EVENT_WINDOW_MS,
   MAX_ANSWER_AUDIO_BYTES,
@@ -8,13 +8,14 @@ import {
   MAX_SESSION_MS,
   MAX_UTTERANCE_AUDIO_BYTES,
   MAX_VIOLATIONS,
+  READ_ALOUD_TURN_TIMEOUT_MS,
   RECAP_CALL_TIMEOUT_MS,
   SONIC_TURN_TIMEOUT_MS,
   TRANSCRIBE_GRACE_MS,
   TRANSCRIPTION_TIMEOUT_MS,
 } from './limits';
 import { parseClientMessage, type ProtocolErrorCode } from './protocol';
-import { buildUserTurn, LISTEN_ONLY_PROMPT, systemPromptFor } from './prompt';
+import { buildReadAloudTurn, buildUserTurn, cleanReadText, LISTEN_ONLY_PROMPT, readAloudSystemPromptFor, systemPromptFor } from './prompt';
 import type { AudioTurn, SonicClient, SonicErrorKind, SonicTurn } from './sonic';
 import { generateRecap, recapUnavailableFor, type BedrockClient, type RecapErrorKind } from './recap';
 import { joinFinalSegments, languageUnsupportedInRegion, transcribeUnavailableFor, type TranscribeClient, type TranscribeErrorKind, type TranscribeStream } from './transcribe';
@@ -105,10 +106,18 @@ function unavailableFor(kind: SonicErrorKind): { reason: string; retryable: bool
   }
 }
 
+/**
+ * One thing for the coach to say. A `voice` turn phrases a Voice_Event; a `read` turn reads a recap text aloud (its failure is told as a recap
+ * failure, not a voice failure, so the coach's voice for the rest of the lesson is left as it is). The prompts are fixed when the turn is made.
+ */
 interface Turn {
   readonly id: string;
   readonly utteranceId: string;
-  readonly event: VoiceEvent;
+  readonly kind: 'voice' | 'read';
+  readonly coach: CoachSkinId;
+  readonly systemPrompt: string;
+  readonly userText: string;
+  readonly timeoutMs: number;
 }
 
 interface ActiveTurn {
@@ -158,6 +167,8 @@ export function createConnection(deps: ConnectionDeps): Connection {
   let answer: Answer | null = null;
   /** One recap per connection (the relay has no notion of a lesson). `recap` is the call in flight, if any. */
   let recapRequested = false;
+  /** One recap read aloud per connection, like one recap. */
+  let recapSpoken = false;
   let recap: { readonly abort: AbortController; timer: unknown } | null = null;
   const transcribeGate = deps.transcribeGate ?? gate;
   let turnCount = 0;
@@ -222,10 +233,12 @@ export function createConnection(deps: ConnectionDeps): Connection {
     return true;
   }
 
-  function failTurn(kind: SonicErrorKind): void {
+  function failTurn(kind: SonicErrorKind, turn?: Turn): void {
     const { reason, retryable } = unavailableFor(kind);
     log.info({ event: 'sonic_error', kind });
-    send({ v: 1, type: 'unavailable', reason, retryable });
+    // A recap that could not be read aloud is a recap failure with its id: the coach's voice is not switched off for it.
+    if (turn?.kind === 'read') send({ v: 1, type: 'unavailable', scope: 'recap', reason, retryable, id: turn.id });
+    else send({ v: 1, type: 'unavailable', reason, retryable });
     queue.length = 0;
   }
 
@@ -242,14 +255,14 @@ export function createConnection(deps: ConnectionDeps): Connection {
     const turn = queue.shift();
     if (!turn) return;
     if (!gate.tryAcquire()) {
-      failTurn('throttled');
+      failTurn('throttled', turn);
       return;
     }
     let seq = 0;
     const a: ActiveTurn = { turn, handle: { cancel: () => undefined }, timer: null };
     active = a;
     a.handle = sonic.speak(
-      { systemPrompt: systemPromptFor(turn.event.coach), userText: buildUserTurn(turn.event) },
+      { systemPrompt: turn.systemPrompt, userText: turn.userText },
       {
         onCaption: (text, final) => {
           if (active === a) send({ v: 1, type: 'caption', id: turn.id, utteranceId: turn.utteranceId, text, final });
@@ -264,7 +277,7 @@ export function createConnection(deps: ConnectionDeps): Connection {
         },
         onError: (kind) => {
           if (active !== a) return;
-          failTurn(kind); // clears the queue first, so ending this turn does not start the next one
+          failTurn(kind, turn); // clears the queue first, so ending this turn does not start the next one
           endActive();
         },
       },
@@ -272,9 +285,9 @@ export function createConnection(deps: ConnectionDeps): Connection {
     a.timer = timers.setTimeout(() => {
       if (active !== a) return;
       a.handle.cancel();
-      failTurn('timeout');
+      failTurn('timeout', turn);
       endActive();
-    }, SONIC_TURN_TIMEOUT_MS);
+    }, turn.timeoutMs);
     if (active !== a) timers.clearTimeout(a.timer); // the turn already ended inside speak()
   }
 
@@ -340,6 +353,29 @@ export function createConnection(deps: ConnectionDeps): Connection {
       if (outcome.ok) send({ v: 1, type: 'recap_text', id: m.id, text: outcome.text });
       else recapUnavailable(m.id, outcome.kind);
     });
+  }
+
+  /**
+   * Reads a recap text aloud through the same turn queue as a voice event (same ack, caption, audio and speech_end messages, same limits). Only the
+   * text and the coach come from the browser; the relay cuts the text to MAX_RECAP_CHARS and puts nothing else in the prompt. It logs the type and the id, never the text.
+   */
+  function startRecapSpeak(m: Extract<ClientMessage, { type: 'recap_speak' }>): void {
+    if (!withinRate()) return rateLimited(m.id);
+    if (recapSpoken) {
+      send({ v: 1, type: 'error', code: 'recap_already_spoken', message: 'A recap was already read aloud on this connection', id: m.id });
+      return;
+    }
+    if (queue.length >= MAX_QUEUED_TURNS) {
+      send({ v: 1, type: 'error', code: 'busy', message: 'The coach is still talking. Please try again in a moment.', id: m.id });
+      return;
+    }
+    const text = cleanReadText(m.text);
+    if (text.length === 0) return violation('bad_field', m.id);
+    recapSpoken = true;
+    send({ v: 1, type: 'ack', id: m.id });
+    log.info({ event: 'recap_speak', id: m.id });
+    queue.push({ id: m.id, utteranceId: `u${++turnCount}`, kind: 'read', coach: m.coach, systemPrompt: readAloudSystemPromptFor(m.coach), userText: buildReadAloudTurn(text), timeoutMs: READ_ALOUD_TURN_TIMEOUT_MS });
+    pump();
   }
 
   function startAnswer(id: string, language: SpeechLanguage): void {
@@ -485,10 +521,14 @@ export function createConnection(deps: ConnectionDeps): Connection {
           // Accepted: tell the browser at once, before Sonic has said anything.
           send({ v: 1, type: 'ack', id: m.id });
           log.info({ event: 'voice_event', type: m.event.type, id: m.id });
-          queue.push({ id: m.id, utteranceId: `u${++turnCount}`, event: m.event });
+          queue.push({ id: m.id, utteranceId: `u${++turnCount}`, kind: 'voice', coach: m.event.coach, systemPrompt: systemPromptFor(m.event.coach), userText: buildUserTurn(m.event), timeoutMs: SONIC_TURN_TIMEOUT_MS });
           pump();
           return;
         }
+
+        case 'recap_speak':
+          startRecapSpeak(m);
+          return;
 
         case 'audio_start':
           if (m.purpose === 'answer') {

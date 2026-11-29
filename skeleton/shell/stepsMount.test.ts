@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GateState } from '../gate/gate';
 import type { Checker, CheckResult } from '../types/judging';
 import type { Item, ItemStep, LessonManifest } from '../types/lesson';
+import type { RecapGenerator } from '../types/recap';
 import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
@@ -78,7 +79,7 @@ const manifest = (withSteps = true, guideModes?: LessonManifest['guideModes']): 
   levels: [{ id: 'L', items: ['w'] }],
 });
 
-function mount(withSteps = true, guideModes?: LessonManifest['guideModes'], extra: Partial<LessonManifest> = {}) {
+function mount(withSteps = true, guideModes?: LessonManifest['guideModes'], extra: Partial<LessonManifest> = {}, recap?: RecapGenerator) {
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
@@ -89,7 +90,7 @@ function mount(withSteps = true, guideModes?: LessonManifest['guideModes'], extr
   const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: 'demo', title: 'Demo', description: 'd', manifest: m0, path: '/apps/demo/lesson.json' },
-    registration: { strokeChecker: { checker: stroke as never, targetFor: (i: Item) => i.target }, transcriptChecker: { checker: say as never, targetFor: (i: Item) => i.target }, nonCameraPath: true } as AppRegistration,
+    registration: { strokeChecker: { checker: stroke as never, targetFor: (i: Item) => i.target }, transcriptChecker: { checker: say as never, targetFor: (i: Item) => i.target }, ...(recap ? { recap } : {}), nonCameraPath: true } as AppRegistration,
     camera: false,
     container,
     gateState: () => ACTIVE,
@@ -235,5 +236,52 @@ describe('the stroke guide on the lesson screen (app-ghostwriter task 7.3)', () 
     const t = mount(false);
     expect(t.container.querySelector('.bones-guide-stack')).toBeNull();
     expect(t.container.querySelector('.bones-guide')).toBeNull();
+  });
+});
+
+describe('the chant in the recap (app-ghostwriter tasks 8.4, 8.6)', () => {
+  const chantApp = (bpm: number | undefined) => mount(true, undefined, { coach: 'ghost' }, () => ({ plainText: 'Ghost, ghost, we wrote A.', ...(bpm === undefined ? {} : { beatBpm: bpm }) }));
+  const end = (t: ReturnType<typeof mount>): void => t.by('End lesson and see recap').click();
+  const chantEl = (t: ReturnType<typeof mount>): HTMLElement => t.container.querySelector('.bones-chant') as HTMLElement;
+
+  it('offers "Chant with the ghost" and the mute control with the recap when the recap asked for a beat, and nothing before it is pressed', () => {
+    const t = chantApp(90);
+    end(t);
+    expect(chantEl(t).hidden).toBe(false);
+    expect(t.by('Chant with the ghost')).toBeDefined();
+    expect(t.by('Mute the beat')).toBeDefined();
+    expect((t.container.querySelector('.bones-beat-row') as HTMLElement).hidden).toBe(true); // no beat, no sound, until the learner asks
+    expect(t.container.querySelector('.bones-chant-note')?.textContent).toBe('');
+  });
+
+  it('shows no chant controls when the recap asked for no beat, and keeps the recap\'s own controls', () => {
+    const t = chantApp(undefined);
+    end(t);
+    expect(chantEl(t).hidden).toBe(true);
+    expect(t.by('Close')).toBeDefined();
+    expect(t.by('Practise again')).toBeDefined();
+  });
+
+  it('when sound cannot start (no Web Audio in this window) pressing it still shows the visual beat and says so in words, with no error', async () => {
+    const t = chantApp(90);
+    end(t);
+    t.by('Chant with the ghost').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect((t.container.querySelector('.bones-beat-row') as HTMLElement).hidden).toBe(false);
+    expect(t.container.querySelector('.bones-chant-note')?.textContent).toContain('no sound here');
+    expect(t.by('Chant with the ghost').getAttribute('aria-pressed')).toBe('true');
+    expect(t.container.querySelector('.bones-recap-text')?.textContent).toBe('Ghost, ghost, we wrote A.'); // the text stays on screen
+    t.by('Chant with the ghost').click(); // the same button stops it
+    expect(t.by('Chant with the ghost').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('closing the recap stops the chant', async () => {
+    const t = chantApp(90);
+    end(t);
+    t.by('Chant with the ghost').click();
+    t.by('Close').click();
+    expect(t.by('Chant with the ghost').getAttribute('aria-pressed')).toBe('false');
+    expect((t.container.querySelector('.bones-beat-row') as HTMLElement).hidden).toBe(true);
   });
 });
