@@ -40,14 +40,14 @@
     - Generators: otherwise-valid manifests with one injected violation per rule in 2.1, and random valid manifests using the new fields. Assert every violation is rejected naming its path, and `parse(print(m))` equals `m`. Existing manifests (without the new fields) parse and print as before.
     - _Requirements: 1.9, 15.2_
 
-- [ ] 3. Letter table and helpers (pure, App)
-  - [ ] 3.1 Implement `apps/braille/patterns.ts`
+- [x] 3. Letter table and helpers (pure, App)
+  - [x] 3.1 Implement `apps/braille/patterns.ts`
     - `Dot`, `LetterId`, `LETTER_PATTERNS` (Req 2.2), `toMask`, `fromMask`, `sortedDots`, `spelledBy`, `patternOf`, `FINGER_OF_DOT`, `KEY_OF_DOT`, `partOf`, and `SPOKEN_FORMS` (lower case, no punctuation, authored). No clock, DOM or Skeleton internal.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 7.3_
-  - [ ] 3.2 Write the property test against the independent 64-pattern table (P1)
+  - [x] 3.2 Write the property test against the independent 64-pattern table (P1)
     - The test file holds its own hand-written table of all 64 subsets of six dots with the 26 letters and `null` for the other 38 non-empty sets. Assert `LETTER_PATTERNS` and `spelledBy` equal it for every mask 0..63, that the 26 patterns are pairwise different and non-empty, that the other 38 are not letters, and that `lesson.json` targets (once written in task 11) equal the table. A round trip alone is not enough.
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 19.2_
-  - [ ] 3.3 Write the property test for the spoken-form table (P26)
+  - [x] 3.3 Write the property test for the spoken-form table (P26)
     - No form belongs to two letters, every letter has its own name as a form, every form is lower case with no punctuation.
     - _Requirements: 7.3_
 
