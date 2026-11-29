@@ -205,13 +205,13 @@
     - _Requirements: 9.3, 9.5, 18.14_
 
 - [ ] 11. Practice-test mode and measurement
-  - [ ] 11.1 Write the integration property test for practice-test mode (P17)
+  - [x] 11.1 Write the integration property test for practice-test mode (P17)
     - Drive the session controller with fixture steps and random result sequences including retries and Tracking_Loss. Assert Lesson_States, captions and Voice_Events are identical with the mode off, on, and on with a recorder that throws; records have exactly six fields; one row per result except a held-back `correct`; the CSV and JSON of Tamil `itemId`s and a tally parse back equal.
     - _Requirements: 15.1 to 15.9, 18.15_
-  - [ ] 11.2 Check the gate with this manifest
+  - [x] 11.2 Check the gate with this manifest
     - With this App's `lesson.json`, `practiceEnabled` is true only with `practiceTest: true` and the query `test=1`; with any other query nothing is rendered or named, and no link, button or text on Home or in the lesson mentions it.
     - _Requirements: 15.1, 15.2_
-  - [ ] 11.3 Write the "Measuring accuracy" section of `apps/ghostwriter/README.md`
+  - [x] 11.3 Write the "Measuring accuracy" section of `apps/ghostwriter/README.md`
     - How to run a test session (open with `?test=1`, write every Item with touch and with the air pen, say each word, download CSV and JSON), the file-naming rule that records the input (`touch` or `air`), how rows are counted (one final `correct` or `mistake` row per attempt, plus an `uncertain` row per unclear try), and a results table whose numbers are filled in only from real runs, each marked "measured by Felina on <device>, <n> attempts". Until then the table says **(needs human)**.
     - _Requirements: 15.10, 15.11, 17.4_
   - [ ] 11.4 Run real test sessions on a phone and on a laptop camera and fill in the README table **(needs human)**

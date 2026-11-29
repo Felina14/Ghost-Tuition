@@ -26,6 +26,41 @@ What already exists and is reused: the Touch_Canvas, the air pen with loss handl
 - `templateSource` and `templateNotes` in each Item record who made the Template, the convention used and that the review is pending.
 - The Tamil dot (pulli) is a short tick, so a child's dot is accepted by position.
 
+## Measuring accuracy
+
+Ghost Writer has a practice-test mode for measuring how often the checkers agree with a person. It is off for everyone who does not ask for it: the page shows no control and no text about it unless the address has `?test=1` (the lesson file also has `practiceTest: true`). Nothing is kept on the device or sent anywhere. Each row has six fields only: `itemId`, `verdict`, `mistakeCode`, `trackingLossCount`, `durationMs`, `timestamp`. It never holds the child's writing, voice, transcript or answers.
+
+### How to run a test session
+
+1. Open the app with `?test=1` at the end of the address, for example `http://localhost:5173/?test=1`, and choose Ghost Writer. A "Practice test" strip with the counts and three buttons appears under the coach bubble.
+2. Write every Item (`a`, `b`, `c`, `amma`, `appa` and the Tamil items) with touch, then say each word. Use a child-sized hand and a real phone, not only a mouse.
+3. Repeat the whole set with the air pen (finger in the air, camera on). Say each word again.
+4. Press **Download CSV** and **Download JSON**.
+5. Press **Clear log** before the next run, so one file is one input and one device.
+
+### File names record the input
+
+The downloaded names are `bones-ghostwriter-practice-<time>.csv` and `.json`. The rows do not say how the child wrote, so rename each pair before the next run: `bones-ghostwriter-practice-<time>-touch.csv` for touch and `...-air.csv` for the air pen, and the same for `.json`. Include the device in the name too, for example `-touch-pixel7`. A file without `touch` or `air` in its name must not be used for the table below.
+
+### How rows are counted
+
+- One final row per attempt: `correct` when the Item was finished, or `mistake` with its code (`shape`, `stroke-order` or `stroke-count`).
+- One `uncertain` row for every try the checker could not judge (unclear writing, a spoken word that is not the word). An `uncertain` row is not a mistake and is not counted as one.
+- A `correct` for one Letter in the middle of a word makes no row. A word has one row at the end, after it was written and said.
+- Losing the camera pauses the lesson and makes no row. `trackingLossCount` says how many times it happened inside the attempt.
+- Accuracy of the checkers is read by comparing each row with what a person saw: a `mistake` row for something a person calls right is a false rejection, and a `correct` row for something a person calls wrong is a false acceptance. The file has no ground truth, so keep a written note of the attempts you judged by eye.
+
+### Results
+
+Numbers go in this table only from real sessions, each written as "measured by Felina on <device>, <n> attempts". None have been measured yet.
+
+| Input | Device | Attempts | Correct | Mistake | Uncertain | Notes |
+|---|---|---|---|---|---|---|
+| touch | phone | (needs human) | (needs human) | (needs human) | (needs human) | (needs human) |
+| touch | laptop | (needs human) | (needs human) | (needs human) | (needs human) | (needs human) |
+| air pen | phone camera | (needs human) | (needs human) | (needs human) | (needs human) | (needs human) |
+| air pen | laptop camera | (needs human) | (needs human) | (needs human) | (needs human) | (needs human) |
+
 ## Findings
 
 - **Reading aloud is best effort (task 8.5).** Amazon Nova 2 Sonic has no mode that speaks a given text word for word. Its input events take a text turn (`USER`, cross-modal) and answer with speech; the `SYSTEM_SPEECH` role only controls how Hindi is written in transcripts (checked in the Nova 2 Sonic user guide, "Handling input events with the bidirectional API"). The relay therefore sends the recap text in a data block with a system prompt that says to read it word for word, as it already does for other lines. The model may still change a word. The text on screen is the recap; the voice is an extra. The `caption` messages show what was actually said.
