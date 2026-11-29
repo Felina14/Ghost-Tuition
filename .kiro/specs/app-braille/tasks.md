@@ -51,26 +51,26 @@
     - No form belongs to two letters, every letter has its own name as a form, every form is lower case with no punctuation.
     - _Requirements: 7.3_
 
-- [ ] 4. Tap detector and chord Interpreter (pure, App)
-  - [ ] 4.1 Implement `tapDepth` and the finger tracks in `apps/braille/interpreter.ts`
+- [x] 4. Tap detector and chord Interpreter (pure, App)
+  - [x] 4.1 Implement `tapDepth` and the finger tracks in `apps/braille/interpreter.ts`
     - 2D reach between tip and MCP from the hand-normalised frame, depth against `FINGER_REST_REACH`, hysteresis with `TAP_DOWN_DEPTH` and `TAP_UP_DEPTH`, and a change only after two agreeing frames spanning `TAP_DEBOUNCE_MS`. A frame without the hand, with fewer than `MIN_HAND_LANDMARKS` or a non-finite coordinate changes nothing. Left hand is dots 1 to 3 and right hand is dots 4 to 6 by the anatomical label.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 8.3_
-  - [ ] 4.2 Implement the chord state machine and the Interpreter
+  - [x] 4.2 Implement the chord state machine and the Interpreter
     - `eventTypes`, `initial`, `step`, `inProgress`, `resetGesture`, `committed`, `indicators`. Frame input, key-down (ignore `repeat`), key-up, merge of air and keys, chord open and close, `CHORD_RELEASE_MS` for air, immediate completion on key-up, `CHORD_MAX_MS` discard with `chord-discarded`, `flagged` from a frame gap above `GAP_FLAG_MS` or a missing hand, `r` gives `repeat`, `h` gives `hand-guide`. Payload `{dots: number[] sorted, flagged}` with no source field. No `Date`, `Math.random` or DOM.
     - _Requirements: 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.12, 4.1, 4.2, 4.3, 4.5, 4.7, 8.1, 8.2, 8.7_
-  - [ ] 4.3 Write the test-only frame builder
+  - [x] 4.3 Write the test-only frame builder
     - `handFrame({left, right}, t)` places landmarks so each finger's reach equals a wanted depth, and wraps them through the Skeleton's `normalise`. An independent arrival-order simulator for chords is written in the test, not derived from the Interpreter.
     - _Requirements: 19.1_
-  - [ ] 4.4 Write the property tests for chords
+  - [x] 4.4 Write the property tests for chords
     - P4 order independence over all permutations and early lifts; P5 held chords do not repeat and key repeats add nothing; P6 one event per release, none empty, discards subtracted; P10 keys, pad key inputs and air give equal payloads, other keys emit nothing, mixed input gives one event with the union; P27 discard after `CHORD_MAX_MS`, then the next chord works.
     - _Requirements: 3.5 to 3.10, 4.1 to 4.3, 4.5, 5.4, 19.5, 19.6, 19.7, 19.11_
-  - [ ] 4.5 Write the property tests for the tap detector and frames
+  - [x] 4.5 Write the property tests for the tap detector and frames
     - P7 hysteresis band and single-frame spikes; P8 anatomy (mirroring keeps dots, swapped labels swap dot groups); P9 translation and uniform scale through `normalise`; P28 gap above and at or below `GAP_FLAG_MS`, with and without an open chord.
     - _Requirements: 3.1 to 3.4, 8.2, 8.3, 19.8, 19.9, 19.10_
-  - [ ] 4.6 Write the property test for tracking loss at the Interpreter (part of P11)
+  - [x] 4.6 Write the property test for tracking loss at the Interpreter (part of P11)
     - A suspend inside a chord drops it with no event and clears the air tracks. A chord from keys only is never `flagged`. A flagged chord still emits so the Checker can say `uncertain`.
     - _Requirements: 6.9, 8.1, 8.2, 8.4, 19.12_
-  - [ ] 4.7 Write the determinism test for the Interpreter (part of P14)
+  - [x] 4.7 Write the determinism test for the Interpreter (part of P14)
     - _Requirements: 3.12, 8.7, 19.15_
 
 - [ ] 5. Checker, wording and recap (pure, App)
