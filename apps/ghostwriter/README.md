@@ -4,6 +4,39 @@ A friendly ghost shows a letter or a short word (English and Tamil first). The c
 
 This README is built up task by task (`.kiro/specs/app-ghostwriter/tasks.md`). Sections that need real measurements or reviews are marked **(needs human)** and stay empty until a person has done them.
 
+## What it teaches and for whom
+
+Ghost Writer is for children aged 4 to 8 who are learning to write their first letters and words in English and in Tamil. A friendly ghost shows a letter or a short word, the child writes it one letter at a time with a finger on a touch screen or with a finger in the air in front of the camera, and then says the word out loud. The ghost checks the shape and the stroke order of each letter with deterministic code against a small authored set of letter Templates, and tells the child kindly what to fix. The lesson has nine Items: the English letters `A`, `B`, `C`; the Tamil letters `அ` and `ஆ`; and the words `amma`, `appa`, `அம்மா` and `அப்பா`. At the end of a session the ghost makes a short rhyme and a beat from the words the child practised.
+
+**Ghost Writer is a practice companion, not a replacement for a teacher.** An adult who knows the script should write with the child, look at the letters, and decide what is good enough.
+
+## Honest limits
+
+- It checks **isolated letters and short words** only, one letter at a time, against a **small authored Template set** (twelve letters). It does not recognise whole words as handwriting.
+- It does **not read or grade free handwriting, spelling or sentences**.
+- Stroke order follows **one common school convention per script**. Other conventions exist and are not wrong.
+- It does **not judge pencil grip, posture or pressure**.
+- **Speech matching of children's voices and of Tamil is unreliable.** A spoken word that does not match is `uncertain`, never a mistake, and the child can type the answer instead.
+- Losing the camera or the hand pauses the lesson. It is never counted as a mistake.
+- The **creative rhyme is made by a language model that this App cannot check.** The "uses only words from this session" guarantee is tested for the plain Chant (the deterministic recap that is always shown) and is **not** claimed for the creative rhyme. Reading the recap aloud is best effort (see Findings).
+- The Templates and thresholds are drafts that no teacher has reviewed. Nothing here is claimed as classroom ready, and no accuracy number has been measured.
+
+## Open for a human (needs human)
+
+None of these is claimed as verified. Each is a task in `.kiro/specs/app-ghostwriter/tasks.md`.
+
+- **(needs human)** Review of the English Templates by a teacher of English, and of the Tamil Templates, stroke order and word splits by a teacher of Tamil (tasks 9.5, 9.6).
+- **(needs human)** Tuning the matching thresholds on real writing by children aged 4 to 8 (task 9.5).
+- **(needs human)** The stroke guide, the look at 320, 900 and 1280 px in Latin and Tamil, and Tamil rendering on a low-end Android phone (tasks 7.5, 12.5).
+- **(needs human)** Listening checks for the sound level of the Ghost's voice and the beat, and for how the model reads the recap (task 8.7).
+- **(needs human)** The air pen on real cameras, speech recognition of children's voices in English and Tamil, and the real accuracy numbers from practice-test mode (tasks 9.6, 11.4).
+- **(needs human)** The full keyboard, screen reader, reduced-motion and denied-permission pass (task 12.5).
+- **(needs human)** Deploying the frontend and the relay changes. Nothing has been deployed and no AWS resource was created (task 12.6).
+
+## The Skeleton additions (G1 to G4)
+
+Ghost Writer needed four generic additions to `/skeleton`, built in this spec and described in the table below: **G1** ordered steps, **G2** the stroke guide, **G3** the beat and read-aloud recap, and **G4** step progress text. They name no App and no lesson word, and a test scans the Skeleton to keep it that way.
+
 ## Skeleton needs
 
 Checked in task 1.1 against `skeleton/index.ts`, the manifest parser, `session/controller.ts`, `slots/router.ts` and `recap/*`.

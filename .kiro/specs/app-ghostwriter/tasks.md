@@ -219,16 +219,16 @@
     - _Requirements: 15.10, 17.4_
 
 - [ ] 12. Final checks
-  - [ ] 12.1 Run `npm test` and `npm run build`
+  - [x] 12.1 Run `npm test` and `npm run build`
     - All property tests run at least 100 cases. P1 to P23 are present and map to the requirements in `design.md`; the Skeleton's existing tests still pass. Nothing needs a camera, microphone, network or AWS call.
     - _Requirements: 18.1 to 18.18_
-  - [ ] 12.2 Run the boundary check
+  - [x] 12.2 Run the boundary check
     - `/skeleton` has no App names and no AWS strings; `/apps/ghostwriter` has no pointer, canvas, audio, WebSocket or deep-import use.
     - _Requirements: 1.10, 1.11, 16.1, 16.5_
-  - [ ] 12.3 Write `apps/ghostwriter/README.md`
+  - [x] 12.3 Write `apps/ghostwriter/README.md`
     - What the App teaches and for whom; the practice-companion statement; the honest limits of Requirement 17 (isolated letters and short words against a small authored Template set, no free handwriting or spelling, one stroke-order convention per script, no grip or posture, speech matching of children and Tamil is unreliable so a mismatch is `uncertain`); that the creative rhyme is made by a model the App cannot check and the "only session words" guarantee covers the plain Chant only; the Skeleton additions G1 to G4; and which items are **(needs human)**.
     - _Requirements: 10.7, 17.1, 17.2, 17.4, 17.5_
-  - [ ] 12.4 Keep `npm run stats` and the root README in step
+  - [x] 12.4 Keep `npm run stats` and the root README in step
     - Add Ghost Writer's line count to the stats output and a short line in the root README that links to the App README. Do not claim measured accuracy.
     - _Requirements: 17.1_
   - [ ] 12.5 Full accessibility and look pass **(needs human)**

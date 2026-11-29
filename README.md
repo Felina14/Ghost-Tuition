@@ -146,9 +146,10 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 |---|---|---|
 <!-- apps:end -->
 
-Phantom Abacus and Bones Sign are in `apps/`. Ghost Writer and Air Braille are still planned.
+Phantom Abacus, Bones Sign and Ghost Writer are in `apps/`. Air Braille is still planned.
 
 - **Bones Sign** (`apps/sign`, see its README) checks single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign must come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers.** Today no sign is recorded or reviewed, so `npm run sign:release-check` fails, and a signer must review it before release.
+- **Ghost Writer** (`apps/ghostwriter`, see its [README](apps/ghostwriter/README.md)) helps children aged 4 to 8 practise writing single letters and short words in English and Tamil, and saying them. It checks one letter at a time against a small set of authored Templates, never free handwriting or spelling. It is a practice companion, not a replacement for a teacher. The Templates are unreviewed drafts and no accuracy has been measured yet.
 - **Air Braille** will teach the Braille code and writing, not tactile reading.
 
 ## Design
