@@ -110,7 +110,7 @@
     - P21 key delivery (pure part) over key sequences and focus targets, including blur and an App without `keys`; P23 commit steps over result sequences, with a back-compat check that Items without `commit` or `steps` give the same results as before using the existing fixtures; P24 (pure part) hooks that return `null`, throw or return junk fall back to the manifest text and change no Lesson_State and no record; P25 mistake highlight matches exact `part` only.
     - _Requirements: 4.1, 4.2, 4.6, 4.7, 7.8, 11.4, 11.5, 11.6, 13.5, 15.2_
 
-- [ ] 7. Checkpoint: pure logic complete
+- [x] 7. Checkpoint: pure logic complete
   - Run the whole test suite. P1 to P15 and P21 to P28 (pure parts) are present and pass. Nothing needs a camera, microphone, network or AWS call. Existing Skeleton tests and properties still pass. Ask the user if questions come up.
   - _Requirements: 19.1 to 19.21_
 
