@@ -93,20 +93,20 @@
     - P12 speech equals typed, accepted forms only, never `mistake`, dots phrase ascending with no letter; P13 hint names dots and finger, no banned word, caption equals spoken text, first prompt is a greeting; P14 determinism of Checker, wording and recap; P15 recap length, content, alphabetical order, Lesson_State unchanged.
     - _Requirements: 7.1, 7.3 to 7.6, 9.1, 10.1 to 10.6, 12.1 to 12.5, 19.13, 19.14, 19.15, 19.16_
 
-- [ ] 6. Skeleton pure additions: key filter, commit steps, hooks, highlight matching
-  - [ ] 6.1 Implement the declared-key filter and held-key tracker (G1, pure)
+- [x] 6. Skeleton pure additions: key filter, commit steps, hooks, highlight matching
+  - [x] 6.1 Implement the declared-key filter and held-key tracker (G1, pure)
     - Given the manifest `keys`, a key event (down, repeat, up), the focused element kind and the held set, return what to deliver: only declared keys, `repeat` flagged, no delivery when an `INPUT`, `TEXTAREA` or `SELECT` has focus, delivery when a `BUTTON` has focus except Space and Enter, and a key-up for every held key on blur. An App with no `keys` gets the old behaviour.
     - _Requirements: 4.1, 4.2, 4.6, 4.7, 9.5, 15.2_
-  - [ ] 6.2 Extend the step reducer for `event` slots, `accepts` and `commit` (G5, pure)
+  - [x] 6.2 Extend the step reducer for `event` slots, `accepts` and `commit` (G5, pure)
     - `reduceStep` accepts the step's slot and its `accepts` slots; a `correct` on a `commit` step that is not the last is forwarded and moves to the next step; on the last step it is forwarded and resets to step 0; `mistake` resets and forwards; `uncertain` forwards without moving; a result for another slot is ignored. Items without `commit` behave exactly as before.
     - _Requirements: 7.8, 11.4, 11.6, 15.2_
-  - [ ] 6.3 Add `support` to `StepContext` and the optional `ctx` argument of `onAppEvent`; add the `promptFor` and `noticeFor` call helpers (G6, pure)
+  - [x] 6.3 Add `support` to `StepContext` and the optional `ctx` argument of `onAppEvent`; add the `promptFor` and `noticeFor` call helpers (G6, pure)
     - A helper calls the hook inside a try, validates a string result (length cap), and falls back to the manifest text with a `diagnostic` on `null`, a throw or an invalid value. Output only.
     - _Requirements: 3.10, 9.1, 9.4, 15.2_
-  - [ ] 6.4 Implement the `part` matching for the illustration and the readout (G3, G4, pure)
+  - [x] 6.4 Implement the `part` matching for the illustration and the readout (G3, G4, pure)
     - `highlightFor(bodyPart, parts)` returns the ids whose `part` equals `bodyPart` (exact, case-insensitive); no match changes nothing and never throws.
     - _Requirements: 13.5, 15.2_
-  - [ ] 6.5 Write the Skeleton property tests with fixture manifests
+  - [x] 6.5 Write the Skeleton property tests with fixture manifests
     - P21 key delivery (pure part) over key sequences and focus targets, including blur and an App without `keys`; P23 commit steps over result sequences, with a back-compat check that Items without `commit` or `steps` give the same results as before using the existing fixtures; P24 (pure part) hooks that return `null`, throw or return junk fall back to the manifest text and change no Lesson_State and no record; P25 mistake highlight matches exact `part` only.
     - _Requirements: 4.1, 4.2, 4.6, 4.7, 7.8, 11.4, 11.5, 11.6, 13.5, 15.2_
 

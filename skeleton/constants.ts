@@ -279,9 +279,9 @@ export const GHOST_FILL_ALPHA = 0.9;
 export const GHOST_BOB_PX = 3;
 /** One slow cycle every three seconds: calm, and far below any flashing rate. */
 export const GHOST_BOB_PERIOD_MS = 3000;
-/** Pen-down key for the air pen. A letter that does not clash with the Air Braille keys F, D, S, J, K, L. Ignored while a text field has focus. */
+/** Pen-down key for the air pen. A letter that does not clash with the letter keys an App is likely to declare (F, D, S, J, K, L, R, H). Ignored while a text field has focus. */
 export const PEN_KEY = 'p';
-/** Push-to-talk key for spoken answers. Does not clash with the Air Braille keys or PEN_KEY. Ignored while a text field has focus. */
+/** Push-to-talk key for spoken answers. Does not clash with those declared-key letters or PEN_KEY. Ignored while a text field has focus. */
 export const TALK_KEY = 't';
 
 // Idle motion of the bones skin (skeleton-extensions task 12.3). The ghost's bob uses GHOST_BOB_PX and GHOST_BOB_PERIOD_MS.
@@ -306,11 +306,13 @@ export const MAX_ITEM_NOTICES = 3;
 /** Most mistake codes a recap keeps per item to practise. A lesson item is passed or set aside after a handful of attempts, so ten covers a normal session and bounds the size of the recap. */
 export const RECAP_MAX_CODES_PER_ITEM = 10;
 
-// Declared keys, the on-screen pad and the lost-hand notice (the app-braille additions G1, G2 and G7).
+// Declared keys, the on-screen pad and the lost-hand notice (the declared-keys, pad and lost-hand additions).
 
 /** Smallest hit area of a pad button, in CSS pixels, both ways. 64 px is well above the 44 px minimum of the theme and fits a thumb on a phone, so a learner who cannot look at the screen still lands on the right dot. */
 export const PAD_MIN_HIT_PX = 64;
-/** Most keys a manifest may declare for delivery to an App. The largest need is the eight keys of a six-dot chord plus two help keys; 12 leaves room without letting an App claim the whole keyboard, which would take keys from the learner's screen reader and browser. */
+/** Most keys a manifest may declare for delivery to an App. The largest need is eight keys (six that are pressed together, plus two help keys); 12 leaves room without letting an App claim the whole keyboard, which would take keys from the learner's screen reader and browser. */
 export const MAX_DECLARED_KEYS = 12;
 /** How long a hand must stay flagged as overlapping or duplicate-labelled before the coach speaks a hint to move the hands apart, in milliseconds. One second is longer than HAND_OVERLAP_SETTLE_MS and HAND_HOLD_MS, so hands that cross for a moment are not nagged, and short enough to help a learner who is stuck. */
 export const HAND_NOTICE_MS = 1000;
+/** Longest line an App's `promptFor` or `noticeFor` may return, in characters. The longest line an App is expected to write is a hand-position guide of about 350 characters; 600 leaves room and still bounds what is spoken and captioned at once. A longer value is refused, not cut, so a line is never read half-way. */
+export const APP_TEXT_MAX_CHARS = 600;

@@ -4,7 +4,7 @@ import { MAX_DECLARED_KEYS, NOTE_MAX_CHARS } from '../constants';
 import { parseManifest } from './parse';
 import { printManifest } from './print';
 
-// Keys, pad, readout, illustration and the event, accepts and commit step fields (app-braille task 2). Fixtures use made-up ids and made-up keys.
+// Keys, pad, readout, illustration and the event, accepts and commit step fields (declared keys and pad). Fixtures use made-up ids and made-up keys.
 
 const ctx = { recordingPaths: new Set<string>() };
 const parse = (doc: unknown) => parseManifest(JSON.stringify(doc), ctx);

@@ -19,27 +19,45 @@ export type StepInput =
 
 export interface StepOutcome {
   readonly state: StepState;
-  /** True when the result goes on to the Lesson_Engine and the observers (the existing path). False for a held-back `correct`. */
+  /**
+   * True when the result goes on to the Lesson_Engine and the observers (the existing path). False for a held-back `correct`. A `correct` on a `commit`
+   * step that is not the last is both forwarded and `advanced`.
+   */
   readonly forward: boolean;
   /** True when a `correct` moved the Item to its next step. */
   readonly advanced: boolean;
-  /** True when the result was for the wrong slot and was ignored altogether. */
+  /** True when the result was for a slot the step does not take and was ignored altogether. */
   readonly ignored: boolean;
 }
 
+/** What a step lets through, by index: further slots it accepts besides its own, and whether its `correct` is also committed to the engine. */
+export interface StepRule {
+  readonly accepts?: readonly StepSlot[];
+  readonly commit?: boolean;
+}
+
+/** The rules of an Item's steps, in step order, or undefined for an Item without steps. */
+export function stepRules(item: Item | null): readonly StepRule[] | undefined {
+  const steps = item?.steps;
+  if (steps === undefined || steps.length === 0) return undefined;
+  return steps.map((s) => ({ ...(s.accepts !== undefined ? { accepts: s.accepts } : {}), ...(s.commit !== undefined ? { commit: s.commit } : {}) }));
+}
+
 /**
- * `slots` are the slots of the Item's steps, in order. A result for another slot than the current step's is ignored (the router already
- * keeps such input from the Checkers, so this is a second line of defence).
+ * `slots` are the slots of the Item's steps, in order. A result for another slot than the current step's, and not one of its `accepts`, is ignored (the router
+ * already keeps such input from the Checkers, so this is a second line of defence). `rules` (same order as `slots`) adds `accepts` and `commit`; without it
+ * the reducer behaves as it always did.
  */
-export function reduceStep(state: StepState, input: StepInput, slots: readonly StepSlot[]): StepOutcome {
+export function reduceStep(state: StepState, input: StepInput, slots: readonly StepSlot[], rules?: readonly StepRule[]): StepOutcome {
   if (input.kind === 'reset') return { state: INITIAL_STEP_STATE, forward: false, advanced: false, ignored: false };
   const last = slots.length - 1;
   const at = Math.min(Math.max(0, Math.trunc(state.step)), Math.max(0, last));
+  const rule = rules?.[at];
   // An ignored result keeps the step (clamped into the Item's steps, so an out-of-range state never travels on).
-  if (slots.length === 0 || input.slot !== slots[at]) return { state: { step: at }, forward: false, advanced: false, ignored: true };
+  if (slots.length === 0 || (input.slot !== slots[at] && !(rule?.accepts?.includes(input.slot) ?? false))) return { state: { step: at }, forward: false, advanced: false, ignored: true };
   switch (input.status) {
     case 'correct':
-      if (at < last) return { state: { step: at + 1 }, forward: false, advanced: true, ignored: false };
+      if (at < last) return { state: { step: at + 1 }, forward: rule?.commit === true, advanced: true, ignored: false };
       return { state: INITIAL_STEP_STATE, forward: true, advanced: false, ignored: false };
     case 'uncertain':
       return { state: { step: at }, forward: true, advanced: false, ignored: false };
@@ -62,11 +80,11 @@ export function stepSlots(item: Item | null): readonly StepSlot[] | null {
 }
 
 /** What a Checker is told about the current step, or null for an Item with no steps. */
-export function stepContext(item: Item | null, state: StepState, lesson: LessonState): StepContext | null {
+export function stepContext(item: Item | null, state: StepState, lesson: LessonState, support?: string): StepContext | null {
   const steps = item?.steps;
   if (steps === undefined || steps.length === 0) return null;
   const step = Math.min(Math.max(0, Math.trunc(state.step)), steps.length - 1);
-  return { step, steps: steps.length, slot: (steps[step] as ItemStep).slot, sessionMistakes: sessionMistakes(lesson) };
+  return { step, steps: steps.length, slot: (steps[step] as ItemStep).slot, sessionMistakes: sessionMistakes(lesson), ...(support !== undefined ? { support } : {}) };
 }
 
 /** The default noun of the progress line. */
