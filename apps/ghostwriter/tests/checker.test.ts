@@ -5,8 +5,10 @@ import { ATTEMPT_MAX_STROKES } from '../constants';
 import { strokeChecker, targetFor } from '../checker';
 import { hintFor } from '../hints';
 import type { MistakeCode, Point, StepContext, Template, WriteTarget } from '../types';
+import { normaliseStrokes } from '../../../skeleton/index';
+import { glyphTemplates } from './lessonHelpers';
 import { makeItem } from './itemHelpers';
-import { drawnOf, FIXTURES, normT, strokeArb, strokesFrom, templateArb } from './templateHelpers';
+import { drawnOf, FIXTURES, normT, seeded, strokeArb, strokesFrom, templateArb } from './templateHelpers';
 
 const CODES: readonly string[] = ['stroke-order', 'stroke-count', 'shape'] satisfies readonly MistakeCode[];
 const ctx = (over: Partial<StepContext> = {}): StepContext => ({ step: 0, steps: 2, slot: 'stroke', sessionMistakes: 1, ...over });
@@ -230,5 +232,63 @@ describe('P6 different Glyphs, with a hand-written reference table (Req 4.3, 18.
     expect(r.status).not.toBe('correct');
   });
 
-  it.todo('P6 on the authored Templates: the different-pair table (A/C, b/p, அ/ப், m/a) and the close-pair table (அ/ஆ, ம்/மா) — needs task 9');
+});
+
+describe('P6 on the authored Templates of lesson.json, with hand-written tables (task 9.4, Req 4.3, 18.7)', () => {
+  // The tables are typed by hand, not computed from the matcher. Each pair is tried both ways: the first drawn against the second's Template and back.
+  const glyphs = glyphTemplates();
+  const targetFor = (glyph: string): WriteTarget => ({ glyph, templates: [glyphs.get(glyph) as Template], says: [], firstMistake: false });
+  const draw = (glyph: string) => strokesFrom((glyphs.get(glyph) as Template).map((s) => s.points));
+  const judge = (drawn: string, against: string) => strokeChecker.check(draw(drawn), targetFor(against));
+
+  /** Different letters: a clear shape mistake either way. */
+  const different: readonly (readonly [string, string])[] = [
+    ['A', 'C'], ['A', 'B'], ['B', 'C'], ['A', 'a'], ['a', 'm'], ['m', 'p'], ['a', 'p'], ['A', 'm'],
+    ['அ', 'ப்'], ['அ', 'ம்'], ['ம்', 'ப்'], ['மா', 'பா'], ['அ', 'மா'], ['ஆ', 'ப்'], ['A', 'அ'], ['C', 'ம்'],
+  ];
+  /** Letters that share a part of each other (one is the other with a stroke missing): a mistake of the shape or of the stroke count, never correct. */
+  const sharing: readonly (readonly [string, string])[] = [['B', 'p'], ['C', 'a']];
+  /** Close pairs: the same letter with and without its sign or dot: a mistake or uncertain, never correct. */
+  const close: readonly (readonly [string, string])[] = [['அ', 'ஆ'], ['ம்', 'மா'], ['ப்', 'பா']];
+
+  it.each(different)('%s and %s are shape mistakes both ways', (x, y) => {
+    expect(judge(x, y)).toMatchObject({ status: 'mistake', mistake: { code: 'shape' } });
+    expect(judge(y, x)).toMatchObject({ status: 'mistake', mistake: { code: 'shape' } });
+  });
+
+  it.each(sharing)('%s and %s are never taken for each other', (x, y) => {
+    for (const r of [judge(x, y), judge(y, x)]) {
+      expect(r.status).toBe('mistake');
+      expect(r.status === 'mistake' && ['shape', 'stroke-count']).toContain(r.status === 'mistake' ? r.mistake.code : '');
+    }
+  });
+
+  it.each(close)('%s and %s are never taken for each other', (x, y) => {
+    for (const r of [judge(x, y), judge(y, x)]) expect(['mistake', 'uncertain']).toContain(r.status);
+  });
+
+  it('no Glyph is taken for any other Glyph: of all 132 ordered pairs, none is `correct` or `uncertain`', () => {
+    for (const a of glyphs.keys()) for (const b of glyphs.keys()) if (a !== b) expect(judge(a, b).status, `${a} drawn for ${b}`).toBe('mistake');
+  });
+
+  it('every Glyph is correct against itself with the seeded wobble of a young hand (3% of the Glyph), and a dot is a good pulli', () => {
+    for (const [glyph, nt] of glyphs) {
+      for (let seed = 1; seed <= 5; seed++) {
+        const rnd = seeded(seed * 17);
+        const wobbled = nt.map((st) => st.points.map(([x, y]): Point => { const a = rnd() * 2 * Math.PI; return [x + 0.03 * Math.cos(a), y + 0.03 * Math.sin(a)]; }));
+        // Keep the wobbled writing inside the unit square the Skeleton would normalise it into: the matcher works on normalised strokes.
+        const raw = wobbled.map((points) => ({ source: 'touch' as const, points: points.map(([x, y], i) => ({ x, y, t: i * 10 })) }));
+        const normalised = normaliseStrokes(raw);
+        expect(normalised, glyph).not.toBeNull();
+        expect(strokeChecker.check(normalised as NormalisedStrokes, targetFor(glyph)), `${glyph} seed ${seed}`).toEqual({ status: 'correct' });
+      }
+    }
+    for (const glyph of ['ம்', 'ப்']) {
+      const nt = glyphs.get(glyph) as Template;
+      const tick = nt.at(-1) as Template[number];
+      const centre = tick.points[Math.floor(tick.points.length / 2)] as Point;
+      const lists = nt.map((st, i) => (i === nt.length - 1 ? ([centre, centre] as Point[]) : st.points));
+      expect(strokeChecker.check(strokesFrom(lists), targetFor(glyph)), `${glyph} with a dot`).toEqual({ status: 'correct' });
+    }
+  });
 });

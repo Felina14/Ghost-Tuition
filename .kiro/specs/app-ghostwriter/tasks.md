@@ -168,16 +168,16 @@
     - _Requirements: 11.2, 11.6, 11.7, 17.4_
 
 - [ ] 9. Lesson content: Templates, Items and say-back targets
-  - [ ] 9.1 Author the Glyph Templates in `lesson.json` (depends on tasks 2, 3, 6, 7)
+  - [x] 9.1 Author the Glyph Templates in `lesson.json` (depends on tasks 2, 3, 6, 7)
     - Twelve Glyphs: `A`, `B`, `C`, `அ`, `ஆ`, `a`, `m`, `p`, `ம்`, `மா`, `ப்`, `பா`. Each as 1 to 4 strokes of 6 to 12 points in the unit square, a `says` caption per stroke, and the stroke order and direction convention recorded in `templateSource` (Req 3.8). Mark the pulli as a short tick. Say only what the convention is; do not claim it is the only right order. Alternatives only where a common second form exists.
     - _Requirements: 3.3, 3.4, 3.8, 3.9_
-  - [ ] 9.2 Write the nine Items, three Levels, steps and Say_Targets
+  - [x] 9.2 Write the nine Items, three Levels, steps and Say_Targets
     - Items and Levels exactly as Requirement 3 (`a`, `b`, `c`; `ta-a`, `ta-aa`; `amma`, `ta-amma`, `appa`, `ta-appa`), one stroke step per Glyph then one transcript step with its `language`, `prompt` lines in the friendly ghost voice, Say_Targets (example words for letters, the word itself for words), `pass` of two correct in a row, `guideModes`, `supportLevels` `traced`, `dotted`, `free`, `coach` `ghost`, `practiceTest` true, `icon` `pencil`, a `description` with the practice-companion note and an `audience` of at most 80 characters naming children aged 4 to 8.
     - _Requirements: 1.2 to 1.7, 3.1, 3.2, 3.3, 3.5, 3.6, 3.7_
-  - [ ] 9.3 Write the manifest test (P15)
+  - [x] 9.3 Write the manifest test (P15)
     - Parses and prints through the Skeleton's parser and round-trips; the nine ids are each in exactly one Level in the required order; `target.glyphs` equals the stroke-step labels; word Items have one stroke step per Glyph and end in one transcript step; letter Items have one of each; every Template passes `readCells`; the same Glyph has the same Template in every Item; every Say_Target has a form; Tamil labels and forms are Tamil script and carry language `ta`; `description` has the practice-companion note; `audience` is 1 to 80 characters; `coach` is `ghost`; `practiceTest` is true.
     - _Requirements: 1.2 to 1.9, 3.1 to 3.9, 18.14_
-  - [ ] 9.4 Switch the P1 self-match test and the P6 tables to the authored Templates
+  - [x] 9.4 Switch the P1 self-match test and the P6 tables to the authored Templates
     - Remove the `todo` skips left in tasks 2.3 and 3.7. Tune only the authored points, never the thresholds, to make a hand-written close-pair table pass; if a pair cannot be separated, record it under "Findings".
     - _Requirements: 4.3, 18.2, 18.7_
   - [ ] 9.5 Have an English teacher and a Tamil teacher review the Templates, stroke orders, Glyph splits, example words and thresholds **(needs human)**

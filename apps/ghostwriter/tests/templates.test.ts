@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ATTEMPT_MAX_STROKES, MATCH_MAX_DISTANCE, MISMATCH_MIN_DISTANCE, RESAMPLE_POINTS, STROKE_MIN_LENGTH } from '../constants';
 import { combineOutcomes, directionClass, matchCell, normaliseTemplate, pathLength, resample, shapeDistance } from '../templates';
 import type { MatchOutcome, Point, Template } from '../types';
+import { glyphTemplates } from './lessonHelpers';
 import { drawnOf, FIXTURES, normT, pointArb, refDistance, refSelfReverse, refShape, seeded, strokeArb, strokesFrom, symmetricStrokeArb, templateArb, tpl } from './templateHelpers';
 
 /** The Template's own strokes as a drawn attempt, in the Template's own (already normalised) space. */
@@ -74,6 +75,28 @@ describe('P1 self-match (Req 4.3, 18.2)', () => {
         const nt = normT(t);
         expect(matchCell(ownStrokes(nt), [nt])).toEqual({ status: 'correct' });
         expect(matchCell(drawnOf(t), [nt])).toEqual({ status: 'correct' });
+      }),
+    );
+  });
+});
+
+describe('P1 and P2 on the authored Templates of lesson.json (task 9.4)', () => {
+  const glyphs = glyphTemplates();
+  const move = fc.record({ dx: fc.double({ min: -5, max: 5, noNaN: true }), dy: fc.double({ min: -5, max: 5, noNaN: true }), scale: fc.double({ min: 0.2, max: 3, noNaN: true }) });
+
+  it('every one of the twelve Glyphs matches itself', () => {
+    expect(glyphs.size).toBe(12);
+    for (const [glyph, nt] of glyphs) {
+      expect(matchCell(ownStrokes(nt), [nt]), glyph).toEqual({ status: 'correct' });
+      expect(matchCell(drawnOf(nt), [nt]), glyph).toEqual({ status: 'correct' });
+    }
+  });
+
+  it('every Glyph matches itself wherever it is written and however large', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...glyphs.keys()), move, (glyph, m) => {
+        const nt = glyphs.get(glyph) as Template;
+        expect(matchCell(drawnOf(nt, m), [nt])).toEqual({ status: 'correct' });
       }),
     );
   });
