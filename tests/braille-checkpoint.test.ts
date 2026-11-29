@@ -137,7 +137,7 @@ describe('app-braille checkpoint: pure logic is complete', () => {
     for (const f of files) expect(read(f), f).not.toMatch(/AKIA[0-9A-Z]{16}|aws_secret_access_key|-----BEGIN [A-Z ]*PRIVATE KEY-----/i);
   });
 
-  it('has Task 1 to 7, 10 and 11 marked done in tasks.md (8 and 9 each keep one human check open)', () => {
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11]) expect(tasks, `task ${n}`).toMatch(new RegExp(`^- \\[x\\] ${n}\\. `, 'm'));
+  it('has Task 1 to 7 and 10 to 12 marked done in tasks.md (8 and 9 each keep one human check open)', () => {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) expect(tasks, `task ${n}`).toMatch(new RegExp(`^- \\[x\\] ${n}\\. `, 'm'));
   });
 });

@@ -178,11 +178,11 @@
     - P16 manifest (26 Items, three Levels, each Item in one Level, targets and illustrations equal to the pattern, `inputs` without `air` and `touch`, keys, pad and readout, parser round trip); P18 boundary scan of `apps/braille/**` and of `/skeleton` for the forbidden strings; P19 every constant has a comment and appears in the design table; P20 theme scan; a contract test that `registerApp('braille', ...)` succeeds with the third `onAppEvent` argument and the hooks.
     - _Requirements: 1.2 to 1.11, 13.2, 15.1, 15.4, 16.1 to 16.4, 19.17, 19.19, 19.20, 19.21_
 
-- [ ] 12. README and documentation
-  - [ ] 12.1 Write `apps/braille/README.md` and update the root `README.md`
+- [x] 12. README and documentation
+  - [x] 12.1 Write `apps/braille/README.md` and update the root `README.md`
     - What Air Braille teaches (the six-dot code, writing, 26 uncontracted English letters) and does not (reading by touch, numbers, capitals, punctuation, contractions, grade 2). The keys list (Space or Enter, R, H, F D S J K L, Esc), the Perkins finger map, the Dot_Pad, the read quiz, the privacy note (camera stays in the browser, no secret) and the practice-companion statement. The limits list of Req 18.2 and the **(needs human)** items of Req 18.4. How to run a practice-test session (`?test=1`, chord in the air, on keys, on the Dot_Pad, say each letter in read mode, download CSV and JSON, record the input in the file name). A "Measured accuracy" section marked **(needs human)** with no numbers until Felina has measured them on named devices.
     - _Requirements: 4.1, 9.5, 16.1, 16.2, 17.10, 18.1 to 18.5_
-  - [ ] 12.2 Run `npm run stats` and confirm the App is small against `/skeleton`
+  - [x] 12.2 Run `npm run stats` and confirm the App is small against `/skeleton`
     - _Requirements: 1.1_
 
 - [ ] 13. Final checks

@@ -12,7 +12,7 @@ Friendly-spooky, never scary: the look is a dark page with bone-white skeletons 
 
 ```
 skeleton/   the template: tracker, recorder and player, checkers, lesson engine, avatar, voice client, shell
-apps/       each app is a lesson.json, a checker or interpreter, and a theme (Phantom Abacus and Bones Sign)
+apps/       each app is a lesson.json, a checker or interpreter, and a theme (Phantom Abacus, Bones Sign, Ghost Writer and Air Braille)
 server/     the Node WebSocket relay to Amazon Nova Sonic (see server/README.md)
 src/        the host entry that starts the shell
 scripts/    the boundary check and the code-size report
@@ -37,6 +37,18 @@ An app declares what it needs in `lesson.json`; the template does the rest. None
 - **`voice`**: answer by speaking, with push-to-talk (at most 8 seconds). Every spoken answer can also be typed.
 
 A stroke or a transcript is only an input. The app's own checker or interpreter, which is deterministic code, decides whether it is right. Tracking loss and a paused lesson never count as a mistake.
+
+### Keys, a pad and a readout
+
+An app that needs several keys held together, or an on-screen pad, declares them in `lesson.json`. All of it is generic: the template names no app and no key set.
+
+- **`keys`**: single characters the app's Interpreter hears, as key down (with a repeat mark), key up, and a key up for every held key when the window loses focus. Keys typed into a text field, and keys with Ctrl, Meta or Alt, are never delivered.
+- **`pad`**: large on-screen buttons (at least 64 px) in a grid, each acting as one declared key. Several can be held at once with several fingers; Space, Enter or a screen reader toggles one down or up. Shown below 900 px, and on wider screens after a "Show" control. A pad button is down when it shows a filled shape, a check mark and the word "down".
+- **`readout`**: named on or off indicators in the "You" panel, fed by the Interpreter's `indicators`, each with a shape, a label and the word "down" or "up", and a polite line for what changed.
+- **`items[].illustration`**: a small picture of labelled dots for an Item. A part that a mistake names (by its `bodyPart`) gets an outline and a text label.
+- **Steps** may wait for an App event (`slot: "event"`), take more than one kind of answer (`accepts`), and commit their own result (`commit`), so an Item can be written and then read, each with its own result.
+- **`promptFor` and `noticeFor`**: an app may word its own step lines and event notices. They are said and captioned, and never decide anything: a hook that returns nothing usable falls back to the lesson's text.
+- **What the camera lost:** the pause card names a lost hand ("I lost your left hand. Hold it up in front of the camera."), and an app in hand mode that needs both hands hears a hint when they are too close together.
 
 ### Speech languages
 
@@ -69,8 +81,9 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 45412 |
+| `skeleton` | 49667 |
 | `apps/abacus` | 4672 |
+| `apps/braille` | 5313 |
 | `apps/ghostwriter` | 5219 |
 | `apps/sign` | 5427 |
 <!-- stats:end -->
@@ -129,6 +142,15 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 - **Deployment:** nothing from this spec has been deployed (task 18.9).
 - **Full accessibility pass:** keyboard-only and screen reader use of the new controls, and reduced motion (task 19.4).
 
+**Not yet checked by a person: Air Braille** (spec `app-braille`)
+
+- **Tap thresholds on real hands and cameras**, and the effect of a hand tilted towards the camera (task 13.4).
+- **Use with the screen covered**, by voice and keys, ideally with a blind or low-vision learner and their teacher (task 13.5).
+- **Real accuracy numbers** from practice-test mode, on named devices (task 13.6). None have been measured.
+- **Review of the letter table, the spoken-letter table and the wording** by a Braille teacher or a Braille user (task 13.7).
+- **The on-screen dots on real phones** with a screen reader (task 8.5), **the voice by ear** (task 9.6), the look at 320, 900 and 1280 px (task 13.8) and the full accessibility pass (task 13.9).
+- **Deployment:** nothing from this spec has been deployed (task 13.10).
+
 **Known limits of the design**
 
 - One learner in view, assumed upright. There is no rotation correction.
@@ -146,11 +168,11 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 |---|---|---|
 <!-- apps:end -->
 
-Phantom Abacus, Bones Sign and Ghost Writer are in `apps/`. Air Braille is still planned.
+Phantom Abacus, Bones Sign, Ghost Writer and Air Braille are in `apps/`.
 
 - **Bones Sign** (`apps/sign`, see its README) checks single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign must come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers.** Today no sign is recorded or reviewed, so `npm run sign:release-check` fails, and a signer must review it before release.
 - **Ghost Writer** (`apps/ghostwriter`, see its [README](apps/ghostwriter/README.md)) helps children aged 4 to 8 practise writing single letters and short words in English and Tamil, and saying them. It checks one letter at a time against a small set of authored Templates, never free handwriting or spelling. It is a practice companion, not a replacement for a teacher. The Templates are unreviewed drafts and no accuracy has been measured yet.
-- **Air Braille** will teach the Braille code and writing, not tactile reading.
+- **Air Braille** (`apps/braille`, see its [README](apps/braille/README.md)) teaches the Braille code and Braille writing: the 26 uncontracted English letters, chorded with six fingers in the air, on the keys `F D S J K L` or on six on-screen dots, and read back by voice or typing. It does not teach reading by touch, numbers, capitals, punctuation or contractions. It is a practice companion, not a replacement for a teacher. The letter table and the wording have not been reviewed by a Braille teacher, the tap thresholds are first guesses, and no accuracy has been measured yet.
 
 ## Design
 
