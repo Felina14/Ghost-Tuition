@@ -30,13 +30,13 @@
     - `InterpreterInput` gains `{kind:'key-up', t, key}` and `repeat?: true` on `key`. `Interpreter.indicators?(state)`. `StepSlot` gains `event`. `ItemStep` gains `accepts?` and `commit?`. `StepContext` gains `support`. `AppRegistration.onAppEvent` gains the optional `StepContext` argument, and `promptFor` and `noticeFor` are added. Manifest types gain `keys`, `pad`, `readout` and the Item `illustration` (shapes with `id`, `kind`, `x`, `y`, `label`, `part`, `on`). Everything optional, so existing Apps keep compiling.
     - _Requirements: 4.6, 5.1, 7.8, 11.4, 13.3, 13.4, 15.2_
 
-- [ ] 2. Manifest parser and printer additions (pure, Skeleton)
-  - [ ] 2.1 Parse and validate `keys`, `pad`, `readout`, `illustration` and the new step fields
+- [x] 2. Manifest parser and printer additions (pure, Skeleton)
+  - [x] 2.1 Parse and validate `keys`, `pad`, `readout`, `illustration` and the new step fields
     - `keys`: single characters, no duplicates, at most `MAX_DECLARED_KEYS`, not `PEN_KEY` or `TALK_KEY` when the App declares `air` or `voice`. `pad.buttons[].key` must be in `keys`; `columns` at least 1; names non-empty. `readout.rows` ids unique. `illustration.shapes` coordinates in 0..1, labels non-empty, ids unique. Step `slot` may be `event`; `accepts` lists known slots; `commit` is a boolean. A step with slot `event` needs an Interpreter-capable App (no landmark need). Each error names its field path (and the value where stated).
     - _Requirements: 1.3, 1.4, 5.1, 13.3, 13.4, 15.2_
-  - [ ] 2.2 Extend the Manifest_Printer in a fixed key order
+  - [x] 2.2 Extend the Manifest_Printer in a fixed key order
     - _Requirements: 1.9, 15.2_
-  - [ ] 2.3 Write the property test for rejection and round trip (Skeleton)
+  - [x] 2.3 Write the property test for rejection and round trip (Skeleton)
     - Generators: otherwise-valid manifests with one injected violation per rule in 2.1, and random valid manifests using the new fields. Assert every violation is rejected naming its path, and `parse(print(m))` equals `m`. Existing manifests (without the new fields) parse and print as before.
     - _Requirements: 1.9, 15.2_
 

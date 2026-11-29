@@ -1,3 +1,4 @@
+import { printIllustration, printPad, printReadout } from './keysPad';
 import { printStep } from './steps';
 import type { Citation, Item, ItemNotice, LessonManifest, Level, PassCriteria } from '../types/lesson';
 
@@ -24,6 +25,7 @@ function item(i: Item): unknown {
     pass: pass(i.pass),
     ...(i.target ? { target: i.target } : {}),
     ...(i.steps ? { steps: i.steps.map(printStep) } : {}),
+    ...(i.illustration ? { illustration: printIllustration(i.illustration) } : {}),
   };
 }
 
@@ -49,6 +51,9 @@ export function printManifest(m: LessonManifest): string {
     ...(m.penHand !== undefined ? { penHand: m.penHand } : {}),
     ...(m.zones ? { zones: { bands: [...m.zones.bands], ...(m.zones.line ? { line: { at: m.zones.line.at, label: m.zones.line.label } } : {}) } } : {}),
     ...(m.speechLanguages ? { speechLanguages: [...m.speechLanguages] } : {}),
+    ...(m.keys ? { keys: [...m.keys] } : {}),
+    ...(m.pad ? { pad: printPad(m.pad) } : {}),
+    ...(m.readout ? { readout: printReadout(m.readout) } : {}),
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
     ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),
     ...(m.guideModes ? { guideModes: { ...m.guideModes } } : {}),

@@ -7,6 +7,7 @@ import type { SpeechLanguage } from '../types/transcript';
 import type { IconId } from '../ui/icons';
 import { MAX_TAKES_PER_ITEM } from '../constants';
 import type { AnyIconId } from '../ui/icons';
+import { parseIllustration, validateKeys, validatePad, validateReadout } from './keysPad';
 import { checkSteps, parseSteps, stepNounProblem } from './steps';
 import { allowsNoLandmarkers, validateGuideModes, noteProblem, validateCardFields, validateInputFields, validateLandmarkerMode, validateNoteFields, validateNotices, validateZoneFields, type ManifestError } from './validate';
 
@@ -26,8 +27,8 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'coach', 'practiceTest', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'items', 'levels'];
-const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'items', 'levels'];
+const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps', 'illustration'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
 /** Reports unknown keys, so a typo such as `requiresCitations` is an error and never silently ignored. */
@@ -128,6 +129,7 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
   const pass = v['pass'] === undefined ? (errors.push({ path: `${path}.pass`, message: 'pass is required' }), undefined) : parsePass(v['pass'], `${path}.pass`, errors);
   if (v['target'] !== undefined && !isObj(v['target'])) errors.push({ path: `${path}.target`, message: 'target must be an object' });
   const steps = v['steps'] === undefined ? undefined : parseSteps(v['steps'], `${path}.steps`, errors);
+  const illustration = v['illustration'] === undefined ? undefined : parseIllustration(v['illustration'], `${path}.illustration`, errors);
   if (errors.length > before || !pass) return undefined;
   return {
     id: v['id'] as string,
@@ -141,6 +143,7 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
     pass,
     ...(v['target'] !== undefined ? { target: v['target'] as JsonObject } : {}),
     ...(steps !== undefined ? { steps } : {}),
+    ...(illustration ? { illustration } : {}),
   };
 }
 
@@ -236,6 +239,11 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   errors.push(...validateZoneFields(doc));
   errors.push(...validateNoteFields(doc));
   errors.push(...validateGuideModes(doc));
+  errors.push(...validateKeys(doc));
+  const padResult = validatePad(doc);
+  errors.push(...padResult.errors);
+  const readoutResult = validateReadout(doc);
+  errors.push(...readoutResult.errors);
 
   // 3. requiredHands.
   const rh = doc['requiredHands'];
@@ -263,7 +271,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   });
   const declaresLandmarker = Array.isArray(doc['landmarkers']) && doc['landmarkers'].length > 0;
   items.forEach(({ index, item }) => {
-    if (item.steps) errors.push(...checkSteps(item.steps, `items[${index}].steps`, doc['inputs'], doc['speechLanguages']));
+    if (item.steps) errors.push(...checkSteps(item.steps, `items[${index}].steps`, doc['inputs'], doc['speechLanguages'], { keys: doc['keys'], landmarkers: doc['landmarkers'] }));
     // An Item with ordered steps is demonstrated by its guide, so it needs no hand recording.
     if (item.recording === undefined && item.recordings === undefined && item.steps === undefined && declaresLandmarker) {
       errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" has no recording, and this App declares a landmarker, so it needs a demonstration` });
@@ -299,6 +307,9 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['penHand'] !== undefined ? { penHand: doc['penHand'] as Side } : {}),
     ...(doc['zones'] !== undefined ? { zones: copyZones(doc['zones'] as ZoneGuideSpec) } : {}),
     ...(doc['speechLanguages'] !== undefined ? { speechLanguages: doc['speechLanguages'] as SpeechLanguage[] } : {}),
+    ...(doc['keys'] !== undefined ? { keys: [...(doc['keys'] as string[])] } : {}),
+    ...(padResult.pad ? { pad: padResult.pad } : {}),
+    ...(readoutResult.readout ? { readout: readoutResult.readout } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
     ...(doc['guideModes'] !== undefined ? { guideModes: { ...(doc['guideModes'] as Record<string, GuideMode>) } } : {}),
