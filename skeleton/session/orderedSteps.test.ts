@@ -17,6 +17,8 @@ const long = (): Stroke => ({ source: 'touch', points: Array.from({ length: 4 },
 const said = (text = 'x'): Transcript => ({ text, language: 'en-IN', source: 'typed', timestamp: 1 });
 const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
 
+/** The support level the fixture lesson starts at, which the Skeleton now tells the Checkers about (task 10.2). */
+const SUPPORT = 'full';
 const stepsFor = (n: number): ItemStep[] => [
   ...Array.from({ length: n }, (_, i): ItemStep => ({ slot: 'stroke', label: `p${i + 1}`, prompt: `Write p${i + 1}`, guide: { strokes: [{ points: [[0, 0], [1, 1]] }] } })),
   { slot: 'transcript', label: 'Say it', prompt: 'Now say it', language: 'ta-IN' },
@@ -157,11 +159,11 @@ describe('P10 ordered steps through the controller (Req 5.1 to 5.8, 8.7, 18.9)',
     s.done('correct');
     s.say('correct');
     expect(ctxs()).toEqual([
-      { step: 0, steps: 3, slot: 'stroke', sessionMistakes: 0 },
-      { step: 1, steps: 3, slot: 'stroke', sessionMistakes: 0 },
-      { step: 0, steps: 3, slot: 'stroke', sessionMistakes: 1 },
-      { step: 1, steps: 3, slot: 'stroke', sessionMistakes: 1 },
-      { step: 2, steps: 3, slot: 'transcript', sessionMistakes: 1 },
+      { step: 0, steps: 3, slot: 'stroke', sessionMistakes: 0, support: SUPPORT },
+      { step: 1, steps: 3, slot: 'stroke', sessionMistakes: 0, support: SUPPORT },
+      { step: 0, steps: 3, slot: 'stroke', sessionMistakes: 1, support: SUPPORT },
+      { step: 1, steps: 3, slot: 'stroke', sessionMistakes: 1, support: SUPPORT },
+      { step: 2, steps: 3, slot: 'transcript', sessionMistakes: 1, support: SUPPORT },
     ]);
     expect(s.targets.map((t) => t.slot)).toEqual(['stroke', 'stroke', 'stroke', 'stroke', 'transcript']);
   });

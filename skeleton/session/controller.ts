@@ -14,7 +14,7 @@ import type { SpeechLanguage } from '../types/transcript';
 import type { Stroke } from '../types/stroke';
 import type { Transcript } from '../types/transcript';
 import { noticeText, promptText } from './appText';
-import { DEFAULT_STEP_NOUN, INITIAL_STEP_STATE, reduceStep, stepContext, stepDoneText, stepProgressText, stepSlots, type StepState } from './steps';
+import { DEFAULT_STEP_NOUN, INITIAL_STEP_STATE, reduceStep, stepContext, stepDoneText, stepProgressText, stepRules, stepSlots, type StepState } from './steps';
 import { deliverDone, deliverStroke, deliverTranscript, type SlotApp, type SlotContext, type SlotOutcome } from '../slots/router';
 
 /** What the session needs from the Voice_Coach. */
@@ -75,7 +75,7 @@ export interface SessionDeps {
   readonly strokeChecker?: SlotApp['strokeChecker'];
   readonly transcriptChecker?: SlotApp['transcriptChecker'];
   /** The App's rule that turns a validated App_Event into a Check_Result, or null when the event does not end an attempt. */
-  readonly onAppEvent?: (event: AppEvent, item: Item | null) => CheckResult | null;
+  readonly onAppEvent?: (event: AppEvent, item: Item | null, ctx?: StepContext) => CheckResult | null;
   /** The App's id, for the diagnostics about its own lines. Defaults to the manifest id. */
   readonly appId?: string;
   /** Optional. The App's line for a step (at its start, on a retry): said and captioned in place of the manifest text. Output only; see `promptText`. */
@@ -117,6 +117,8 @@ export interface SessionView {
   readonly notice: SessionNotice | null;
   /** The ordered steps of the current Item, or null (or absent) for an Item without steps. */
   readonly step?: StepView | null;
+  /** What the App's Interpreter shows as on or off now (its `indicators`), or null when it shows none. Read only, for the live readout. */
+  readonly indicators?: Readonly<Record<string, boolean>> | null;
 }
 
 export interface SessionController {
@@ -259,8 +261,11 @@ export function createSessionController(deps: SessionDeps): SessionController {
   function handleAppEvents(events: readonly AppEvent[]): void {
     for (const event of events) {
       sayNotice(event);
-      const result = deps.onAppEvent?.(event, currentItem());
-      if (result) dispatchResult(result);
+      const result = deps.onAppEvent?.(event, currentItem(), stepCtx() ?? undefined);
+      if (!result) continue;
+      // An Item with a step that takes a result from an App_Event goes through the step reducer, as the result of that slot; any other Item is judged as before.
+      if (stepsTakeEvent()) routeResult(result, 'event');
+      else dispatchResult(result);
     }
   }
 
@@ -312,10 +317,10 @@ export function createSessionController(deps: SessionDeps): SessionController {
     ...(deps.strokeChecker ? { strokeChecker: deps.strokeChecker } : {}),
     ...(deps.transcriptChecker ? { transcriptChecker: deps.transcriptChecker } : {}),
   };
-  const slotContext = (): SlotContext => ({ app: slotApp, phase: gate().phase, host, item: currentItem(), step: stepContext(currentItem(), stepState, lesson.state) });
+  const slotContext = (): SlotContext => ({ app: slotApp, phase: gate().phase, host, item: currentItem(), step: stepCtx() });
   // A result from a Checker. With ordered steps a `correct` that is not on the last step moves to the next step and is not sent on to the
   // Lesson_Engine; anything else goes the usual way (G1). The reducer only decides where a result goes: it judges nothing.
-  function routeResult(result: CheckResult): void {
+  function routeResult(result: CheckResult, from?: StepSlot): void {
     const steps = stepsOf();
     const slots = stepSlots(currentItem());
     if (steps === null || slots === null) {
@@ -323,14 +328,22 @@ export function createSessionController(deps: SessionDeps): SessionController {
       return;
     }
     const at = Math.min(stepState.step, slots.length - 1);
-    const r = reduceStep(stepState, { kind: 'result', status: result.status, slot: slots[at] as StepSlot }, slots);
+    const before = lesson.state.currentItem;
+    const r = reduceStep(stepState, { kind: 'result', status: result.status, slot: from ?? (slots[at] as StepSlot) }, slots, stepRules(currentItem()));
     stepState = r.state;
     if (r.forward) {
       // A result that ends the attempt starts the Item again from its first step. That step's line is said when the learner retries or the
       // next item starts, not straight after the feedback.
       const item = currentItem();
       if (item !== null && r.state.step === 0) promptedStep = `${item.id}#0`;
-      dispatchResult(result);
+      dispatchResult(result); // the engine takes it (and may pass the Item and move on, which starts the next Item at its first step)
+      // A step that commits its own result and goes on: tell the learner which step is done and say the next step's line, if the Item did not change.
+      if (r.advanced && lesson.state.currentItem === before) {
+        stepSeq += 1;
+        stepAnnounce = stepDoneText(steps, at, stepNoun);
+        promptStep();
+        notify();
+      }
     } else if (r.advanced) {
       avatar.showResult(result);
       stepGlow = true;
@@ -338,6 +351,11 @@ export function createSessionController(deps: SessionDeps): SessionController {
       stepAnnounce = stepDoneText(steps, at, stepNoun);
       promptStep();
     }
+  }
+  /** True when a step of the current Item takes a result made from an App_Event. */
+  function stepsTakeEvent(): boolean {
+    const item = currentItem();
+    return item?.steps?.some((st) => st.slot === 'event' || st.accepts?.includes('event') === true) === true;
   }
   // A key or a key-up for the Interpreter. The events it gives go through the App's rule exactly as the events of a frame do.
   function deliverKey(input: Extract<InterpreterInput, { kind: 'key' | 'key-up' }>): void {
@@ -559,6 +577,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
         canStart: deps.checker !== undefined && active() && started && lesson.state.currentItem !== null && !(armed || collector.phase === 'collecting'),
         notice,
         step: stepViewNow(),
+        indicators: controller.indicators(),
       };
     },
 

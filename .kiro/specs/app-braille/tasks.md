@@ -151,16 +151,16 @@
     - Speed, loudness and clarity of Bones's voice, the hand guide, and the read quiz by ear.
     - _Requirements: 9.1, 9.2, 14.3, 18.4_
 
-- [ ] 10. Browser: lesson runtime wiring and practice-test mode (Skeleton)
-  - [ ] 10.1 Route App_Event results through the step reducer in `session/controller.ts` (G5)
+- [x] 10. Browser: lesson runtime wiring and practice-test mode (Skeleton)
+  - [x] 10.1 Route App_Event results through the step reducer in `session/controller.ts` (G5)
     - When an Item has steps, a result from `onAppEvent` goes through `reduceStep` with `slot: event`, with the optional `StepContext` passed as the third argument; a `commit` result is forwarded to the engine and observers once and the Item moves to its next step; the step view and the progress live-region text show the step. A forwarded result that passes the Item moves to the next Item at step 0. Items without steps are unchanged.
     - _Requirements: 7.8, 11.4, 11.5, 11.6, 15.2_
-  - [ ] 10.2 Pass `support` into the step context, deliver `key-up` and the `repeat` flag to the host, and add `indicators` to the controller view
+  - [x] 10.2 Pass `support` into the step context, deliver `key-up` and the `repeat` flag to the host, and add `indicators` to the controller view
     - _Requirements: 4.2, 4.6, 11.2, 13.4, 15.2_
-  - [ ] 10.3 Show the finished lesson in the existing recap screen and hand the Session_Recap to the App's generator
+  - [x] 10.3 Show the finished lesson in the existing recap screen and hand the Session_Recap to the App's generator
     - Plain text only, no creative request. The recap never changes Lesson_State.
     - _Requirements: 12.1, 12.4_
-  - [ ] 10.4 Write the controller tests with fixture Apps (P23 browser part, P17)
+  - [x] 10.4 Write the controller tests with fixture Apps (P23 browser part, P17)
     - A fixture two-step commit Item run through write, read, mistake, pause and flagged chord sequences. P17: Lesson_State, captions and Voice_Events are identical with practice-test mode off, on, and on with a throwing recorder; CSV and JSON parse back to the records; the tally equals the counts; both write and read results appear as rows of the same `itemId`; a pause and a `chord-discarded` give no row.
     - _Requirements: 6.6, 8.4, 8.5, 11.4 to 11.6, 17.1 to 17.9, 19.18_
 

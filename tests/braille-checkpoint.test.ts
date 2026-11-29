@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // Checkpoint for spec app-braille (task 7: pure logic complete). It makes the checkpoint lasting: it fails if a property of the pure logic goes missing, if
 // tasks.md or design.md point at a requirement that does not exist, if a test lowers the run count, or if the pure modules reach for a camera, a clock or the
-// network. The browser properties (P22 and the browser parts of P23 and P24) and the App-wide scans (P16 to P20) belong to later tasks and are not required here.
+// network. The App-wide scans (P16 and P18 to P20) belong to task 11 and are not required here.
 
 const root = new URL('..', import.meta.url).pathname;
 const read = (p: string): string => readFileSync(join(root, p), 'utf8');
@@ -30,6 +30,13 @@ const skeletonTests = [
   'skeleton/manifest/keysPad.test.ts',
   'skeleton/constants.test.ts',
   'skeleton/types/inputsAndSteps.test.ts',
+  'skeleton/pad/model.test.ts',
+  'skeleton/pad/pad.test.ts',
+  'skeleton/session/commitRun.test.ts',
+  'skeleton/session/appLines.test.ts',
+  'skeleton/gate/handNotices.test.ts',
+  'skeleton/illustration/illustration.test.ts',
+  'skeleton/readout/readout.test.ts',
 ];
 const titles = [...brailleTests, ...skeletonTests].flatMap((f) => [...read(f).matchAll(/\b(?:describe|it)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)].map((m) => ({ file: f, title: m[2] as string })));
 
@@ -51,8 +58,8 @@ function criteriaCounts(): Map<number, number> {
   return counts;
 }
 
-/** The properties whose code exists after task 6 and must have a test. P22 is the browser pad (task 8). P16 to P20 are the App-wide scans (task 11). */
-const PURE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21, 23, 24, 25, 26, 27, 28];
+/** The properties whose code exists after task 10 and must have a test. P16 and P18 to P20 are the App-wide checks (task 11). */
+const PURE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 21, 22, 23, 24, 25, 26, 27, 28];
 
 describe('app-braille checkpoint: pure logic is complete', () => {
   it('has the 28 properties in design.md, each with a number and a requirement list', () => {
@@ -66,8 +73,7 @@ describe('app-braille checkpoint: pure logic is complete', () => {
     expect(hit.length, `no describe or it title names P${n}`).toBeGreaterThan(0);
   });
 
-  it('does not require the browser properties yet, and says where they come from', () => {
-    expect(tasks).toMatch(/8\.4 Write the property test for the pad[^\n]*\(P22\)/);
+  it('does not require the App-wide checks yet, and says where they come from', () => {
     expect(tasks).toMatch(/11\.4 Write the App property and unit tests/);
   });
 
@@ -135,7 +141,7 @@ describe('app-braille checkpoint: pure logic is complete', () => {
     for (const f of files) expect(read(f), f).not.toMatch(/AKIA[0-9A-Z]{16}|aws_secret_access_key|-----BEGIN [A-Z ]*PRIVATE KEY-----/i);
   });
 
-  it('has Task 1 to 6 marked done in tasks.md before this checkpoint is', () => {
-    for (const n of [1, 2, 3, 4, 5, 6]) expect(tasks, `task ${n}`).toMatch(new RegExp(`^- \\[x\\] ${n}\\. `, 'm'));
+  it('has Task 1 to 7 and 9 to 10 marked done in tasks.md where they have no open human check', () => {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 10]) expect(tasks, `task ${n}`).toMatch(new RegExp(`^- \\[x\\] ${n}\\. `, 'm'));
   });
 });
