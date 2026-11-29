@@ -186,13 +186,13 @@
     - _Requirements: 1.1_
 
 - [ ] 13. Final checks
-  - [ ] 13.1 Run `npm test` and `npm run build`
+  - [x] 13.1 Run `npm test` and `npm run build`
     - All property tests run at least 100 cases. P1 to P28 are present and map to the requirements in `design.md`. Existing tests and properties still pass. Nothing in the suite needs a camera, microphone, network or AWS call.
     - _Requirements: 19.1 to 19.21_
-  - [ ] 13.2 Run the boundary checks
+  - [x] 13.2 Run the boundary checks
     - `/skeleton` has no `braille`, `Braille`, `Perkins`, Item id or App-specific branch; `apps/braille/**` has no forbidden import, no deep `skeleton/<internal>` path, no pointer, key, DOM, canvas or audio use, and no `Date` or `Math.random`.
     - _Requirements: 1.10, 1.11, 15.1, 15.3, 15.4, 19.19_
-  - [ ] 13.3 Confirm no secret and no AWS resource was added
+  - [x] 13.3 Confirm no secret and no AWS resource was added
     - Search the new files for keys, tokens and region-specific resource names. The App adds no server code, no IAM file and no deployment.
     - _Requirements: 16.2, 16.3_
   - [ ] 13.4 Tune the tap thresholds on real hands and cameras **(needs human)**
