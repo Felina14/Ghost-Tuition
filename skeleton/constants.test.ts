@@ -16,9 +16,11 @@ describe('constants', () => {
     expect(c.PLAYBACK_SPEED_MIN).toBeLessThan(c.PLAYBACK_SPEED_MAX);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Several recordings per item'));
+    const stop = lines.findIndex((l) => l.startsWith('// Declared keys, the on-screen pad'));
     expect(start).toBeGreaterThan(0);
+    expect(stop).toBeGreaterThan(start);
     let count = 0;
-    lines.slice(start).forEach((line, i) => {
+    lines.slice(start, stop).forEach((line, i) => {
       if (!line.startsWith('export const ')) return;
       count += 1;
       const doc = lines[start + i - 1] ?? '';
@@ -218,5 +220,27 @@ describe('constants', () => {
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     }
     expect(count).toBe(2);
+  });
+  it('has the app-braille additions with documented values and rationale comments (G1, G2, G7)', () => {
+    expect(c.PAD_MIN_HIT_PX).toBe(64);
+    expect(c.MAX_DECLARED_KEYS).toBe(12);
+    expect(c.HAND_NOTICE_MS).toBe(1000);
+    expect(c.PAD_MIN_HIT_PX).toBeGreaterThanOrEqual(44); // theme.md: 44px minimum hit area
+    expect(Number.isInteger(c.MAX_DECLARED_KEYS) && c.MAX_DECLARED_KEYS >= 8).toBe(true); // six dots and two help keys fit
+    expect(c.HAND_NOTICE_MS).toBeGreaterThan(c.HAND_OVERLAP_SETTLE_MS);
+    expect(c.HAND_NOTICE_MS).toBeGreaterThan(c.HAND_HOLD_MS);
+    // The pen and talk keys never clash with a key an App is likely to declare for chords and help.
+    for (const k of ['f', 'd', 's', 'j', 'k', 'l', 'r', 'h']) expect([c.PEN_KEY, c.TALK_KEY]).not.toContain(k);
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const start = lines.findIndex((l) => l.startsWith('// Declared keys, the on-screen pad'));
+    expect(start).toBeGreaterThan(0);
+    let count = 0;
+    lines.slice(start).forEach((line, i) => {
+      if (!line.startsWith('export const ')) return;
+      count += 1;
+      const doc = lines[start + i - 1] ?? '';
+      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
+    });
+    expect(count).toBe(3);
   });
 });

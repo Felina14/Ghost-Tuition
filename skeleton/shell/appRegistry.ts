@@ -28,7 +28,17 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
   /** Turns frames and keys into App_Events. */
   readonly interpreter?: Interpreter<TState>;
   /** The App's rule that turns a validated App_Event into a Check_Result (or null when it does not end an attempt). */
-  readonly onAppEvent?: (event: AppEvent, item: Item | null) => CheckResult | null;
+  readonly onAppEvent?: (event: AppEvent, item: Item | null, ctx?: StepContext) => CheckResult | null;
+  /**
+   * Optional. The text the coach says and captions when a step starts, on a retry, and when the learner asks to hear it again. Pure and
+   * output only: it never decides a result. `null` or a failure falls back to the manifest text.
+   */
+  readonly promptFor?: (item: Item, ctx: StepContext) => string | null;
+  /**
+   * Optional. The text the coach says and captions for an App_Event (for example what was read). Pure and output only: it never decides a
+   * result. `null` or a failure says nothing.
+   */
+  readonly noticeFor?: (event: AppEvent, item: Item | null, ctx?: StepContext) => string | null;
   /**
    * The features the App's checker judges for an item (see `judgeFeatures`). Optional. With it, the Skeleton can tell from the item's
    * recording which of them can be graded (`gradeability`): Author Mode warns the author, and the learner is told what cannot be checked.

@@ -59,7 +59,10 @@ export interface AppEvent {
 
 export type InterpreterInput =
   | { readonly kind: 'frame'; readonly t: number; readonly normalised: NormalisedFrame; readonly raw: LandmarkFrame }
-  | { readonly kind: 'key'; readonly t: number; readonly key: string }
+  /** A key went down. `repeat` is set for an operating-system auto-repeat, which an Interpreter should ignore. */
+  | { readonly kind: 'key'; readonly t: number; readonly key: string; readonly repeat?: true }
+  /** A key came up, or the window lost focus while it was held. */
+  | { readonly kind: 'key-up'; readonly t: number; readonly key: string }
   | { readonly kind: 'stroke'; readonly t: number; readonly stroke: Stroke }
   | { readonly kind: 'attempt-end'; readonly t: number }
   | { readonly kind: 'transcript'; readonly t: number; readonly transcript: Transcript };
@@ -76,4 +79,6 @@ export interface Interpreter<S> {
   resetGesture(state: S): S;
   /** Committed (non-gesture) part, used by tests. */
   committed(state: S): JsonValue;
+  /** Optional. Named on or off indicators for the live readout, read only. Keys are the manifest `readout` row ids. */
+  indicators?(state: S): Readonly<Record<string, boolean>>;
 }

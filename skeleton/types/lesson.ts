@@ -53,8 +53,11 @@ export type PassCriteria =
 /** How much of a step's guide is drawn: the whole guide with start points and arrows, a dotted outline with the start points, or nothing. */
 export type GuideMode = 'full' | 'dotted' | 'none';
 
-/** What a step of an Item waits for: a written attempt (`stroke`, judged at Done) or a spoken or typed answer (`transcript`). */
-export type StepSlot = 'stroke' | 'transcript';
+/**
+ * What a step of an Item waits for: a written attempt (`stroke`, judged at Done), a spoken or typed answer (`transcript`), or a result the
+ * App's Interpreter turns from an App_Event (`event`, for example a completed gesture).
+ */
+export type StepSlot = 'stroke' | 'transcript' | 'event';
 
 /** One guide stroke: points in the unit square (x, y), the Glyph's longer side being 1, and an optional caption for the stroke. */
 export interface GuideStroke {
@@ -80,6 +83,13 @@ export interface ItemStep {
   readonly guide?: StepGuide;
   /** For a `stroke` step: other accepted stroke lists, for the App's Checker to read. */
   readonly alternatives?: readonly (readonly GuideStroke[])[];
+  /** Further slots this step also accepts a result from, besides its own `slot` (for example a spoken-answer step that also takes an `event`). */
+  readonly accepts?: readonly StepSlot[];
+  /**
+   * When true, a `correct` on this step is also sent on to the Lesson_Engine and the observers as a Check_Result, and the Item then moves to
+   * its next step (on the last step it starts again from step 0, as before). Absent or false: a `correct` on a step that is not the last is held back.
+   */
+  readonly commit?: boolean;
 }
 
 /**
@@ -93,6 +103,30 @@ export interface StepContext {
   readonly steps: number;
   readonly slot: StepSlot;
   readonly sessionMistakes: number;
+  /** The current Support_Level, read only, so an App can word its prompt for it. Set by the Skeleton when it builds the context. */
+  readonly support?: string;
+}
+
+/** One shape of an Item illustration: a labelled dot at a point of the unit square, filled when `on`. `part` names what the shape stands for. */
+export interface IllustrationShape {
+  readonly id: string;
+  readonly kind: 'dot';
+  /** 0..1, left to right. */
+  readonly x: number;
+  /** 0..1, top to bottom. */
+  readonly y: number;
+  /** Always shown as text, so the state is never colour alone. */
+  readonly label: string;
+  /** Matched exactly (ignoring case) against a Mistake_Event's `bodyPart` to outline and label this shape. */
+  readonly part: string;
+  readonly on: boolean;
+}
+
+/** A small declarative picture the Demo_Panel draws for an Item. */
+export interface ItemIllustration {
+  /** Text alternative of the picture. */
+  readonly caption: string;
+  readonly shapes: readonly IllustrationShape[];
 }
 
 export interface Item {
@@ -118,6 +152,8 @@ export interface Item {
    * Lesson_Engine. An Item without `steps` is judged as one input, as before.
    */
   readonly steps?: readonly ItemStep[];
+  /** A small picture for the Demo_Panel, drawn from data. Optional. */
+  readonly illustration?: ItemIllustration;
 }
 
 /** A short note about an item, shown with an icon from the Skeleton's fixed set (any shell icon, for example a warning) and its text. */
@@ -141,6 +177,36 @@ export interface ZoneGuideSpec {
   readonly bands: readonly string[];
   /** A line across the preview, `at` of the way down from the top of the camera image (greater than 0, less than 1), with its label. */
   readonly line?: { readonly at: number; readonly label: string };
+}
+
+/** One button of the on-screen pad. Press and release are delivered to the Interpreter as key-down and key-up of `key`. */
+export interface PadButtonSpec {
+  /** A key from the manifest `keys` list. */
+  readonly key: string;
+  /** The visible text on the button. */
+  readonly label: string;
+  /** The accessible name. */
+  readonly name: string;
+}
+
+/** An on-screen pad of large buttons, laid out row by row in `columns` columns. */
+export interface PadSpec {
+  readonly title: string;
+  readonly columns: number;
+  readonly buttons: readonly PadButtonSpec[];
+}
+
+/** One row of the live readout: a named on or off indicator fed by the Interpreter's `indicators`. */
+export interface ReadoutRow {
+  readonly id: string;
+  readonly label: string;
+  /** Matched exactly (ignoring case) against a Mistake_Event's `bodyPart` to outline and label this row. */
+  readonly part: string;
+}
+
+export interface ReadoutSpec {
+  readonly title: string;
+  readonly rows: readonly ReadoutRow[];
 }
 
 export interface LessonManifest {
@@ -181,6 +247,12 @@ export interface LessonManifest {
   readonly initialSupport?: string;
   /** Demonstration speed for a support level, within the Player's range. A level that is not listed plays at normal speed. */
   readonly demoSpeeds?: Readonly<Record<string, number>>;
+  /** The single-character keys the Skeleton delivers to the App's Interpreter (key-down, key-up, repeat flag). Absent: no key is delivered by this list. */
+  readonly keys?: readonly string[];
+  /** An on-screen pad whose buttons act as the declared keys. */
+  readonly pad?: PadSpec;
+  /** Named on or off indicators shown in the "You" panel, fed by the Interpreter. */
+  readonly readout?: ReadoutSpec;
   /** Short notes shown on the lesson screen, for example what the App is and what it checks. */
   readonly lessonNotes?: readonly string[];
   readonly items: readonly Item[];

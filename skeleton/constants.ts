@@ -305,3 +305,12 @@ export const NOTE_MAX_CHARS = 160;
 export const MAX_ITEM_NOTICES = 3;
 /** Most mistake codes a recap keeps per item to practise. A lesson item is passed or set aside after a handful of attempts, so ten covers a normal session and bounds the size of the recap. */
 export const RECAP_MAX_CODES_PER_ITEM = 10;
+
+// Declared keys, the on-screen pad and the lost-hand notice (the app-braille additions G1, G2 and G7).
+
+/** Smallest hit area of a pad button, in CSS pixels, both ways. 64 px is well above the 44 px minimum of the theme and fits a thumb on a phone, so a learner who cannot look at the screen still lands on the right dot. */
+export const PAD_MIN_HIT_PX = 64;
+/** Most keys a manifest may declare for delivery to an App. The largest need is the eight keys of a six-dot chord plus two help keys; 12 leaves room without letting an App claim the whole keyboard, which would take keys from the learner's screen reader and browser. */
+export const MAX_DECLARED_KEYS = 12;
+/** How long a hand must stay flagged as overlapping or duplicate-labelled before the coach speaks a hint to move the hands apart, in milliseconds. One second is longer than HAND_OVERLAP_SETTLE_MS and HAND_HOLD_MS, so hands that cross for a moment are not nagged, and short enough to help a learner who is stuck. */
+export const HAND_NOTICE_MS = 1000;

@@ -15,17 +15,18 @@
 
 ## Tasks
 
-- [ ] 1. Constants, types and the design-phase checks
-  - [ ] 1.1 Check what the Skeleton already has for G1 to G7 and for practice-test mode
+- [x] 1. Constants, types and the design-phase checks
+  - [x] 1.1 Check what the Skeleton already has for G1 to G7 and for practice-test mode
     - Read `skeleton/index.ts`, `skeleton/types/`, `session/controller.ts`, `session/steps.ts`, `shell/lessonScreen.ts`, `practice/*`. Record in a short note at the top of the matching task which additions are already present and are reused. Confirm the existing practice-test mode covers Req 17.3 to 17.9 and note whether rows from a `commit` step go through the same observer path.
+    - Findings (task 1.1, read before building): G1 not present (only `{kind:'key'}` key-down, no key-up, no repeat flag, no blur; the listener in `shell/lessonScreen.ts` skips a focused `BUTTON`). G2 not present (no pad). G3 not present (no Item illustration). G4 not present (no readout, no `Interpreter.indicators`). G5 not present (`StepSlot` was `stroke | transcript`; App_Event results go straight to `dispatchResult` and skip the step reducer). G6 not present (no `promptFor`, `noticeFor`; `onAppEvent` had no step context). G7 not present (the paused card has a fixed reason and does not name the lost hand). Nothing is reused, so G1 to G7 are all built in tasks 6 to 10. Practice-test mode: `practice/*` covers Req 17.2 to 17.9 (the `test=1` and manifest gate, the six-field `AttemptRecord`, CSV and JSON writers with `appId`, the tally, "Log full: download and clear", the `MAX_PRACTICE_RECORDS` cap, memory only, errors swallowed). Rows are written from `dispatchResult` through `observe(o.result)`, so a `commit` step result will be recorded once it is forwarded through `dispatchResult` (task 10.1); `attemptStarted` is called on retry and item start only, so the read step's `durationMs` will run from the start of the attempt, not from the read prompt (a measuring note for the README).
     - _Requirements: 15.2, 15.5, 17.1_
-  - [ ] 1.2 Add the App constants to `apps/braille/constants.ts`
+  - [x] 1.2 Add the App constants to `apps/braille/constants.ts`
     - `FINGER_REST_REACH`, `TAP_DOWN_DEPTH`, `TAP_UP_DEPTH`, `TAP_DEBOUNCE_MS`, `CHORD_RELEASE_MS`, `CHORD_MAX_MS`, `GAP_FLAG_MS`, `MIN_HAND_LANDMARKS`, `FINGER_JOINTS`, `REPEAT_SLOW_PAUSE_MS`, `REPEAT_MISTAKES_FOR_SLOW`, each with its rationale comment and the note that tap values are first guesses **(needs human)** to tune. Re-use the Skeleton's `MAX_RECAP_CHARS`.
     - _Requirements: 3.11, 10.6, 12.2_
-  - [ ] 1.3 Add the Skeleton constants to `skeleton/constants.ts`
+  - [x] 1.3 Add the Skeleton constants to `skeleton/constants.ts`
     - `PAD_MIN_HIT_PX` (64), `MAX_DECLARED_KEYS`, `HAND_NOTICE_MS`, each with a rationale comment, and extend `skeleton/constants.test.ts` so each has a comment and a value in range. Make sure none of the declared-key defaults clash with `PEN_KEY` and `TALK_KEY`.
     - _Requirements: 4.6, 5.2, 9.3, 15.2_
-  - [ ] 1.4 Extend the Skeleton types (type-only, no `any`)
+  - [x] 1.4 Extend the Skeleton types (type-only, no `any`)
     - `InterpreterInput` gains `{kind:'key-up', t, key}` and `repeat?: true` on `key`. `Interpreter.indicators?(state)`. `StepSlot` gains `event`. `ItemStep` gains `accepts?` and `commit?`. `StepContext` gains `support`. `AppRegistration.onAppEvent` gains the optional `StepContext` argument, and `promptFor` and `noticeFor` are added. Manifest types gain `keys`, `pad`, `readout` and the Item `illustration` (shapes with `id`, `kind`, `x`, `y`, `label`, `part`, `on`). Everything optional, so existing Apps keep compiling.
     - _Requirements: 4.6, 5.1, 7.8, 11.4, 13.3, 13.4, 15.2_
 
