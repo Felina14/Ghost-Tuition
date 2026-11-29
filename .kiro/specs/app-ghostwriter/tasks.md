@@ -187,20 +187,20 @@
     - Needs real children, a parent or guardian's consent and a phone or tablet. Use Practice_Test_Mode (task 11) to collect rows, never store anything beyond the six fields, and keep the starting values until measured. Update the constants and their comments with what was observed.
     - _Requirements: 4.9, 15.10, 17.4_
 
-- [ ] 10. Registration, theme and static checks
-  - [ ] 10.1 Write `index.ts` (depends on tasks 3, 4, 5, 6)
+- [x] 10. Registration, theme and static checks
+  - [x] 10.1 Write `index.ts` (depends on tasks 3, 4, 5, 6)
     - `registerApp('ghostwriter', {strokeChecker: {checker, targetFor}, transcriptChecker: {checker: sayChecker, targetFor: sayTargetFor}, recap: recapGenerator, nonCameraPath: true})`. No Interpreter, no frame Checker, no `onAppEvent` (design Decision 2). Import `./theme.css`.
     - _Requirements: 1.8, 14.1_
-  - [ ] 10.2 Write `theme.css`
+  - [x] 10.2 Write `theme.css`
     - Override only `--accent-warm` and decoration (a faint floating-dots pattern using token colours and `currentColor`). No colour, radius, font or shadow outside the tokens and no `letter-spacing`. The Tamil line-height of at least 1.7 and the font stack come from the Skeleton.
     - _Requirements: 12.1 to 12.9_
-  - [ ] 10.3 Write the Skeleton contract test
+  - [x] 10.3 Write the Skeleton contract test
     - `registerApp('ghostwriter', ...)` succeeds; the stroke and transcript Checkers register in their slots; `targetFor` takes the second argument. If G1 is not in the Skeleton yet, skip with a visible `todo` naming G1.
     - _Requirements: 1.8, 16.2_
-  - [ ] 10.4 Write the boundary and style scans (P18, P20)
+  - [x] 10.4 Write the boundary and style scans (P18, P20)
     - Scan `apps/ghostwriter/**` for `@mediapipe`, `getUserMedia`, `mediaDevices`, `AudioContext`, `WebSocket`, `/server`, `Date`, `Math.random` and deep `skeleton/<internal>` paths; scan `theme.css` for colour literals, radius, font family, shadow and `letter-spacing`, and that it overrides only `--accent-warm`. Synthetic bad files prove each scan fires.
     - _Requirements: 1.10, 12.3, 12.4, 16.1, 16.5, 18.16, 18.18_
-  - [ ] 10.5 Write the tone test
+  - [x] 10.5 Write the tone test
     - Scan every spoken or shown string the App supplies (hints, step prompts, Item prompts, `description`, recap lines) for the banned words as whole words and for text that blames or mocks. No "Boo!" opener appears in a step prompt or recap line.
     - _Requirements: 9.3, 9.5, 18.14_
 

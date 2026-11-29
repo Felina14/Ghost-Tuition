@@ -1,0 +1,30 @@
+/*
+ * Ghost Writer theme (design.md "Theme", app-ghostwriter Req 12). Decoration only, scoped to this App's stage.
+ * It overrides no token and defines no colour, radius, font, shadow or letter spacing of its own: every value is a shared token (--bones-*).
+ * Ghost Writer keeps the Skeleton's amber primary button, mint learner strokes, bone-white ghost and guide, and its font stack and Tamil line height
+ * (theme.md wins over any style skill). The one token an App theme may override, --bones-accent-warm, is left as it is.
+ *
+ * A faint scatter of small dots, like little drifting lights, sits in the top corner of each panel, behind the content, so it never covers a control,
+ * the writing area or the guide. It is static: no animation, so nothing changes under prefers-reduced-motion.
+ */
+[data-app='ghostwriter'] .bones-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-app='ghostwriter'] .bones-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block-start: var(--bones-space-3);
+  inset-inline-end: var(--bones-space-3);
+  width: var(--bones-space-5);
+  height: var(--bones-space-3);
+  color: var(--bones-decor-2);
+  background:
+    radial-gradient(circle at 20% 60%, currentColor 0 12%, transparent 16%),
+    radial-gradient(circle at 55% 25%, currentColor 0 10%, transparent 14%),
+    radial-gradient(circle at 85% 70%, currentColor 0 14%, transparent 18%);
+  opacity: 0.4;
+  pointer-events: none;
+}
