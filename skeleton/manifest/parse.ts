@@ -1,6 +1,6 @@
 import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
 import type { JsonObject } from '../types/judging';
-import type { Citation, Item, ItemNotice, LessonManifest, Level, PassCriteria, ZoneGuideSpec } from '../types/lesson';
+import type { Citation, GuideMode, Item, ItemNotice, LessonManifest, Level, PassCriteria, ZoneGuideSpec } from '../types/lesson';
 import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
 import type { SpeechLanguage } from '../types/transcript';
@@ -8,7 +8,7 @@ import type { IconId } from '../ui/icons';
 import { MAX_TAKES_PER_ITEM } from '../constants';
 import type { AnyIconId } from '../ui/icons';
 import { checkSteps, parseSteps, stepNounProblem } from './steps';
-import { allowsNoLandmarkers, noteProblem, validateCardFields, validateInputFields, validateLandmarkerMode, validateNoteFields, validateNotices, validateZoneFields, type ManifestError } from './validate';
+import { allowsNoLandmarkers, validateGuideModes, noteProblem, validateCardFields, validateInputFields, validateLandmarkerMode, validateNoteFields, validateNotices, validateZoneFields, type ManifestError } from './validate';
 
 export interface ManifestContext {
   /** Recording paths found at build time, written as they appear in `item.recording`. */
@@ -26,7 +26,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'coach', 'practiceTest', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'coach', 'practiceTest', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -235,6 +235,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   errors.push(...validateCardFields(doc));
   errors.push(...validateZoneFields(doc));
   errors.push(...validateNoteFields(doc));
+  errors.push(...validateGuideModes(doc));
 
   // 3. requiredHands.
   const rh = doc['requiredHands'];
@@ -300,6 +301,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['speechLanguages'] !== undefined ? { speechLanguages: doc['speechLanguages'] as SpeechLanguage[] } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
+    ...(doc['guideModes'] !== undefined ? { guideModes: { ...(doc['guideModes'] as Record<string, GuideMode>) } } : {}),
     ...(doc['stepNoun'] !== undefined ? { stepNoun: (doc['stepNoun'] as string).trim() } : {}),
     supportLevels: supportLevels as string[],
     ...(doc['initialSupport'] !== undefined ? { initialSupport: doc['initialSupport'] as string } : {}),

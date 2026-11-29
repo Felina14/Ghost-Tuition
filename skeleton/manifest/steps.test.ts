@@ -153,3 +153,46 @@ describe('round trip', () => {
     expect(printManifest(plain.manifest as LessonManifest)).not.toContain('steps');
   });
 });
+
+describe('guideModes (app-ghostwriter task 7.2)', () => {
+  const withModes = (modes: unknown): Doc => doc([strokeStep(), sayStep()], { supportLevels: ['traced', 'dotted', 'free'], guideModes: modes });
+
+  it('accepts a mode for declared support levels, and an absent field', () => {
+    const r = parse(withModes({ traced: 'full', dotted: 'dotted', free: 'none' }));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.manifest.guideModes).toEqual({ traced: 'full', dotted: 'dotted', free: 'none' });
+    expect(parse(withModes({ free: 'none' })).ok).toBe(true);
+    const plain = parse(doc([strokeStep()]));
+    expect(plain.ok && plain.manifest.guideModes).toBeFalsy();
+  });
+
+  const bad: [string, unknown, string][] = [
+    ['an unknown mode', { traced: 'bold' }, 'guideModes.traced'],
+    ['a mode that is not text', { traced: 3 }, 'guideModes.traced'],
+    ['a level that is not declared', { expert: 'none' }, 'guideModes.expert'],
+    ['a list', ['full'], 'guideModes'],
+    ['text', 'full', 'guideModes'],
+    ['null', null, 'guideModes'],
+  ];
+  it.each(bad)('rejects %s, naming the field path', (_n, modes, path) => {
+    expect(errorsOf(withModes(modes)).map((e) => e.path)).toContain(path);
+  });
+
+  it('round trips, with the field printed before the step noun', () => {
+    const r = parse(withModes({ traced: 'full', dotted: 'dotted', free: 'none' }));
+    if (!r.ok) throw new Error('parse');
+    const printed = printManifest(r.manifest);
+    expect(printed).toContain('"guideModes"');
+    const again = parseManifest(printed, ctx);
+    expect(again.ok && again.manifest).toEqual(r.manifest);
+    fc.assert(
+      fc.property(fc.record({ traced: fc.constantFrom('full', 'dotted', 'none'), dotted: fc.constantFrom('full', 'dotted', 'none'), free: fc.constantFrom('full', 'dotted', 'none') }), (modes) => {
+        const first = parse(withModes(modes));
+        expect(first.ok).toBe(true);
+        if (!first.ok) return;
+        const second = parseManifest(printManifest(first.manifest), ctx);
+        expect(second.ok && second.manifest).toEqual(first.manifest);
+      }),
+    );
+  });
+});

@@ -123,6 +123,22 @@ export const GUIDE_MAX_ALTERNATIVES = 3;
 /** Longest `stepNoun`, in characters. A single short word such as "Letter" or "Move". */
 export const STEP_NOUN_MAX_CHARS = 20;
 
+// Stroke guide (the guide and demonstration of an Item step, G2).
+
+/** The longer side of the guide fills this fraction of the shorter side of the canvas. A letter that fills 80% leaves a margin all round, so a child's wobble past the line still lands on the canvas. */
+export const GUIDE_FILL = 0.8;
+/** Milliseconds of the demonstration per unit of stroke length (the Glyph's longer side is 1). 1500 ms for a full-height stroke is slow enough for a 4 to 8 year old to follow with a finger, and still under two seconds. */
+export const GUIDE_DEMO_MS_PER_UNIT = 1500;
+/** The shortest a demonstrated stroke takes. A tiny tick would otherwise flash past; 600 ms is well over the 333 ms of three changes a second. */
+export const GUIDE_DEMO_MIN_STROKE_MS = 600;
+/** The longest a demonstrated stroke takes. A long curve at the pace above would drag; 2500 ms keeps a child's attention. */
+export const GUIDE_DEMO_MAX_STROKE_MS = 2500;
+/** The pause between two demonstrated strokes, so the learner sees where one ends and the next begins. */
+export const GUIDE_DEMO_GAP_MS = 500;
+/** A guide stroke shorter than this (in guide units, the longer side being 1) is a dot: its caption says "make a small dot" and it has no arrow. About the size of a fingertip mark on a letter. */
+export const GUIDE_DOT_LENGTH = 0.06;
+
+
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
 // Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
 

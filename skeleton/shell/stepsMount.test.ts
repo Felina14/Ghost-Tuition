@@ -63,7 +63,7 @@ const steps = (): ItemStep[] => [
   { slot: 'stroke', label: 'p2', guide: { strokes: [{ points: [[0, 0], [1, 1]] }] } },
   { slot: 'transcript', label: 'Say it', language: 'ta-IN', prompt: 'Now say it' },
 ];
-const manifest = (withSteps = true): LessonManifest => ({
+const manifest = (withSteps = true, guideModes?: LessonManifest['guideModes']): LessonManifest => ({
   id: 'demo',
   title: 'Demo',
   description: 'd',
@@ -73,18 +73,19 @@ const manifest = (withSteps = true): LessonManifest => ({
   speechLanguages: ['en-IN', 'ta-IN'],
   stepNoun: 'Letter',
   supportLevels: ['s'],
+  ...(guideModes ? { guideModes } : {}),
   items: [{ id: 'w', label: 'w', pass: { consecutiveCorrect: 5 }, target: { say: 'ok' }, ...(withSteps ? { steps: steps() } : {}) } as Item],
   levels: [{ id: 'L', items: ['w'] }],
 });
 
-function mount(withSteps = true) {
+function mount(withSteps = true, guideModes?: LessonManifest['guideModes'], extra: Partial<LessonManifest> = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
   const strokeCalls: unknown[] = [];
   const stroke: Checker<never, 'stroke'> = { check: (input) => (strokeCalls.push(input), input.strokes.length >= 1 ? { status: 'correct' } : WRONG) };
   const say: Checker<never, 'transcript'> = { check: (input) => (input.text === 'ok' ? { status: 'correct' } : { status: 'uncertain' }) };
-  const m0 = manifest(withSteps);
+  const m0: LessonManifest = { ...manifest(withSteps, guideModes), ...extra };
   const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: 'demo', title: 'Demo', description: 'd', manifest: m0, path: '/apps/demo/lesson.json' },
@@ -182,5 +183,57 @@ describe('the step progress on the lesson screen (Req 5.7, 8.1, 13.4, 13.8)', ()
     const t = mount(false);
     expect(t.line().hidden).toBe(true);
     expect(t.line().textContent).toBe('');
+  });
+});
+
+describe('the stroke guide on the lesson screen (app-ghostwriter task 7.3)', () => {
+  it('puts a guide canvas over the Touch_Canvas, never taking the pointer, and a "Show me again" button next to the writing', () => {
+    const t = mount();
+    const stack = t.container.querySelector('.bones-guide-stack') as HTMLElement;
+    expect(stack).not.toBeNull();
+    const kids = [...stack.children].map((c) => c.className);
+    expect(kids).toEqual(['bones-touch-canvas', 'bones-guide-canvas']); // the guide is drawn over the trail
+    expect(stack.querySelector('.bones-guide-canvas')?.getAttribute('aria-hidden')).toBe('true');
+    expect(t.by('Show me again')).toBeDefined();
+    const guide = t.container.querySelector('.bones-guide') as HTMLElement;
+    expect(guide.hidden).toBe(false);
+    expect([...guide.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Start at dot 1 and go down and to the right']);
+  });
+
+  it('writing still works through the stack: drawing and Done move to the next step', () => {
+    const t = mount();
+    write(t);
+    expect(t.line().textContent).toBe('Letter 2 of 2: p2');
+  });
+
+  it('the guide of the support level: the mode none hides the caption list but keeps "Show me again" and plays the captions', () => {
+    const t = mount(true, { s: 'none' });
+    const guide = t.container.querySelector('.bones-guide') as HTMLElement;
+    expect((guide.querySelector('ol') as HTMLElement).hidden).toBe(true);
+    t.by('Show me again').click();
+    expect((guide.querySelector('ol') as HTMLElement).hidden).toBe(false);
+    expect(guide.querySelector('.bones-guide-now')?.textContent).toBe('Start at dot 1 and go down and to the right');
+  });
+
+  it('the guide follows the step: the saying step has no guide, and the control hides', () => {
+    const t = mount();
+    write(t);
+    write(t);
+    expect((t.container.querySelector('.bones-guide') as HTMLElement).hidden).toBe(true);
+  });
+
+  it('an air-pen App also gets a guide canvas over the learner view', () => {
+    const t = mount(true, undefined, { landmarkers: ['hands'], normalisation: 'hand', inputs: ['air', 'voice'] });
+    const over = t.container.querySelector('.bones-you-stack > .bones-guide-canvas') as HTMLCanvasElement;
+    expect(over).not.toBeNull();
+    expect(over.width).toBe(480);
+    expect(t.container.querySelector('.bones-guide-stack')).toBeNull(); // no touch canvas, so no stack
+    expect(t.by('Show me again')).toBeDefined();
+  });
+
+  it('an Item with steps but no guide, and an Item without steps, have no guide canvas or control', () => {
+    const t = mount(false);
+    expect(t.container.querySelector('.bones-guide-stack')).toBeNull();
+    expect(t.container.querySelector('.bones-guide')).toBeNull();
   });
 });

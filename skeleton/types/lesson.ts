@@ -50,6 +50,9 @@ export type PassCriteria =
   | { readonly consecutiveCorrect: number }
   | { readonly correctOf: { readonly correct: number; readonly attempts: number } };
 
+/** How much of a step's guide is drawn: the whole guide with start points and arrows, a dotted outline with the start points, or nothing. */
+export type GuideMode = 'full' | 'dotted' | 'none';
+
 /** What a step of an Item waits for: a written attempt (`stroke`, judged at Done) or a spoken or typed answer (`transcript`). */
 export type StepSlot = 'stroke' | 'transcript';
 
@@ -168,6 +171,8 @@ export interface LessonManifest {
   readonly coach?: CoachSkinId;
   /** Allows practice-test mode for this App. It still needs the hidden `?test=1` query to turn on (practice-test mode, Req 21). */
   readonly practiceTest?: boolean;
+  /** Which guide mode each support level shows. Keys are declared `supportLevels`. Absent: every level shows the full guide. */
+  readonly guideModes?: Readonly<Record<string, GuideMode>>;
   /** The noun of the step progress line, "Step" by default ("Letter 2 of 4"). */
   readonly stepNoun?: string;
   /** Ordered from most support to least support. */

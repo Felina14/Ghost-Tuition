@@ -128,16 +128,16 @@
     - _Requirements: 1.11, 16.3_
 
 - [ ] 7. Skeleton G2: stroke guide (generic)
-  - [ ] 7.1 Implement the pure guide model in `skeleton/strokes/guide.ts`
+  - [x] 7.1 Implement the pure guide model in `skeleton/strokes/guide.ts`
     - From `steps[i].guide` and the manifest's `guideModes`: for a support level, the display mode (`full`, `dotted`, `none`), the numbered start points, direction arrows, the captions from each stroke's `says`, and the demonstration sequence. Validate coordinates in 0..1. No DOM.
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
-  - [ ] 7.2 Add `guideModes` to the manifest types and parser
+  - [x] 7.2 Add `guideModes` to the manifest types and parser
     - Keys must be declared `supportLevels`; values `full`, `dotted` or `none`; errors name the path. Round trip as before.
     - _Requirements: 7.4, 16.2_
-  - [ ] 7.3 Draw the guide on the Touch_Canvas and the air-pen view
+  - [x] 7.3 Draw the guide on the Touch_Canvas and the air-pen view
     - Behind the thin `CanvasLike` interface. Bone-white with the soft glow, numbered start points ("1", "2"), arrows by shape, the caption text for each stroke ("Start at the dot and go down"), contrast of at least 3:1 in `dotted` mode. A "Show me again" control (keyboard-operable, visible focus, 48 px) plays the strokes in order with captions at every level. Under `prefers-reduced-motion`, a static numbered sequence with the same captions replaces the animation. No flash faster than 3 per second. Tokens only.
     - _Requirements: 7.1, 7.2, 7.3, 7.5, 7.7, 13.1, 13.5, 13.6_
-  - [ ] 7.4 Write the tests for the guide
+  - [x] 7.4 Write the tests for the guide
     - Property: for every guide and support level, the model has one numbered start point per stroke, numbers run from 1 in order, every stroke has a caption or a generic fallback, and `none` draws nothing. Unit tests: a fake `CanvasLike` records calls; reduced motion draws no animation frame; the control has an accessible name and a text label.
     - _Requirements: 7.1 to 7.5, 7.7, 13.1_
   - [ ] 7.5 Check the guide at 320, 900 and 1280 px and in `dotted` mode **(needs human)**

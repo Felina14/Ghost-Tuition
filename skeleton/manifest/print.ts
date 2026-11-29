@@ -51,6 +51,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.speechLanguages ? { speechLanguages: [...m.speechLanguages] } : {}),
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
     ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),
+    ...(m.guideModes ? { guideModes: { ...m.guideModes } } : {}),
     ...(m.stepNoun !== undefined ? { stepNoun: m.stepNoun } : {}),
     supportLevels: [...m.supportLevels],
     ...(m.initialSupport !== undefined ? { initialSupport: m.initialSupport } : {}),

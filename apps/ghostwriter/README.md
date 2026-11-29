@@ -11,7 +11,7 @@ Checked in task 1.1 against `skeleton/index.ts`, the manifest parser, `session/c
 | # | Addition | Exists? | Where / what is missing |
 |---|---|---|---|
 | G1 | Ordered steps: `Item.steps`, a step state in the session controller, `targetFor(item, ctx)` with a second argument | **Built (task 6)** | `skeleton/session/steps.ts` (reducer), `skeleton/manifest/steps.ts` (parser), `slots/router.ts` (step gating), `session/controller.ts` (wiring). An Item with `steps` needs no hand recording. `stepNoun` in the manifest sets the progress word ("Letter"). `StepContext` is exported by `skeleton/index.ts`. |
-| G2 | Stroke guide and `guideModes` | No | No guide drawing, no `guideModes` in `LessonManifest`. Built by task 7. |
+| G2 | Stroke guide and `guideModes` | **Built (task 7)** | `skeleton/strokes/guide.ts` (model), `guideDraw.ts` (drawing on a `CanvasLike`), `guideView.ts` (control and demonstration); `guideModes` is parsed and printed with the manifest. The visual check at 320, 900 and 1280 px is task 7.5 (needs human). |
 | G3 | `beatBpm` on `RecapRequest`, beat player, read recap aloud | No | `RecapRequest` has only `plainText` and `creativeStyle`; no beat player or recap-speech event in `skeleton/voice/events.ts`. Built by task 8. |
 | G4 | Step progress text | **Built (task 6.4)** | The progress line, the live-region text after each finished step, the step prompt, and the talk control's language preselect are on the lesson screen. |
 

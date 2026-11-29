@@ -1431,3 +1431,47 @@
     }
   }
 }
+
+/* The stroke guide: a canvas over the writing area that never takes the pointer, and the "Show me again" control with its captions. */
+.bones-guide-stack {
+  position: relative;
+  width: 100%;
+  max-width: 800px;
+}
+
+.bones-guide-stack > .bones-guide-canvas,
+.bones-you-stack > .bones-guide-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.bones-guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+}
+
+.bones-guide > .bones-btn {
+  align-self: flex-start;
+}
+
+.bones-guide-captions {
+  margin: 0;
+  padding-left: var(--bones-space-5);
+  color: var(--bones-text);
+  line-height: 1.7;
+}
+
+.bones-guide-captions > li[aria-current='step'] {
+  outline: 2px solid var(--bones-bone);
+  outline-offset: 2px;
+  border-radius: var(--bones-radius-sm);
+}
+
+.bones-guide-now {
+  margin: 0;
+  color: var(--bones-text-muted);
+}

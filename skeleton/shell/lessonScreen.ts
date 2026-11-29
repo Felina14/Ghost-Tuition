@@ -32,6 +32,8 @@ import type { Clock } from '../clock';
 import type { Item, Recording, StepContext } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
 import { STEP_NOTICE_TEXT } from '../session/steps';
+import { guideModeFor } from '../strokes/guide';
+import { canvasTarget, createGuideView, type GuideTarget, type GuideView } from '../strokes/guideView';
 import { bundledRecordings } from './discovery';
 import { demonstrationPaths, loadTakes } from './takes';
 import { citationLine, demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
@@ -212,6 +214,20 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       youStack.append(zoneGuide.element);
     }
     youStack.append(learnerCanvas);
+    // The stroke guide (G2): a canvas over the writing area that never takes the pointer. The air-pen view gets one over the learner canvas.
+    const hasGuides = m.items.some((it) => it.steps?.some((st) => st.guide !== undefined) === true);
+    const guideTargets: GuideTarget[] = [];
+    let guideView: GuideView | null = null;
+    const newGuideCanvas = (width: number, height: number): HTMLCanvasElement => {
+      const c = doc.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      c.className = 'bones-guide-canvas';
+      c.setAttribute('aria-hidden', 'true');
+      guideTargets.push(canvasTarget(c));
+      return c;
+    };
+    if (hasGuides && usesAir) youStack.append(newGuideCanvas(480, 420));
     if (!hasCamera) youStack.append(cameraPlaceholder(doc, reg?.nonCameraPath || m.landmarkers.length === 0 ? 'No camera needed here. Use the controls below.' : 'The camera is off.'));
     const calibrationHost = doc.createElement('div');
     calibrationHost.className = 'bones-calibration-host';
@@ -377,14 +393,27 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       inputHost.append(board.element);
     }
     if (usesTouch) {
-      touch = mountTouchCanvas(doc, board ? board.stack : inputHost, {
+      // The guide canvas sits over the Touch_Canvas in the same box, so the guide and the writing share one place.
+      let touchRoot: HTMLElement = board ? board.stack : inputHost;
+      let guideStack: HTMLElement | null = null;
+      if (hasGuides && !board) {
+        guideStack = doc.createElement('div');
+        guideStack.className = 'bones-guide-stack';
+        inputHost.append(guideStack);
+        touchRoot = guideStack;
+      }
+      touch = mountTouchCanvas(doc, touchRoot, {
         label: 'Write your answer here with your finger',
         store,
         initialActive: gateActive(),
         colors: { line: accent },
         ...(board ? { pixelWidth: 600, pixelHeight: 600 } : {}),
-        onStroke: (stroke) => controller.onStroke(stroke),
+        onStroke: (stroke) => {
+          guideView?.onLearnerStroke();
+          controller.onStroke(stroke);
+        },
       });
+      guideStack?.append(newGuideCanvas(800, 600));
     }
     let lastLive: string | null = null;
     let invalidBoardReported = false;
@@ -421,8 +450,29 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     refreshPrompt();
     const offPrompt = controller.subscribe(refreshPrompt);
     if (usesAir) {
-      airPen = createAirPenController({ penHand: m.penHand ?? DEFAULT_PEN_HAND, store, initialActive: gateActive(), onStroke: (stroke) => controller.onStroke(stroke) });
+      airPen = createAirPenController({
+        penHand: m.penHand ?? DEFAULT_PEN_HAND,
+        store,
+        initialActive: gateActive(),
+        onStroke: (stroke) => {
+          guideView?.onLearnerStroke();
+          controller.onStroke(stroke);
+        },
+      });
       penControl = renderPenControl(doc, inputHost, airPen);
+    }
+    if (hasGuides && guideTargets.length > 0) {
+      const colors = readColors(win.getComputedStyle ? win.getComputedStyle(canvas) : { getPropertyValue: () => '' });
+      const fontStack = (win.getComputedStyle ? win.getComputedStyle(canvas).getPropertyValue('--bones-font-display').trim() : '') || 'system-ui, sans-serif';
+      guideView = createGuideView({
+        doc,
+        targets: guideTargets,
+        colors: { line: colors.bone, number: colors.surface, glow: colors.glow, font: fontStack },
+        reducedMotion: reduced.current,
+        scheduler: { request: (cb) => win.requestAnimationFrame(() => cb(clock.now())), cancel: (h) => win.cancelAnimationFrame(h) },
+        now: () => clock.now(),
+      });
+      inputHost.append(guideView.element);
     }
     if (usesTouch || usesAir) {
       strokeControls = renderStrokeControls(doc, inputHost, {
@@ -479,6 +529,16 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         if (st.announce.length > 0) live.announce(st.announce);
       }
     };
+    const refreshGuide = (): void => {
+      if (!guideView) return;
+      const v = controller.view();
+      const item = v.currentItem;
+      const index = v.step?.index ?? 0;
+      const step = item?.steps?.[index];
+      guideView.setStep(step?.guide, `${item?.id ?? ''}#${index}`, guideModeFor(m.guideModes, m.supportLevels[v.lesson.supportLevel]));
+    };
+    refreshGuide();
+    const offGuide = controller.subscribe(refreshGuide);
     refreshStep();
     const offStep = controller.subscribe(refreshStep);
     const setInputsActive = (active: boolean): void => {
@@ -732,6 +792,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         reduced.stop();
         offPrompt();
         offStep();
+        offGuide();
+        guideView?.destroy();
         promptStage?.destroy();
         offBoard();
         board?.destroy();

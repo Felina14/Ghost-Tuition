@@ -210,6 +210,20 @@ export function noteProblem(v: unknown): string | null {
  * Validates the optional root fields `demoSpeeds` and `lessonNotes` (K6, K7). `demoSpeeds` maps declared support levels to a
  * speed within [PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_MAX]; `lessonNotes` is a list of at most MAX_LESSON_NOTES notes. Every error names its field path.
  */
+/** Validates the optional root field `guideModes`: it maps declared support levels to `full`, `dotted` or `none`. Every error names its path. */
+export function validateGuideModes(doc: Readonly<Record<string, unknown>>): ManifestError[] {
+  const modes = doc['guideModes'];
+  if (modes === undefined) return [];
+  if (typeof modes !== 'object' || modes === null || Array.isArray(modes)) return [{ path: 'guideModes', message: 'guideModes must be an object mapping a support level to full, dotted or none' }];
+  const errors: ManifestError[] = [];
+  const levels = Array.isArray(doc['supportLevels']) ? (doc['supportLevels'] as unknown[]) : [];
+  for (const [key, value] of Object.entries(modes as Record<string, unknown>)) {
+    if (!levels.includes(key)) errors.push({ path: `guideModes.${key}`, message: `"${key}" is not a declared support level` });
+    if (value !== 'full' && value !== 'dotted' && value !== 'none') errors.push({ path: `guideModes.${key}`, message: `Invalid guide mode ${show(value)}. Use "full", "dotted" or "none"` });
+  }
+  return errors;
+}
+
 export function validateNoteFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
   const errors: ManifestError[] = [];
   const initial = doc['initialSupport'];
