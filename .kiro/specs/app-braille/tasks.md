@@ -164,17 +164,17 @@
     - A fixture two-step commit Item run through write, read, mistake, pause and flagged chord sequences. P17: Lesson_State, captions and Voice_Events are identical with practice-test mode off, on, and on with a throwing recorder; CSV and JSON parse back to the records; the tally equals the counts; both write and read results appear as rows of the same `itemId`; a pause and a `chord-discarded` give no row.
     - _Requirements: 6.6, 8.4, 8.5, 11.4 to 11.6, 17.1 to 17.9, 19.18_
 
-- [ ] 11. Lesson content, registration and theme (App)
-  - [ ] 11.1 Write `apps/braille/lesson.json` with the 26 Items and three Levels
+- [x] 11. Lesson content, registration and theme (App)
+  - [x] 11.1 Write `apps/braille/lesson.json` with the 26 Items and three Levels
     - `id`, `title`, `description`, `icon: dots`, `audience`, `order`, `practiceTest: true`, `coach: bones`, `landmarkers: ["hands"]`, `normalisation: hand`, `requiredHands: ["left","right"]`, `inputs: ["voice"]`, `speechLanguages: ["en-US"]`, `keys`, `pad`, `readout`, `supportLevels: ["guided","unguided"]`, `lessonNotes` with the practice-companion and "not reading by touch" note, `levels` a-j, k-t, u-z, and per Item the `target.dots`, the `illustration` (shapes `on` exactly for the pattern), the two `steps` (write: `event`, `commit`; read: `transcript`, `accepts: ["event"]`, `commit`, `language: en-US`) and the fallback prompts. Generate the file from `patterns.ts` with a one-off script and do not keep the script. Do not hand-edit the dots.
     - _Requirements: 1.2 to 1.7, 5.1, 11.1, 11.2, 11.4, 13.3, 13.4, 13.7, 18.1_
-  - [ ] 11.2 Write `apps/braille/index.ts`
+  - [x] 11.2 Write `apps/braille/index.ts`
     - `registerApp('braille', { interpreter, onAppEvent, transcriptChecker, promptFor, noticeFor, recap, nonCameraPath: true })` with no other code.
     - _Requirements: 1.8, 1.10, 4.4, 15.1, 15.4_
-  - [ ] 11.3 Write `apps/braille/theme.css`
+  - [x] 11.3 Write `apps/braille/theme.css`
     - Override only `--bones-accent-warm` and decoration Tokens. No other colour, no `letter-spacing`.
     - _Requirements: 13.1, 13.2_
-  - [ ] 11.4 Write the App property and unit tests
+  - [x] 11.4 Write the App property and unit tests
     - P16 manifest (26 Items, three Levels, each Item in one Level, targets and illustrations equal to the pattern, `inputs` without `air` and `touch`, keys, pad and readout, parser round trip); P18 boundary scan of `apps/braille/**` and of `/skeleton` for the forbidden strings; P19 every constant has a comment and appears in the design table; P20 theme scan; a contract test that `registerApp('braille', ...)` succeeds with the third `onAppEvent` argument and the hooks.
     - _Requirements: 1.2 to 1.11, 13.2, 15.1, 15.4, 16.1 to 16.4, 19.17, 19.19, 19.20, 19.21_
 

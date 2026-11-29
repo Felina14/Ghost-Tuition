@@ -4,7 +4,7 @@ import * as c from '../constants';
 
 const DESIGN = readFileSync(new URL('../../../.kiro/specs/app-braille/design.md', import.meta.url), 'utf8');
 
-describe('braille constants (Req 3.11, 19.20)', () => {
+describe('P19: braille constants have a rationale comment and are in the design table (Req 3.11, 19.20)', () => {
   it('has a rationale comment directly above every exported constant', () => {
     const lines = readFileSync(new URL('../constants.ts', import.meta.url), 'utf8').split('\n');
     let seen = 0;

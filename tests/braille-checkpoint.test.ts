@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // Checkpoint for spec app-braille (task 7: pure logic complete). It makes the checkpoint lasting: it fails if a property of the pure logic goes missing, if
 // tasks.md or design.md point at a requirement that does not exist, if a test lowers the run count, or if the pure modules reach for a camera, a clock or the
-// network. The App-wide scans (P16 and P18 to P20) belong to task 11 and are not required here.
+// network. All 28 properties are required from task 11 on.
 
 const root = new URL('..', import.meta.url).pathname;
 const read = (p: string): string => readFileSync(join(root, p), 'utf8');
@@ -58,8 +58,8 @@ function criteriaCounts(): Map<number, number> {
   return counts;
 }
 
-/** The properties whose code exists after task 10 and must have a test. P16 and P18 to P20 are the App-wide checks (task 11). */
-const PURE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 21, 22, 23, 24, 25, 26, 27, 28];
+/** The properties whose code exists after task 11 and must have a test: all 28. */
+const PURE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28];
 
 describe('app-braille checkpoint: pure logic is complete', () => {
   it('has the 28 properties in design.md, each with a number and a requirement list', () => {
@@ -71,10 +71,6 @@ describe('app-braille checkpoint: pure logic is complete', () => {
   it.each(PURE)('has a test titled with P%i in the App or the Skeleton tests', (n) => {
     const hit = titles.filter((t) => new RegExp(`\\bP${n}\\b`).test(t.title));
     expect(hit.length, `no describe or it title names P${n}`).toBeGreaterThan(0);
-  });
-
-  it('does not require the App-wide checks yet, and says where they come from', () => {
-    expect(tasks).toMatch(/11\.4 Write the App property and unit tests/);
   });
 
   it('points every requirement number in tasks.md at a criterion that exists', () => {
@@ -141,7 +137,7 @@ describe('app-braille checkpoint: pure logic is complete', () => {
     for (const f of files) expect(read(f), f).not.toMatch(/AKIA[0-9A-Z]{16}|aws_secret_access_key|-----BEGIN [A-Z ]*PRIVATE KEY-----/i);
   });
 
-  it('has Task 1 to 7 and 9 to 10 marked done in tasks.md where they have no open human check', () => {
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 10]) expect(tasks, `task ${n}`).toMatch(new RegExp(`^- \\[x\\] ${n}\\. `, 'm'));
+  it('has Task 1 to 7, 10 and 11 marked done in tasks.md (8 and 9 each keep one human check open)', () => {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11]) expect(tasks, `task ${n}`).toMatch(new RegExp(`^- \\[x\\] ${n}\\. `, 'm'));
   });
 });
