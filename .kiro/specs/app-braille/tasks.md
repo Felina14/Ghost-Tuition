@@ -1,0 +1,217 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product, sign-accuracy where it applies to claims about teachers). No App names, App ids, letters of the Items, `Braille`, `Perkins` or `chord`-specific tables in `/skeleton` (Req 1.11, 15.2). No `any` in the public API types. Apps import only from `skeleton/index.ts`.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/app-braille/requirements.md`. `P<n>` refers to the numbered Correctness Properties P1 to P28 in `.kiro/specs/app-braille/design.md`. `G1` to `G7` are the Skeleton additions of the "Skeleton additions (design findings)" table in the same design. Skeleton-core and skeleton-extensions properties stay in place and must keep passing.
+- Each property is one fast-check test, in a file next to the module it tests (the App's in `apps/braille/tests/`, the Skeleton's beside the Skeleton module), run with at least 100 cases. `numRuns` is set once by `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test.
+- Pure logic is written and tested first. Browser-bound code (key and pointer events, DOM, focus, speech) sits behind the thin interfaces the Skeleton already uses (`Clock`, a fake `Document` or DOM target, `SocketLike`) so tests run in Node with no camera, microphone, network or AWS call (Req 19.1).
+- Every named constant is added with a rationale comment from the design's constants table: the App's to `apps/braille/constants.ts`, the Skeleton's to `skeleton/constants.ts` (Req 3.11, 19.20).
+- Before building any Skeleton addition (G1 to G7), look for an existing equivalent in `skeleton/index.ts` and reuse it (Req 15.2, 15.5). Skeleton additions are generic, tested with fixture manifests that use made-up ids (never this App), and exposed only through `skeleton/index.ts`. Existing Skeleton behaviour is changed only where `design.md` says so. Keep all existing tests passing after every task.
+- Judging stays deterministic. A Transcript, a notice, a prompt, an illustration or a readout never decides a verdict, and nothing in this App feeds model output back into a judgement (Req 6.8, 9.6).
+- Verify current API details with Context7 (Vitest, fast-check, Pointer Events and KeyboardEvent, MediaPipe hand landmark indices) before writing the code that depends on them, as `tech.md` requires.
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real camera, microphone, AWS credentials, a human visual or listening check, or a Braille teacher or user. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task unless the user asks. Never write a credential or secret into a file.
+
+## Tasks
+
+- [ ] 1. Constants, types and the design-phase checks
+  - [ ] 1.1 Check what the Skeleton already has for G1 to G7 and for practice-test mode
+    - Read `skeleton/index.ts`, `skeleton/types/`, `session/controller.ts`, `session/steps.ts`, `shell/lessonScreen.ts`, `practice/*`. Record in a short note at the top of the matching task which additions are already present and are reused. Confirm the existing practice-test mode covers Req 17.3 to 17.9 and note whether rows from a `commit` step go through the same observer path.
+    - _Requirements: 15.2, 15.5, 17.1_
+  - [ ] 1.2 Add the App constants to `apps/braille/constants.ts`
+    - `FINGER_REST_REACH`, `TAP_DOWN_DEPTH`, `TAP_UP_DEPTH`, `TAP_DEBOUNCE_MS`, `CHORD_RELEASE_MS`, `CHORD_MAX_MS`, `GAP_FLAG_MS`, `MIN_HAND_LANDMARKS`, `FINGER_JOINTS`, `REPEAT_SLOW_PAUSE_MS`, `REPEAT_MISTAKES_FOR_SLOW`, each with its rationale comment and the note that tap values are first guesses **(needs human)** to tune. Re-use the Skeleton's `MAX_RECAP_CHARS`.
+    - _Requirements: 3.11, 10.6, 12.2_
+  - [ ] 1.3 Add the Skeleton constants to `skeleton/constants.ts`
+    - `PAD_MIN_HIT_PX` (64), `MAX_DECLARED_KEYS`, `HAND_NOTICE_MS`, each with a rationale comment, and extend `skeleton/constants.test.ts` so each has a comment and a value in range. Make sure none of the declared-key defaults clash with `PEN_KEY` and `TALK_KEY`.
+    - _Requirements: 4.6, 5.2, 9.3, 15.2_
+  - [ ] 1.4 Extend the Skeleton types (type-only, no `any`)
+    - `InterpreterInput` gains `{kind:'key-up', t, key}` and `repeat?: true` on `key`. `Interpreter.indicators?(state)`. `StepSlot` gains `event`. `ItemStep` gains `accepts?` and `commit?`. `StepContext` gains `support`. `AppRegistration.onAppEvent` gains the optional `StepContext` argument, and `promptFor` and `noticeFor` are added. Manifest types gain `keys`, `pad`, `readout` and the Item `illustration` (shapes with `id`, `kind`, `x`, `y`, `label`, `part`, `on`). Everything optional, so existing Apps keep compiling.
+    - _Requirements: 4.6, 5.1, 7.8, 11.4, 13.3, 13.4, 15.2_
+
+- [ ] 2. Manifest parser and printer additions (pure, Skeleton)
+  - [ ] 2.1 Parse and validate `keys`, `pad`, `readout`, `illustration` and the new step fields
+    - `keys`: single characters, no duplicates, at most `MAX_DECLARED_KEYS`, not `PEN_KEY` or `TALK_KEY` when the App declares `air` or `voice`. `pad.buttons[].key` must be in `keys`; `columns` at least 1; names non-empty. `readout.rows` ids unique. `illustration.shapes` coordinates in 0..1, labels non-empty, ids unique. Step `slot` may be `event`; `accepts` lists known slots; `commit` is a boolean. A step with slot `event` needs an Interpreter-capable App (no landmark need). Each error names its field path (and the value where stated).
+    - _Requirements: 1.3, 1.4, 5.1, 13.3, 13.4, 15.2_
+  - [ ] 2.2 Extend the Manifest_Printer in a fixed key order
+    - _Requirements: 1.9, 15.2_
+  - [ ] 2.3 Write the property test for rejection and round trip (Skeleton)
+    - Generators: otherwise-valid manifests with one injected violation per rule in 2.1, and random valid manifests using the new fields. Assert every violation is rejected naming its path, and `parse(print(m))` equals `m`. Existing manifests (without the new fields) parse and print as before.
+    - _Requirements: 1.9, 15.2_
+
+- [ ] 3. Letter table and helpers (pure, App)
+  - [ ] 3.1 Implement `apps/braille/patterns.ts`
+    - `Dot`, `LetterId`, `LETTER_PATTERNS` (Req 2.2), `toMask`, `fromMask`, `sortedDots`, `spelledBy`, `patternOf`, `FINGER_OF_DOT`, `KEY_OF_DOT`, `partOf`, and `SPOKEN_FORMS` (lower case, no punctuation, authored). No clock, DOM or Skeleton internal.
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 7.3_
+  - [ ] 3.2 Write the property test against the independent 64-pattern table (P1)
+    - The test file holds its own hand-written table of all 64 subsets of six dots with the 26 letters and `null` for the other 38 non-empty sets. Assert `LETTER_PATTERNS` and `spelledBy` equal it for every mask 0..63, that the 26 patterns are pairwise different and non-empty, that the other 38 are not letters, and that `lesson.json` targets (once written in task 11) equal the table. A round trip alone is not enough.
+    - _Requirements: 2.1, 2.2, 2.3, 2.5, 19.2_
+  - [ ] 3.3 Write the property test for the spoken-form table (P26)
+    - No form belongs to two letters, every letter has its own name as a form, every form is lower case with no punctuation.
+    - _Requirements: 7.3_
+
+- [ ] 4. Tap detector and chord Interpreter (pure, App)
+  - [ ] 4.1 Implement `tapDepth` and the finger tracks in `apps/braille/interpreter.ts`
+    - 2D reach between tip and MCP from the hand-normalised frame, depth against `FINGER_REST_REACH`, hysteresis with `TAP_DOWN_DEPTH` and `TAP_UP_DEPTH`, and a change only after two agreeing frames spanning `TAP_DEBOUNCE_MS`. A frame without the hand, with fewer than `MIN_HAND_LANDMARKS` or a non-finite coordinate changes nothing. Left hand is dots 1 to 3 and right hand is dots 4 to 6 by the anatomical label.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 8.3_
+  - [ ] 4.2 Implement the chord state machine and the Interpreter
+    - `eventTypes`, `initial`, `step`, `inProgress`, `resetGesture`, `committed`, `indicators`. Frame input, key-down (ignore `repeat`), key-up, merge of air and keys, chord open and close, `CHORD_RELEASE_MS` for air, immediate completion on key-up, `CHORD_MAX_MS` discard with `chord-discarded`, `flagged` from a frame gap above `GAP_FLAG_MS` or a missing hand, `r` gives `repeat`, `h` gives `hand-guide`. Payload `{dots: number[] sorted, flagged}` with no source field. No `Date`, `Math.random` or DOM.
+    - _Requirements: 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.12, 4.1, 4.2, 4.3, 4.5, 4.7, 8.1, 8.2, 8.7_
+  - [ ] 4.3 Write the test-only frame builder
+    - `handFrame({left, right}, t)` places landmarks so each finger's reach equals a wanted depth, and wraps them through the Skeleton's `normalise`. An independent arrival-order simulator for chords is written in the test, not derived from the Interpreter.
+    - _Requirements: 19.1_
+  - [ ] 4.4 Write the property tests for chords
+    - P4 order independence over all permutations and early lifts; P5 held chords do not repeat and key repeats add nothing; P6 one event per release, none empty, discards subtracted; P10 keys, pad key inputs and air give equal payloads, other keys emit nothing, mixed input gives one event with the union; P27 discard after `CHORD_MAX_MS`, then the next chord works.
+    - _Requirements: 3.5 to 3.10, 4.1 to 4.3, 4.5, 5.4, 19.5, 19.6, 19.7, 19.11_
+  - [ ] 4.5 Write the property tests for the tap detector and frames
+    - P7 hysteresis band and single-frame spikes; P8 anatomy (mirroring keeps dots, swapped labels swap dot groups); P9 translation and uniform scale through `normalise`; P28 gap above and at or below `GAP_FLAG_MS`, with and without an open chord.
+    - _Requirements: 3.1 to 3.4, 8.2, 8.3, 19.8, 19.9, 19.10_
+  - [ ] 4.6 Write the property test for tracking loss at the Interpreter (part of P11)
+    - A suspend inside a chord drops it with no event and clears the air tracks. A chord from keys only is never `flagged`. A flagged chord still emits so the Checker can say `uncertain`.
+    - _Requirements: 6.9, 8.1, 8.2, 8.4, 19.12_
+  - [ ] 4.7 Write the determinism test for the Interpreter (part of P14)
+    - _Requirements: 3.12, 8.7, 19.15_
+
+- [ ] 5. Checker, wording and recap (pure, App)
+  - [ ] 5.1 Implement `judgeChord` and `onAppEvent` in `apps/braille/checker.ts`
+    - Exact rules of the design: `correct` for equal masks; else `mistake` with `dot-missing`, `dot-extra` or `dot-wrong`, the lowest differing dot, `bodyPart` from `partOf`, `expected` and `actual` as sorted lists; `flagged`, empty or invalid input gives `uncertain`; `chord-discarded`, `repeat` and `hand-guide` give `null`. An invalid Item target gives `uncertain` plus a `diagnostic`, and never throws.
+    - _Requirements: 6.1, 6.2, 6.3, 6.6, 6.7, 6.8, 6.9, 3.10_
+  - [ ] 5.2 Implement the read quiz transcript Checker and `targetFor`
+    - `normaliseTranscript`, lower case, strip punctuation, accept a form of the Item's letter (and "letter x"), otherwise `uncertain`. Never `mistake`. Does not read `source`. A form of another letter gives `uncertain` with the "I heard" hint.
+    - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6_
+  - [ ] 5.3 Implement `apps/braille/wording.ts`
+    - `dotsPhrase`, `promptFor`, `noticeFor`, `HAND_GUIDE`, `mistakeHint`, the slow help line, the greeting for the first prompt of a session, `BANNED_WORDS`. Every prompt ends with the action expected next. `dot-wrong` is never spoken.
+    - _Requirements: 6.4, 6.5, 7.1, 9.1, 9.2, 9.4, 9.6, 9.8, 10.1 to 10.6, 11.2_
+  - [ ] 5.4 Implement `apps/braille/recap.ts`
+    - Plain text only, letters from `learned` and `practise` sorted alphabetically with their dots, cut on a whole-item boundary at `MAX_RECAP_CHARS`, a gentle line when nothing was learned. No clock, network, Transcript or model.
+    - _Requirements: 12.1, 12.2, 12.3, 12.5_
+  - [ ] 5.5 Write the property tests for judging
+    - P2 judgement over all masks and letters; P3 mistake codes against a plain-array reference, with the first differing dot and its finger; P11 (checker part) flagged chord gives `uncertain`, and a lesson run on flagged chords records no `correct`, no `mistake`, no streak or Weak_Item change.
+    - _Requirements: 6.1 to 6.7, 8.5, 19.3, 19.4, 19.12_
+  - [ ] 5.6 Write the property tests for read mode, wording and recap
+    - P12 speech equals typed, accepted forms only, never `mistake`, dots phrase ascending with no letter; P13 hint names dots and finger, no banned word, caption equals spoken text, first prompt is a greeting; P14 determinism of Checker, wording and recap; P15 recap length, content, alphabetical order, Lesson_State unchanged.
+    - _Requirements: 7.1, 7.3 to 7.6, 9.1, 10.1 to 10.6, 12.1 to 12.5, 19.13, 19.14, 19.15, 19.16_
+
+- [ ] 6. Skeleton pure additions: key filter, commit steps, hooks, highlight matching
+  - [ ] 6.1 Implement the declared-key filter and held-key tracker (G1, pure)
+    - Given the manifest `keys`, a key event (down, repeat, up), the focused element kind and the held set, return what to deliver: only declared keys, `repeat` flagged, no delivery when an `INPUT`, `TEXTAREA` or `SELECT` has focus, delivery when a `BUTTON` has focus except Space and Enter, and a key-up for every held key on blur. An App with no `keys` gets the old behaviour.
+    - _Requirements: 4.1, 4.2, 4.6, 4.7, 9.5, 15.2_
+  - [ ] 6.2 Extend the step reducer for `event` slots, `accepts` and `commit` (G5, pure)
+    - `reduceStep` accepts the step's slot and its `accepts` slots; a `correct` on a `commit` step that is not the last is forwarded and moves to the next step; on the last step it is forwarded and resets to step 0; `mistake` resets and forwards; `uncertain` forwards without moving; a result for another slot is ignored. Items without `commit` behave exactly as before.
+    - _Requirements: 7.8, 11.4, 11.6, 15.2_
+  - [ ] 6.3 Add `support` to `StepContext` and the optional `ctx` argument of `onAppEvent`; add the `promptFor` and `noticeFor` call helpers (G6, pure)
+    - A helper calls the hook inside a try, validates a string result (length cap), and falls back to the manifest text with a `diagnostic` on `null`, a throw or an invalid value. Output only.
+    - _Requirements: 3.10, 9.1, 9.4, 15.2_
+  - [ ] 6.4 Implement the `part` matching for the illustration and the readout (G3, G4, pure)
+    - `highlightFor(bodyPart, parts)` returns the ids whose `part` equals `bodyPart` (exact, case-insensitive); no match changes nothing and never throws.
+    - _Requirements: 13.5, 15.2_
+  - [ ] 6.5 Write the Skeleton property tests with fixture manifests
+    - P21 key delivery (pure part) over key sequences and focus targets, including blur and an App without `keys`; P23 commit steps over result sequences, with a back-compat check that Items without `commit` or `steps` give the same results as before using the existing fixtures; P24 (pure part) hooks that return `null`, throw or return junk fall back to the manifest text and change no Lesson_State and no record; P25 mistake highlight matches exact `part` only.
+    - _Requirements: 4.1, 4.2, 4.6, 4.7, 7.8, 11.4, 11.5, 11.6, 13.5, 15.2_
+
+- [ ] 7. Checkpoint: pure logic complete
+  - Run the whole test suite. P1 to P15 and P21 to P28 (pure parts) are present and pass. Nothing needs a camera, microphone, network or AWS call. Existing Skeleton tests and properties still pass. Ask the user if questions come up.
+  - _Requirements: 19.1 to 19.21_
+
+- [ ] 8. Browser: key delivery and the Dot_Pad (Skeleton, G1, G2)
+  - [ ] 8.1 Wire the key listener in `shell/lessonScreen.ts` to the filter of 6.1 (G1)
+    - Listen for `keydown` (with `e.repeat`), `keyup` and window `blur`; deliver only declared keys; send `key` and `key-up` inputs through the controller to the Interpreter host. Keep `PEN_KEY` and `TALK_KEY` behaviour. Dedicated `Space` and `Enter` still activate the focused button.
+    - _Requirements: 4.1, 4.2, 4.6, 4.7, 9.5, 15.2_
+  - [ ] 8.2 Implement the pad component (G2)
+    - Large buttons in the declared grid (hit area at least `PAD_MIN_HIT_PX`), one pointer id per button for multi-touch with pointer capture, press gives key-down and release gives key-up for the button's key, state shown by a filled shape, a check mark and text, accessible names, Tab order, Space and Enter toggle a button down or up (a toggled button stays down until toggled again). Built from tokens only. No App name.
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 15.2_
+  - [ ] 8.3 Show the pad by default below 900px and by a keyboard-operable "Show dots" control above
+    - Stack with the other panels at 320px with no horizontal overflow. Reduced motion has no animation.
+    - _Requirements: 5.5, 13.8_
+  - [ ] 8.4 Write the property test for the pad with fake pointer and keyboard sources (P22) and the DOM test for P21 (blur and focus cases)
+    - Multi-touch sequences, toggles, release while toggled, independent buttons, accessible names, size, no App name in the file.
+    - _Requirements: 4.7, 5.1 to 5.8, 15.2_
+  - [ ] 8.5 Check the pad on real phones and with a screen reader **(needs human)**
+    - Several simultaneous touches, thumb reach on a small phone, VoiceOver and TalkBack names, the chord completing on release.
+    - _Requirements: 5.2, 5.3, 14.1, 18.4_
+
+- [ ] 9. Browser: illustration, readout, spoken notices and the lost-hand notice (Skeleton, G3, G4, G6, G7)
+  - [ ] 9.1 Implement the Item illustration in the Demo_Panel (G3)
+    - Declarative SVG from the manifest shapes with Tokens and `currentColor`: filled when `on`, outlined when off, the label always visible, an outline and a text label on a shape whose `part` matches the Mistake_Event. Output only.
+    - _Requirements: 13.3, 13.5, 13.6, 15.2_
+  - [ ] 9.2 Implement the live readout in the "You" panel (G4)
+    - Rows with label, the text "down" or "up" and a filled or hollow shape, fed by `Interpreter.indicators`, a polite live-region line on a change, an outline and label for a row matching the Mistake_Event's `bodyPart`. A throwing `indicators` shows all rows "up" with a diagnostic.
+    - _Requirements: 13.4, 13.5, 14.4, 15.2_
+  - [ ] 9.3 Speak and caption `promptFor` and `noticeFor` text (G6)
+    - At step start, on retry, on the `repeat` event and for each notice, through the coach's existing say-and-caption path, so every spoken line has its caption. Output only. Under reduced motion the success glow is steady with a check and the text "Correct".
+    - _Requirements: 3.10, 9.1, 9.4, 9.7, 13.6, 14.2_
+  - [ ] 9.4 Implement the lost-hand notice and the overlap hint (G7)
+    - The paused reason names the lost required parts; the coach speaks and captions the overlap hint after `HAND_NOTICE_MS` of a flagged hand. No `--danger` colour on the paused card.
+    - _Requirements: 8.6, 9.3, 15.2_
+  - [ ] 9.5 Write the Skeleton DOM tests for G3, G4, G6 and G7 (P24 browser part, P25)
+    - Fixture manifests only. With and without the hooks, the readout and the illustration (and with ones that throw) the Lesson_States, Check_Results and records are identical.
+    - _Requirements: 3.10, 8.6, 9.3, 13.3 to 13.5, 15.2_
+  - [ ] 9.6 Listen to the spoken prompts, notices and guide with a screen reader and without looking **(needs human)**
+    - Speed, loudness and clarity of Bones's voice, the hand guide, and the read quiz by ear.
+    - _Requirements: 9.1, 9.2, 14.3, 18.4_
+
+- [ ] 10. Browser: lesson runtime wiring and practice-test mode (Skeleton)
+  - [ ] 10.1 Route App_Event results through the step reducer in `session/controller.ts` (G5)
+    - When an Item has steps, a result from `onAppEvent` goes through `reduceStep` with `slot: event`, with the optional `StepContext` passed as the third argument; a `commit` result is forwarded to the engine and observers once and the Item moves to its next step; the step view and the progress live-region text show the step. A forwarded result that passes the Item moves to the next Item at step 0. Items without steps are unchanged.
+    - _Requirements: 7.8, 11.4, 11.5, 11.6, 15.2_
+  - [ ] 10.2 Pass `support` into the step context, deliver `key-up` and the `repeat` flag to the host, and add `indicators` to the controller view
+    - _Requirements: 4.2, 4.6, 11.2, 13.4, 15.2_
+  - [ ] 10.3 Show the finished lesson in the existing recap screen and hand the Session_Recap to the App's generator
+    - Plain text only, no creative request. The recap never changes Lesson_State.
+    - _Requirements: 12.1, 12.4_
+  - [ ] 10.4 Write the controller tests with fixture Apps (P23 browser part, P17)
+    - A fixture two-step commit Item run through write, read, mistake, pause and flagged chord sequences. P17: Lesson_State, captions and Voice_Events are identical with practice-test mode off, on, and on with a throwing recorder; CSV and JSON parse back to the records; the tally equals the counts; both write and read results appear as rows of the same `itemId`; a pause and a `chord-discarded` give no row.
+    - _Requirements: 6.6, 8.4, 8.5, 11.4 to 11.6, 17.1 to 17.9, 19.18_
+
+- [ ] 11. Lesson content, registration and theme (App)
+  - [ ] 11.1 Write `apps/braille/lesson.json` with the 26 Items and three Levels
+    - `id`, `title`, `description`, `icon: dots`, `audience`, `order`, `practiceTest: true`, `coach: bones`, `landmarkers: ["hands"]`, `normalisation: hand`, `requiredHands: ["left","right"]`, `inputs: ["voice"]`, `speechLanguages: ["en-US"]`, `keys`, `pad`, `readout`, `supportLevels: ["guided","unguided"]`, `lessonNotes` with the practice-companion and "not reading by touch" note, `levels` a-j, k-t, u-z, and per Item the `target.dots`, the `illustration` (shapes `on` exactly for the pattern), the two `steps` (write: `event`, `commit`; read: `transcript`, `accepts: ["event"]`, `commit`, `language: en-US`) and the fallback prompts. Generate the file from `patterns.ts` with a one-off script and do not keep the script. Do not hand-edit the dots.
+    - _Requirements: 1.2 to 1.7, 5.1, 11.1, 11.2, 11.4, 13.3, 13.4, 13.7, 18.1_
+  - [ ] 11.2 Write `apps/braille/index.ts`
+    - `registerApp('braille', { interpreter, onAppEvent, transcriptChecker, promptFor, noticeFor, recap, nonCameraPath: true })` with no other code.
+    - _Requirements: 1.8, 1.10, 4.4, 15.1, 15.4_
+  - [ ] 11.3 Write `apps/braille/theme.css`
+    - Override only `--bones-accent-warm` and decoration Tokens. No other colour, no `letter-spacing`.
+    - _Requirements: 13.1, 13.2_
+  - [ ] 11.4 Write the App property and unit tests
+    - P16 manifest (26 Items, three Levels, each Item in one Level, targets and illustrations equal to the pattern, `inputs` without `air` and `touch`, keys, pad and readout, parser round trip); P18 boundary scan of `apps/braille/**` and of `/skeleton` for the forbidden strings; P19 every constant has a comment and appears in the design table; P20 theme scan; a contract test that `registerApp('braille', ...)` succeeds with the third `onAppEvent` argument and the hooks.
+    - _Requirements: 1.2 to 1.11, 13.2, 15.1, 15.4, 16.1 to 16.4, 19.17, 19.19, 19.20, 19.21_
+
+- [ ] 12. README and documentation
+  - [ ] 12.1 Write `apps/braille/README.md` and update the root `README.md`
+    - What Air Braille teaches (the six-dot code, writing, 26 uncontracted English letters) and does not (reading by touch, numbers, capitals, punctuation, contractions, grade 2). The keys list (Space or Enter, R, H, F D S J K L, Esc), the Perkins finger map, the Dot_Pad, the read quiz, the privacy note (camera stays in the browser, no secret) and the practice-companion statement. The limits list of Req 18.2 and the **(needs human)** items of Req 18.4. How to run a practice-test session (`?test=1`, chord in the air, on keys, on the Dot_Pad, say each letter in read mode, download CSV and JSON, record the input in the file name). A "Measured accuracy" section marked **(needs human)** with no numbers until Felina has measured them on named devices.
+    - _Requirements: 4.1, 9.5, 16.1, 16.2, 17.10, 18.1 to 18.5_
+  - [ ] 12.2 Run `npm run stats` and confirm the App is small against `/skeleton`
+    - _Requirements: 1.1_
+
+- [ ] 13. Final checks
+  - [ ] 13.1 Run `npm test` and `npm run build`
+    - All property tests run at least 100 cases. P1 to P28 are present and map to the requirements in `design.md`. Existing tests and properties still pass. Nothing in the suite needs a camera, microphone, network or AWS call.
+    - _Requirements: 19.1 to 19.21_
+  - [ ] 13.2 Run the boundary checks
+    - `/skeleton` has no `braille`, `Braille`, `Perkins`, Item id or App-specific branch; `apps/braille/**` has no forbidden import, no deep `skeleton/<internal>` path, no pointer, key, DOM, canvas or audio use, and no `Date` or `Math.random`.
+    - _Requirements: 1.10, 1.11, 15.1, 15.3, 15.4, 19.19_
+  - [ ] 13.3 Confirm no secret and no AWS resource was added
+    - Search the new files for keys, tokens and region-specific resource names. The App adds no server code, no IAM file and no deployment.
+    - _Requirements: 16.2, 16.3_
+  - [ ] 13.4 Tune the tap thresholds on real hands and cameras **(needs human)**
+    - With several hand sizes, two cameras and two lighting setups, try `TAP_DOWN_DEPTH`, `TAP_UP_DEPTH`, `FINGER_REST_REACH`, `TAP_DEBOUNCE_MS`, `CHORD_RELEASE_MS` and `GAP_FLAG_MS`. Note the effect of a hand tilted towards the camera. Update the constants and their comments, and keep the tests green.
+    - _Requirements: 3.11, 18.4_
+  - [ ] 13.5 Run the lesson end to end with the screen covered **(needs human)**
+    - Start with Space or Enter, use only voice and keys (F D S J K L, R, H), finish a Level, hear the recap. Ideally with a blind or low-vision learner and their teacher.
+    - _Requirements: 9.1 to 9.9, 14.1 to 14.3, 18.4_
+  - [ ] 13.6 Run a practice-test session and measure accuracy **(needs human)**
+    - Open the app with `?test=1`. Chord each letter in the air, on keys and on the Dot_Pad, and say each letter in read mode with a microphone. Download the CSV and JSON for each input. Put numbers in the README only with the device names and the number of attempts.
+    - _Requirements: 17.2 to 17.10_
+  - [ ] 13.7 Review by a Braille teacher or a Braille user **(needs human)**
+    - Check the Letter_Pattern table, the spoken-form table, the hint wording, the hand guide and the limits text. Do not claim the lesson classroom ready until this is done.
+    - _Requirements: 18.3, 18.4_
+  - [ ] 13.8 Check the look at 320, 900 and 1280 px, with Tokens and under reduced motion **(needs human)**
+    - Panels stack below 900px with "Bones shows you" first, no horizontal overflow at 320px, the Cell illustration and the readout read at a glance, the pad is comfortable, the focus ring is visible, and the glow is steady under reduced motion.
+    - _Requirements: 13.1 to 13.8, 14.5, 14.6, 18.4_
+  - [ ] 13.9 Full accessibility pass **(needs human)**
+    - Keyboard-only use of every control, screen reader announcements for the step line, the readout changes, the result and the recap, and the camera and microphone permission flows with their explanations and non-camera, non-voice paths.
+    - _Requirements: 9.9, 14.1 to 14.9_
+  - [ ] 13.10 Deploy the frontend **(needs human)**
+    - Needs a decision to deploy and AWS account access. Do not deploy without explicit user approval.
+    - _Requirements: 16.3_
