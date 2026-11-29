@@ -73,23 +73,23 @@
   - [x] 4.7 Write the determinism test for the Interpreter (part of P14)
     - _Requirements: 3.12, 8.7, 19.15_
 
-- [ ] 5. Checker, wording and recap (pure, App)
-  - [ ] 5.1 Implement `judgeChord` and `onAppEvent` in `apps/braille/checker.ts`
+- [x] 5. Checker, wording and recap (pure, App)
+  - [x] 5.1 Implement `judgeChord` and `onAppEvent` in `apps/braille/checker.ts`
     - Exact rules of the design: `correct` for equal masks; else `mistake` with `dot-missing`, `dot-extra` or `dot-wrong`, the lowest differing dot, `bodyPart` from `partOf`, `expected` and `actual` as sorted lists; `flagged`, empty or invalid input gives `uncertain`; `chord-discarded`, `repeat` and `hand-guide` give `null`. An invalid Item target gives `uncertain` plus a `diagnostic`, and never throws.
     - _Requirements: 6.1, 6.2, 6.3, 6.6, 6.7, 6.8, 6.9, 3.10_
-  - [ ] 5.2 Implement the read quiz transcript Checker and `targetFor`
+  - [x] 5.2 Implement the read quiz transcript Checker and `targetFor`
     - `normaliseTranscript`, lower case, strip punctuation, accept a form of the Item's letter (and "letter x"), otherwise `uncertain`. Never `mistake`. Does not read `source`. A form of another letter gives `uncertain` with the "I heard" hint.
     - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6_
-  - [ ] 5.3 Implement `apps/braille/wording.ts`
+  - [x] 5.3 Implement `apps/braille/wording.ts`
     - `dotsPhrase`, `promptFor`, `noticeFor`, `HAND_GUIDE`, `mistakeHint`, the slow help line, the greeting for the first prompt of a session, `BANNED_WORDS`. Every prompt ends with the action expected next. `dot-wrong` is never spoken.
     - _Requirements: 6.4, 6.5, 7.1, 9.1, 9.2, 9.4, 9.6, 9.8, 10.1 to 10.6, 11.2_
-  - [ ] 5.4 Implement `apps/braille/recap.ts`
+  - [x] 5.4 Implement `apps/braille/recap.ts`
     - Plain text only, letters from `learned` and `practise` sorted alphabetically with their dots, cut on a whole-item boundary at `MAX_RECAP_CHARS`, a gentle line when nothing was learned. No clock, network, Transcript or model.
     - _Requirements: 12.1, 12.2, 12.3, 12.5_
-  - [ ] 5.5 Write the property tests for judging
+  - [x] 5.5 Write the property tests for judging
     - P2 judgement over all masks and letters; P3 mistake codes against a plain-array reference, with the first differing dot and its finger; P11 (checker part) flagged chord gives `uncertain`, and a lesson run on flagged chords records no `correct`, no `mistake`, no streak or Weak_Item change.
     - _Requirements: 6.1 to 6.7, 8.5, 19.3, 19.4, 19.12_
-  - [ ] 5.6 Write the property tests for read mode, wording and recap
+  - [x] 5.6 Write the property tests for read mode, wording and recap
     - P12 speech equals typed, accepted forms only, never `mistake`, dots phrase ascending with no letter; P13 hint names dots and finger, no banned word, caption equals spoken text, first prompt is a greeting; P14 determinism of Checker, wording and recap; P15 recap length, content, alphabetical order, Lesson_State unchanged.
     - _Requirements: 7.1, 7.3 to 7.6, 9.1, 10.1 to 10.6, 12.1 to 12.5, 19.13, 19.14, 19.15, 19.16_
 
