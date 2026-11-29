@@ -126,7 +126,7 @@ describe('app-braille checkpoint: pure logic is complete', () => {
   });
 
   it('keeps the new Skeleton modules generic: no App name, letter table or Braille term', () => {
-    const files = ['skeleton/session/keys.ts', 'skeleton/session/appText.ts', 'skeleton/session/steps.ts', 'skeleton/ui/partMatch.ts', 'skeleton/manifest/keysPad.ts', 'skeleton/manifest/steps.ts', 'skeleton/constants.ts', 'skeleton/pad/model.ts', 'skeleton/pad/pad.ts', 'skeleton/session/controller.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/ui/components.css'];
+    const files = ['skeleton/session/keys.ts', 'skeleton/session/appText.ts', 'skeleton/session/steps.ts', 'skeleton/ui/partMatch.ts', 'skeleton/manifest/keysPad.ts', 'skeleton/manifest/steps.ts', 'skeleton/constants.ts', 'skeleton/pad/model.ts', 'skeleton/pad/pad.ts', 'skeleton/illustration/illustration.ts', 'skeleton/readout/readout.ts', 'skeleton/gate/handNotices.ts', 'skeleton/session/appText.ts', 'skeleton/ui/components/overlay.ts', 'skeleton/voice/coach.ts', 'skeleton/session/controller.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/ui/components.css'];
     for (const f of files) expect(read(f), f).not.toMatch(/braille|perkins|chord/i);
   });
 

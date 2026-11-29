@@ -19,7 +19,10 @@ import { createRecapRelay } from '../recap/relayAdapter';
 import { createChant } from '../recap/chant';
 import { createBeatPlayer } from '../recap/beatPlayer';
 import { createWebBeatAudio, type WebAudioContextLike } from '../recap/webBeatAudio';
+import { lostPartsText, lostRequiredParts, NO_OVERLAP, OVERLAP_NOTICE_TEXT, overlapNoticeStep, type OverlapNoticeState } from '../gate/handNotices';
+import { renderIllustration, type IllustrationView } from '../illustration/illustration';
 import { renderPad, type PadControl } from '../pad/pad';
+import { renderReadout, type ReadoutView } from '../readout/readout';
 import { filterKey, focusKind, NO_KEYS_HELD, releaseAllKeys, type KeyFilterResult, type KeyHold } from '../session/keys';
 import { createAirPenController, type AirPenController } from '../strokes/airPenController';
 import { createAttemptStore } from '../strokes/attemptStore';
@@ -34,6 +37,9 @@ import { createCaptionPanel } from '../voice/captionPanel';
 import { createVoiceClient, type SocketLike } from '../voice/client';
 import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '../voice/mic';
 import type { Clock } from '../clock';
+import type { CheckResult } from '../types/judging';
+import type { LandmarkFrame } from '../types/frame';
+import type { AvatarLike } from '../session/controller';
 import type { Item, Recording, StepContext } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
 import { STEP_NOTICE_TEXT } from '../session/steps';
@@ -198,6 +204,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     notesHost.append(lessonNotesHost, itemNotesHost);
     for (const list of [noteList(doc, lessonNoteRows(m), 'bones-lesson-note-list'), noteList(doc, unavailableRows(m), 'bones-unavailable-list')]) if (list) lessonNotesHost.append(list);
     demo.body.append(canvas, itemLine, notesHost, controlsHost);
+    // The Item picture (manifest `illustration`), between the item line and the notes. It only shows what the Item and the last result say.
+    const illustration: IllustrationView | null = m.items.some((it) => it.illustration !== undefined) ? renderIllustration(doc, demo.body) : null;
+    if (illustration) demo.body.insertBefore(illustration.element, notesHost);
 
     // You_Panel: the dimmed, mirrored camera image behind the learner skeleton, then the learner's own inputs.
     const you = panel(doc, { title: 'You', titleId: `${uid}-you`, tone: 'learner' });
@@ -359,13 +368,33 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       itemAbandoned: (item) => promptStage?.onAbandon(item),
     };
 
+    // The last result, for the Item picture and the readout: a mistake marks the part it names. The session sees the avatar through this wrapper, and nothing
+    // here reaches a judgement. A result belongs to the Item it was for, and is forgotten when the Item changes.
+    let lastResult: CheckResult | null = null;
+    let lastResultItem: string | null = null;
+    const sessionAvatar: AvatarLike = {
+      showResult: (r) => {
+        avatar.showResult(r);
+        lastResult = r.status === 'uncertain' ? null : r;
+        lastResultItem = r.status === 'uncertain' ? null : controller.view().currentItem?.id ?? null;
+      },
+      clearResult: () => {
+        avatar.clearResult();
+        lastResult = null;
+        lastResultItem = null;
+      },
+      onGateEffect: (e, s) => avatar.onGateEffect(e, s),
+    };
     const controller: SessionController = createSessionController({
       manifest: m,
+      appId: ctx.app.id,
+      ...(reg?.promptFor ? { promptFor: reg.promptFor } : {}),
+      ...(reg?.noticeFor ? { noticeFor: reg.noticeFor } : {}),
       observer: practiceLog ? [practiceLog, promptObserver] : [promptObserver],
       gateState,
       now: () => clock.now(),
       coach,
-      avatar,
+      avatar: sessionAvatar,
       ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item, takesOf(item), loadedTakes(item).paths)) } : {}),
       ...(reg?.interpreter ? { interpreter: bindInterpreter(ctx.app.id, reg.interpreter) } : {}),
       ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.strokeChecker!.targetFor(item, ctx) : reg.strokeChecker!.targetFor(item)) } } : {}),
@@ -506,6 +535,29 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     if (showsTypedAnswer(m.inputs)) {
       typed = renderTypedAnswer(doc, inputHost, { language: typedLanguage(m.speechLanguages), currentLanguage: () => stepLanguage ?? typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
     }
+    // The live readout (manifest `readout`): rows fed by the Interpreter's `indicators`.
+    const readout: ReadoutView | null = m.readout ? renderReadout(doc, inputHost, m.readout) : null;
+    if (readout && reg?.interpreter?.indicators === undefined) diagnostic('lesson', ctx.app.id, 'the manifest has a readout, but the Interpreter has no `indicators`, so every row shows "up"');
+    let marksKey = '';
+    const refreshMarks = (): void => {
+      const v = controller.view();
+      const item = v.currentItem;
+      if (lastResult !== null && (item?.id ?? null) !== lastResultItem) {
+        lastResult = null;
+        lastResultItem = null;
+      }
+      const mistakePart = lastResult?.status === 'mistake' ? lastResult.mistake.bodyPart : null;
+      const result = lastResult?.status === 'correct' ? 'correct' : lastResult?.status === 'mistake' ? 'mistake' : null;
+      const key = JSON.stringify([item?.id ?? null, mistakePart, result]);
+      if (key !== marksKey) {
+        marksKey = key;
+        illustration?.update({ illustration: item?.illustration ?? null, mistakePart, result });
+      }
+      readout?.update({ states: controller.indicators(), mistakePart });
+    };
+    refreshMarks();
+    const offMarks = controller.subscribe(refreshMarks);
+
     // The on-screen pad (manifest `pad`): its buttons are key inputs, so the App needs no pointer code.
     let pad: PadControl | null = null;
     if (m.pad) {
@@ -805,6 +857,21 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       win.addEventListener('blur', onBlur);
     }
 
+    // What the camera lost, in words, and a hint when two hands are too close to tell apart. Output only: the gate, the pause and the lesson are untouched.
+    // The hint is only for an App that needs both hands in hand mode, where hands that overlap cannot be told apart.
+    const needsTwoHands = m.normalisation === 'hand' && (m.requiredHands ?? ['left', 'right']).length >= 2;
+    let overlapState: OverlapNoticeState = NO_OVERLAP;
+    let lostText: string | null = null;
+    const sayHint = (text: string): void => coach.sayPrompt(controller.view().currentItem?.id ?? m.id, text, pauseStatus(gateState()) === 'Paused', 'notice');
+    const watchHands = (f: LandmarkFrame): void => {
+      lostText = lostPartsText(lostRequiredParts(ctx.gateState().required, f.parts));
+      if (overlay.cause() === 'tracking') overlay.setDetail(lostText);
+      if (!needsTwoHands) return;
+      const out = overlapNoticeStep(overlapState, f.handFlags, f.t);
+      overlapState = out.state;
+      if (out.say && gateState().phase === 'Active') sayHint(OVERLAP_NOTICE_TEXT);
+    };
+
     return {
       sink: {
         onDeliver: (f) => controller.onDeliver(f),
@@ -812,6 +879,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           const seen = manualPause && s.phase === 'Active' ? { ...s, phase: 'Paused' as const } : s;
           controller.onGateEffect(e, seen);
           if (e.type === 'pause') chant.stop();
+          if (e.type === 'pause' && !manualPause) {
+            overlay.setDetail(lostText); // the pause card says what was lost
+            if (lostText !== null) sayHint(lostText);
+          }
           setInputsActive(seen.phase === 'Active');
           if (e.type === 'resume' && !manualPause) recapFlow.resume();
           if (e.type === 'pause' || e.type === 'resume' || e.type === 'ready') syncOverlay();
@@ -821,6 +892,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         onRawFrame: (f) => {
           avatar.setLearner(f);
           if (airPen !== null) airPen.onFrame(f, normalise(f, m.normalisation ?? 'body').ok);
+          watchHands(f);
         },
       },
       start: () => controller.begin(),
@@ -854,6 +926,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         touch?.controller.destroy();
         avatar.stop();
         offView();
+        offMarks();
+        illustration?.destroy();
+        readout?.destroy();
         offComplete();
         recapPanel.destroy();
         controls?.destroy();

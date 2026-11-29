@@ -9,10 +9,11 @@ import { createSession, stepSession, type LessonEffect, type LessonSession, type
 import type { DeliveredFrame } from '../tracker/runner';
 import type { NormalisedFrame } from '../types/frame';
 import type { AppEvent, Checker, CheckResult, Interpreter, InterpreterInput, JsonValue, UnseenFeature } from '../types/judging';
-import type { Action, Item, ItemStep, LessonManifest, LessonState, StepSlot } from '../types/lesson';
+import type { Action, Item, ItemStep, LessonManifest, LessonState, StepContext, StepSlot } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
 import type { Stroke } from '../types/stroke';
 import type { Transcript } from '../types/transcript';
+import { noticeText, promptText } from './appText';
 import { DEFAULT_STEP_NOUN, INITIAL_STEP_STATE, reduceStep, stepContext, stepDoneText, stepProgressText, stepSlots, type StepState } from './steps';
 import { deliverDone, deliverStroke, deliverTranscript, type SlotApp, type SlotContext, type SlotOutcome } from '../slots/router';
 
@@ -27,7 +28,7 @@ export interface CoachLike {
    */
   notifyUnseen?(item: string, unseen: readonly UnseenFeature[], paused: boolean): void;
   /** Optional. The lesson's own line for an item (`Item.prompt`): the coach shows it as a caption and may speak it. It never changes the lesson. */
-  sayPrompt?(item: string, text: string, paused: boolean): void;
+  sayPrompt?(item: string, text: string, paused: boolean, slot?: string): void;
 }
 
 /** What the session needs from the Avatar. */
@@ -75,6 +76,12 @@ export interface SessionDeps {
   readonly transcriptChecker?: SlotApp['transcriptChecker'];
   /** The App's rule that turns a validated App_Event into a Check_Result, or null when the event does not end an attempt. */
   readonly onAppEvent?: (event: AppEvent, item: Item | null) => CheckResult | null;
+  /** The App's id, for the diagnostics about its own lines. Defaults to the manifest id. */
+  readonly appId?: string;
+  /** Optional. The App's line for a step (at its start, on a retry): said and captioned in place of the manifest text. Output only; see `promptText`. */
+  readonly promptFor?: (item: Item, ctx: StepContext) => string | null;
+  /** Optional. The App's line for an App_Event (what was read, a repeat of the prompt, a guide): said and captioned before the event's result. Output only. */
+  readonly noticeFor?: (event: AppEvent, item: Item | null, ctx?: StepContext) => string | null;
   /**
    * Read-only observers: practice-test mode and the prompt tokens. Each hears of attempt starts, tracking loss, results and skips after the
    * lesson has taken them and returns nothing. An error in one is logged and reaches neither the lesson nor the other observers.
@@ -141,6 +148,11 @@ export interface SessionController {
   onDone(attempt: readonly Stroke[]): Pick<SlotOutcome, 'notice' | 'ignored'>;
   /** A spoken or typed answer. It reaches the App's transcript Checker or Interpreter and nothing else (Req 9.1). */
   onTranscript(transcript: Transcript): Pick<SlotOutcome, 'ignored'> & Partial<Pick<SlotOutcome, 'notice'>>;
+  /**
+   * The on or off indicators the App's Interpreter shows now (its `indicators`), or null when the App has none or it throws (reported once). Read only: it is
+   * for the live readout and never reaches a judgement.
+   */
+  indicators(): Readonly<Record<string, boolean>> | null;
   /** What the App's Interpreter commits now (its display JSON), or null when the App has no Interpreter or it throws. Read only. */
   committed(): JsonValue | null;
   view(): SessionView;
@@ -205,6 +217,10 @@ export function createSessionController(deps: SessionDeps): SessionController {
   // The line of a step (`ItemStep.prompt`) is said when the learner reaches the step.
   let promptedItem: string | null = null;
   let promptedStep: string | null = null;
+  let indicatorsReported = false;
+  const appId = deps.appId ?? manifest.id;
+  /** What a hook is told about the step the learner is on, with the current support level; null for an Item without steps. */
+  const stepCtx = (): StepContext | null => stepContext(currentItem(), stepState, lesson.state, manifest.supportLevels[lesson.state.supportLevel]);
   function promptStep(): void {
     const item = currentItem();
     const steps = stepsOf();
@@ -213,7 +229,9 @@ export function createSessionController(deps: SessionDeps): SessionController {
     const key = `${item.id}#${at}`;
     if (key === promptedStep) return;
     promptedStep = key;
-    const text = steps[at]?.prompt;
+    const fallback = steps[at]?.prompt;
+    const ctx = stepCtx();
+    const text = ctx === null ? fallback : promptText(deps.promptFor, appId, item, ctx, fallback);
     if (text !== undefined) coach.sayPrompt?.(item.id, text, paused());
   }
   function promptCurrent(): void {
@@ -222,9 +240,28 @@ export function createSessionController(deps: SessionDeps): SessionController {
     if (id !== promptedItem) {
       promptedItem = id;
       const item = currentItem();
-      if (item?.prompt !== undefined) coach.sayPrompt?.(item.id, item.prompt, paused());
+      // An App that words its own step lines has them stand in for the Item's line, so the start of an Item is not said twice.
+      const stepsWordedByApp = deps.promptFor !== undefined && stepsOf() !== null;
+      if (item?.prompt !== undefined && !stepsWordedByApp) coach.sayPrompt?.(item.id, item.prompt, paused());
     }
     promptStep();
+  }
+
+  // What the App says for an App_Event, before its result: output only, through the coach's caption and voice, in its own cooldown slot.
+  function sayNotice(event: AppEvent): void {
+    if (deps.noticeFor === undefined) return;
+    const item = currentItem();
+    if (item === null) return;
+    const text = noticeText(deps.noticeFor, appId, event, item, stepCtx() ?? undefined);
+    if (text !== null) coach.sayPrompt?.(item.id, text, paused(), 'notice');
+  }
+  // Each App_Event is worded, then turned into a result by the App's rule, in order.
+  function handleAppEvents(events: readonly AppEvent[]): void {
+    for (const event of events) {
+      sayNotice(event);
+      const result = deps.onAppEvent?.(event, currentItem());
+      if (result) dispatchResult(result);
+    }
   }
 
   function apply(action: Action): void {
@@ -307,19 +344,13 @@ export function createSessionController(deps: SessionDeps): SessionController {
     if (!host) return;
     const out = hostStep(host, input);
     host = out.host;
-    for (const event of out.events) {
-      const result = deps.onAppEvent?.(event, currentItem());
-      if (result) dispatchResult(result);
-    }
+    handleAppEvents(out.events);
     notify();
   }
   function applyOutcome(out: SlotOutcome): void {
     host = out.host;
     if (out.result) routeResult(out.result);
-    for (const event of out.events) {
-      const result = deps.onAppEvent?.(event, currentItem());
-      if (result) dispatchResult(result);
-    }
+    handleAppEvents(out.events);
     notify();
   }
 
@@ -382,13 +413,10 @@ export function createSessionController(deps: SessionDeps): SessionController {
           }
         }
       }
-      if (host && deps.onAppEvent) {
+      if (host && (deps.onAppEvent || deps.noticeFor)) {
         const out = hostStep(host, { kind: 'frame', t: raw.t, normalised, raw });
         host = out.host;
-        for (const event of out.events) {
-          const result = deps.onAppEvent(event, currentItem());
-          if (result) dispatchResult(result);
-        }
+        handleAppEvents(out.events);
       } else if (host) {
         host = hostStep(host, { kind: 'frame', t: raw.t, normalised, raw }).host;
       }
@@ -461,6 +489,21 @@ export function createSessionController(deps: SessionDeps): SessionController {
     keyUp(key) {
       if (!host || !active()) return;
       deliverKey({ kind: 'key-up', t: deps.now(), key });
+    },
+
+    indicators() {
+      const it = host?.interpreter;
+      if (!host || !it?.indicators) return null;
+      try {
+        const states = it.indicators(host.state);
+        return typeof states === 'object' && states !== null ? states : null;
+      } catch (error) {
+        if (!indicatorsReported) {
+          indicatorsReported = true;
+          diagnostic('indicators', appId, `threw an error: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        return null;
+      }
     },
 
     undo() {

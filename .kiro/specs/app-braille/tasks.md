@@ -132,19 +132,19 @@
     - _Requirements: 5.2, 5.3, 14.1, 18.4_
 
 - [ ] 9. Browser: illustration, readout, spoken notices and the lost-hand notice (Skeleton, G3, G4, G6, G7)
-  - [ ] 9.1 Implement the Item illustration in the Demo_Panel (G3)
+  - [x] 9.1 Implement the Item illustration in the Demo_Panel (G3)
     - Declarative SVG from the manifest shapes with Tokens and `currentColor`: filled when `on`, outlined when off, the label always visible, an outline and a text label on a shape whose `part` matches the Mistake_Event. Output only.
     - _Requirements: 13.3, 13.5, 13.6, 15.2_
-  - [ ] 9.2 Implement the live readout in the "You" panel (G4)
+  - [x] 9.2 Implement the live readout in the "You" panel (G4)
     - Rows with label, the text "down" or "up" and a filled or hollow shape, fed by `Interpreter.indicators`, a polite live-region line on a change, an outline and label for a row matching the Mistake_Event's `bodyPart`. A throwing `indicators` shows all rows "up" with a diagnostic.
     - _Requirements: 13.4, 13.5, 14.4, 15.2_
-  - [ ] 9.3 Speak and caption `promptFor` and `noticeFor` text (G6)
+  - [x] 9.3 Speak and caption `promptFor` and `noticeFor` text (G6)
     - At step start, on retry, on the `repeat` event and for each notice, through the coach's existing say-and-caption path, so every spoken line has its caption. Output only. Under reduced motion the success glow is steady with a check and the text "Correct".
     - _Requirements: 3.10, 9.1, 9.4, 9.7, 13.6, 14.2_
-  - [ ] 9.4 Implement the lost-hand notice and the overlap hint (G7)
+  - [x] 9.4 Implement the lost-hand notice and the overlap hint (G7)
     - The paused reason names the lost required parts; the coach speaks and captions the overlap hint after `HAND_NOTICE_MS` of a flagged hand. No `--danger` colour on the paused card.
     - _Requirements: 8.6, 9.3, 15.2_
-  - [ ] 9.5 Write the Skeleton DOM tests for G3, G4, G6 and G7 (P24 browser part, P25)
+  - [x] 9.5 Write the Skeleton DOM tests for G3, G4, G6 and G7 (P24 browser part, P25)
     - Fixture manifests only. With and without the hooks, the readout and the illustration (and with ones that throw) the Lesson_States, Check_Results and records are identical.
     - _Requirements: 3.10, 8.6, 9.3, 13.3 to 13.5, 15.2_
   - [ ] 9.6 Listen to the spoken prompts, notices and guide with a screen reader and without looking **(needs human)**

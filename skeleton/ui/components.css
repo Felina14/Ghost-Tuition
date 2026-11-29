@@ -1632,3 +1632,164 @@
   margin: 0;
   color: var(--bones-text-muted);
 }
+
+/* The item picture (manifest `illustration`): a dot is filled when on and outlined when off, its label is always written, and a part a mistake points at has an outline and a label. */
+.bones-illus {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bones-space-2);
+  padding: var(--bones-space-3);
+  border-radius: var(--bones-radius-md);
+  color: var(--bones-bone);
+}
+
+.bones-illus[hidden] {
+  display: none;
+}
+
+.bones-illus-svg {
+  width: min(100%, 14rem);
+  height: auto;
+}
+
+.bones-illus-dot {
+  stroke: currentColor;
+  stroke-width: 2.5;
+  fill: none;
+}
+
+.bones-illus-shape--on .bones-illus-dot {
+  fill: currentColor;
+  filter: drop-shadow(var(--bones-glow-bone));
+}
+
+.bones-illus-label {
+  font-family: var(--bones-font-display);
+  font-size: 9px;
+  font-weight: 800;
+  fill: currentColor;
+}
+
+.bones-illus-shape--on .bones-illus-label {
+  fill: var(--bones-bg);
+}
+
+.bones-illus-mark {
+  fill: none;
+  stroke: var(--bones-danger);
+  stroke-width: 3;
+}
+
+.bones-illus-part {
+  font-family: var(--bones-font-body);
+  font-size: 5.5px;
+  font-weight: 700;
+  fill: var(--bones-danger);
+}
+
+.bones-illus-caption {
+  margin: 0;
+  color: var(--bones-text-muted);
+  text-align: center;
+}
+
+.bones-illus-result {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-1);
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: 700;
+}
+
+.bones-illus-result svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+/* A correct letter glows, steadily: no pulse, so the same look serves reduced motion. */
+.bones-illus[data-result='correct'] {
+  box-shadow: var(--bones-glow-success);
+}
+
+/* The live readout: one row per indicator, with a shape, a label and the word "down" or "up". */
+.bones-readout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  min-width: 0;
+}
+
+.bones-readout-title {
+  margin: 0;
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+}
+
+.bones-readout-list {
+  display: grid;
+  gap: var(--bones-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bones-readout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2);
+  padding: var(--bones-space-1) var(--bones-space-2);
+  border: 2px solid transparent;
+  border-radius: var(--bones-radius-sm);
+}
+
+.bones-readout-row[data-marked='true'] {
+  border-color: var(--bones-danger);
+}
+
+.bones-readout-shape {
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.bones-readout-dot {
+  fill: none;
+  stroke: var(--bones-bone);
+  stroke-width: 2;
+}
+
+.bones-readout-row[data-down='true'] .bones-readout-dot {
+  fill: var(--bones-accent-warm);
+  stroke: var(--bones-accent-warm);
+}
+
+.bones-readout-word {
+  font-weight: 700;
+}
+
+.bones-readout-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-1);
+  color: var(--bones-danger);
+  font-weight: 700;
+}
+
+.bones-readout-mark[hidden] {
+  display: none;
+}
+
+.bones-readout-mark svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.bones-readout-live {
+  margin: 0;
+  color: var(--bones-text-muted);
+  min-height: 1.5em;
+}

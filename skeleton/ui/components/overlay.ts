@@ -14,6 +14,8 @@ export const PAUSE_COPY: Readonly<Record<PauseCause, PauseCopy>> = {
   manual: { title: 'Paused', reason: 'Take your time. Press Resume when you are ready to carry on.' },
   tracking: { title: "I can't see you", reason: 'Come back into view and we will carry on by ourselves. Nothing counts while I cannot see you.' },
 };
+/** What follows the lost parts in the reason of a tracking-loss pause. A pause is never a mistake. */
+export const TRACKING_REASSURANCE = 'Nothing counts while I cannot see you.';
 export const RESUME_LABEL = 'Resume';
 /** Shown inside the Resume button while it cannot be used, so the reason is text (Req 4.7). */
 export const RESUME_WAITING_REASON = 'Carries on when I can see you';
@@ -32,6 +34,11 @@ export interface PausedOverlay {
   /** Closes and puts focus back where it was. */
   close(): void;
   cause(): PauseCause | null;
+  /**
+   * What the camera lost, in the learner's words ("I lost your left hand. Hold it up in front of the camera."). While a tracking-loss pause is open it is the reason, with the
+   * calm line that nothing counts; `null` brings back the standard reason. It does not move focus or change the cause.
+   */
+  setDetail(text: string | null): void;
   destroy(): void;
 }
 
@@ -67,13 +74,14 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
   backdrop.hidden = !opts.inline;
 
   let current: PauseCause | null = null;
+  let detail: string | null = null;
   let opener: Element | null = null;
   let resume: HTMLButtonElement | null = null;
 
   const paint = (cause: PauseCause): void => {
     const copy = PAUSE_COPY[cause];
     title.textContent = copy.title;
-    reason.textContent = copy.reason;
+    reason.textContent = cause === 'tracking' && detail !== null ? `${detail} ${TRACKING_REASSURANCE}` : copy.reason;
     card.dataset['cause'] = cause;
     peek.replaceChildren(ghostSvg(doc, { expression: cause === 'manual' ? 'happy' : 'thinking', size: 88, reducedMotion: opts.reducedMotion() }));
     const waiting = cause === 'tracking';
@@ -153,6 +161,12 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
       if (back && 'focus' in back && doc.contains(back)) (back as HTMLElement).focus();
     },
     cause: () => current,
+    setDetail(text) {
+      if (text === detail) return;
+      detail = text;
+      const shown = current ?? (opts.inline ? (card.dataset['cause'] as PauseCause | undefined) ?? null : null);
+      if (shown === 'tracking') reason.textContent = detail !== null ? `${detail} ${TRACKING_REASSURANCE}` : PAUSE_COPY.tracking.reason;
+    },
     destroy() {
       current = null;
       doc.removeEventListener('keydown', onKey, true);

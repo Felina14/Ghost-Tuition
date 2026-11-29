@@ -41,9 +41,10 @@ export interface VoiceCoach {
   notifyUnseen(item: string, unseen: readonly UnseenFeature[], paused: boolean): void;
   /**
    * The lesson's own line for an item (`Item.prompt`), said when the item starts. The caption is always shown (local, the text as given), and the line is
-   * spoken too when the coach is in Voice mode and the cooldown allows it. It judges nothing.
+   * spoken too when the coach is in Voice mode and the cooldown allows it. It judges nothing. A `slot` (for example `notice`) gives the line its own cooldown window
+   * beside the item's prompt, so a notice and a prompt said close together are both spoken.
    */
-  sayPrompt(item: string, text: string, paused: boolean): void;
+  sayPrompt(item: string, text: string, paused: boolean, slot?: string): void;
   onRelayMessage(message: RelayMessage, paused: boolean): void;
   socketOpened(clientId: string): void;
   socketClosed(): void;
@@ -75,10 +76,10 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
   };
 
   /** `captionOnFallback` false: the caller has already shown the local caption, so a text-only fallback must not repeat it. */
-  function emit(event: VoiceEvent, paused: boolean, captionOnFallback = true): void {
+  function emit(event: VoiceEvent, paused: boolean, captionOnFallback = true, slot = ''): void {
     currentItem = event.item;
     const t = deps.now();
-    const decision = cooldownStep(cooldown, event, t, paused);
+    const decision = cooldownStep(cooldown, event, t, paused, slot);
     if (!decision.send) {
       if (decision.reason === 'cooldown' && event.type === 'question') deps.showNote(stillAnsweringNote(getCoachSkin(coachId).displayName));
       return;
@@ -112,11 +113,11 @@ export function createVoiceCoach(deps: CoachDeps): VoiceCoach {
       deps.showCaption(captionFor(event), 'local'); // always, whatever the voice does (every spoken prompt has a caption)
       emit(event, paused, false);
     },
-    sayPrompt(item, text, paused) {
+    sayPrompt(item, text, paused, slot) {
       const event = promptEvent(item, text, coachId);
       if (!event) return;
       deps.showCaption(captionFor(event), 'local'); // always, whatever the voice does (every spoken prompt has a caption)
-      emit(event, paused, false);
+      emit(event, paused, false, slot ?? '');
     },
     onRelayMessage(message, paused) {
       switch (message.type) {
