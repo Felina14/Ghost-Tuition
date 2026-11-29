@@ -8,7 +8,7 @@ import type { AttemptObserver } from '../practice/types';
 import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
 import type { DeliveredFrame } from '../tracker/runner';
 import type { NormalisedFrame } from '../types/frame';
-import type { AppEvent, Checker, CheckResult, Interpreter, JsonValue, UnseenFeature } from '../types/judging';
+import type { AppEvent, Checker, CheckResult, Interpreter, InterpreterInput, JsonValue, UnseenFeature } from '../types/judging';
 import type { Action, Item, ItemStep, LessonManifest, LessonState, StepSlot } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
 import type { Stroke } from '../types/stroke';
@@ -123,8 +123,10 @@ export interface SessionController {
   startAttempt(): void;
   /** Starts the current attempt again and clears the result. */
   retry(): void;
-  /** A key press for the Interpreter, delivered with its timestamp in Active only (Req 12.8). */
-  key(key: string): void;
+  /** A key press for the Interpreter, delivered with its timestamp in Active only (Req 12.8). `repeat` marks an auto-repeat of a key that is already down. */
+  key(key: string, repeat?: boolean): void;
+  /** A key let go (or a held key let up because the window lost focus), delivered with its timestamp in Active only. */
+  keyUp(key: string): void;
   undo(): void;
   redo(): void;
   abandon(): void;
@@ -300,6 +302,17 @@ export function createSessionController(deps: SessionDeps): SessionController {
       promptStep();
     }
   }
+  // A key or a key-up for the Interpreter. The events it gives go through the App's rule exactly as the events of a frame do.
+  function deliverKey(input: Extract<InterpreterInput, { kind: 'key' | 'key-up' }>): void {
+    if (!host) return;
+    const out = hostStep(host, input);
+    host = out.host;
+    for (const event of out.events) {
+      const result = deps.onAppEvent?.(event, currentItem());
+      if (result) dispatchResult(result);
+    }
+    notify();
+  }
   function applyOutcome(out: SlotOutcome): void {
     host = out.host;
     if (out.result) routeResult(out.result);
@@ -440,16 +453,14 @@ export function createSessionController(deps: SessionDeps): SessionController {
       notify();
     },
 
-    key(key) {
+    key(key, repeat = false) {
       if (!host || !active()) return;
-      const t = deps.now();
-      const out = hostStep(host, { kind: 'key', t, key });
-      host = out.host;
-      for (const event of out.events) {
-        const result = deps.onAppEvent?.(event, currentItem());
-        if (result) dispatchResult(result);
-      }
-      notify();
+      deliverKey({ kind: 'key', t: deps.now(), key, ...(repeat ? { repeat: true as const } : {}) });
+    },
+
+    keyUp(key) {
+      if (!host || !active()) return;
+      deliverKey({ kind: 'key-up', t: deps.now(), key });
     },
 
     undo() {

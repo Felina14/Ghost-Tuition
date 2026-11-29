@@ -115,16 +115,16 @@
   - _Requirements: 19.1 to 19.21_
 
 - [ ] 8. Browser: key delivery and the Dot_Pad (Skeleton, G1, G2)
-  - [ ] 8.1 Wire the key listener in `shell/lessonScreen.ts` to the filter of 6.1 (G1)
+  - [x] 8.1 Wire the key listener in `shell/lessonScreen.ts` to the filter of 6.1 (G1)
     - Listen for `keydown` (with `e.repeat`), `keyup` and window `blur`; deliver only declared keys; send `key` and `key-up` inputs through the controller to the Interpreter host. Keep `PEN_KEY` and `TALK_KEY` behaviour. Dedicated `Space` and `Enter` still activate the focused button.
     - _Requirements: 4.1, 4.2, 4.6, 4.7, 9.5, 15.2_
-  - [ ] 8.2 Implement the pad component (G2)
+  - [x] 8.2 Implement the pad component (G2)
     - Large buttons in the declared grid (hit area at least `PAD_MIN_HIT_PX`), one pointer id per button for multi-touch with pointer capture, press gives key-down and release gives key-up for the button's key, state shown by a filled shape, a check mark and text, accessible names, Tab order, Space and Enter toggle a button down or up (a toggled button stays down until toggled again). Built from tokens only. No App name.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 15.2_
-  - [ ] 8.3 Show the pad by default below 900px and by a keyboard-operable "Show dots" control above
+  - [x] 8.3 Show the pad by default below 900px and by a keyboard-operable "Show dots" control above
     - Stack with the other panels at 320px with no horizontal overflow. Reduced motion has no animation.
     - _Requirements: 5.5, 13.8_
-  - [ ] 8.4 Write the property test for the pad with fake pointer and keyboard sources (P22) and the DOM test for P21 (blur and focus cases)
+  - [x] 8.4 Write the property test for the pad with fake pointer and keyboard sources (P22) and the DOM test for P21 (blur and focus cases)
     - Multi-touch sequences, toggles, release while toggled, independent buttons, accessible names, size, no App name in the file.
     - _Requirements: 4.7, 5.1 to 5.8, 15.2_
   - [ ] 8.5 Check the pad on real phones and with a screen reader **(needs human)**

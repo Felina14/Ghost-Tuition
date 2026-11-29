@@ -1529,3 +1529,106 @@
   color: var(--bones-text-muted);
 }
 
+
+/* The on-screen pad (manifest `pad`): large buttons in a fixed grid. Down is told by a filled shape, a check mark and the word "down", never colour alone. */
+.bones-pad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  min-width: 0;
+}
+
+.bones-pad-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bones-space-2);
+}
+
+.bones-pad-title {
+  margin: 0;
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+}
+
+/* On a wide screen the pad is shown only when the learner asks for it; below 900px it is always shown and the control is not needed. */
+@media (max-width: 899px) {
+  .bones-pad-toggle {
+    display: none;
+  }
+}
+
+.bones-pad-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--bones-pad-columns, 2), minmax(0, 1fr));
+  gap: var(--bones-space-3);
+  width: 100%;
+  max-width: calc(var(--bones-pad-columns, 2) * 12rem);
+}
+
+.bones-pad-grid[hidden] {
+  display: none;
+}
+
+.bones-pad-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bones-space-1);
+  min-width: var(--bones-pad-hit, 64px);
+  min-height: var(--bones-pad-hit, 64px);
+  padding: var(--bones-space-3) var(--bones-space-2);
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  color: var(--bones-bone);
+  font-family: var(--bones-font-display);
+  cursor: pointer;
+  touch-action: none; /* holding several buttons with several fingers must not scroll or zoom the page */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.bones-pad-label {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.bones-pad-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-1);
+  font-family: var(--bones-font-body);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.bones-pad-check {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.bones-pad-check[hidden] {
+  display: none;
+}
+
+.bones-pad-button[aria-pressed='true'] {
+  background: var(--bones-accent-warm);
+  border-color: var(--bones-accent-warm);
+  color: var(--bones-on-warm);
+}
+
+.bones-pad-button[aria-disabled='true'] {
+  border-color: var(--bones-border-control);
+  color: var(--bones-text-muted);
+  cursor: default;
+}
+
+.bones-pad-status {
+  margin: 0;
+  color: var(--bones-text-muted);
+}

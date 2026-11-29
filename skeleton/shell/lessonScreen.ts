@@ -19,6 +19,8 @@ import { createRecapRelay } from '../recap/relayAdapter';
 import { createChant } from '../recap/chant';
 import { createBeatPlayer } from '../recap/beatPlayer';
 import { createWebBeatAudio, type WebAudioContextLike } from '../recap/webBeatAudio';
+import { renderPad, type PadControl } from '../pad/pad';
+import { filterKey, focusKind, NO_KEYS_HELD, releaseAllKeys, type KeyFilterResult, type KeyHold } from '../session/keys';
 import { createAirPenController, type AirPenController } from '../strokes/airPenController';
 import { createAttemptStore } from '../strokes/attemptStore';
 import { renderPenControl, type PenControl } from '../strokes/penControl';
@@ -504,6 +506,23 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     if (showsTypedAnswer(m.inputs)) {
       typed = renderTypedAnswer(doc, inputHost, { language: typedLanguage(m.speechLanguages), currentLanguage: () => stepLanguage ?? typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
     }
+    // The on-screen pad (manifest `pad`): its buttons are key inputs, so the App needs no pointer code.
+    let pad: PadControl | null = null;
+    if (m.pad) {
+      const narrow = typeof win.matchMedia === 'function' ? win.matchMedia('(max-width: 899px)') : null;
+      pad = renderPad(doc, inputHost, {
+        spec: m.pad,
+        initialActive: gateActive(),
+        send: (d) => (d.kind === 'key' ? controller.key(d.key) : controller.keyUp(d.key)),
+        viewport: {
+          isNarrow: () => narrow?.matches ?? false,
+          subscribe: (listener) => {
+            narrow?.addEventListener('change', listener);
+            return () => narrow?.removeEventListener('change', listener);
+          },
+        },
+      });
+    }
     if (usesVoice) {
       answerPtt = createAnswerPushToTalk({
         capture: createBrowserMicCapture(win),
@@ -565,6 +584,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       touch?.controller.setActive(active);
       airPen?.setActive(active);
       answerPtt?.setGateActive(active);
+      pad?.setActive(active);
     };
 
     // The recap is emitted when the lesson completes, or when the learner ends the session (Req 11.1). A recap that is due
@@ -753,16 +773,37 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     });
     avatar.start();
 
+    // Keys. An App that declares `keys` gets exactly those keys, as key-down (with a repeat mark) and key-up, and a key-up for every held key when the window loses
+    // focus. An App that does not keeps the older rule: every key goes to its Interpreter, except while a field or a button has focus.
+    let hold: KeyHold = NO_KEYS_HELD;
+    const sendKeys = (r: KeyFilterResult): void => {
+      hold = r.state;
+      for (const d of r.deliver) {
+        if (d.kind === 'key') controller.key(d.key, d.repeat === true);
+        else controller.keyUp(d.key);
+      }
+    };
     const onKey = (e: KeyboardEvent): void => {
+      if (!reg?.interpreter) return;
       const target = e.target as HTMLElement | null;
+      if (m.keys !== undefined) {
+        sendKeys(filterKey(m.keys, hold, { type: e.type === 'keyup' ? 'keyup' : 'keydown', key: e.key, repeat: e.repeat, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey }, focusKind(target?.tagName, target?.isContentEditable === true)));
+        return;
+      }
+      if (e.type === 'keyup') return;
       const tag = target?.tagName;
-      if (!reg?.interpreter || e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+      if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
       // P and T belong to the air pen and the answer microphone when the App declares them.
       const k = e.key.toLowerCase();
       if ((usesAir && k === PEN_KEY) || (usesVoice && k === TALK_KEY)) return;
       controller.key(e.key);
     };
+    const onBlur = (): void => sendKeys(releaseAllKeys(hold));
     doc.addEventListener('keydown', onKey);
+    if (m.keys !== undefined) {
+      doc.addEventListener('keyup', onKey);
+      win.addEventListener('blur', onBlur);
+    }
 
     return {
       sink: {
@@ -793,6 +834,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         zoneGuide?.destroy();
         ownStage?.remove();
         doc.removeEventListener('keydown', onKey);
+        if (m.keys !== undefined) {
+          doc.removeEventListener('keyup', onKey);
+          win.removeEventListener('blur', onBlur);
+        }
+        pad?.destroy();
         win.cancelAnimationFrame(frameHandle);
         client.stop();
         audio.flush();
