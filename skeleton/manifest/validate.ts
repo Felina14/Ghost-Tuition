@@ -167,6 +167,8 @@ export function validateImmersiveFields(doc: Readonly<Record<string, unknown>>):
   }
   const free = doc['cameraFreePath'];
   if (free !== undefined && typeof free !== 'boolean') errors.push({ path: 'cameraFreePath', message: 'cameraFreePath must be true or false' });
+  const hidden = doc['hidden'];
+  if (hidden !== undefined && typeof hidden !== 'boolean') errors.push({ path: 'hidden', message: 'hidden must be true or false' });
   return errors;
 }
 

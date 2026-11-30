@@ -27,7 +27,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'noDemoText', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'noDemoText', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps', 'illustration', 'demo', 'requiredHands'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -327,6 +327,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['route'] !== undefined ? { route: doc['route'] as string } : {}),
     ...(doc['infoSheet'] !== undefined ? { infoSheet: doc['infoSheet'] as string } : {}),
     ...(doc['cameraFreePath'] !== undefined ? { cameraFreePath: doc['cameraFreePath'] as boolean } : {}),
+    ...(doc['hidden'] !== undefined ? { hidden: doc['hidden'] as boolean } : {}),
     order: doc['order'] as number,
     ...(doc['featured'] !== undefined ? { featured: doc['featured'] as boolean } : {}),
     landmarkers: doc['landmarkers'] as LandmarkerName[],

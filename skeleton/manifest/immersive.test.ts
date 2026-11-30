@@ -80,6 +80,17 @@ describe('P33: manifest fields route, infoSheet, cameraFreePath', () => {
     for (const v of ['yes', 1, null]) expect(errorsOf({ ...base(), cameraFreePath: v }).map((e) => e.path)).toContain('cameraFreePath');
   });
 
+  it('accepts exactly a boolean hidden, and print then parse keeps it', () => {
+    expect(parse({ ...base(), hidden: true }).ok).toBe(true);
+    for (const v of ['yes', 1, null]) expect(errorsOf({ ...base(), hidden: v }).map((e) => e.path)).toContain('hidden');
+    fc.assert(fc.property(fc.boolean(), (hidden) => {
+      const r = parse({ ...base(), hidden });
+      if (!r.ok) return false;
+      const again = parseManifest(printManifest(r.manifest), ctx);
+      return again.ok && again.manifest.hidden === hidden;
+    }), { numRuns: 100 });
+  });
+
   it('every real apps/*/lesson.json still parses and gets a route id from its folder', () => {
     const registry = discoverRegistry();
     expect(registry.failures).toEqual([]);

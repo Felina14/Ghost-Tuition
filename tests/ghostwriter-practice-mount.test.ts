@@ -89,7 +89,7 @@ describe('the practice panel with the real Ghost Writer lesson', () => {
   });
 
   it('is not named on the Home screen, which has no address-dependent text or link', () => {
-    const reg = buildRegistry({ '/apps/ghostwriter/lesson.json': printManifest(REAL) }, { recordingPaths: new Set() });
+    const reg = buildRegistry({ '/apps/ghostwriter/lesson.json': printManifest({ ...REAL, hidden: false }) }, { recordingPaths: new Set() });
     document.body.innerHTML = '<div id="app"></div>';
     const root = document.getElementById('app') as HTMLElement;
     renderHome(document, root, buildHomeModel(reg, () => true), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });

@@ -11,7 +11,9 @@ import { lessonNoteRows } from '../skeleton/shell/notes';
 
 
 const appsDir = `${join(import.meta.dirname, '../apps')}/`;
-const folders = readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(`${appsDir}${e.name}/lesson.json`)).map((e) => e.name).sort();
+const allFolders = readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(`${appsDir}${e.name}/lesson.json`)).map((e) => e.name).sort();
+// Apps marked `hidden` in lesson.json are not on the hub (Ghost Writer and Air Braille are experimental).
+const folders = allFolders.filter((id) => !(JSON.parse(readFileSync(`${appsDir}${id}/lesson.json`, 'utf8')) as { hidden?: boolean }).hidden);
 const rawOf = (id: string): { title: string; description: string; audience?: string; lessonNotes?: string[]; requiresCitation?: boolean; items: Array<{ id: string; citation?: unknown }> } =>
   JSON.parse(readFileSync(`${appsDir}${id}/lesson.json`, 'utf8'));
 
@@ -47,7 +49,7 @@ describe('home cards (first-run-fixes 1.11, 1.12)', () => {
 
   it('the disclaimer is on every card exactly once, as the first lesson note, and never in the description or the audience', () => {
     const list = cards();
-    expect(list).toHaveLength(4);
+    expect(list).toHaveLength(2);
     for (const c of list) {
       const id = c.dataset['app'] as string;
       const m = rawOf(id);

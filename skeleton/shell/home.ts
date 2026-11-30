@@ -48,7 +48,7 @@ export interface HomeModel {
 
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
 export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean, subline?: string): HomeModel {
-  const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
+  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
   const lead = registry.featuredId === undefined ? undefined : apps.find((a) => a.id === registry.featuredId);
   const featured = lead ? { id: lead.id, title: lead.title, cameraless: lead.cameraless } : null;
   return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, ...(subline !== undefined ? { subline } : {}), emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };

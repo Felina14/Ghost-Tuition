@@ -1,5 +1,7 @@
 # Design Document
 
+> Stopped on 30 Nov 2026 after task 2; superseded by a smaller `lean-ui` spec. Tasks 1-2 stay as built.
+
 ## Overview
 
 This design implements `requirements.md` of this spec and the updated `.kiro/steering/theme.md` (the Theme_Spec). It turns the Skeleton shell from a form-like page into a night scene: a haunted Hub, one full-screen route per App, one interactive Lesson_Stage with the Teacher_Character on it, ambient Halloween motion with a hard keep-out rule, progressive disclosure of controls, a candle/pumpkin Progress_Row, a Reward system and a Spell_Book recap.

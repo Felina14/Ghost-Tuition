@@ -230,6 +230,8 @@ export interface LessonManifest {
   readonly infoSheet?: string;
   /** True shows the "Practise without the camera" switch on the App's intro. Absent: it follows whether the App registered a non-camera path. */
   readonly cameraFreePath?: boolean;
+  /** True keeps the App off the home hub. Its route, registry entry and tests still work (for development). Absent: shown. */
+  readonly hidden?: boolean;
   readonly order: number;
   /** Makes this App the first card and the hero action of the home screen. Defaults to false. If several Apps set it, the first by `(order, id)` is the featured one. */
   readonly featured?: boolean;

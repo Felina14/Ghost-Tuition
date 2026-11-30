@@ -1,5 +1,7 @@
 # Air Braille
 
+> **Experimental: hidden from the Ghost Tuition hub; not part of the current release.**
+
 Air Braille teaches the Braille code and Braille writing to people who lost their sight late in life, to their families and volunteers, and to anyone who is curious. Bones asks for a letter ("Write the letter c"), the learner taps fingers down together in the air, on the keys or on six on-screen dots, and Bones says which dots it read and names any dot that is missing or extra ("Dot 4 is missing. That is your right index finger."). A second kind of question runs the other way: Bones says "dots 1 and 4" and the learner says the letter.
 
 **Air Braille is a practice companion, not a replacement for a teacher.** It teaches the code and writing, not reading by touch. A Braille teacher, or a Braille user, should look at what the learner is doing and decide what comes next.

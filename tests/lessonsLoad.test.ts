@@ -71,21 +71,35 @@ describe('the home page for the real registry (the page the first run showed)', 
     return { root, model };
   }
 
-  it('has no failures and four app cards in its model, abacus first', () => {
+  it('has no failures and two app cards in its model, abacus first', () => {
     const { model } = render();
     expect(describeFailures(model.failures)).toEqual([]);
     expect(model.apps.map((a) => a.id)).toEqual(['abacus', ...model.apps.map((a) => a.id).filter((id) => id !== 'abacus')]);
-    expect(model.apps.map((a) => a.id).sort()).toEqual(appFolders());
-    expect(model.apps).toHaveLength(4);
+    expect(model.apps.map((a) => a.id)).toEqual(['abacus', 'sign']);
     expect(model.featured?.id).toBe('abacus');
   });
 
-  it('renders the four cards and no "Apps that could not be loaded" panel', () => {
+  it('renders the two cards (Phantom Abacus, then Bones Sign), the author card, and no "Apps that could not be loaded" panel', () => {
     const { root } = render();
-    expect(root.querySelectorAll('.bones-app-list .bones-card:not(.bones-card--author)')).toHaveLength(4);
+    const cards = [...root.querySelectorAll<HTMLElement>('.bones-app-list .bones-card:not(.bones-card--author)')];
+    expect(cards.map((c) => c.dataset['app'])).toEqual(['abacus', 'sign']);
+    expect(root.querySelectorAll('.bones-app-list .bones-card--author')).toHaveLength(1);
+    expect(root.textContent).toContain('Make your own lesson');
     expect(root.textContent).not.toContain('Apps that could not be loaded');
     expect(root.querySelector('.bones-problem-list')).toBeNull();
     expect(root.querySelector('#bones-problems-title')).toBeNull();
+  });
+
+  it('hidden apps are not on the hub but still load through the registry', () => {
+    const registry = discoverRegistry();
+    const hidden = registry.apps.filter((a) => a.manifest.hidden === true).map((a) => a.id);
+    expect(hidden.length).toBeGreaterThan(0);
+    const { root, model } = render();
+    for (const id of hidden) {
+      expect(registry.apps.some((a) => a.id === id), `${id} loads`).toBe(true);
+      expect(model.apps.some((a) => a.id === id), `${id} not in home model`).toBe(false);
+      expect(root.querySelector(`[data-app="${id}"]`), `${id} not on the hub`).toBeNull();
+    }
   });
 
   it('shows the panel when a lesson fails, so the check above is really about that panel', () => {

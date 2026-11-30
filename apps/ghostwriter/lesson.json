@@ -4,6 +4,7 @@
   "description": "Write letters and words with your finger or in the air, and say them back to a friendly ghost.",
   "icon": "pencil",
   "audience": "Children aged 4 to 8, English and Tamil",
+  "hidden": true,
   "order": 3,
   "landmarkers": [
     "hands"

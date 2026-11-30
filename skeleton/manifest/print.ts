@@ -46,6 +46,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.route !== undefined ? { route: m.route } : {}),
     ...(m.infoSheet !== undefined ? { infoSheet: m.infoSheet } : {}),
     ...(m.cameraFreePath !== undefined ? { cameraFreePath: m.cameraFreePath } : {}),
+    ...(m.hidden !== undefined ? { hidden: m.hidden } : {}),
     order: m.order,
     ...(m.featured !== undefined ? { featured: m.featured } : {}),
     landmarkers: [...m.landmarkers],

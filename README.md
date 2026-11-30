@@ -16,7 +16,7 @@ Friendly-spooky, never scary: the look is a dark page with bone-white skeletons 
 
 ```
 skeleton/   the template: tracker, recorder and player, checkers, lesson engine, avatar, voice client, shell
-apps/       each app is a lesson.json, a checker or interpreter, and a theme (Phantom Abacus, Bones Sign, Ghost Writer and Air Braille)
+apps/       each app is a lesson.json, a checker or interpreter, and a theme (Phantom Abacus and Bones Sign, plus the experimental Ghost Writer and Air Braille)
 server/     the Node WebSocket relay to Amazon Nova Sonic (see server/README.md)
 src/        the host entry that starts the shell
 scripts/    the boundary check and the code-size report
@@ -85,10 +85,10 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 53559 |
+| `skeleton` | 53580 |
 | `apps/abacus` | 4843 |
-| `apps/braille` | 5424 |
-| `apps/ghostwriter` | 5278 |
+| `apps/braille` | 5425 |
+| `apps/ghostwriter` | 5279 |
 | `apps/sign` | 5528 |
 <!-- stats:end -->
 
@@ -172,7 +172,7 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 |---|---|---|
 <!-- apps:end -->
 
-Phantom Abacus, Bones Sign, Ghost Writer and Air Braille are in `apps/`.
+Ghost Tuition is **a skeleton that teaches from a trusted source**. Two apps are on the hub: **Phantom Abacus** (hero) and **Bones Sign**. Ghost Writer and Air Braille are in `apps/` but are experimental: hidden from the hub (`"hidden": true` in `lesson.json`) and not part of the current release.
 
 - **Bones Sign** (`apps/sign`, see its README) checks single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign must come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers.** Today no sign is recorded or reviewed, so `npm run sign:release-check` fails, and a signer must review it before release.
 - **Ghost Writer** (`apps/ghostwriter`, see its [README](apps/ghostwriter/README.md)) helps children aged 4 to 8 practise writing single letters and short words in English and Tamil, and saying them. It checks one letter at a time against a small set of authored Templates, never free handwriting or spelling. It is a practice companion, not a replacement for a teacher. The Templates are unreviewed drafts and no accuracy has been measured yet.

@@ -141,6 +141,7 @@ function harness(initial: string): Harness {
   const views = (fail?: (key: string) => boolean): RouteViews => ({
     hub: (unknown, error) => {
       const key = `hub:${unknown ?? ''}:${error ?? ''}`;
+      if ((unknown ?? '') !== '') hubUnknown.add(key);
       return up(key, fail)();
     },
     app: (id) => up(`app:${id}`, fail)(),
@@ -150,12 +151,15 @@ function harness(initial: string): Harness {
   return { host, listeners, log, alive, go: (h) => ((location.hash = h), [...listeners].forEach((l) => l())), views };
 }
 
+/** Keys of hub pages that were given an unknown hash. */
+const hubUnknown = new Set<string>();
 const keyOf = (r: Route): string => (r.kind === 'app' ? `app:${r.id}` : r.kind);
 const aliveKey = (alive: Set<string>): string => {
   const keys = [...alive];
   expect(keys).toHaveLength(1);
   const k = keys[0] as string;
-  if (k.startsWith('hub:')) return k.split(':')[1] === '' ? 'hub' : 'unknown';
+  // The unknown hash may itself contain ':', so the key text is ambiguous; the hub view records whether it was given an unknown hash.
+  if (k.startsWith('hub:')) return hubUnknown.has(k) ? 'unknown' : 'hub';
   return k;
 };
 

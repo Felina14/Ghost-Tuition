@@ -1,5 +1,7 @@
 # Implementation Plan
 
+> **Stopped on 30 Nov 2026 after task 2.** This spec is superseded by a smaller `lean-ui` spec. Tasks 1 and 2 (constants, tokens, manifest fields, router) stay as built. Do not implement any more tasks here.
+
 ## Conventions for every task
 
 - Follow `.kiro/steering` (theme first: it overrides style skills; then skeleton-boundary, correctness, accessibility, tech, structure, sign-accuracy, product). No App names or App ids in `/skeleton`. No `any` in public API types. Apps use only `skeleton/index.ts`, and never touch the camera, MediaPipe, audio or the voice relay.

@@ -4,6 +4,7 @@
   "description": "Learn the Braille code and writing with six fingers, keys or dots. It teaches the code, not reading by touch.",
   "icon": "dots",
   "audience": "People who lost their sight",
+  "hidden": true,
   "order": 4,
   "landmarkers": [
     "hands"
