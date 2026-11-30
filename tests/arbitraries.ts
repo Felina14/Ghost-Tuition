@@ -112,3 +112,46 @@ export function mapFrame(frame: LandmarkFrame, f: (p: Landmark) => Landmark): La
     ...(face ? { face } : {}),
   };
 }
+
+// ---- camera-mirror-fix: synthetic hands, convention arbitraries ----------------------------------------------------------------------------
+// The raw frame is what the tracker sees (not mirrored). In it the learner's right hand is on the image's left (small x). These helpers build what
+// the real tracker would see for a real hand, so a test never needs a camera.
+
+/** A synthetic hand: 21 landmarks within 0.03 of (xRaw, yRaw), wrist (landmark 0) exactly on it, plus the MediaPipe label the real model gives. */
+export interface SyntheticHand {
+  readonly side: 'left' | 'right';
+  readonly xRaw: number;
+  readonly yRaw: number;
+  /** The MediaPipe label of this real hand for the un-mirrored feed: the label names the subject's own hand (design.md, "Bug 2"). */
+  readonly label: 'Left' | 'Right';
+  readonly score: number;
+  readonly landmarks: { x: number; y: number; z: number }[];
+}
+
+export function syntheticHand(side: 'left' | 'right', xRaw: number, yRaw: number): SyntheticHand {
+  // Landmark 9 (middle knuckle) sits 0.025 above the wrist so the hand passes MIN_WRIST_MCP_DISTANCE; the rest fan out within 0.03 of the wrist.
+  const landmarks = Array.from({ length: 21 }, (_, i) => {
+    if (i === 0) return { x: xRaw, y: yRaw, z: 0 };
+    if (i === 9) return { x: xRaw, y: yRaw - 0.025, z: 0 };
+    return { x: xRaw + ((i % 5) - 2) * 0.005, y: yRaw - 0.02 - (i % 4) * 0.002, z: 0 };
+  });
+  return { side, xRaw, yRaw, label: side === 'left' ? 'Left' : 'Right', score: 0.95, landmarks };
+}
+
+/** What `detectForVideo` returns for these hands, in the order given. */
+export function handResultOfSynthetic(...hands: readonly SyntheticHand[]): { landmarks: { x: number; y: number; z: number }[][]; handedness: { categoryName: string; score: number }[][] } {
+  return { landmarks: hands.map((h) => h.landmarks), handedness: hands.map((h) => [{ categoryName: h.label, score: h.score }]) };
+}
+
+/** Raw x values biased toward the places where bugs live: the edges 0, 1/3, 1/2, 2/3, 1 and the middle of each third. */
+export const rawXArb: fc.Arbitrary<number> = fc.oneof(
+  fc.double({ min: 0, max: 1, noNaN: true }),
+  fc.constantFrom(0, 1 / 3, 0.5, 2 / 3, 1, 1 / 6, 0.5, 5 / 6).chain((c) => fc.double({ min: -0.03, max: 0.03, noNaN: true }).map((d) => Math.min(1, Math.max(0, c + d)))),
+);
+/** Camera stream and preview box aspect ratios (width / height). */
+export const streamAspectArb: fc.Arbitrary<number> = fc.double({ min: 0.5, max: 3, noNaN: true });
+export const boxAspectArb: fc.Arbitrary<number> = fc.double({ min: 0.5, max: 3, noNaN: true });
+/** A vertical zone range, as fractions of the frame height, at least 0.2 tall. */
+export const zoneRangeArb: fc.Arbitrary<{ from: number; to: number }> = fc.double({ min: 0, max: 0.8, noNaN: true }).chain((from) => fc.double({ min: from + 0.2, max: 1, noNaN: true }).map((to) => ({ from, to })));
+export const rodArb: fc.Arbitrary<0 | 1 | 2> = fc.constantFrom(0, 1, 2);
+export const mirrorArb: fc.Arbitrary<boolean> = fc.boolean();

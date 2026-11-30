@@ -11,6 +11,7 @@ import { createTracker, type TrackerConfig } from './tracker';
 import { createGateRunner, type DeliveredFrame } from './runner';
 import { setDiagnosticSink } from '../diagnostic';
 import { HAND_HOLD_MS, NO_HANDS } from '../../tests/fixtures/handTestSupport';
+import { handResultOfSynthetic, syntheticHand } from '../../tests/arbitraries';
 
 // ---- Fakes: no camera, no models, no timers ---------------------------------------------------
 
@@ -621,5 +622,29 @@ describe('first-run-fixes: required hands per item in the tracker', () => {
     expect(t.state().required).toEqual(['rightHand']);
     t.setRequiredHands?.(undefined);
     expect(t.state().required).toEqual(['leftHand', 'rightHand']);
+  });
+});
+
+// ---- camera-mirror-fix, task 1.2: bug 2, "I lost your right hand" while the right hand is held up ---------------------------------------------
+describe('camera-mirror-fix: the required right hand is seen as the right hand', () => {
+  // repro of camera-mirror-fix 1.5. Calibrate with both real hands, lose them for longer than HAND_CONTINUITY_MAX_AGE_MS so continuity cannot help, then hold
+  // up the real right hand alone. With no pose wrist the label decides, and today it swaps, so the right hand never counts and the lesson stays paused.
+  it.fails('a real right hand held up alone resumes the lesson (requiredHands: right)', async () => {
+    const w = world();
+    const t = w.make({ declared: ['hands'], mode: 'hand', requiredHands: ['right'], nonCameraPath: false });
+    t.launch();
+    await t.confirmCamera();
+    const both = handResultOfSynthetic(syntheticHand('right', 0.2, 0.6), syntheticHand('left', 0.8, 0.6));
+    w.results.hands = both;
+    let now = 0;
+    w.scheduler.emit(now);
+    w.scheduler.emit((now = CALIBRATION_HOLD_DURATION_MS));
+    expect(t.state().phase).toBe('Active');
+    w.results.hands = NO_HANDS;
+    for (let i = 0; i < 45; i++) w.scheduler.emit((now += 33)); // about 1.5 s with no hand: paused
+    expect(t.state().phase).toBe('Paused');
+    w.results.hands = handResultOfSynthetic(syntheticHand('right', 0.2, 0.6));
+    for (let i = 0; i < 45; i++) w.scheduler.emit((now += 33));
+    expect(t.state().phase).toBe('Active');
   });
 });

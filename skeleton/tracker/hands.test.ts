@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { handResultOfSynthetic, syntheticHand } from '../../tests/arbitraries';
 import { handResultOf, poseWithWrists, HAND_POSE_WRIST_MAX_DIST } from '../../tests/fixtures/handTestSupport';
 import { HAND_LABEL_MIN_SCORE } from '../constants';
 import type { HandsOf, Landmark } from '../types/frame';
@@ -7,6 +8,7 @@ import type { HandResultLike } from './landmarkers';
 import type { LandmarkerName } from '../types/frame';
 import { requiredParts } from './confidence';
 import { toLandmarkFrame } from './convert';
+import { resolveHands, toAnatomicalSide } from './hands';
 
 // hand-overlap-tracking, task 1.6: P-H2. With visible pose wrists, each hand goes to the side of its nearest pose wrist,
 // whatever MediaPipe's label says (requirements 1.5, 2.4). Was an expected failure until the fix (task 4.1).
@@ -166,5 +168,43 @@ describe('a single hand that nothing can place', () => {
     const f = toLandmarkFrame({ t: 1, aspect: ASPECT, declared: ['hands'], required: requiredParts(['hands'], undefined, 'hand'), hands: handResultOf({ label: 'Left', score: HAND_LABEL_MIN_SCORE, x: 0.3 }) });
     expect(f.hands?.right).toBeDefined();
     expect(f.hands?.left).toBeUndefined();
+  });
+});
+
+// ---- camera-mirror-fix, task 1.2: bug 2, the hand label is inverted for a single hand with no pose wrist ------------------------------------
+// Felina's real right hand arrived as `left`. The abacus declares only `hands`, so there is no pose wrist and one hand depends on the label alone.
+// Expected failures until task 3.3 (the label conversion reads HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT, no swap).
+describe('camera-mirror-fix: hand labels agree with where the real hand is', () => {
+  const convert = (...hands: ReturnType<typeof syntheticHand>[]) =>
+    toLandmarkFrame({ t: 100, aspect: 4 / 3, declared: ['hands'], required: requiredParts(['hands'], ['right'], 'hand'), hands: handResultOfSynthetic(...hands) });
+
+  // repro of camera-mirror-fix 1.4
+  it.fails('a real right hand alone at the learner\'s right (raw x 0.2, no pose) is the right hand', () => {
+    const frame = convert(syntheticHand('right', 0.2, 0.6));
+    expect(Object.keys(frame.hands ?? {})).toEqual(['right']);
+  });
+
+  // repro of camera-mirror-fix 1.4
+  it.fails('a real left hand alone at the learner\'s left (raw x 0.8, no pose) is the left hand', () => {
+    const frame = convert(syntheticHand('left', 0.8, 0.6));
+    expect(Object.keys(frame.hands ?? {})).toEqual(['left']);
+  });
+
+  // repro of camera-mirror-fix 1.4 (P-M5): the one-hand label rule and the two-hand position rule must give the same side for each hand.
+  it.fails('P-M5: for two well-separated real hands the label rule and the position rule give the same side', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0.05, max: 0.4, noNaN: true }), fc.double({ min: 0.6, max: 0.95, noNaN: true }), fc.double({ min: 0.3, max: 0.7, noNaN: true }), (xRight, xLeft, y) => {
+        const right = syntheticHand('right', xRight, y); // the learner's right hand is on the image's left
+        const left = syntheticHand('left', xLeft, y);
+        const toDetected = (h: ReturnType<typeof syntheticHand>) => ({ label: h.label, score: h.score, landmarks: h.landmarks.map((p) => ({ ...p })) });
+        const byPosition = resolveHands([toDetected(right), toDetected(left)], { aspect: 4 / 3, t: 100 }).hands;
+        // The position rule: the larger wrist x is the learner's left hand, whatever the labels say.
+        expect(byPosition.right?.[0]?.x).toBeCloseTo(xRight, 9);
+        expect(byPosition.left?.[0]?.x).toBeCloseTo(xLeft, 9);
+        // The label rule, used for a single hand, must name the same side for the same real hand.
+        expect(toAnatomicalSide(right.label)).toBe('right');
+        expect(toAnatomicalSide(left.label)).toBe('left');
+      }),
+    );
   });
 });

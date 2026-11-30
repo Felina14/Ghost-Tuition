@@ -16,36 +16,44 @@
 
 ## Tasks
 
-- [ ] 1. Write the bug-condition tests that reproduce the six bugs (expected-failure, `it.fails`)
-  - [ ] 1.1 Test helpers and stubs
+- [x] 1. Write the bug-condition tests that reproduce the six bugs (expected-failure, `it.fails`)
+  - [x] 1.1 Test helpers and stubs
     - Add `syntheticHand(side, xRaw, yRaw)` to `tests/arbitraries.ts`: 21 landmarks within 0.03 of the point, plus a MediaPipe-style result (`handedness` label for the learner's real hand as the real model reports it for the un-mirrored feed, with a score above `HAND_LABEL_MIN_SCORE`). Add arbitraries for `rawX` (border-biased), stream and box aspects, zone ranges, expected and actual rods and the mirror flag.
     - Create the stub `skeleton/tracker/convention.ts` exporting the planned names from `design.md` (`MIRRORED_PREVIEW`, `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT`, `toDisplayX`, `sideOfRawX`, `sideOfDisplayX`, `zoneIndexAtRawX`, `displayBand`, `frameRect`, `rawXToBoxX`, `zoneAt`); functions throw `not implemented`. Do not export it from `skeleton/index.ts` yet.
     - _Requirements: 2.1, 2.17_
-  - [ ] 1.2 Bug 2: a right hand is labelled `left`
+    - **Result (1.1).** `syntheticHand` and `handResultOfSynthetic` plus `rawXArb`, `streamAspectArb`, `boxAspectArb`, `zoneRangeArb`, `rodArb`, `mirrorArb` are in `tests/arbitraries.ts`. The stub `skeleton/tracker/convention.ts` throws `not implemented` and is not exported from `skeleton/index.ts`. No reproduction needs the stub, because each has a behavioural twin against today's real code.
+  - [x] 1.2 Bug 2: a right hand is labelled `left`
     - In `skeleton/tracker/hands.test.ts` (or `convert.test.ts`): feed `convert` a result with one real right hand at `xRaw = 0.2`, no pose, and assert the side is `right`. `it.fails`: today `toAnatomicalSide` swaps, so the hand arrives as `left` (defect 1.4). Same for a real left hand at `xRaw = 0.8`.
     - P-M5 as `it.fails`: for two well-separated hands, the one-hand label rule and the two-hand position rule give the same side. Fails today because they have opposite orientations (defect 1.4). Use the behavioural twin (real `resolveHands` and `toAnatomicalSide`), not the stub.
     - Example: with `requiredHands: ['right']` and a real right hand held up, the gate paused with "I lost your right hand" (defect 1.5). `it.fails`, using `tracker.test.ts` with the existing `world()` fakes.
     - _Requirements: 1.4, 1.5, 1.6, 2.4, 2.5, 2.6_
-  - [ ] 1.3 Bug 1: the hand-mode overlay ignores where the hand is
+    - **Result (1.2).** Four `it.fails` in `skeleton/tracker/hands.test.ts` (right alone, left alone, P-M5) and one in `tracker.test.ts` (a real right hand held up alone does not resume a lesson that requires the right hand: stays `Paused`).
+  - [x] 1.3 Bug 1: the hand-mode overlay ignores where the hand is
     - In `skeleton/avatar/geometry.test.ts` and `avatar.test.ts`: for a normalised hand-mode frame with a right hand at raw x 0.2, mirrored, assert the drawn wrist is in the right half of the learner area. `it.fails`: today the position comes only from `HAND_SLOT[side]` (defect 1.1). Add the same with the label forced to `left`: assert the hand is still drawn at its true place. `it.fails` (defect 1.2).
     - P-M1 and P-M2 as `it.fails` end-to-end examples with `mirror: true` and `mirror: false`: synthetic right hand at `xRaw = 0.2`, left at `0.8`; assert the drawn half, the label and the abacus rod. They fail today for the behavioural reasons above and rod 0 not being selected.
     - _Requirements: 1.1, 1.2, 1.3, 2.2, 2.3, 2.17_
-  - [ ] 1.4 Bug 3: rods, zone bands and hints
+    - **Result (1.3).** Three `it.fails` in the new `skeleton/avatar/geometry.test.ts` (drawn centre x is -2.37 for a right hand at raw x 0.2, and the label drives the position). Four `it.fails` in the new host file `tests/cameraMirror.test.ts` for P-M1 and P-M2 in both preview settings, through the real converter and the real avatar. They live in `tests/` because they also use the abacus rod.
+  - [x] 1.4 Bug 3: rods, zone bands and hints
     - In `apps/abacus/tests/`: `rodAtRawX` and the board agree in order (rod 0 at `xRaw < 1/3`). This passes today, so it goes to task 2.2. The reproduction is the hint: `wrongRodHint` for expected rod 0 when the actual rod is 0 returns a sentence today. `it.fails` that it returns `null` (defect 1.8).
     - P-M8 (drawn bands equal judged bands) over stream aspects 4:3 and 16:9 as an example against the real CSS and `renderZoneGuide`: the preview box shows a crop, so a drawn third is not a judged third. `it.fails` (defect 1.7). Also a source scan (P-M6) as `it.fails`: finds `1 - hi` in `zones/guide.ts` and `1 - p.x` in `tracker/mirror.ts` outside `convention.ts` (defect 1.3).
     - _Requirements: 1.3, 1.7, 1.8, 1.9, 2.7, 2.8, 2.9_
-  - [ ] 1.5 Bug 4: the zone grid covers the face
+    - **Result (1.4).** `apps/abacus/tests/mirrorHint.test.ts` (hint for matching rods), `skeleton/zones/mirror.test.ts` (drawn edge 0.333 against judged 0.306 for 4:3 and 0.241 for 16:9) and `tests/singleFlipPoint.test.ts` (P-M6 scan finds `mirror.ts` and `guide.ts`). The rod order guard stays in task 2.2.
+  - [x] 1.5 Bug 4: the zone grid covers the face
     - In `skeleton/zones/render.test.ts`: for the real abacus `zones`, assert no `.bones-zone` starts above `ZONE_FACE_SAFE_TOP` of the box. `it.fails`: today every band spans the full height (defect 1.10). The constant does not exist yet: in the test, import it with a local fallback of 0.3 and a `// stub until task 3.1` comment.
     - _Requirements: 1.10, 2.11, 2.12_
-  - [ ] 1.6 Bug 5: messages cover the work area
+    - **Result (1.5).** One `it.fails` in `skeleton/zones/render.test.ts`, using a local `ZONE_FACE_SAFE_TOP = 0.3` and the same three bands and beam as the abacus manifest, so no App is named in `/skeleton`.
+  - [x] 1.6 Bug 5: messages cover the work area
     - In a new `skeleton/shell/dock.test.ts` with the fake window as in `lessonStage.test.ts`: drive the gate to a tracking-loss pause and assert the banner is not a descendant of `.bones-you-stack` (P-M12). `it.fails`: today it is appended to `youStack` (defect 1.12). A second `it.fails` for the manual pause card (a stage dialog today) and a third for the wrong-rod hint (inside the "You" panel today, defect 1.11).
     - _Requirements: 1.11, 1.12, 2.13, 2.14_
-  - [ ] 1.7 Bug 6: the camera runs and comes first
+    - **Result (1.6).** Three `it.fails` in the new `skeleton/shell/dock.test.ts`: banner inside `.bones-you-stack`, manual pause card not in a dock, wrong-rod hint with no status card in a dock.
+  - [x] 1.7 Bug 6: the camera runs and comes first
     - In `skeleton/shell/lessonScreen` tests with a fake `mediaDevices` that counts `getUserMedia` calls: mount the real abacus manifest and assert zero camera requests and no preview element before any switch (P-M15). `it.fails`: today the camera path starts for any app with landmarkers (defect 1.14). Assert the board comes before the camera block in DOM order. `it.fails` (defect 1.13). Assert a switch named "Air mode (beta)" exists, `aria-checked="false"`. `it.fails` (no switch today).
     - _Requirements: 1.13, 1.14, 2.15, 2.16_
-  - [ ] 1.8 Check that the suite is green and each reproduction fails for its stated reason
+    - **Result (1.7).** Three `it.fails` in the new host file `tests/cameraMirrorAirMode.test.ts` (the real abacus is mounted, so it cannot sit in `skeleton/`): starting from the hub launches the camera path (1 tracker, expected 0), the board is after the camera block, and there is no "Air mode (beta)" switch. A fake media-devices object counts camera requests (0 today, so that assertion is a guard).
+  - [x] 1.8 Check that the suite is green and each reproduction fails for its stated reason
     - Run `npm test`. Every `it.fails` must pass as an expected failure. Temporarily remove `.fails` from each, confirm the failure message matches the reason in its task (not a missing import or a type error), then restore it. Record the messages in the task result.
     - _Requirements: 1.1 to 1.14_
+    - **Result (1.8).** With `.fails` removed from each reproduction, every one failed for the reason in its task: label `left` for a right hand (`expected 'left' to be 'right'`), drawn centre -2.37 and +2.43 instead of the other sign, `expected null not to be null` for the dock and the switch, `expected 1 to be +0` for the launched tracker, edge 0.333 vs 0.306 and 0.241, band top 0 vs 0.3, hint not null, and the flip scan listing two files. `npm test` is green (3730 passed, 22 expected fail) and `npm run build` passes. The README line-count table was refreshed because the new files changed the counts.
 
 - [ ] 2. Write the preservation tests (pass before and after every fix)
   - [ ] 2.1 Hand logic and gate (clauses 3.1, 3.2, 3.3)
