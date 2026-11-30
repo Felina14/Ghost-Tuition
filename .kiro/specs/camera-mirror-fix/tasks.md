@@ -1,0 +1,177 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, sign-accuracy, product). No app names, app ids or sign names in `/skeleton`. No `any` in public API types. Apps use only `skeleton/index.ts`.
+- Do not commit or run git as part of any task unless the user asks. Do not deploy or create AWS resources. Never write credentials or secrets into files. The relay and Nova Sonic are never contacted by tests.
+- `P-M<n>` refers to the correctness properties in `design.md`. Each property is one fast-check test next to the module it tests (host-level ones in `tests/`), with at least 100 runs (`tests/setup.ts` already sets `numRuns: 100`; do not lower it). Example-based tests are marked as such in the task.
+- Tests import `SIDE_BORDER_TOLERANCE`, `ZONE_RANGE_MIN_HEIGHT`, `ZONE_FACE_SAFE_TOP`, `STATUS_CARD_MAX_HEIGHT_RATIO`, `PAUSE_BANNER_MAX_HEIGHT_RATIO`, `BOARD_MIN_WIDTH_RATIO`, `HAND_HOLD_MS` and the other constants from `skeleton/constants.ts`. They do not hard-code the values.
+- Tests run in Node with the existing fakes (fake window, fake tracker deps, fake `mediaDevices`). No camera, no microphone, no network. Synthetic hands come from one helper, `syntheticHand(side, xRaw, yRaw)`, in `tests/arbitraries.ts`.
+- **One convention.** `skeleton/tracker/convention.ts` is the only place that flips `x` for a landmark, band or rod, and the only place that says which side a raw x belongs to. Every consumer calls it. Do not add a second flip, even a "temporary" one.
+- **Expected-failure convention.** A bug-condition test in task 1 is written as `it.fails(...)` (Vitest expected failure), so `npm test` stays green on every commit while the bug exists. Each one must fail for the behavioural reason named in its task, not for a missing import or a type error. Where a module does not exist yet, create a stub in task 1 that exports the planned names and throws `not implemented`; the stub is replaced in the fix task. Because a stub failure is not the behavioural reason, each stubbed reproduction also has a behavioural twin against today's real code. A fix task flips its tests by removing `.fails` in the same commit as the fix.
+- A comment `// repro of camera-mirror-fix <clause>` goes above each reproduction so it can be found and flipped.
+- Tasks marked **(needs human)** need a real webcam, a person looking at the screen or a screen reader. Do the code part where one is listed, then leave the human check open.
+- Order: tasks 1 and 2 (tests) come before any fix code. Task 2 tests pass on the current code and keep passing after every later task, except the two single-hand label tests named in task 3.3, which are rewritten with a reason.
+- Do not touch the abacus-solver work in progress (its spec, `apps/abacus/solver.ts`, `sumJudge.ts`, `sumParser.ts`, `messages.ts` and their tests) beyond calling the shared helpers where they read rod order or zone thresholds directly.
+
+## Tasks
+
+- [ ] 1. Write the bug-condition tests that reproduce the six bugs (expected-failure, `it.fails`)
+  - [ ] 1.1 Test helpers and stubs
+    - Add `syntheticHand(side, xRaw, yRaw)` to `tests/arbitraries.ts`: 21 landmarks within 0.03 of the point, plus a MediaPipe-style result (`handedness` label for the learner's real hand as the real model reports it for the un-mirrored feed, with a score above `HAND_LABEL_MIN_SCORE`). Add arbitraries for `rawX` (border-biased), stream and box aspects, zone ranges, expected and actual rods and the mirror flag.
+    - Create the stub `skeleton/tracker/convention.ts` exporting the planned names from `design.md` (`MIRRORED_PREVIEW`, `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT`, `toDisplayX`, `sideOfRawX`, `sideOfDisplayX`, `zoneIndexAtRawX`, `displayBand`, `frameRect`, `rawXToBoxX`, `zoneAt`); functions throw `not implemented`. Do not export it from `skeleton/index.ts` yet.
+    - _Requirements: 2.1, 2.17_
+  - [ ] 1.2 Bug 2: a right hand is labelled `left`
+    - In `skeleton/tracker/hands.test.ts` (or `convert.test.ts`): feed `convert` a result with one real right hand at `xRaw = 0.2`, no pose, and assert the side is `right`. `it.fails`: today `toAnatomicalSide` swaps, so the hand arrives as `left` (defect 1.4). Same for a real left hand at `xRaw = 0.8`.
+    - P-M5 as `it.fails`: for two well-separated hands, the one-hand label rule and the two-hand position rule give the same side. Fails today because they have opposite orientations (defect 1.4). Use the behavioural twin (real `resolveHands` and `toAnatomicalSide`), not the stub.
+    - Example: with `requiredHands: ['right']` and a real right hand held up, the gate paused with "I lost your right hand" (defect 1.5). `it.fails`, using `tracker.test.ts` with the existing `world()` fakes.
+    - _Requirements: 1.4, 1.5, 1.6, 2.4, 2.5, 2.6_
+  - [ ] 1.3 Bug 1: the hand-mode overlay ignores where the hand is
+    - In `skeleton/avatar/geometry.test.ts` and `avatar.test.ts`: for a normalised hand-mode frame with a right hand at raw x 0.2, mirrored, assert the drawn wrist is in the right half of the learner area. `it.fails`: today the position comes only from `HAND_SLOT[side]` (defect 1.1). Add the same with the label forced to `left`: assert the hand is still drawn at its true place. `it.fails` (defect 1.2).
+    - P-M1 and P-M2 as `it.fails` end-to-end examples with `mirror: true` and `mirror: false`: synthetic right hand at `xRaw = 0.2`, left at `0.8`; assert the drawn half, the label and the abacus rod. They fail today for the behavioural reasons above and rod 0 not being selected.
+    - _Requirements: 1.1, 1.2, 1.3, 2.2, 2.3, 2.17_
+  - [ ] 1.4 Bug 3: rods, zone bands and hints
+    - In `apps/abacus/tests/`: `rodAtRawX` and the board agree in order (rod 0 at `xRaw < 1/3`). This passes today, so it goes to task 2.2. The reproduction is the hint: `wrongRodHint` for expected rod 0 when the actual rod is 0 returns a sentence today. `it.fails` that it returns `null` (defect 1.8).
+    - P-M8 (drawn bands equal judged bands) over stream aspects 4:3 and 16:9 as an example against the real CSS and `renderZoneGuide`: the preview box shows a crop, so a drawn third is not a judged third. `it.fails` (defect 1.7). Also a source scan (P-M6) as `it.fails`: finds `1 - hi` in `zones/guide.ts` and `1 - p.x` in `tracker/mirror.ts` outside `convention.ts` (defect 1.3).
+    - _Requirements: 1.3, 1.7, 1.8, 1.9, 2.7, 2.8, 2.9_
+  - [ ] 1.5 Bug 4: the zone grid covers the face
+    - In `skeleton/zones/render.test.ts`: for the real abacus `zones`, assert no `.bones-zone` starts above `ZONE_FACE_SAFE_TOP` of the box. `it.fails`: today every band spans the full height (defect 1.10). The constant does not exist yet: in the test, import it with a local fallback of 0.3 and a `// stub until task 3.1` comment.
+    - _Requirements: 1.10, 2.11, 2.12_
+  - [ ] 1.6 Bug 5: messages cover the work area
+    - In a new `skeleton/shell/dock.test.ts` with the fake window as in `lessonStage.test.ts`: drive the gate to a tracking-loss pause and assert the banner is not a descendant of `.bones-you-stack` (P-M12). `it.fails`: today it is appended to `youStack` (defect 1.12). A second `it.fails` for the manual pause card (a stage dialog today) and a third for the wrong-rod hint (inside the "You" panel today, defect 1.11).
+    - _Requirements: 1.11, 1.12, 2.13, 2.14_
+  - [ ] 1.7 Bug 6: the camera runs and comes first
+    - In `skeleton/shell/lessonScreen` tests with a fake `mediaDevices` that counts `getUserMedia` calls: mount the real abacus manifest and assert zero camera requests and no preview element before any switch (P-M15). `it.fails`: today the camera path starts for any app with landmarkers (defect 1.14). Assert the board comes before the camera block in DOM order. `it.fails` (defect 1.13). Assert a switch named "Air mode (beta)" exists, `aria-checked="false"`. `it.fails` (no switch today).
+    - _Requirements: 1.13, 1.14, 2.15, 2.16_
+  - [ ] 1.8 Check that the suite is green and each reproduction fails for its stated reason
+    - Run `npm test`. Every `it.fails` must pass as an expected failure. Temporarily remove `.fails` from each, confirm the failure message matches the reason in its task (not a missing import or a type error), then restore it. Record the messages in the task result.
+    - _Requirements: 1.1 to 1.14_
+
+- [ ] 2. Write the preservation tests (pass before and after every fix)
+  - [ ] 2.1 Hand logic and gate (clauses 3.1, 3.2, 3.3)
+    - Check the existing `hand-overlap-tracking` and `first-run-fixes` tests cover: `HAND_HOLD_MS` hold, overlap and duplicate-label flags, the pose-wrist tier, continuity tier, two-hand position rule, per-item required hands, loss debounce and resume hold, and that tracking loss never counts as a mistake or as correct. Add only what is missing, as example tests.
+    - Add a golden test for `resolveHands` with two well-separated hands and with pose wrists: output equals a reference copy written in the test, so the label change in task 3 cannot alter these paths (P-M17, P-F6 style).
+    - _Requirements: 3.1, 3.2, 3.3_
+  - [ ] 2.2 Board and rod order (clauses 3.6)
+    - Example tests: board column 0 is the rightmost; `rodAtBoardX`, `rodCenterX` and the key map are unchanged; the abacus raw-frame rule (rod 0 at `xRaw < 1/3`, rod 2 at `xRaw > 2/3`) holds today. The Braille key fallback (F/D/S, J/K/L) works.
+    - _Requirements: 3.6_
+  - [ ] 2.3 Bones Sign body mode (clause 3.4)
+    - A golden frame test: `skeletonGeometry` for a body-mode frame with hands equals a fixture written from today's output (P-M18). The sign checker tests pass unchanged.
+    - _Requirements: 3.4_
+  - [ ] 2.4 Hub and two apps (clause 3.5)
+    - Example: the home model lists exactly Phantom Abacus (first) and Bones Sign, hidden apps are off the hub, and their direct routes still resolve (P-M19). Likely already covered by `featured.test.ts` and `registry.test.ts`; add only what is missing.
+    - _Requirements: 3.5_
+  - [ ] 2.5 Preview, manual pause and banner behaviour (clauses 3.2, 3.7, 3.10)
+    - Example tests: `.bones-preview` has `scaleX(-1)` and opacity about 0.25 (CSS rule test); the preview never changes `hands.left` or `hands.right` keys (the existing `mirror.test.ts`); the tracking banner text, roles and no-focus rules from first-run-fixes P-F11; the manual pause dialog's focus trap, Esc and Resume (today's behaviour, to be changed only in task 5.3).
+    - _Requirements: 3.2, 3.7, 3.10_
+  - [ ] 2.6 Manifest and boundary (clauses 3.1, 3.9)
+    - Golden string: a manifest with none of the new fields (`zones.from`, `zones.to`, `airOptIn`) prints byte-identical to before and every other unknown field is an error. `scripts/check-boundaries.mjs` passes. `tests/lessonsLoad.test.ts` (first-run-fixes) passes for all four apps.
+    - _Requirements: 3.1, 3.8, 3.9_
+
+- [ ] 3. The convention module and the hand labels (fixes bug 2; base for bugs 1 and 3)
+  - [ ] 3.1 Constants
+    - Add to `skeleton/constants.ts`, each with a rationale comment from `design.md`: `MIRRORED_PREVIEW`, `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT`, `SIDE_BORDER_TOLERANCE`, `ZONE_RANGE_MIN_HEIGHT`, `ZONE_FACE_SAFE_TOP`, `HAND_ANCHOR_MARGIN_UNITS`, `STREAM_ASPECT_FALLBACK`, `STREAM_ASPECT_MIN`, `STREAM_ASPECT_MAX`, `STATUS_CARD_MAX_HEIGHT_RATIO`, `BOARD_MIN_WIDTH_RATIO`. `PAUSE_BANNER_MAX_HEIGHT_RATIO` is unchanged. Extend the existing constants test so each has a rationale comment and a value in range.
+    - Replace the local fallback in the task 1.5 test with the real constant.
+    - _Requirements: 2.1, 2.4, 2.5, 2.11, 2.13, 2.15_
+  - [ ] 3.2 Implement `skeleton/tracker/convention.ts` (pure)
+    - Replace the stub with the real functions from `design.md`: `toDisplayX`, `sideOfRawX`, `sideOfDisplayX`, `zoneIndexAtRawX`, `displayBand`, `frameRect`, `rawXToBoxX`, `zoneAt`. A point within `SIDE_BORDER_TOLERANCE` of a side or zone edge gives `null`. Header comment states the convention in full (raw frame, displayed frame, side, zone 0 is the learner's right). Export through `skeleton/index.ts` (named exports, typed `Side`, `FrameRect`, `ZoneRange`).
+    - Unit tests for the edges (0, 1/3, 2/3, 0.5, 1), `displayBand` for 1 to `ZONE_MAX_BANDS` bands, and `frameRect` for narrow, wide and equal aspects.
+    - **P-M4** (independent reference table, written by hand, not computed from the code), **P-M7** (borders are undecided), **P-M8** property part (box-space edges equal `rawXToBoxX` of the raw edges, 1e-9, any aspects, either mirror setting).
+    - _Requirements: 2.1, 2.7, 2.8, 2.17_
+  - [ ] 3.3 Fix the hand label
+    - In `skeleton/tracker/hands.ts`, `toAnatomicalSide` reads `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT` (`false`: `Left` is `left`). Keep it the only place the label is converted. Update the comments in `hands.ts`. Rewrite the two existing single-hand tests that encoded the swap to the new constant, with a comment giving the reason and a pointer to this spec. They are the only existing tests that may change.
+    - Flip the task 1.2 tests (remove `.fails`). Add **P-M5** as a passing property.
+    - Add a one-line "Superseded by camera-mirror-fix" note to skeleton-core decision 6 and to `hand-overlap-tracking/design.md` line 43 (these two edits only).
+    - _Requirements: 1.4, 1.5, 1.6, 2.4, 2.5, 2.6_
+  - [ ] 3.4 Document the convention in steering
+    - Add a short bullet to `.kiro/steering/tech.md` "Conventions" and a pointer in `theme.md` "Layout" (raw frame, mirrored preview, zone 0 and rod 0 are the learner's right, one helper module, no other flips). No other steering change in this task.
+    - _Requirements: 2.1_
+  - [ ] 3.5 **(needs human)** Re-check the label orientation on a real camera
+    - Hold the right hand alone, then the left alone, then both, with no pose. Labels must match the real hands and "I lost your right hand" must show only when the right hand is out of view. If labels are inverted, flip `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT` (one line) and re-run `npm test`. Record the result in the constant's comment.
+    - Code part: none.
+    - _Requirements: 2.5, 2.6_
+
+- [ ] 4. Overlay, zones, rods and hints (fixes bugs 1, 3 and 4)
+  - [ ] 4.1 Route every flip through the convention
+    - `skeleton/tracker/mirror.ts` `mirrorForPreview` uses `toDisplayX`. `skeleton/zones/guide.ts` uses `displayBand`. `apps/abacus/layout.ts` `rodAtRawX` becomes `zoneIndexAtRawX(x, 3)` and `ZONE_EDGE_1`, `ZONE_EDGE_2` are removed. The renderer default and `lessonScreen.ts` use `MIRRORED_PREVIEW`. Flip the P-M6 source-scan test (task 1.4). Keep `columnAtX` (board space).
+    - _Requirements: 1.3, 2.1, 2.7_
+  - [ ] 4.2 Overlay anchored at the wrist
+    - `skeletonGeometry(frame, anchors?)` and `placedHands(frame, anchors?)` take optional wrist anchors in view units; the `body` branch ignores them. `renderer.ts` `recompute()` computes them from the preview copy through `rawXToBoxX`, clamped by `HAND_ANCHOR_MARGIN_UNITS`. The label is not used for position when an anchor exists.
+    - Flip the task 1.3 tests. Add **P-M1**, **P-M2** (passing), and **P-M3** (property over random `xRaw` and the mirror flag: overlay side, label and rod agree, and the mirror flag never changes the label or the rod). Check P-M18 (Sign golden frame) still passes.
+    - _Requirements: 1.1, 1.2, 2.2, 2.3, 2.17_
+  - [ ] 4.3 Stage box and video match the judged frame
+    - `components.css` and `lessonScreen.ts`: the video uses `object-fit: contain`; the box takes the stream's aspect on `loadedmetadata` (clamped to `STREAM_ASPECT_MIN..MAX`, fallback `STREAM_ASPECT_FALLBACK`); `frameRect` is passed to the renderer and the zone guide. `scaleX(-1)` stays only on `.bones-preview`.
+    - Flip the P-M8 example (task 1.4). Check there is no horizontal overflow at 320 px.
+    - _Requirements: 1.7, 2.8, 3.7_
+  - [ ] 4.4 Zone range: manifest, drawing and judging
+    - `ZoneGuideSpec` gets optional `from` and `to`. `skeleton/manifest/parse.ts` and `print.ts` handle them (validated at `zones.from` or `zones.to`, span at least `ZONE_RANGE_MIN_HEIGHT`, fixed position after `line`). `renderZoneGuide` sets each band's `top` and `height`; labels sit inside the band and never above `ZONE_FACE_SAFE_TOP`. `apps/abacus/lesson.json` sets `from: 0.35`, `to: 0.95`. A new `rodAtRaw(x, y)` in the abacus layout calls `zoneAt`; `airGesture.ts` uses it. A gesture starting outside the range gives no event (never a mistake).
+    - Flip the task 1.5 test. Add **P-M9**, **P-M10**, **P-M14**. The golden string test (task 2.6) must still pass for manifests with no range.
+    - _Requirements: 1.10, 2.11, 2.12, 3.1_
+  - [ ] 4.5 The wrong-rod hint
+    - `apps/abacus/hints.ts`: `wrongRodHint(expectedRod, actualRod, mirrored)` returns `null` when the rods match, otherwise names the column and, when mirrored, the side as the learner sees it ("the Ones column, on your right"). Update `apps/abacus/README.md` (zone 0 is the learner's right; the `zones` range; the table row for `layout.ts`) and its README line-count test if there is one. Do not edit `messages.ts` (solver work).
+    - Flip the task 1.4 hint test. Add **P-M11**.
+    - _Requirements: 1.8, 2.9, 2.10_
+  - [ ] 4.6 **(needs human)** Check the overlay, zones and rods with a real camera
+    - Move one hand across the three zones: the overlay sits over the real hand in the mirrored preview, the band under the hand is the one named, Ones is on the right, and the hint never names the rod the hand is already over. Check on a 16:9 laptop camera and a 4:3 external camera that drawn bands match judged zones. Check `from` 0.35, `to` 0.95 against the beam and a real face at normal and close distance, and tune them and `ZONE_FACE_SAFE_TOP`. Check `SIDE_BORDER_TOLERANCE` does not flicker for a steady hand.
+    - Code part: none.
+    - _Requirements: 2.2, 2.7, 2.8, 2.11_
+
+- [ ] 5. The dock: messages below the work area (fixes bug 5)
+  - [ ] 5.1 Dock element and tracking banner
+    - In `lessonScreen.ts` add a `statusDock` after `youStack` in the "You" panel body (flow layout, no `position: absolute`). `pauseBanner` keeps its API and is appended to the dock. In `components.css` remove `position: absolute`, `inset-inline` and `bottom` from `.bones-pause-banner`; keep `max-height` at `PAUSE_BANNER_MAX_HEIGHT_RATIO` of the work area, the Ghost and the text.
+    - Flip the task 1.6 banner test. Add **P-M12** (rendered placement, CSS rule test) and the banner part of **P-M13**. The first-run-fixes P-F11 tests still pass.
+    - _Requirements: 1.12, 2.14, 3.2_
+  - [ ] 5.2 Wrong-rod status card
+    - New `skeleton/ui/components/statusCard.ts`: `role="status"`, `aria-live="polite"`, text at least 16 px, `max-height` `STATUS_CARD_MAX_HEIGHT_RATIO`, one or two lines, tokens only. First confirm which structured mistake events reach the learner today (read the feedback path in `lessonScreen.ts`); route events with no drawable body part (rod, column, zone) to the card. Events with a body part keep the outline and label and the bubble. If the rule needs a small change, note it in the task result.
+    - Flip the task 1.6 hint test. Add the card part of **P-M13**.
+    - _Requirements: 1.11, 2.13_
+  - [ ] 5.3 Smaller manual pause card
+    - Replace the stage modal with a compact card in the dock: small Ghost, "Paused", one sentence, a 48 px Resume button, no backdrop, `role="region"` with an `aria-label`. Focus moves to Resume, Esc resumes, focus returns to the Pause control. The gate still stops all judging. Reduced motion: no slide. No `--danger`, no outline on body parts.
+    - Add `dockPriority` (pure; pause card over tracking banner over wrong-rod card) with a unit test. Flip the manual-pause test (task 1.6). Update the one `theme.md` "Paused state" paragraph to say the manual pause and tracking-loss messages sit below the work area (an intended change of clause 2.14, recorded in the task result).
+    - Check P-M13 (card part) and the preservation tests from task 2.5 that cover focus and Esc (adjusted only for role and place).
+    - _Requirements: 1.12, 2.14, 3.2, 3.10_
+  - [ ] 5.4 **(needs human)** Check the dock on screen
+    - Look at 320, 600 and 1280 px: no message over the video or board, nothing over the face, one message at a time, the pause card and banners readable, Resume reachable by keyboard. Check with a screen reader that a message announces once.
+    - Code part: none.
+    - _Requirements: 2.12, 2.13, 2.14_
+
+- [ ] 6. Touch and keyboard first, with "Air mode (beta)" (fixes bug 6)
+  - [ ] 6.1 Spike: can the shell attach the tracker after mount?
+    - Read `skeleton/shell/shell.ts` (`selectApp`, `startCamera`, `startNoCamera`) and `lessonScreen.ts`. Decide, and record in the task result: (a) attach the tracker to the mounted lesson screen with no remount; or (b) remount at the same item. Do not change behaviour in this task. If neither works without breaking the gate, stop and ask the user.
+    - _Requirements: 2.16_
+  - [ ] 6.2 `airOptIn` in the manifest
+    - Add optional boolean `airOptIn` (default `false`) to `ManifestInput`, `parse.ts` and `print.ts` (fixed position), with a round-trip property in `skeleton/manifest/` (**P-M10** style) and a golden string for manifests without it. Set it to `true` in `apps/abacus/lesson.json`. Other manifest fields stay as they are.
+    - _Requirements: 2.16, 3.1_
+  - [ ] 6.3 Touch-first layout
+    - For an `airOptIn` app: the board is first in DOM and tab order, with at least `BOARD_MIN_WIDTH_RATIO` of the stage width at 900 px and wider (grid `2fr 1fr`) and the full width below it; the keyboard hints (from the manifest `keys` list) are visible text under the board; the coach and demo panel are in the second column. The camera block (preview, overlay, zone guide, calibration list, dock for tracking messages) exists only while air mode is on. No horizontal overflow at 320 px. Tokens only, 48 px buttons, visible focus.
+    - Flip the board-order test (task 1.7). Add **P-M16**.
+    - _Requirements: 1.13, 2.15, 3.10_
+  - [ ] 6.4 The "Air mode (beta)" switch
+    - A labelled `role="switch"` with `aria-checked`, text "On" or "Off", a 44 px hit area, operable by Space and Enter, with one sentence about why the camera is needed shown before any permission request (theme.md). Off by default. On: start the tracker and calibration through the path chosen in 6.1. Off: stop the tracks and hide the preview, overlay, zones and tracking messages; bead state and progress are kept (or the item restarts if 6.1 chose (b), with a one-line note in the dock). Permission denied or no camera: the switch returns to off and a dock card says so in one sentence; touch and keyboard keep working. Apps without `airOptIn` keep the current camera-first flow.
+    - Flip the task 1.7 tests. Add **P-M15** (zero `getUserMedia` calls before the switch, one call when on, tracks stopped when off, touch and keys work in both states).
+    - _Requirements: 1.14, 2.16, 3.5_
+  - [ ] 6.5 **(needs human)** Try the page without and with the camera
+    - Open the abacus page: the board is big and tappable, key hints are readable, no camera prompt appears. Play a lesson with touch and with the keyboard only. Turn Air mode on and off with the mouse and the keyboard; check the permission wording, and the page on a phone in portrait.
+    - Code part: none.
+    - _Requirements: 2.15, 2.16_
+
+- [ ] 7. Final checks
+  - [ ] 7.1 Property and reproduction audit
+    - Every `it.fails` of task 1 has been flipped (none left with a `repro of camera-mirror-fix` comment and `.fails`). P-M1 to P-M20 each exist as a passing test. Run `npm test` and `npm run build`; both pass. No lowered `numRuns`, no skipped test added.
+    - _Requirements: 2.1 to 2.17, 3.1 to 3.10_
+  - [ ] 7.2 Single flip point and boundary
+    - The P-M6 source scan passes. `node scripts/check-boundaries.mjs` passes. No app, sign or abacus names in new `/skeleton` files. No import from `/apps` in `/skeleton`. Apps import only `skeleton/index.ts`. No `any` in public API types. No secrets, no AWS calls added.
+    - _Requirements: 3.9_
+  - [ ] 7.3 Docs and steering consistency
+    - `tech.md` and `theme.md` match the code (convention bullet, Paused state, dock). The abacus README matches the layout, the zone range and the hint wording. Root README mentions "Air mode (beta)" and the touch and keyboard path in one line each. The abacus-solver files are unchanged apart from calls to shared helpers (list any in the result).
+    - _Requirements: 3.8, 3.10_
+  - [ ] 7.4 **(needs human)** Re-run Felina's camera test on a real machine
+    - Repeat the 30 Nov test: right hand at the learner's right is labelled right, drawn on the right over Ones, and selects rod 0; left hand at the left, drawn on the left over Hundreds; no "I lost your right hand" while the right hand is held up; no band or message over the face; messages below the work area; the page starts with touch and keyboard and Air mode off. Test with the preview mirrored (default). Note any mismatch against the constants.
+    - Code part: none.
+    - _Requirements: 2.1 to 2.16_
+  - [ ] 7.5 **(needs human)** Keyboard and screen-reader pass
+    - Tab order: top bar, board, key hints, Air mode switch, dock. The switch announces its name and state. The dock cards announce once. Focus is visible everywhere. The manual pause card moves focus to Resume and Esc resumes.
+    - _Requirements: 2.13, 2.14, 2.16, 3.10_
+  - [ ] 7.6 **(needs human)** Tune the start values and record the chosen values and reasons in the constants' comments
+    - `SIDE_BORDER_TOLERANCE`, `ZONE_FACE_SAFE_TOP`, `HAND_ANCHOR_MARGIN_UNITS`, the abacus `zones.from` and `zones.to`, `STATUS_CARD_MAX_HEIGHT_RATIO`, `BOARD_MIN_WIDTH_RATIO`.
+    - _Requirements: 2.4, 2.11, 2.13, 2.15_
