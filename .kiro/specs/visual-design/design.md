@@ -129,7 +129,7 @@ The existing `createLessonMount` keeps its dependencies, handlers and tests. Its
 
 ```
 main
-  section.bones-hero      [bonesSvg happy, waving]   h1 "A skeleton that teaches anything the body can do"
+  section.bones-hero      [bonesSvg happy, waving]   h1 "Free after-school lessons from a skeleton who never goes home."
                           p.bones-notice (PRACTICE_NOTICE)
   section aria-labelledby  h2 "Pick something to practise"
       ul.bones-card-grid   li > appCard ... , li > authorCard

@@ -15,6 +15,7 @@ import { createLiveRegion } from '../skeleton/a11y/liveRegion';
 import { watchReducedMotion } from '../skeleton/a11y/reducedMotion';
 import { startRouter } from '../skeleton/shell/route';
 import { watchMotion } from '../skeleton/ui/motion';
+import { HOME_SUBLINE } from '../brand';
 import { renderStyleguide } from '../skeleton/shell/styleguide';
 
 // Host entry. Each App's index.ts registers its code with the Skeleton. Reading the manifests is
@@ -30,6 +31,7 @@ function showApp(root: HTMLElement): () => void {
     doc: document,
     root,
     registry: discoverRegistry(),
+    homeSubline: HOME_SUBLINE,
     mountLesson: createLessonMount({ win: window, doc: document, clock: systemClock, relayUrl: resolveRelayUrl(import.meta.env as Record<string, unknown>) }),
     mountAuthor: (ctx) => {
       const reduced = watchReducedMotion(window, () => undefined);

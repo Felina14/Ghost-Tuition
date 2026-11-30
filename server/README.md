@@ -1,6 +1,6 @@
-# Bones voice relay
+# Ghost Tuition voice relay
 
-A small Node WebSocket service between the Bones browser app and Amazon Nova Sonic. It is the only place AWS access exists. The browser sends structured events (`lesson-start`, `mistake`, `success`, `question`) and push-to-talk audio. The relay phrases a spoken reply from the event's own fields and streams captions and speech back. It decides nothing about whether a move was right.
+A small Node WebSocket service between the Ghost Tuition browser app and Amazon Nova Sonic. It is the only place AWS access exists. The browser sends structured events (`lesson-start`, `mistake`, `success`, `question`) and push-to-talk audio. The relay phrases a spoken reply from the event's own fields and streams captions and speech back. It decides nothing about whether a move was right.
 
 The message types are defined once, as types only, in `skeleton/voice/events.ts`. The relay imports them with `import type`, so nothing from `/skeleton` is in the bundle. Each side validates incoming messages with its own code.
 

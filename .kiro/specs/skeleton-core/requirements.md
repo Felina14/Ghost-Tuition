@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The Skeleton is the reusable template in `/skeleton` that powers every Bones app. It watches the learner through the webcam as a skeleton (body pose, both hands, face), judges movements with deterministic code, teaches through Bones (a friendly skeleton character), and talks through Amazon Nova Sonic. Apps in `/apps/*` supply only a `lesson.json`, a checker module (and, where the App needs one, an interpreter module), a theme and an `index.ts` registration, and use only the single public entry `skeleton/index.ts`.
+The Skeleton is the reusable template in `/skeleton` that powers every Ghost Tuition app. It watches the learner through the webcam as a skeleton (body pose, both hands, face), judges movements with deterministic code, teaches through Bones (a friendly skeleton character), and talks through Amazon Nova Sonic. Apps in `/apps/*` supply only a `lesson.json`, a checker module (and, where the App needs one, an interpreter module), a theme and an `index.ts` registration, and use only the single public entry `skeleton/index.ts`.
 
 Each App declares three things the Skeleton acts on: which landmarkers it needs (any subset of pose, hands, face), which normalisation mode it uses (`body`, shoulder-based, or `hand`, wrist-based per hand), and, optionally, an Interpreter. The Tracker runs only the declared landmarkers. A Checker judges a movement against a target and returns `correct`, `mistake` or `uncertain`. An Interpreter is a stateful, deterministic module that turns a stream of frames into typed App events (for example a bead moved or a chord completed).
 

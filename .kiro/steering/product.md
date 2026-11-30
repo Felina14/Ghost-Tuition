@@ -1,12 +1,14 @@
-# Product: Bones
+# Product: Ghost Tuition
 
-Bones is a skeleton that teaches anything the body can do. It is built for the Kiroween 2026 hackathon, Skeleton Crew category: a lean template that powers several distinct apps.
+Ghost Tuition is free after-school lessons from a skeleton who never goes home. Its main teacher is Bones, the skeleton tutor, and the apps below carry the lessons. It is built for the Kiroween 2026 hackathon, Skeleton Crew category: a lean template that powers several distinct apps.
 
-## Why Bones exists
+## Why Ghost Tuition exists
+
+Ghost Tuition is for children without access to tuition, Deaf learners, and people who lost their sight. The founder's mother was an abacus teacher.
 
 Felina volunteers at children's homes and elderly homes. She meets deaf children she can't talk to because she doesn't sign, residents who lost their sight late in life and never learned Braille, and children who can't afford tuition. Her mother was an abacus teacher, and the family's abacus sits unused.
 
-Bones is a free, at-home tutor that teaches anything the body can do with just a webcam or phone:
+Ghost Tuition is a free, at-home tutor that teaches anything the body can do with just a webcam or phone:
 
 - Abacus (mental maths).
 - Sign language, for volunteers, families and deaf learners without access to a sign school.
@@ -42,4 +44,4 @@ A webcam sees the learner as a skeleton (MediaPipe Holistic in the browser: body
 
 ## Audience and positioning
 
-Learners of all ages who want to practise a physical skill with immediate, specific feedback. Bones is a practice companion, not a replacement for human teachers.
+Learners of all ages who want to practise a physical skill with immediate, specific feedback. Ghost Tuition is a practice companion, not a replacement for human teachers.

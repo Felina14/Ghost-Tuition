@@ -1,9 +1,10 @@
 {
-  "name": "bones",
+  "name": "ghost-tuition",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/Felina14/Bones.git" },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && npm --prefix server run typecheck && node scripts/check-boundaries.mjs && vite build",

@@ -64,7 +64,7 @@ Rules:
 ## Layout
 
 - Full-height stage (`min-height: 100dvh`), content centred, max width about 1280px, generous padding. No controls stacked in the top-left corner on a bare page.
-- **Top bar:** Bones logo (small skull SVG) + app name on the left; small icon-and-label controls on the right: voice on/off, captions on/off, pause, back. Each has an accessible name and a visible label or tooltip, a 44px minimum hit area, and a toggle state shown with `aria-pressed` and an icon change (not colour alone).
+- **Top bar:** Ghost Tuition logo (small skull SVG) + app name on the left; small icon-and-label controls on the right: voice on/off, captions on/off, pause, back. Each has an accessible name and a visible label or tooltip, a 44px minimum hit area, and a toggle state shown with `aria-pressed` and an icon change (not colour alone).
 - **Main area:** two large rounded panels (`--radius-lg`, `--bg-panel`, `--shadow-soft`) side by side:
   - Left, titled "Bones shows you": the demo character playing the recorded skeleton.
   - Right, titled "You": the live camera video, **mirrored and dimmed to about 25% opacity**, behind the glowing mint learner skeleton, so learners see themselves. Mirroring is visual only and never changes left/right anatomy (see correctness.md). If the camera is off or denied, the panel shows a friendly illustrated placeholder and the non-camera path.
@@ -74,7 +74,7 @@ Rules:
 
 ## Home
 
-- **Hero:** illustrated Bones (SVG: rounded skull, friendly eyes, a waving bony hand) beside the tagline "A skeleton that teaches anything the body can do" in the display font.
+- **Hero:** illustrated Bones (SVG: rounded skull, friendly eyes, a waving bony hand) beside the tagline "Free after-school lessons from a skeleton who never goes home." and the sub-line "Abacus, sign, writing and Braille, taught by Bones, for anyone your hands can learn." in the display font.
 - **Four app cards** in a responsive grid (4 across at wide, 2 across at medium, 1 on mobile), each a single focusable link or button with: an icon (SVG, not an emoji font), title, one-line description, and who it is for. Cards: Phantom Abacus, Bones Sign, Ghost Writer, Air Braille. Hover and focus lift the card slightly and show the focus ring.
 - **"Make your own lesson" card:** visually distinct (dashed `--accent-warm` border, plus icon), links to the authoring flow.
 - Home must include a one-line "practice companion, not a replacement for teachers" note, and Bones Sign's card says so too (see sign-accuracy.md).

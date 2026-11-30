@@ -4,11 +4,11 @@ import { button } from '../ui/components/button';
 import { appCard, authorCard } from '../ui/components/card';
 import { panel } from '../ui/components/panel';
 import { stage } from '../ui/components/stage';
-import { topBar } from '../ui/components/topbar';
+import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
 import { DEFAULT_ICON, type IconId } from '../ui/icons';
 import type { AppFailure, Registry } from './registry';
 
-export const PRACTICE_NOTICE = 'Bones is a practice companion, not a replacement for human teachers.';
+export const PRACTICE_NOTICE = 'Ghost Tuition is a practice companion, not a replacement for human teachers.';
 export const NO_APPS_MESSAGE = 'No apps were found.';
 
 export interface HomeApp {
@@ -41,15 +41,17 @@ export interface HomeModel {
   readonly featured: HomeFeatured | null;
   readonly failures: readonly AppFailure[];
   readonly notice: string;
+  /** The line under the tagline, supplied by the host (the Skeleton names no App). Absent: no line. */
+  readonly subline?: string;
   readonly emptyMessage: string | null;
 }
 
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
-export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean): HomeModel {
+export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean, subline?: string): HomeModel {
   const apps = registry.apps.map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
   const lead = registry.featuredId === undefined ? undefined : apps.find((a) => a.id === registry.featuredId);
   const featured = lead ? { id: lead.id, title: lead.title, cameraless: lead.cameraless } : null;
-  return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
+  return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, ...(subline !== undefined ? { subline } : {}), emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
 }
 
 export interface HomeHandlers {
@@ -58,7 +60,7 @@ export interface HomeHandlers {
   onAuthorMode(): void;
 }
 
-export const HOME_TAGLINE = 'A skeleton that teaches anything the body can do';
+export const HOME_TAGLINE = 'Free after-school lessons from a skeleton who never goes home.';
 export const APPS_HEADING = 'Pick something to practise';
 
 function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
@@ -78,7 +80,7 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?:
 export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, handlers: HomeHandlers, opts: { readonly reducedMotion?: boolean } = {}): void {
   root.replaceChildren();
   const s = stage(doc, { view: 'home' });
-  s.header.append(topBar(doc, { appName: 'Bones', controls: [] }).element);
+  s.header.append(topBar(doc, { appName: PRODUCT_NAME, controls: [] }).element);
 
   const hero = el(doc, 'section', undefined, 'bones-hero');
   const title = el(doc, 'h1', HOME_TAGLINE, 'bones-hero-title');
@@ -91,7 +93,9 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   const words = el(doc, 'div', undefined, 'bones-hero-words');
   const notice = el(doc, 'p', model.notice, 'bones-notice');
   notice.setAttribute('role', 'note');
-  words.append(title, notice);
+  words.append(title);
+  if (model.subline !== undefined && model.subline.trim() !== '') words.append(el(doc, 'p', model.subline, 'bones-hero-subline'));
+  words.append(notice);
   // The Hero_Action (Req 22.3, 22.5): the only primary button on the home. It starts the Featured_App exactly as its card does, and only when pressed (Req 22.6).
   if (model.featured) {
     const f = model.featured;

@@ -18,7 +18,7 @@ describe('top bar', () => {
     expect(t.element.tagName).toBe('HEADER');
     expect(t.element.querySelector('.bones-brand svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(t.element.querySelector('.bones-brand-name')?.textContent).toBe('Sample');
-    expect(t.element.querySelector('.bones-brand .bones-sr-only')?.textContent).toBe('Bones');
+    expect(t.element.querySelector('.bones-brand .bones-sr-only')?.textContent).toBe('Ghost Tuition');
     expect([...t.element.querySelectorAll('button')].map((b) => b.dataset['control'])).toEqual(['voice', 'captions', 'pause', 'back']);
   });
 

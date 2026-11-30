@@ -82,6 +82,8 @@ export interface ShellDeps {
   readonly doc: Document;
   readonly root: HTMLElement;
   readonly registry: Registry;
+  /** The line under the home tagline. The host supplies it, so the Skeleton names no App. */
+  readonly homeSubline?: string;
   /** Makes a Tracker for an App. The browser build wires the real camera, models and timers. */
   readonly createTracker: (config: TrackerConfig, callbacks: TrackerCallbacks) => Tracker;
   readonly mountLesson: (ctx: LessonMountContext) => LessonMount;
@@ -264,7 +266,7 @@ export function createShell(deps: ShellDeps): Shell {
     showHome() {
       teardown();
       view = 'home';
-      renderHome(doc, root, buildHomeModel(deps.registry, nonCamera), { onSelectApp: selectApp, onAuthorMode: showAuthor });
+      renderHome(doc, root, buildHomeModel(deps.registry, nonCamera, deps.homeSubline), { onSelectApp: selectApp, onAuthorMode: showAuthor });
     },
     view: () => view,
     destroy() {

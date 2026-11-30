@@ -11,7 +11,7 @@ import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
 import { cameraPlaceholder } from '../ui/components/preview';
 import { stage } from '../ui/components/stage';
-import { topBar } from '../ui/components/topbar';
+import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
 import { contrast, parseTokens } from '../ui/contrast';
 import { h } from '../ui/dom';
 import { injectFonts } from '../ui/fonts';
@@ -36,14 +36,14 @@ export const STYLEGUIDE_SECTIONS = [
   'Cards',
 ] as const;
 
-export const STYLEGUIDE_TITLE = 'Styleguide';
+export const STYLEGUIDE_TITLE = `${PRODUCT_NAME} styleguide`;
 
 /** Generic sample words. The styleguide names no App (Req 19.3). */
 const SAMPLE = {
   title: 'Sample lesson',
   line: 'A short line that says what you will practise.',
   audience: 'For anyone who wants to try',
-  latin: 'A skeleton that teaches anything the body can do',
+  latin: 'Free after-school lessons from a skeleton who never goes home.',
   tamil: 'வணக்கம்! நாம் சேர்ந்து கற்போம்.',
   tamilLetters: 'அ ஆ இ ஈ உ ஊ எ ஏ',
   prompt: 'Watch me first, then copy me.',

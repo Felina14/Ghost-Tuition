@@ -35,7 +35,7 @@ describe('home screen layout (visual-design 5.1)', () => {
     const h1s = root.querySelectorAll('h1');
     expect(h1s).toHaveLength(1);
     expect(h1s[0]?.textContent).toBe(HOME_TAGLINE);
-    expect(HOME_TAGLINE).toBe('A skeleton that teaches anything the body can do');
+    expect(HOME_TAGLINE).toBe('Free after-school lessons from a skeleton who never goes home.');
     expect(document.activeElement).toBe(h1s[0]);
     const hero = root.querySelector('.bones-hero') as HTMLElement;
     expect(hero.contains(h1s[0] as Node)).toBe(true);
@@ -45,11 +45,21 @@ describe('home screen layout (visual-design 5.1)', () => {
     expect(bones?.querySelector('[data-pose="wave"]')).not.toBeNull();
   });
 
+  it('shows the sub-line under the tagline', () => {
+    const line = 'A host-supplied line under the tagline.';
+    const withLine = document.createElement('div');
+    renderHome(document, withLine, { ...buildHomeModel(registryOf(manifest('a')), () => false, line) }, { onSelectApp: () => undefined, onAuthorMode: () => undefined });
+    expect(withLine.querySelector('.bones-hero-subline')?.textContent).toBe(line);
+    expect(withLine.querySelector('.bones-hero-title + .bones-hero-subline')).not.toBeNull();
+    const { root } = render(registryOf(manifest('a')));
+    expect(root.querySelector('.bones-hero-subline')).toBeNull();
+  });
+
   it('sits in the Stage: a header with the brand, then main labelled by the tagline', () => {
     const { root } = render(registryOf(manifest('a')));
     const stage = root.querySelector('.bones-stage') as HTMLElement;
     expect([...stage.children].map((c) => c.tagName)).toEqual(['HEADER', 'MAIN']);
-    expect(stage.querySelector('header .bones-brand-name')?.textContent).toBe('Bones');
+    expect(stage.querySelector('header .bones-brand-name')?.textContent).toBe('Ghost Tuition');
     expect(accessibleName(stage.querySelector('main') as HTMLElement)).toBe(HOME_TAGLINE);
   });
 

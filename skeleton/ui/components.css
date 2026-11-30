@@ -698,6 +698,14 @@
   overflow-wrap: anywhere;
 }
 
+.bones-hero-subline {
+  margin: 0 0 var(--bones-space-3);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--bones-bone);
+  overflow-wrap: anywhere;
+}
+
 .bones-notice {
   margin: 0;
   color: var(--bones-text-muted);

@@ -3,7 +3,7 @@ import { iconSvg, logoSvg, type UiIconId } from '../icons';
 import { button } from './button';
 
 /** The product's name. Not a coach name and not an App name. */
-export const PRODUCT_NAME = 'Bones';
+export const PRODUCT_NAME = 'Ghost Tuition';
 
 export type BarControlId = 'voice' | 'captions' | 'pause' | 'back';
 

@@ -129,7 +129,7 @@ describe('23.2 /skeleton has no App names and no AWS strings', () => {
 describe('23.3 the README', () => {
   const readme = read('README.md');
 
-  it('says Bones is a practice companion and not a replacement for human teachers', () => {
+  it('says Ghost Tuition is a practice companion and not a replacement for human teachers', () => {
     expect(readme).toMatch(/practice companion/i);
     expect(readme).toMatch(/not a replacement for human teachers/i);
   });

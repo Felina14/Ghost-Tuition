@@ -185,7 +185,7 @@ Terms from skeleton-core and skeleton-extensions keep their meaning here.
 
 #### Acceptance Criteria
 
-1. THE home screen SHALL show a hero with Character_Bones (happy, waving) beside the tagline "A skeleton that teaches anything the body can do" in the display font, as the page's `h1` or as text associated with it.
+1. THE home screen SHALL show a hero with Character_Bones (happy, waving) beside the tagline "Free after-school lessons from a skeleton who never goes home." in the display font, as the page's `h1` or as text associated with it.
 2. THE home screen SHALL show the one-line practice-companion notice ("Bones is a practice companion, not a replacement for human teachers.", the existing `PRACTICE_NOTICE`).
 3. THE hero SHALL stack vertically on narrow screens with nothing overflowing at 320px.
 4. THE hero SHALL carry no App name.

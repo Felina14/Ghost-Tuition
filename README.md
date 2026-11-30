@@ -1,10 +1,14 @@
-# Bones
+# Ghost Tuition
 
-Bones is a friendly skeleton that teaches anything the body can do. Your webcam sees you as a skeleton (body, hands and face, tracked in the browser). Bones shows a movement by replaying a recorded skeleton, watches you copy it, names the exact mistake ("your left hand should be at your chin, not your cheek"), lets you retry, and adapts the next exercise. Bones can talk to you through Amazon Nova Sonic, and every spoken prompt is also captioned.
+**Free after-school lessons from a skeleton who never goes home.** Abacus, sign, writing and Braille, taught by Bones, for anyone your hands can learn.
+
+> To change the GitHub repository link, edit the single `repository` field in `package.json`. No other file hard-codes it.
+
+Ghost Tuition is taught by Bones, a friendly skeleton tutor. Your webcam sees you as a skeleton (body, hands and face, tracked in the browser). Bones shows a movement by replaying a recorded skeleton, watches you copy it, names the exact mistake ("your left hand should be at your chin, not your cheek"), lets you retry, and adapts the next exercise. Bones can talk to you through Amazon Nova Sonic, and every spoken prompt is also captioned.
 
 Built for the Kiroween 2026 hackathon, Skeleton Crew category: one lean template that powers several apps.
 
-> **Bones is a practice companion, not a replacement for human teachers.** It gives quick, specific feedback while you practise. It does not replace a teacher who can see the whole picture.
+> **Ghost Tuition is a practice companion, not a replacement for human teachers.** It gives quick, specific feedback while you practise. It does not replace a teacher who can see the whole picture.
 
 Friendly-spooky, never scary: the look is a dark page with bone-white skeletons and soft glows, with rounded shapes and a warm voice. Children are among the users.
 
@@ -81,7 +85,7 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 52539 |
+| `skeleton` | 52563 |
 | `apps/abacus` | 4843 |
 | `apps/braille` | 5424 |
 | `apps/ghostwriter` | 5278 |
