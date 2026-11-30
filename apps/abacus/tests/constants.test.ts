@@ -45,4 +45,17 @@ describe('abacus constants (A14)', () => {
     expect('BEAM_Y' in c || 'BEAD_H' in c).toBe(false);
     expect(BOARD_BEAM_Y + 4 * BOARD_COUNTER_H).toBeLessThanOrEqual(1);
   });
+
+  it('has the abacus-solver constants with documented values and ranges (abacus-solver design.md)', () => {
+    expect(c.SOLVER_RODS).toBe(3);
+    expect(10 ** c.SOLVER_RODS - 1).toBe(c.MAX_ANSWER);
+    expect(c.MAX_SUM_TEXT_CHARS).toBe(40);
+    expect(c.MAX_SUM_TEXT_CHARS).toBeGreaterThanOrEqual('999 minus 999 = ?'.length);
+    expect(c.MAX_SOLVER_MOVES).toBe(18);
+    expect(c.MAX_SOLVER_MOVES).toBe(3 * 3 * 2);
+    expect(c.MAX_TRAIL_LENGTH).toBe(200);
+    expect(c.ASK_ITEM_ID_PREFIX).toBe('ask-');
+    expect(c.ASK_TAG).toBe('ask');
+    expect([...c.METHOD_NAMES]).toEqual(['direct', 'five-complement', 'ten-complement', 'combined']);
+  });
 });

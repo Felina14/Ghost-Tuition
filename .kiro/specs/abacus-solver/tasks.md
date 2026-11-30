@@ -15,16 +15,16 @@
 
 ## Tasks
 
-- [ ] 1. Constants, types and messages (pure)
-  - [ ] 1.1 Add the constants
+- [x] 1. Constants, types and messages (pure)
+  - [x] 1.1 Add the constants
     - In `apps/abacus/constants.ts`: `SOLVER_RODS`, `MAX_SUM_TEXT_CHARS`, `MAX_SOLVER_MOVES`, `MAX_TRAIL_LENGTH`, `ASK_ITEM_ID_PREFIX`, `ASK_TAG`, `METHOD_NAMES`, each with its rationale comment. Reuse the existing `MAX_ANSWER` (999) as the scope bound.
     - In `skeleton/constants.ts`: `MAX_SOURCES`, `MAX_SOURCE_FIELD_CHARS`, each with a rationale comment.
     - Extend the existing constants tests so every new constant has a rationale comment and a value in its documented range.
     - _Requirements: 1.1, 9.10, 9.11, 7.2_
-  - [ ] 1.2 Define the app types in `apps/abacus/types.ts` (or a new `solverTypes.ts`)
+  - [x] 1.2 Define the app types in `apps/abacus/types.ts` (or a new `solverTypes.ts`)
     - `Method`, `Operator`, `Sum`, `Move` (with `place`), `SolverReason`, `SolverResult`, `ParseErrorCode`, `ParseResult`, `SumVerdict`, `JudgeInput`. All readonly, serialisable, no `any`.
     - _Requirements: 2.3, 2.9, 4.5, 6.2, 6.6, 6.8_
-  - [ ] 1.3 Write `apps/abacus/messages.ts`
+  - [x] 1.3 Write `apps/abacus/messages.ts`
     - One table of every learner-facing sentence of the design (`overflow`, `negative`, `out-of-range`, `not-a-sum`, `too-many-digits`, `unsupported-operator`, `correct-same`, `correct-different`, `wrong-value`, `tracking-loss`), as template functions of structured data. Rod names come from `hints.ts` (`rodLabel`, `ROD_NAMES`). `correct-different` names the methods in order of first use, joined by " and ", and ends with "Correct - we are practising the <method> method".
     - A unit test scans every template output for "wrong", "error" and "incorrect" and fails on a match.
     - _Requirements: 1.2, 1.3, 1.6, 4.5, 6.3, 6.4, 6.5, 6.7, 6.13_

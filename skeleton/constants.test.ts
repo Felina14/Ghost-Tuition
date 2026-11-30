@@ -295,4 +295,10 @@ describe('constants', () => {
       expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40, name).toBe(true);
     }
   });
+
+  it('has the sources constants with documented values (abacus-solver design.md)', () => {
+    expect(c.MAX_SOURCES).toBe(20);
+    expect(c.MAX_SOURCE_FIELD_CHARS).toBe(300);
+    expect(c.MAX_SOURCE_FIELD_CHARS).toBeGreaterThan(150);
+  });
 });

@@ -117,3 +117,49 @@ export interface ItemTarget extends AnswerTarget {
   /** Described steps of a complement lesson, for the demonstration and captions only. */
   readonly method?: readonly string[];
 }
+
+// ---- Solver, parser and judge (abacus-solver design.md "Public types"). All readonly and serialisable, no `any`.
+
+/** The four soroban methods of a Digit_Step. */
+export type Method = 'direct' | 'five-complement' | 'ten-complement' | 'combined';
+export type Operator = '+' | '-';
+export interface Sum {
+  readonly start: number;
+  readonly operator: Operator;
+  readonly operand: number;
+}
+
+/** One bead movement of the solver. `place` is the rod of the Digit_Step it belongs to; `rod !== place` marks a carry or borrow. */
+export interface Move {
+  readonly rod: RodIndex;
+  readonly bead: Bead;
+  /** 1 for the upper bead, 1 to 4 for lower beads. */
+  readonly count: number;
+  /** Toward or away from the beam. */
+  readonly direction: 'toward' | 'away';
+  readonly method: Method;
+  readonly place: RodIndex;
+}
+
+export type SolverReason = 'overflow' | 'negative' | 'out-of-range';
+export type SolverResult =
+  | { readonly ok: true; readonly answer: number; readonly moves: readonly Move[]; readonly methods: readonly Method[] }
+  | { readonly ok: false; readonly reason: SolverReason; readonly message: string };
+
+export type ParseErrorCode = 'not-a-sum' | 'too-many-digits' | 'unsupported-operator';
+export type ParseResult =
+  | { readonly ok: true; readonly sum: Sum }
+  | { readonly ok: false; readonly code: ParseErrorCode; readonly message: string };
+
+export type SumVerdict =
+  | { readonly status: 'correct'; readonly event: { readonly code: 'same-path' | 'different-legal-method'; readonly methods: readonly Method[] } }
+  | { readonly status: 'mistake'; readonly event: { readonly code: 'wrong-value'; readonly rod: RodIndex; readonly expected: number; readonly actual: number; readonly hint: string } }
+  | { readonly status: 'uncertain'; readonly event: { readonly code: 'tracking-loss' | 'paused' | 'mid-gesture' | 'invalid-board' | 'invalid-target' } };
+
+/** What the judge reads. `beads` and `trail` come from an event payload, so they are validated by the judge. */
+export interface JudgeInput {
+  readonly sum: Sum;
+  readonly beads: unknown;
+  readonly trail: unknown;
+  readonly tracking: { readonly lost: boolean; readonly paused: boolean; readonly midGesture: boolean };
+}

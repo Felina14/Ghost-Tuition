@@ -41,3 +41,17 @@ export const TIP_OTHERS: readonly [number, number, number] = [12, 16, 20];
 export const RECAP_LISTED_LABELS = 6;
 /** Longest label, in characters, the recap prints before cutting it with an ellipsis. Item labels here are short ("12 + 13"); the cut only guards the length limit against a strange manifest. */
 export const RECAP_LABEL_CHARS = 40;
+/** Rods the solver works on. Fixed by the board (ones, tens, hundreds) and by the scope 0 to 999. */
+export const SOLVER_RODS = 3;
+/** Longest Sum_Text, in code units, that the parser reads. The longest valid text, "999 minus 999 = ?", is 17 characters. 40 allows generous white space and a trailing "?" or ".", and cuts off pasted paragraphs before any pattern runs. */
+export const MAX_SUM_TEXT_CHARS = 40;
+/** Upper bound on the Moves of one sum: at most 3 Digit_Steps, each touching at most 3 rods (itself plus a cascade of carries), each rod needing at most 2 Moves (upper and lower). 3 x 3 x 2 = 18. The exhaustive test asserts it and records the real maximum. */
+export const MAX_SOLVER_MOVES = 18;
+/** Most board states kept in the Attempt_Trail. Repeating a three-digit sum commits about 10 to 30 states; 200 leaves room for fumbling and retries and bounds memory. The oldest are dropped, which only affects the choice between the two correct notes. */
+export const MAX_TRAIL_LENGTH = 200;
+/** Prefix of the id of a free-practice item, so it can never be mistaken for a lesson item id. */
+export const ASK_ITEM_ID_PREFIX = 'ask-';
+/** The `target.tags` value that tells the demonstration and the rules that an item is an asked sum. */
+export const ASK_TAG = 'ask';
+/** The four method labels of the brief, as the exact strings used in captions and in the method note. */
+export const METHOD_NAMES: readonly ['direct', 'five-complement', 'ten-complement', 'combined'] = ['direct', 'five-complement', 'ten-complement', 'combined'];
