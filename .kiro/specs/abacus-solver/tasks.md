@@ -29,29 +29,29 @@
     - A unit test scans every template output for "wrong", "error" and "incorrect" and fails on a match.
     - _Requirements: 1.2, 1.3, 1.6, 4.5, 6.3, 6.4, 6.5, 6.7, 6.13_
 
-- [ ] 2. Soroban method solver (pure) with exhaustive tests
-  - [ ] 2.1 Implement `apps/abacus/solver.ts`
+- [x] 2. Soroban method solver (pure) with exhaustive tests
+  - [x] 2.1 Implement `apps/abacus/solver.ts`
     - `solve(sum): SolverResult`, total and pure. Validation order: out-of-range (non-finite, non-integer, negative, above 999, `-0`, unknown operator at runtime), then `overflow` for `+`, then `negative` for `-`. No throw for any number input.
     - Digit steps from the hundreds place to the ones place; skip zero digits. Separate small recursive functions for `+` and `-`; carry or borrow first, then the rod itself; cascades (carry onto 9, borrow from 0) apply the same rules and keep the original step's label. A guard returns `out-of-range` if a cascade ever passes rod 2.
     - `setDigit(rod, from, to)`: upper-bead move first, then one lower-bead move with `count = |l1 - l0|`. `classify` by the design's table, with `isDirect` meaning no bead moves opposite to another.
     - Return `answer`, `moves` (each with `rod`, `bead`, `count`, `direction`, `method`, `place`) and `methods` (distinct labels in order of first use). An operand of 0 returns ok with empty `moves` and `methods`.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.8, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11_
-  - [ ] 2.2 Write the independent reference classifier in `apps/abacus/tests/solver.reference.ts`
+  - [x] 2.2 Write the independent reference classifier in `apps/abacus/tests/solver.reference.ts`
     - Written from the rules of Req 2.4 and 2.5 in digit arithmetic only, on `(startDigit[place], operandDigit[place])`, as in S2. It must not import from `solver.ts` and must not use bead state.
     - Add a small self-check of the reference on hand-picked digit pairs: `3 + 2` five-complement, `1 + 3` direct, `7 + 4` ten-complement, `7 + 6` combined, and the mirror cases for `-`.
     - _Requirements: 3.5, 10.2, 10.7_
-  - [ ] 2.3 Write S1, the exhaustive legality and answer test (`apps/abacus/tests/solver.exhaustive.test.ts`)
+  - [x] 2.3 Write S1, the exhaustive legality and answer test (`apps/abacus/tests/solver.exhaustive.test.ts`)
     - Every `start` 0..999, `operand` 0..999 and operator, result in scope. An integer-only checker, with no allocation per Move and no `applyMove` call: counts within 0..1 upper and 0..4 lower after each Move, beads available before each Move, valid intermediate boards, the final board equals `stateOf(answer)`, the answer equals the test's own arithmetic, no rod above 2, Move count at most `MAX_SOLVER_MOVES`. Record the maximum Move count found.
     - Set a named per-test timeout `EXHAUSTIVE_TIMEOUT_MS` (30000). Measure the run time and write it in the file header. If it is too slow for `npm test`, apply the Req 10.5 fallback described in design.md "Testing Strategy" and note the choice in the header. Never skip the test silently.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.7, 10.1, 10.2, 10.5_
-  - [ ] 2.4 Write S2, the exhaustive method-label test
+  - [x] 2.4 Write S2, the exhaustive method-label test
     - Same grid and pass as S1 where possible. Labels equal the reference classifier's; every Move of a Step carries the Step's label; zero operand digits give no Move; Steps run from the highest place to the lowest; `methods` lists distinct labels in order of first use.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.10, 3.5, 10.2, 10.7_
-  - [ ] 2.5 Write S3 (exhaustive rejection) and S4 (method coverage)
+  - [x] 2.5 Write S3 (exhaustive rejection) and S4 (method coverage)
     - S3: every out-of-scope pair gives `overflow` for `+` and `negative` for `-`, with a message free of "wrong" and "error"; edge inputs (`-1`, `1000`, `1.5`, `NaN`, `Infinity`, `-Infinity`, `-0`, `Number.MAX_SAFE_INTEGER`, a runtime operator other than `+` and `-`) give `out-of-range` and never throw.
     - S4: for each operator, at least one in-scope sum produces each of the four labels. Record one example per label and operator for the README (task 10).
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 3.6, 10.3, 10.4, 10.6_
-  - [ ] 2.6 Write S5, the determinism and purity property
+  - [x] 2.6 Write S5, the determinism and purity property
     - Random sums give deeply equal results on two calls and the input is not mutated. A source scan of `solver.ts`, `sumParser.ts` and `sumJudge.ts` finds no `Date`, `Math.random`, `performance`, `document`, `window` or `fetch`.
     - _Requirements: 1.8, 4.7_
 
