@@ -55,26 +55,32 @@
     - _Requirements: 1.1 to 1.14_
     - **Result (1.8).** With `.fails` removed from each reproduction, every one failed for the reason in its task: label `left` for a right hand (`expected 'left' to be 'right'`), drawn centre -2.37 and +2.43 instead of the other sign, `expected null not to be null` for the dock and the switch, `expected 1 to be +0` for the launched tracker, edge 0.333 vs 0.306 and 0.241, band top 0 vs 0.3, hint not null, and the flip scan listing two files. `npm test` is green (3730 passed, 22 expected fail) and `npm run build` passes. The README line-count table was refreshed because the new files changed the counts.
 
-- [ ] 2. Write the preservation tests (pass before and after every fix)
-  - [ ] 2.1 Hand logic and gate (clauses 3.1, 3.2, 3.3)
+- [x] 2. Write the preservation tests (pass before and after every fix)
+  - [x] 2.1 Hand logic and gate (clauses 3.1, 3.2, 3.3)
     - Check the existing `hand-overlap-tracking` and `first-run-fixes` tests cover: `HAND_HOLD_MS` hold, overlap and duplicate-label flags, the pose-wrist tier, continuity tier, two-hand position rule, per-item required hands, loss debounce and resume hold, and that tracking loss never counts as a mistake or as correct. Add only what is missing, as example tests.
     - Add a golden test for `resolveHands` with two well-separated hands and with pose wrists: output equals a reference copy written in the test, so the label change in task 3 cannot alter these paths (P-M17, P-F6 style).
     - _Requirements: 3.1, 3.2, 3.3_
-  - [ ] 2.2 Board and rod order (clauses 3.6)
+    - **Result (2.1).** Already covered, not duplicated: hold, overlap and duplicate-label flags, pose-wrist, continuity and two-hand position tiers (`resolveHands.test.ts`, `handHold.test.ts`, `convertHands.test.ts`), per-item required hands (`requiredForItem.test.ts`, gate P-F7), loss debounce and resume hold (`gate.test.ts`, first-run-fixes preservation block), and lost frames never delivered or counted (`collector.test.ts`). Added `skeleton/tracker/resolveHandsGolden.test.ts`: label-free reference for two separated hands and for pose wrists (goldens and two properties), so the label change in task 3.3 cannot move these paths. Cases that read the label (single hand, identical wrists) are left out on purpose.
+  - [x] 2.2 Board and rod order (clauses 3.6)
     - Example tests: board column 0 is the rightmost; `rodAtBoardX`, `rodCenterX` and the key map are unchanged; the abacus raw-frame rule (rod 0 at `xRaw < 1/3`, rod 2 at `xRaw > 2/3`) holds today. The Braille key fallback (F/D/S, J/K/L) works.
     - _Requirements: 3.6_
-  - [ ] 2.3 Bones Sign body mode (clause 3.4)
+    - **Result (2.2).** Already covered: `rodAtBoardX`, `rodCenterX`, `rodAtRawX` thirds (`layout.test.ts`) and the Braille keys F/D/S, J/K/L (`apps/braille/tests/patterns.test.ts`). Added `apps/abacus/tests/mirrorPreservation.test.ts`: column 0 rightmost, an independent raw-x to rod table, a mid-air gesture per zone moving rod 0, 1 and 2, and the abacus key map (Left goes to a higher rod, Right lower, Up, Down, B, Backspace).
+  - [x] 2.3 Bones Sign body mode (clause 3.4)
     - A golden frame test: `skeletonGeometry` for a body-mode frame with hands equals a fixture written from today's output (P-M18). The sign checker tests pass unchanged.
     - _Requirements: 3.4_
-  - [ ] 2.4 Hub and two apps (clause 3.5)
+    - **Result (2.3).** `skeleton/avatar/bodyGolden.test.ts` with the fixture `tests/fixtures/bodyGeometry.golden.json` (written once from today's output, never rewritten by the test) for `skeletonGeometry` and `placedHands` on a body-mode frame with hands. The 20 sign test files pass unchanged.
+  - [x] 2.4 Hub and two apps (clause 3.5)
     - Example: the home model lists exactly Phantom Abacus (first) and Bones Sign, hidden apps are off the hub, and their direct routes still resolve (P-M19). Likely already covered by `featured.test.ts` and `registry.test.ts`; add only what is missing.
     - _Requirements: 3.5_
-  - [ ] 2.5 Preview, manual pause and banner behaviour (clauses 3.2, 3.7, 3.10)
+    - **Result (2.4).** `tests/hubTwoApps.test.ts` over the real registry: the hub lists exactly Phantom Abacus then Bones Sign, abacus featured, the two hidden apps are loaded and off the hub, and all four direct routes resolve. `homeCards.test.ts` and `abacus-featured.test.ts` already covered the cards.
+  - [x] 2.5 Preview, manual pause and banner behaviour (clauses 3.2, 3.7, 3.10)
     - Example tests: `.bones-preview` has `scaleX(-1)` and opacity about 0.25 (CSS rule test); the preview never changes `hands.left` or `hands.right` keys (the existing `mirror.test.ts`); the tracking banner text, roles and no-focus rules from first-run-fixes P-F11; the manual pause dialog's focus trap, Esc and Resume (today's behaviour, to be changed only in task 5.3).
     - _Requirements: 3.2, 3.7, 3.10_
-  - [ ] 2.6 Manifest and boundary (clauses 3.1, 3.9)
+    - **Result (2.5).** Already covered: `mirrorForPreview` keeps side keys (`tracker/mirror.test.ts`), the banner text, roles and no-focus rules and the manual pause focus, Esc and Resume (`lessonStage.test.ts`, `overlay.test.ts`, `banner.test.ts`). Added `skeleton/ui/previewCss.test.ts`: `.bones-preview` is mirrored with `scaleX(-1)` and dimmed to 0.2 to 0.3, it is the only `scaleX(-1)` in the stylesheet, no pause surface uses `--bones-danger`, and the banner takes no pointer and has a max height.
+  - [x] 2.6 Manifest and boundary (clauses 3.1, 3.9)
     - Golden string: a manifest with none of the new fields (`zones.from`, `zones.to`, `airOptIn`) prints byte-identical to before and every other unknown field is an error. `scripts/check-boundaries.mjs` passes. `tests/lessonsLoad.test.ts` (first-run-fixes) passes for all four apps.
     - _Requirements: 3.1, 3.8, 3.9_
+    - **Result (2.6).** `skeleton/manifest/mirrorGolden.test.ts` with `tests/fixtures/manifestZones.golden.json` (printed before any change): print is byte-identical and round-trips, `iconn`, `colour` (root and zones) and an item field are still `Unknown field` errors, and `scripts/check-boundaries.mjs` passes. `tests/lessonsLoad.test.ts` already passes for all four apps. README line counts refreshed (skeleton 54100, abacus 6170).
 
 - [ ] 3. The convention module and the hand labels (fixes bug 2; base for bugs 1 and 3)
   - [ ] 3.1 Constants
