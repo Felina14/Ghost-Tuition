@@ -1,3 +1,4 @@
+import type { Side } from '../types/frame';
 import { MAX_AUDIENCE_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS } from '../constants';
 import { ICON_IDS, UI_ICON_IDS } from '../ui/icons';
 
@@ -276,4 +277,23 @@ export function validateNotices(value: unknown, path: string): ManifestError[] {
     if (problem) errors.push({ path: `${at}.text`, message: `Notice text ${problem}` });
   });
   return errors;
+}
+
+/**
+ * Validates a `requiredHands` list, for the manifest (`strict: false`, as before) or for an item (`strict: true`: the list must name at least one hand and no hand twice,
+ * because an item that needs no hand has no reason to list any). Returns the hands when the value is usable. The check that the App declares `hands` is made by the caller,
+ * which knows the landmarkers.
+ */
+export function validateRequiredHands(value: unknown, path: string, opts: { readonly strict: boolean }): { readonly errors: ManifestError[]; readonly hands: Side[] | undefined } {
+  const errors: ManifestError[] = [];
+  if (!Array.isArray(value)) {
+    errors.push({ path, message: 'requiredHands must be a list of "left" and "right"' });
+    return { errors, hands: undefined };
+  }
+  value.forEach((v: unknown, i) => {
+    if (v !== 'left' && v !== 'right') errors.push({ path: `${path}[${i}]`, message: `Invalid requiredHands value ${JSON.stringify(v) ?? String(v)}. Use "left" or "right"` });
+    else if (opts.strict && value.indexOf(v) !== i) errors.push({ path: `${path}[${i}]`, message: `Duplicate requiredHands value "${v}"` });
+  });
+  if (opts.strict && value.length === 0) errors.push({ path, message: 'requiredHands must name at least one hand, "left" or "right"' });
+  return { errors, hands: errors.length === 0 ? [...(value as Side[])] : undefined };
 }

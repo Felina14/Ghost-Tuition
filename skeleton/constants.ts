@@ -316,3 +316,8 @@ export const MAX_DECLARED_KEYS = 12;
 export const HAND_NOTICE_MS = 1000;
 /** Longest line an App's `promptFor` or `noticeFor` may return, in characters. The longest line an App is expected to write is a hand-position guide of about 350 characters; 600 leaves room and still bounds what is spoken and captioned at once. A longer value is refused, not cut, so a line is never read half-way. */
 export const APP_TEXT_MAX_CHARS = 600;
+
+// First-run fixes: the demonstration steps of a lesson item.
+
+/** Most `demo` steps one item may list. Real items need two to four steps; twelve leaves room for a long sum or a longer movement and keeps a replay under a minute at the normal step time. A longer list is an authoring mistake. */
+export const MAX_DEMO_STEPS = 12;

@@ -5,9 +5,6 @@
   "icon": "hands",
   "audience": "Volunteers, families and Deaf learners without a sign school nearby.",
   "order": 2,
-  "practiceTest": true,
-  "requiresCitation": true,
-  "coach": "bones",
   "landmarkers": [
     "pose",
     "hands",
@@ -17,12 +14,15 @@
   "requiredHands": [
     "right"
   ],
+  "requiresCitation": true,
   "inputs": [
     "voice"
   ],
   "speechLanguages": [
     "en-US"
   ],
+  "coach": "bones",
+  "practiceTest": true,
   "supportLevels": [
     "slow-motion",
     "normal"
@@ -36,24 +36,28 @@
     "Bones Sign is a practice companion, not a replacement for Deaf teachers.",
     "Bones Sign checks single signs: handshape, location, movement and face. It does not understand sentences or grammar."
   ],
+  "noDemoText": "Bones hasn't learned this sign yet - record it in Author Mode",
   "items": [
     {
       "id": "hello",
       "label": "hello",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -68,19 +72,22 @@
       "id": "yes",
       "label": "yes",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -94,19 +101,22 @@
       "id": "no",
       "label": "no",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -120,19 +130,22 @@
       "id": "good",
       "label": "good",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -147,19 +160,22 @@
       "id": "thank-you",
       "label": "thank you",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -174,19 +190,22 @@
       "id": "please",
       "label": "please",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -200,19 +219,22 @@
       "id": "sorry",
       "label": "sorry",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -227,19 +249,22 @@
       "id": "eat",
       "label": "eat",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -254,19 +279,22 @@
       "id": "drink",
       "label": "drink",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -281,19 +309,22 @@
       "id": "more",
       "label": "more",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -307,19 +338,22 @@
       "id": "help",
       "label": "help",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -334,19 +368,22 @@
       "id": "friend",
       "label": "friend",
       "recordings": [],
-      "citation": {
-        "source": "ASL dictionary entry to be chosen (pending)"
-      },
-      "attemptWindowMs": 4000,
-      "pass": {
-        "consecutiveCorrect": 2
-      },
       "notices": [
         {
           "icon": "warning",
           "text": "Not yet reviewed by a signer"
         }
       ],
+      "citation": {
+        "source": "ASL dictionary entry to be chosen (pending)"
+      },
+      "attemptWindowMs": 4000,
+      "requiredHands": [
+        "right"
+      ],
+      "pass": {
+        "consecutiveCorrect": 2
+      },
       "target": {
         "kind": "sign",
         "status": "pending-recording",
@@ -360,8 +397,14 @@
     {
       "id": "ask-hello",
       "label": "What did I say? (hello)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -369,12 +412,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "hello"
@@ -383,8 +420,14 @@
     {
       "id": "ask-yes",
       "label": "What did I say? (yes)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -392,12 +435,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "yes"
@@ -406,8 +443,14 @@
     {
       "id": "ask-no",
       "label": "What did I say? (no)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -415,12 +458,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "no"
@@ -429,8 +466,14 @@
     {
       "id": "ask-good",
       "label": "What did I say? (good)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -438,12 +481,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "good"
@@ -452,8 +489,14 @@
     {
       "id": "ask-thank-you",
       "label": "What did I say? (thank you)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -461,12 +504,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "thank-you"
@@ -475,8 +512,14 @@
     {
       "id": "ask-please",
       "label": "What did I say? (please)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -484,12 +527,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "please"
@@ -498,8 +535,14 @@
     {
       "id": "ask-sorry",
       "label": "What did I say? (sorry)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -507,12 +550,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "sorry"
@@ -521,8 +558,14 @@
     {
       "id": "ask-eat",
       "label": "What did I say? (eat)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -530,12 +573,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "eat"
@@ -544,8 +581,14 @@
     {
       "id": "ask-drink",
       "label": "What did I say? (drink)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -553,12 +596,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "drink"
@@ -567,8 +604,14 @@
     {
       "id": "ask-more",
       "label": "What did I say? (more)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -576,12 +619,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "more"
@@ -590,8 +627,14 @@
     {
       "id": "ask-help",
       "label": "What did I say? (help)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -599,12 +642,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "help"
@@ -613,8 +650,14 @@
     {
       "id": "ask-friend",
       "label": "What did I say? (friend)",
-      "prompt": "What did I say?",
       "recordings": [],
+      "prompt": "What did I say?",
+      "notices": [
+        {
+          "icon": "warning",
+          "text": "Not yet reviewed by a signer"
+        }
+      ],
       "citation": {
         "source": "ASL dictionary entry to be chosen (pending)"
       },
@@ -622,12 +665,6 @@
       "pass": {
         "consecutiveCorrect": 2
       },
-      "notices": [
-        {
-          "icon": "warning",
-          "text": "Not yet reviewed by a signer"
-        }
-      ],
       "target": {
         "kind": "ask",
         "sign": "friend"

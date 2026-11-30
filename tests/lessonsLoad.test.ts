@@ -13,8 +13,8 @@ const describeFailures = (failures: ReturnType<typeof discoverRegistry>['failure
   failures.flatMap((f) => f.errors.map((e) => `${f.appId} (${f.path}): ${e.path}: ${e.message}`));
 
 describe('every real lesson.json loads through the registry the home page uses (P-F1)', () => {
-  // repro of first-run-fixes 1.1, 1.4 (flipped by task 3.5)
-  it.fails('has no failures, and every app folder is a registered app, with the featured app first', () => {
+  // Reproduction of first-run-fixes 1.1, 1.4, flipped to a normal test by task 3.5 (task 7 finishes this file).
+  it('has no failures, and every app folder is a registered app, with the featured app first', () => {
     const registry = discoverRegistry();
     expect(describeFailures(registry.failures)).toEqual([]);
     expect(registry.apps.map((a) => a.path.split('/')[2]).sort()).toEqual(appFolders());

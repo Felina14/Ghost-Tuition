@@ -94,31 +94,38 @@
       - 2.7: `tests/homeCards.test.ts` (Sign wording and citations); `scripts/check-boundaries.mjs`, `noSignWords`, `noGhostwriterNames`, theme, contrast and components.css tests pass as the baseline.
     - README stats table refreshed with `npm run stats -- --write` (a README test compares it).
 
-- [ ] 3. Fix bug 1: the manifest accepts `demo`, item `requiredHands` and `noDemoText`
-  - [ ] 3.1 Add the constants and types
+- [x] 3. Fix bug 1: the manifest accepts `demo`, item `requiredHands` and `noDemoText`
+  - [x] 3.1 Add the constants and types
     - `MAX_DEMO_STEPS` (12) in `skeleton/constants.ts` with its rationale comment, and a range test in `skeleton/constants.test.ts`.
     - `Item.demo?`, `Item.requiredHands?`, `LessonManifest.noDemoText?` in `skeleton/types/lesson.ts`. Update `skeleton/publicApi.test.ts` if it snapshots exports.
     - _Requirements: 2.1, 2.7, 2.12_
-  - [ ] 3.2 Parser
+  - [x] 3.2 Parser
     - In `skeleton/manifest/parse.ts` and `validate.ts`: add the keys, validate `demo` (1 to `MAX_DEMO_STEPS` strings through `noteProblem`, errors at `items[n].demo` or `items[n].demo[i]`), item `requiredHands` through the shared function that checks the root field (and require the `hands` landmarker), and `noDemoText` (`noteProblem`, path `noDemoText`). Copy the fields into the parsed `Item` and manifest in fixed order. Include `demo` in the "has a demonstration" check.
     - _Requirements: 2.1, 2.2, 2.7_
-  - [ ] 3.3 Printer
+  - [x] 3.3 Printer
     - In `skeleton/manifest/print.ts`: print `requiredHands` after `attemptWindowMs`, `demo` after `steps` and before `illustration`, and `noDemoText` after `lessonNotes`. Manifests without the new fields print the same bytes as before (the golden from 2.1 still passes).
     - _Requirements: 2.3, 3.1_
-  - [ ] 3.4 Property tests next to the code
+  - [x] 3.4 Property tests next to the code
     - `skeleton/manifest/demo.test.ts`: P-F2 (round trip of manifests with `demo`, item `requiredHands` and `noDemoText`; print is idempotent), P-F3 (every bad `demo` is rejected at the right path, never throws), P-F4 (an item with `demo`, `steps`, `recording` or `recordings` loads, an item with none of them in a landmarker app gives the "needs a demonstration" error). Extend the P-F5 exclusion in `preserve.test.ts` with the three new keys.
     - _Requirements: 2.1 to 2.3, 2.7, 3.1_
-  - [ ] 3.5 Flip the bug-1 reproductions
+  - [x] 3.5 Flip the bug-1 reproductions
     - Convert the `it.fails` of 1.1 (`demo.test.ts` examples) and 1.2 to normal tests, assertions unchanged. Convert the registry test in `tests/lessonsLoad.test.ts` once all four apps load (it needs this task only; it is finished in task 7).
     - _Requirements: 2.4, 2.5, 2.6_
-  - [ ] 3.6 Remove the workaround and update the apps and docs
+  - [x] 3.6 Remove the workaround and update the apps and docs
     - In `tests/abacus-manifest.test.ts`: delete `PENDING`, the `delete it['demo']` copy and the `it.todo`. The round-trip checks run on the file as it is.
     - In `apps/sign/lesson.json`: add `requiredHands: ["right"]` to every item (all 12 are `target.hands: "one"`) and the root `noDemoText: "Bones hasn't learned this sign yet - record it in Author Mode"`. Add `apps/sign/tests/handsMatchTarget.test.ts` (P-F10, example-based over the real file: `target.hands` `one` means exactly the dominant hand, `two` means both). Do not add signs, recordings or citations.
     - Update the "S5" row in `apps/abacus/README.md` to say the skeleton supports `demo`, and remove the sentence that says the home lists abacus under "could not be loaded".
     - _Requirements: 2.5, 2.6, 2.7, 3.8_
-  - [ ] 3.7 Run the suite
+  - [x] 3.7 Run the suite
     - `npm test` passes. The only `it.fails` left are those of tasks 1.3 to 1.7.
     - _Requirements: 2.1 to 2.6_
+    - **Completion comment (task 3).** `npm test`: 3480 passed, 17 expected failures (the 21 of task 1 minus the four flipped here), 2 todo. `npm run build` passes.
+      - Constants and types: `MAX_DEMO_STEPS` (12) in `skeleton/constants.ts`, in its own "First-run fixes" section, with a range and comment test; `Item.demo`, `Item.requiredHands`, `LessonManifest.noDemoText` in `skeleton/types/lesson.ts`. No runtime export was added, so `publicApi.test.ts` is unchanged. The existing "declared keys" constants test now stops at the new section marker, because it used to count to the end of the file.
+      - Parser: `skeleton/manifest/parse.ts` reads `demo`, item `requiredHands` and `noDemoText`; the root and item hand lists share `validateRequiredHands` in `validate.ts` (root rules and messages unchanged; the item list must also be non-empty and have no repeats). `demo` counts as a demonstration. Printer: `requiredHands` after `attemptWindowMs`, `demo` after `steps`, `noDemoText` after `lessonNotes`; the golden of task 2.1 still passes.
+      - Tests flipped to normal (assertions unchanged): the two in `skeleton/manifest/demo.test.ts`, `tests/abacus-manifest.test.ts` "parses as it is…" and `tests/lessonsLoad.test.ts` (task 7 finishes it). New in `demo.test.ts`: P-F2, P-F3, P-F4. The P-F5 exclusion in `preserve.test.ts` already listed the three new keys.
+      - `tests/abacus-manifest.test.ts`: `PENDING`, the `delete it['demo']` copy and the `it.todo` are gone; all checks run on the real file. `tests/abacus-final.test.ts` 18.1 no longer expects an S5 todo (it expects none, since S5 is built).
+      - `apps/sign/lesson.json`: `requiredHands: ["right"]` on the 12 sign items and the root `noDemoText`; the file was rewritten through `printManifest` (it was not byte-canonical before; content is unchanged). New `apps/sign/tests/handsMatchTarget.test.ts` (P-F10). `apps/abacus/README.md`: the S5 row and the "what this blocks" paragraph say it is built.
+      - README stats table refreshed (`npm run stats -- --write`).
 
 - [ ] 4. Fix bug 2: per-item required parts and the compact pause banner
   - [ ] 4.1 Gate: the `setRequired` input

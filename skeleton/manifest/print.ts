@@ -22,9 +22,11 @@ function item(i: Item): unknown {
     ...(i.notices !== undefined ? { notices: i.notices.map((n: ItemNotice) => ({ icon: n.icon, text: n.text })) } : {}),
     ...(i.citation ? { citation: citation(i.citation) } : {}),
     ...(i.attemptWindowMs !== undefined ? { attemptWindowMs: i.attemptWindowMs } : {}),
+    ...(i.requiredHands ? { requiredHands: [...i.requiredHands] } : {}),
     pass: pass(i.pass),
     ...(i.target ? { target: i.target } : {}),
     ...(i.steps ? { steps: i.steps.map(printStep) } : {}),
+    ...(i.demo ? { demo: [...i.demo] } : {}),
     ...(i.illustration ? { illustration: printIllustration(i.illustration) } : {}),
   };
 }
@@ -62,6 +64,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.initialSupport !== undefined ? { initialSupport: m.initialSupport } : {}),
     ...(m.demoSpeeds ? { demoSpeeds: { ...m.demoSpeeds } } : {}),
     ...(m.lessonNotes ? { lessonNotes: [...m.lessonNotes] } : {}),
+    ...(m.noDemoText !== undefined ? { noDemoText: m.noDemoText } : {}),
     items: m.items.map(item),
     levels: m.levels.map(level),
   };

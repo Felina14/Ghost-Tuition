@@ -51,7 +51,7 @@ describe('18.1: the properties A1 to A31 are all present and mapped (Req 20.1 to
   it('keeps the tests that wait on a Skeleton addition as visible todo, naming it', () => {
     const todos = testFiles.flatMap((f) => [...read(f).matchAll(/it\.todo\(\s*(['"`])(.*?)\1/g)].map((m) => m[2] as string));
     expect(todos.some((t) => /\bS4\b/.test(t))).toBe(true);
-    expect(todos.some((t) => /\bS5\b/.test(t))).toBe(true);
+    expect(todos.some((t) => /\bS5\b/.test(t))).toBe(false); // S5 (`demo` with no recording) is built: first-run-fixes task 3 removed its todo
     expect(todos.some((t) => /\bS8\b/.test(t))).toBe(true);
   });
 

@@ -154,6 +154,13 @@ export interface Item {
   readonly steps?: readonly ItemStep[];
   /** A small picture for the Demo_Panel, drawn from data. Optional. */
   readonly illustration?: ItemIllustration;
+  /**
+   * Steps that describe how to do this item, in order, in plain words (1 to MAX_DEMO_STEPS). They are the text of a generated demonstration, and they count as a
+   * demonstration for an App that declares a landmarker, so the item needs no recording.
+   */
+  readonly demo?: readonly string[];
+  /** The hands this item needs. It replaces the manifest's `requiredHands` for this item; absent: the manifest's list. */
+  readonly requiredHands?: readonly Side[];
 }
 
 /** A short note about an item, shown with an icon from the Skeleton's fixed set (any shell icon, for example a warning) and its text. */
@@ -255,6 +262,8 @@ export interface LessonManifest {
   readonly readout?: ReadoutSpec;
   /** Short notes shown on the lesson screen, for example what the App is and what it checks. */
   readonly lessonNotes?: readonly string[];
+  /** What the coach panel says when an item has no demonstration at all. Absent: a generic line that names the coach. */
+  readonly noDemoText?: string;
   readonly items: readonly Item[];
   readonly levels: readonly Level[];
 }

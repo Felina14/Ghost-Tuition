@@ -237,12 +237,22 @@ describe('constants', () => {
     const start = lines.findIndex((l) => l.startsWith('// Declared keys, the on-screen pad'));
     expect(start).toBeGreaterThan(0);
     let count = 0;
-    lines.slice(start).forEach((line, i) => {
+    const stop = lines.findIndex((l) => l.startsWith('// First-run fixes')); // the next section has its own test below
+    expect(stop).toBeGreaterThan(start);
+    lines.slice(start, stop).forEach((line, i) => {
       if (!line.startsWith('export const ')) return;
       count += 1;
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
     expect(count).toBe(4);
+  });
+
+  it('has the demonstration step limit (first-run-fixes 3.1)', () => {
+    expect(c.MAX_DEMO_STEPS).toBe(12);
+    expect(Number.isInteger(c.MAX_DEMO_STEPS) && c.MAX_DEMO_STEPS >= 4).toBe(true); // the longest real item has 4 steps
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const at = lines.findIndex((l) => l.startsWith('export const MAX_DEMO_STEPS'));
+    expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40).toBe(true);
   });
 });

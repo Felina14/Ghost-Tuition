@@ -9,41 +9,19 @@ import { printManifest } from '../skeleton/manifest/print';
 const text = readFileSync(new URL('../apps/abacus/lesson.json', import.meta.url), 'utf8');
 const doc = JSON.parse(text) as Record<string, unknown> & { items: Array<Record<string, unknown>> };
 
-/** What the Skeleton does not parse yet: `demo` with no recording (Skeleton addition S5). `featured` and `practiceTest` are parsed now. */
-const PENDING = (path: string): boolean => /^items\[\d+\]\.(?:demo|recording)$/.test(path);
-
-/** The manifest with the pending part replaced by what today's parser needs: a recording path per Item and no `demo`. */
-function parseable(): { readonly json: string; readonly paths: ReadonlySet<string> } {
-  const copy = structuredClone(doc);
-  const paths = new Set<string>();
-  for (const it of copy.items) {
-    delete it['demo'];
-    const path = `recordings/${String(it['id'])}.json`;
-    it['recording'] = path;
-    paths.add(path);
-  }
-  return { json: JSON.stringify(copy), paths };
-}
+/** The real file, as it is: `demo` steps and no recordings (the Skeleton reads `demo` since first-run-fixes task 3). */
+const NO_RECORDINGS: ReadonlySet<string> = new Set();
 
 describe('lesson.json and the Skeleton parser (A11)', () => {
-  it('has no error the parser should not already give for the pending Skeleton parts', () => {
-    const r = parseManifest(text, { recordingPaths: new Set() });
-    if (r.ok) return; // once S5, 13.1 and 14.1 exist the file parses as it is
-    const unexpected = r.errors.filter((e) => !PENDING(e.path));
-    expect(unexpected).toEqual([]);
-  });
-
-  it.todo('parses as it is, with `demo` and no recording (Skeleton addition S5)');
-
-  // repro of first-run-fixes 1.1, 1.2, 1.4: the real file, as it is, with no workaround. Flipped by task 3.5; the workaround above and the todo go in task 3.6.
-  it.fails('parses as it is, with demo and no recording (first-run-fixes)', () => {
-    const r = parseManifest(text, { recordingPaths: new Set() });
+  // Reproduction of first-run-fixes 1.1, 1.2, 1.4, flipped to a normal test by task 3.5: the real file, as it is, with no workaround.
+  it('parses as it is, with demo and no recording', () => {
+    const r = parseManifest(text, { recordingPaths: NO_RECORDINGS });
     expect(r.ok, r.ok ? '' : JSON.stringify(r.errors.slice(0, 3))).toBe(true);
+    if (r.ok) expect(r.manifest.items.every((i) => (i.demo?.length ?? 0) > 0 && i.recording === undefined && i.recordings === undefined)).toBe(true);
   });
 
-  it('parses once the pending part is set aside, and keeps every field it reads', () => {
-    const { json, paths } = parseable();
-    const r = parseManifest(json, { recordingPaths: paths });
+  it('keeps every field it reads', () => {
+    const r = parseManifest(text, { recordingPaths: NO_RECORDINGS });
     expect(r.ok, r.ok ? '' : JSON.stringify(r.errors)).toBe(true);
     if (!r.ok) return;
     const m = r.manifest;
@@ -64,19 +42,17 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
   });
 
   it('prints and parses back to an equal manifest (parse then print then parse)', () => {
-    const { json, paths } = parseable();
-    const first = parseManifest(json, { recordingPaths: paths });
+    const first = parseManifest(text, { recordingPaths: NO_RECORDINGS });
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    const second = parseManifest(printManifest(first.manifest), { recordingPaths: paths });
+    const second = parseManifest(printManifest(first.manifest), { recordingPaths: NO_RECORDINGS });
     expect(second.ok).toBe(true);
     if (second.ok) expect(second.manifest).toEqual(first.manifest);
     expect(printManifest(first.manifest)).toBe(printManifest((second as { manifest: typeof first.manifest }).manifest));
   });
 
   it('rejects damaged copies, each with an error naming where it is', () => {
-    const { json, paths } = parseable();
-    const base = JSON.parse(json) as Record<string, unknown> & { items: Array<Record<string, unknown>>; levels: Array<{ id: string; items: string[] }> };
+    const base = JSON.parse(text) as Record<string, unknown> & { items: Array<Record<string, unknown>>; levels: Array<{ id: string; items: string[] }> };
     const damage: ReadonlyArray<readonly [string, (m: typeof base) => void]> = [
       ['speech language "en"', (m) => (m['speechLanguages'] = ['en'])],
       ['unknown icon', (m) => (m['icon'] = 'abacus')],
@@ -96,7 +72,7 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
     for (const [name, change] of damage) {
       const m = structuredClone(base);
       change(m);
-      const r = parseManifest(JSON.stringify(m), { recordingPaths: paths });
+      const r = parseManifest(JSON.stringify(m), { recordingPaths: NO_RECORDINGS });
       expect(r.ok, name).toBe(false);
       if (!r.ok) expect(r.errors.length, name).toBeGreaterThan(0);
     }
@@ -104,7 +80,7 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
       fc.property(fc.integer({ min: 0, max: damage.length - 1 }), (k) => {
         const m = structuredClone(base);
         damage[k]![1](m);
-        return !parseManifest(JSON.stringify(m), { recordingPaths: paths }).ok;
+        return !parseManifest(JSON.stringify(m), { recordingPaths: NO_RECORDINGS }).ok;
       }),
     );
   });
