@@ -158,6 +158,20 @@ describe('first-run-fixes preservation: the recording demonstration', () => {
     expect(c.textContent).not.toContain('The demonstration could not be loaded for this item.');
   });
 
+  it('offers "Show another signer" with the takes that loaded when there are several, and not for one take', () => {
+    const several = mountWith(['recordings/t1.json', 'recordings/bad.json', 'recordings/t3.json']);
+    expect(several.querySelector('label.bones-take-picker select')?.querySelectorAll('option')).toHaveLength(2);
+    document.body.innerHTML = '';
+    const one = mountWith(['recordings/t1.json']);
+    expect(one.querySelector('.bones-take-picker')).toBeNull();
+  });
+
+  it('keeps the demonstration controls: play, step, replay and speed', () => {
+    const c = mountWith(['recordings/t1.json']);
+    const group = c.querySelector('[role="group"][aria-label="Demonstration controls"]') as HTMLElement;
+    expect([...group.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Step back', expect.stringMatching(/^(Play|Pause|Resume)$/), 'Step forward', 'Replay']);
+  });
+
   it('still says so when the item has a recording that cannot be parsed', () => {
     const c = mountWith(['recordings/bad.json']);
     expect(c.querySelector('.bones-demo-controls select')).toBeNull();

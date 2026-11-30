@@ -58,33 +58,41 @@
     - Deviations, all small: the 1.4 banner test and the 1.5 placeholder and bubble tests are in `skeleton/shell/lessonStage.test.ts` (its `mount()` helper lives there) and not in `overlay.test.ts` or `pauseBanner.test.ts`. The second `demo.test.ts` reproduction fails on the same unknown-field error as the first, because nothing else is reachable until the field is read (the guard that an item with no demonstration still errors is a normal test). The 1.7 card limits are local constants in `tests/homeCards.test.ts` until task 6.1. App tests pass no hook yet; tasks 5.6 and 5.7 pass the App's hook in the input without changing an assertion.
     - Side effect: new files under `apps/*/tests` change the line counts, so the README stats table was refreshed with `npm run stats -- --write` (a README test compares it).
 
-- [ ] 2. Write preservation tests (expected to PASS before and after every fix)
-  - Note: the preservation tests for 2.1 to 2.4, 2.6 and 2.7 were already written while doing task 1 (`skeleton/manifest/preserve.test.ts`, the gate, tracker and hand-hold tests, `skeleton/shell/takesMount.test.ts`, `skeleton/shell/lessonInputs.test.ts`, `skeleton/shell/lessonStage.test.ts`, `tests/homeCards.test.ts`) and pass on the current code. They are not ticked: task 2 still has to review them against its list and run 2.8.
-  - [ ] 2.1 Manifest preservation (3.1)
+- [x] 2. Write preservation tests (expected to PASS before and after every fix)
+  - [x] 2.1 Manifest preservation (3.1)
     - `skeleton/manifest/preserve.test.ts`: a golden string. For a manifest with every existing optional field and none of the new ones (`demo`, item `requiredHands`, `noDemoText`), `printManifest(parseManifest(text))` equals a fixed text written into the test from the current output. Property: for any key outside the known lists, the parser still reports `Unknown field` (P-F5, example list plus generated keys; excludes the new key names, which task 3 adds to the exclusion).
     - Re-run the existing `cardFields`, `extensions`, `steps`, `takesFields` and `manifest` tests as the baseline; they must stay unchanged.
     - _Requirements: 3.1_
-  - [ ] 2.2 Gate and required-part preservation (3.2, 3.3)
+  - [x] 2.2 Gate and required-part preservation (3.2, 3.3)
     - `skeleton/gate/gate.test.ts`: a required part missing for more than `LOSS_DEBOUNCE_WINDOW_MS` pauses; resume needs `RESUME_HOLD_DURATION_MS` of real (not held) detections; calibration needs real detections; the lost frames are never delivered. Property: `requiredParts(...)` for generated landmarker, hand and mode combinations equals the current result (reference written in the test), including the penHand rule. These pass today and must pass after the fix.
     - _Requirements: 3.2, 3.3_
-  - [ ] 2.3 Hand tracking untouched (3.4)
+  - [x] 2.3 Hand tracking untouched (3.4)
     - Make no edits, but add one example in `skeleton/tracker/handHold.test.ts` that pins `HAND_HOLD_MS` at its current value (250) through the public constant and that a hand is held at `HAND_HOLD_MS - 1` and not at `HAND_HOLD_MS`. The test file already exists for most of this; add only what is missing.
     - _Requirements: 3.4_
-  - [ ] 2.4 Recording demonstration preservation (3.5)
+  - [x] 2.4 Recording demonstration preservation (3.5)
     - `skeleton/shell/lessonStage.test.ts` style: an item with a recording that loads still creates the Player, autoplays when allowed, shows the take picker for several takes and the speed control. `skeleton/session/demoControls.test.ts` stays as it is. Add an example that the "could not be loaded" note still shows for an item whose recording path fails to parse.
     - _Requirements: 3.5_
-  - [ ] 2.5 Pause dialog and keyboard preservation (3.7)
+  - [x] 2.5 Pause dialog and keyboard preservation (3.7)
     - `skeleton/ui/components/overlay.test.ts`: the manual-pause dialog keeps `role="dialog"`, `aria-modal`, focus move in and back, Tab trap, Esc resumes, Resume button enabled, and no `--danger` class. Styleguide test keeps passing. These pass today for the `manual` cause; the `tracking` cause tests are listed in 4.7 as the ones that move.
     - _Requirements: 3.7_
-  - [ ] 2.6 Voice preservation (3.6)
+  - [x] 2.6 Voice preservation (3.6)
     - `skeleton/voice/client.test.ts` and `coach.test.ts` stay unchanged. Add an example: with the fake socket connected (Voice mode), no demo-panel bubble is shown and the relay captions reach the bottom bubble as today (`lessonInputs.test.ts` fake window). It passes now (there is no demo-panel bubble) and must pass after task 5, which is the point.
     - _Requirements: 3.6_
-  - [ ] 2.7 Sign wording and boundary preservation (3.8, 3.9, 3.10)
+  - [x] 2.7 Sign wording and boundary preservation (3.8, 3.9, 3.10)
     - Example: the real Sign manifest still says "practice companion", "Deaf teachers" and "single signs", still has `requiresCitation: true`, and no item without a citation loads. Re-run `scripts/check-boundaries.mjs`, `noSignWords`, `noGhostwriterNames` and the `theme` / `contrast` / `components.css` tests as the baseline.
     - _Requirements: 3.8, 3.9, 3.10_
-  - [ ] 2.8 Run the suite and confirm preservation tests pass on the current code
+  - [x] 2.8 Run the suite and confirm preservation tests pass on the current code
     - Run `npm test`. All of task 2 passes with the task 1 expected failures still marked.
     - _Requirements: 3.1 to 3.10_
+    - **Completion comment (task 2).** All preservation tests pass on the current code and must keep passing. `npm test`: 3466 passed, 21 expected failures (task 1), 3 todo. `npm run build` passes. Where they live:
+      - 2.1: `skeleton/manifest/preserve.test.ts` (golden text printed by the unchanged code, re-parse and re-print, P-F5 for any other unknown key at the root and on an item; the new key names `demo`, `requiredHands` and `noDemoText` are excluded from the generator). Baseline: `cardFields`, `extensions`, `steps`, `takesFields` and `manifest` tests unchanged and green.
+      - 2.2: `skeleton/gate/gate.test.ts`, "first-run-fixes preservation": loss pauses after the debounce and delivers nothing, resume and calibration need real detections (a held part does not count), and `requiredParts` equals an in-test reference for any landmarkers, hands, mode and pen hand.
+      - 2.3: `skeleton/tracker/handHold.test.ts` pins `HAND_HOLD_MS` at 250; the hold and release boundary tests already existed.
+      - 2.4: `skeleton/shell/takesMount.test.ts`: the Player controls and speed select for a loaded recording, "Show another signer" listing only the takes that loaded (none for one take), and the "could not be loaded" note for an unparseable recording. Autoplay is not asserted at lesson level (the fake window never runs animation frames); `skeleton/player/` tests cover it.
+      - 2.5: the existing `skeleton/ui/components/overlay.test.ts` already covers the manual dialog (modal, focus in and back, Tab trap, Esc, Resume, no danger class); `skeleton/shell/lessonStage.test.ts` adds a lesson-level check. The tracking-cause tests there are the ones task 4.6 moves.
+      - 2.6: `skeleton/shell/lessonInputs.test.ts`: in Voice mode the relay caption reaches the bottom bubble and the demo panel has no large bubble.
+      - 2.7: `tests/homeCards.test.ts` (Sign wording and citations); `scripts/check-boundaries.mjs`, `noSignWords`, `noGhostwriterNames`, theme, contrast and components.css tests pass as the baseline.
+    - README stats table refreshed with `npm run stats -- --write` (a README test compares it).
 
 - [ ] 3. Fix bug 1: the manifest accepts `demo`, item `requiredHands` and `noDemoText`
   - [ ] 3.1 Add the constants and types
