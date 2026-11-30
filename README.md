@@ -86,7 +86,7 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 | Folder | Lines |
 |---|---:|
 | `skeleton` | 53590 |
-| `apps/abacus` | 5738 |
+| `apps/abacus` | 6095 |
 | `apps/braille` | 5425 |
 | `apps/ghostwriter` | 5279 |
 | `apps/sign` | 5528 |

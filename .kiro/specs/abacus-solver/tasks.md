@@ -66,18 +66,18 @@
     - For `fc.string` and `fc.fullUnicodeString` and structured strings, `parseSum` never throws, is deterministic, gives an error for strings with no digit, gives `too-many-digits` for a digit run longer than 3, never accepts non-ASCII digits (Arabic-Indic, Tamil, fullwidth), and rejects text longer than `MAX_SUM_TEXT_CHARS`.
     - _Requirements: 4.4, 4.5, 4.6, 4.10, 9.11, 10.8_
 
-- [ ] 4. Sum judge (pure)
-  - [ ] 4.1 Implement `apps/abacus/sumJudge.ts`
+- [x] 4. Sum judge (pure)
+  - [x] 4.1 Implement `apps/abacus/sumJudge.ts`
     - `judgeSum(input): SumVerdict` with the decision order of the design: tracking flags (`uncertain`), solver not ok (`uncertain / invalid-target`), board validation (`uncertain / invalid-board`), value compare (`correct`, with `same-path` or `different-legal-method` from the path signature), otherwise `mistake / wrong-value` naming the highest rod whose digit differs, with `expected`, `actual` and a hint from `messages.ts`.
     - `signature(boards)`: a list of `(rod, resultingDigit)` entries, merging consecutive changes on the same rod. A missing or malformed trail never changes the status and counts as a different path only when the value is right.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.10, 6.11, 6.13_
-  - [ ] 4.2 Write S8, S9, S10 and S11 next to the judge
+  - [x] 4.2 Write S8, S9, S10 and S11 next to the judge
     - S8: right value is always `correct` for any trail; `different-legal-method` only with `correct`; the solver's own board sequence gives `same-path`.
     - S9 (reference): a wrong value gives `mistake / wrong-value` with the rod found by an independent decimal-digit loop, matching `expected` and `actual`, hint containing the rod name, no "wrong" word.
     - S10: `lost`, `paused` or `midGesture` always gives `uncertain`; malformed boards (wrong length, `upper` 2, `lower` 5, non-integers, `null`) give `uncertain / invalid-board`.
     - S11: deterministic; two trails that end on the same board give the same status.
     - _Requirements: 6.1, 6.2, 6.3, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 10.9_
-  - [ ] 4.3 Write S12, the signature property
+  - [x] 4.3 Write S12, the signature property
     - The signature of the solver's own board sequence equals that of the same sum done one bead at a time on the same rods in the same order, and differs from a run that visits the rods in a different order (sums with at least two non-zero digit steps).
     - _Requirements: 6.3_
 
