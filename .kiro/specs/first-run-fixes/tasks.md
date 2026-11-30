@@ -263,23 +263,41 @@
       - README stats table refreshed.
 
 - [ ] 8. Final checks
-  - [ ] 8.1 Re-run every test from task 1: all must now pass
+  - [x] 8.1 Re-run every test from task 1: all must now pass
     - No `it.fails` remains (search for it). The same named tests that failed in 1.8 pass without assertion edits. If an assertion changed, say why in the completion comment.
     - _Requirements: 2.1 to 2.20_
-  - [ ] 8.2 Re-run every test from task 2: all must still pass
+    - **Result (8.1).** Searched `tests/`, `skeleton/`, `apps/`, `scripts/` and `server/src` for `it.fails`, `test.fails` and `describe.fails`: none (the only `it.todo` lines are the two abacus S4 and S8 ones that were there before). The 19 named tests of the 1.8 comment were found by title in a JSON run and all pass: the registry test, the two `demo.test.ts` examples, the abacus "parses as it is" test, the two gate tests, the tracker test, the banner test, the placeholder and bubble tests, P-F12, P-F15, the abacus, Ghost Writer, Braille and Sign demonstration tests, and P-F17 and P-F18. Assertions that changed on the way, and why: the abacus test title lost its "(first-run-fixes)" suffix; the abacus and Braille demonstration tests pass the App's own hook in the call (the lesson screen does this through the registration); the gate helper `handsFrame` gives frame confidence 1 (the converter computes confidence from the required parts only; the P-F7 assertions are unchanged); `tests/homeCards.test.ts` excludes the "Make your own lesson" card from the app cards and imports its limits from `skeleton/constants.ts`. No other assertion was edited.
+
+  - [x] 8.2 Re-run every test from task 2: all must still pass
     - _Requirements: 3.1 to 3.10_
-  - [ ] 8.3 Confirm each property reports at least 100 runs
+    - **Result (8.2).** The preservation tests of task 2 pass: the manifest golden and P-F5, the gate and `requiredParts` tests, the hand-hold pin, the recording demonstration tests in `takesMount.test.ts`, the voice preservation test, the manual-pause dialog tests in `overlay.test.ts` and `lessonStage.test.ts`, the Sign wording test, and the boundary, `noSignWords`, `noGhostwriterNames`, theme, contrast and `components.css` tests (47 files, 685 tests in that run). One preservation assertion was adapted in task 5: in Voice mode the large demonstration-panel bubble is in the page but hidden, instead of absent.
+
+  - [x] 8.3 Confirm each property reports at least 100 runs
     - Run P-F2 to P-F9, P-F11 to P-F16 and check the run count, as `hand-overlap-tracking` did with a temporary reporter wrapper, deleted afterwards. `tests/setup.ts` still sets `numRuns: 100` and no test lowers it.
     - _Requirements: 2.1 to 2.16_
-  - [ ] 8.4 Full run: `npm test`, `npm run test:server`, `npm run build`
+    - **Result (8.3).** Measured with a temporary vitest config and setup that routed fast-check's reporter into a file (both deleted afterwards): the 26 property assertions of P-F2 to P-F9 and P-F11 to P-F16 and their companions (`demo.test.ts`, `preserve.test.ts`, `requiredForItem.test.ts`, `gate.test.ts` including the older P-H4 and P29 properties, `banner.test.ts`, `model.test.ts`, `instruction.test.ts`, `player.test.ts`) each ran exactly 100 cases with 0 skipped and none failed. P-F1, P-F10, P-F11 (the dialog-versus-banner checks), P-F13, P-F14, P-F16, P-F17 and P-F18 are example-based over the real files or the lesson screen, as the design table says, so they have no run count. `tests/setup.ts` still sets `numRuns: 100`, and no new test sets `numRuns`.
+
+  - [x] 8.4 Full run: `npm test`, `npm run test:server`, `npm run build`
     - Typecheck, boundary check and `vite build` pass. List in the completion comment every existing test that was rewritten (the `tracking` cause of `overlay.test.ts`, the abacus manifest workaround, anything that quoted the old card text) and why.
     - _Requirements: 3.9_
-  - [ ] 8.5 Boundary and secrets check
+    - **Result (8.4).** `npm test`: 3604 passed, 2 todo, 289 files. `npm run test:server`: 178 passed. `npm run build` (typecheck, relay typecheck, boundary check, `vite build`) passes. Existing tests that were rewritten or moved, and why:
+      - Pause banner (task 4): `skeleton/ui/components/overlay.test.ts` (the "title differs for tracking loss" test is manual-only; "tracking loss: Esc does nothing, Resume is disabled" moved to `banner.test.ts`; the P10 focus property and the danger-colour test use the manual cause only; the `RESUME_WAITING_REASON` import went); `overlayDetail.test.ts` folded into `banner.test.ts` and deleted, with `tests/braille-final.test.ts` pointing at `banner.test.ts`; the two tracking-loss wiring tests in `skeleton/shell/lessonStage.test.ts`; the lost-hand tests in `skeleton/shell/illusReadoutMount.test.ts` (now read `.bones-pause-banner-*`); `skeleton/constants.test.ts` ("declared keys" section now stops at the first-run-fixes marker); `skeleton/tracker/tracker.test.ts` (three `createFrameLoop` calls pass `required` as a getter).
+      - Abacus loads (task 3): `tests/abacus-manifest.test.ts` (the `PENDING` filter, the `demo` deletion and the `it.todo` removed, checks run on the real file); `tests/abacus-final.test.ts` 18.1 (expects no S5 todo).
+      - Demonstration panel (task 5): `skeleton/shell/lessonStage.test.ts`, `lessonInputs.test.ts` (selectors for "the bubble" exclude `.bones-bubble--large`) and `illusReadoutMount.test.ts` (the picture selector is `.bones-illus svg`); `skeleton/shell/lessonInputs.test.ts` voice preservation (hidden, not absent); `tests/braille-contract.test.ts` lists `demonstrate`; `skeleton/publicApi.test.ts` lists `demonstrationFor`.
+      - Home cards (task 6): `apps/sign/tests/manifest.test.ts` and `theme.test.ts` (the practice-companion line is `lessonNotes[0]` and is not repeated in the description; audience at most 40), `apps/abacus/tests/lesson.test.ts` and `theme.test.ts`, `apps/ghostwriter/tests/lesson.test.ts`, `apps/braille/tests/lesson.test.ts` and `readme.test.ts`, `tests/ghostwriter-final.test.ts`.
+      - A timing flake, not a behaviour change: P24 in `skeleton/shell/illusReadoutMount.test.ts` timed out at 5 s when the whole suite ran in parallel; it has had a 30 s limit since task 4. No other flake was seen in the final runs.
+      - README line-count table refreshed (a README test compares it).
+
+  - [x] 8.5 Boundary and secrets check
     - `node scripts/check-boundaries.mjs` passes; no app, sign or abacus names in `/skeleton` (the new `skeleton/demo/` files included); no import from `/apps` in `/skeleton`; apps import only `skeleton/index.ts`; no `any` in public API types; no secrets, AWS SDK calls or credentials added; `/server` unchanged; nothing deployed.
     - _Requirements: 3.9_
-  - [ ] 8.6 Steering and docs consistency
+    - **Result (8.5).** `node scripts/check-boundaries.mjs` passes. No `abacus`, `soroban`, `braille`, `ghostwriter`, `bones sign` or `asl` word in non-test `skeleton/` code or CSS (searched, the new `skeleton/demo/` files included). No import from `/apps` in `/skeleton` (the matches are comments and the existing build-time glob in `discovery.ts`). Apps import only `skeleton/index` in non-test code (searched for deep `skeleton/<module>` imports: none). No `: any`, `<any>` or `as any` in non-test skeleton code (one comment contains the word). No `AKIA…`, `aws-sdk`, `AWS_`, secret, password or credential string in the new or changed files. No file under `server/` is newer than `bugfix.md`, so the relay is unchanged. Nothing was deployed and no AWS call was made.
+
+  - [x] 8.6 Steering and docs consistency
     - `theme.md` "Paused state" matches the banner (task 4.7); the abacus README "S5" row is updated (3.6); the READMEs of the four apps and the root README say "practice companion" once in the places that quote the card text, and Sign's still says Deaf teachers and single signs only. No other steering file changed.
     - _Requirements: 3.8, 3.10_
+    - **Result (8.6).** `theme.md` "Paused state" describes the dialog for a manual pause and the banner for a tracking loss, and is the only steering file modified since the spec started (checked by modification time). The abacus README "S5" row says built and its "what this blocks" paragraph no longer says the home lists abacus as failed (one grammar slip in that paragraph was fixed now). The READMEs do not quote the home-card text, so none needed an edit for it: each still says "practice companion" where it did, and Bones Sign's README and the root README still say "practice companion, not a replacement for Deaf teachers" and that it checks single signs. New `tests/docsConsistency.test.ts` keeps these true (theme wording, the S5 row, the READMEs, and that no README quotes the old card descriptions).
+
   - [ ] 8.7 **(needs human)** Re-run Felina's first-run script on a real machine
     - `npm run dev`, then: the home page lists all four apps and no "Apps that could not be loaded"; Phantom Abacus is first; cards are compact with one disclaimer; Abacus shows the animated bead board and its bubble with the relay off; Ghost Writer shows the ghost drawing a letter; Braille shows the dot cell; Bones Sign shows Bones with the placeholder text and the instruction bubble; with a camera, dropping an unused hand never pauses and a required hand shows the banner.
     - _Requirements: 2.1 to 2.20_

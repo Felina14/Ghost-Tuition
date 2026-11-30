@@ -102,7 +102,7 @@ Checked against `skeleton/index.ts`, `skeleton/types/` and the manifest parser (
 | S6 | Practice-test mode (generic) | built (task 13) | In `skeleton/practice/`. On only with `practiceTest: true` in the manifest and `?test=1` in the address. The real-camera check (13.13) is still to do. |
 | S7 | Featured App and hero action (generic) | built (task 14) | `featured` in the manifest, the registry puts the featured App first, and the home shows one primary "Start <title>" button. It shows up now that `lesson.json` parses (S5). The look check (14.7) is still to do. |
 
-What this blocks (from `tasks.md`): task 9.3 (S1, S2 and S3 are built; the display test is still to be written); the context cases of task 9.2 and the Interpreter's `context` input (S4); (S4 is still missing; S5, the parse of `lesson.json` as it is, is built, and so are the `featured` and `practiceTest` flags, so Phantom Abacus loads on the home page). If S4 is not built, the design's fallback is to start every attempt at 0 and drop requirements 2.7 and 11.2.
+What this blocks (from `tasks.md`): task 9.3 (S1, S2 and S3 are built; the display test is still to be written); the context cases of task 9.2 and the Interpreter's `context` input (S4, still missing). S5, the parse of `lesson.json` as it is, is built, and so are the `featured` and `practiceTest` flags, so Phantom Abacus loads on the home page. If S4 is not built, the design's fallback is to start every attempt at 0 and drop requirements 2.7 and 11.2.
 
 ### More Skeleton needs found while building the App
 
