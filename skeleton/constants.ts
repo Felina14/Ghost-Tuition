@@ -460,3 +460,10 @@ export const STARS_FOR_PASS_AFTER_MANY = 1;
 
 /** Smallest side in px of a candle or pumpkin icon, so the lit and plain shapes can be told apart. */
 export const PROGRESS_ICON_MIN_PX = 28;
+
+/** The polite line the Hub shows when a route's view threw while it was being built (immersive-ui task 2.2). Friendly and blame-free. */
+export const ROUTE_ERROR_MESSAGE = 'Something went wrong opening that door.';
+/** Title suffix of the author route: "Ghost Tuition: Make your own lesson". */
+export const AUTHOR_ROUTE_TITLE = 'Make your own lesson';
+/** Title suffix of the styleguide route. */
+export const STYLEGUIDE_ROUTE_TITLE = 'Styleguide';

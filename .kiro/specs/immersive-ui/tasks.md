@@ -35,20 +35,20 @@
     - _Req 1.2, 5.5, 11.1, 11.2_
   - [x] 1.5 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 2. Pure logic: router and routes
-  - [ ] 2.1 `parseRoute` and `routeHash`
+- [x] 2. Pure logic: router and routes
+  - [x] 2.1 `parseRoute` and `routeHash`
     - Add `skeleton/shell/router.ts`: `parseRoute(hash, knownIds)` returns `hub`, `app`, `author`, `styleguide` or `unknown`. Case and trailing slash are ignored. `routeHash` is the inverse for the first four. Keep `routeOf` in `route.ts` for the existing styleguide/home split and have it delegate.
     - Tests (fast-check, P1): `parseRoute` is total over random strings; `routeHash(parseRoute(h))` normalises valid hashes; unknown ids never become `app`.
     - _Req 1.1, 1.2, 1.6_
-  - [ ] 2.2 `startHashRouter` with teardown contract
+  - [x] 2.2 `startHashRouter` with teardown contract
     - Generalise `startRouter`: one view alive at a time, teardown before build, same-route hashchange is a no-op. A view that throws is caught, reported through `diagnostic`, and replaced by the Hub with the status line "Something went wrong opening that door."
     - Tests (fast-check, P1, P3): for any sequence of hash changes the alive view equals `parseRoute` of the last hash and every earlier view was torn down; a throwing view falls back to the Hub.
     - _Req 1.3, 1.5, 13.1_
-  - [ ] 2.3 Titles, focus target and unknown-route message
+  - [x] 2.3 Titles, focus target and unknown-route message
     - Pure `routeTitle(route, appTitle)` returns "Ghost Tuition" or "Ghost Tuition: <App title>". Export `UNKNOWN_ROUTE_MESSAGE`.
     - Tests: every title starts with `ROUTE_TITLE_PREFIX`; the unknown route gives the Hub title.
     - _Req 1.6, 1.8_
-  - [ ] 2.4 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 2.4 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 3. Pure logic: ambient placement, exclusion, governor, motion settings
   - [ ] 3.1 Exclusion maths
