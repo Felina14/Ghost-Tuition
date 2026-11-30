@@ -1,10 +1,11 @@
+import { toDisplayX } from './convention';
 import type { HandsOf, Landmark, LandmarkFrame, Side } from '../types/frame';
 
 /** A copy of a frame prepared for drawing only. Same shape as the Raw_Frame. */
 export type PreviewFrame = LandmarkFrame;
 
 function flip(points: readonly Landmark[]): Landmark[] {
-  return points.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z, visibility: p.visibility }));
+  return points.map((p) => ({ x: toDisplayX(p.x, true), y: p.y, z: p.z, visibility: p.visibility }));
 }
 
 /**

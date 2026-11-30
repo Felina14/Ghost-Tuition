@@ -82,12 +82,13 @@ export {
   BOARD_BEAM_Y,
   BOARD_COUNTER_H,
   PROMPT_MAX_CHARS,
+  SIDE_BORDER_TOLERANCE,
 } from './constants';
 export type * from './types';
 // The icon ids an App may name in its manifest (`icon`). The drawings stay inside the Skeleton.
 export type { IconId } from './ui/icons';
 // The one coordinate convention for the camera: which side, zone and place a raw x belongs to (camera-mirror-fix). Pure.
-export { displayBand, frameRect, rawXToBoxX, sideOfDisplayX, sideOfRawX, toDisplayX, zoneAt, zoneIndexAtRawX } from './tracker/convention';
+export { displayBand, displayIsMirrored, frameRect, rawXToBoxX, sideOfDisplayX, sideOfRawX, toDisplayX, zoneAt, zoneIndexAtRawX } from './tracker/convention';
 export type { FrameRect, ZoneRange } from './tracker/convention';
 // The demonstration model: what the "Bones shows you" panel shows for an item (first-run-fixes).
 export { demonstrationFor } from './demo/model';

@@ -71,11 +71,11 @@ describe('S3: the zone guide styles', () => {
 
 // ---- camera-mirror-fix, task 1.5: bug 4, the zone grid covers the face ----
 // The `zones` above are the same three bands and beam line the abacus manifest declares, so this is the real shape without naming an App here.
-// Expected failure until task 4.4: bands get a vertical range (`from`, `to`) and start below the face.
+// Was an expected failure until task 4.4 (bands get a vertical range `from`, `to` and start below the face); a normal test since. The abacus manifest sets 0.35 to 0.95.
 describe('camera-mirror-fix: the zone guide stays off the face', () => {
-  // repro of camera-mirror-fix 1.10 (P-M14)
-  it.fails('no band starts above the face-safe line (it starts in the lower part of the frame)', () => {
-    const g = renderZoneGuide(document, zones, true);
+  // repro of (fixed by task 4.4) camera-mirror-fix 1.10 (P-M14)
+  it('no band starts above the face-safe line (it starts in the lower part of the frame)', () => {
+    const g = renderZoneGuide(document, { ...zones, from: 0.35, to: 0.95 }, true);
     const bands = [...g.element.querySelectorAll<HTMLElement>('.bones-zone')];
     expect(bands.length).toBe(3);
     for (const b of bands) {

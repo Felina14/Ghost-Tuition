@@ -1,5 +1,5 @@
 import type { Side } from '../types/frame';
-import { AUTHOR_ROUTE_ID, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN, STYLEGUIDE_ROUTE_ID, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS } from '../constants';
+import { AUTHOR_ROUTE_ID, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN, STYLEGUIDE_ROUTE_ID, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS, ZONE_RANGE_MIN_HEIGHT } from '../constants';
 import { ICON_IDS, UI_ICON_IDS } from '../ui/icons';
 
 export interface ManifestError {
@@ -174,7 +174,7 @@ export function validateImmersiveFields(doc: Readonly<Record<string, unknown>>):
 
 /**
  * Validates the optional `zones` guide: 2 to ZONE_MAX_BANDS band labels of 1 to ZONE_LABEL_MAX_CHARS characters, and an
- * optional line whose `at` is above 0 and below 1. Zones need a declared landmarker, since they are drawn over the camera.
+ * optional line whose `at` is above 0 and below 1, and an optional vertical range `from` to `to` (0 to 1, at least ZONE_RANGE_MIN_HEIGHT tall). Zones need a declared landmarker, since they are drawn over the camera.
  * Every error names its field path.
  */
 export function validateZoneFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
@@ -191,7 +191,7 @@ export function validateZoneFields(doc: Readonly<Record<string, unknown>>): Mani
   }
   const z = zones as Record<string, unknown>;
   for (const key of Object.keys(z)) {
-    if (key !== 'bands' && key !== 'line') errors.push({ path: `zones.${key}`, message: `Unknown field "${key}"` });
+    if (key !== 'bands' && key !== 'line' && key !== 'from' && key !== 'to') errors.push({ path: `zones.${key}`, message: `Unknown field "${key}"` });
   }
   const landmarkers = doc['landmarkers'];
   if (!(Array.isArray(landmarkers) && landmarkers.length > 0)) {
@@ -207,6 +207,18 @@ export function validateZoneFields(doc: Readonly<Record<string, unknown>>): Mani
       const problem = labelProblem(b);
       if (problem) errors.push({ path: `zones.bands[${i}]`, message: `Band label ${problem}` });
     });
+  }
+  // The vertical range: each end a number from 0 to 1, from below to, and at least ZONE_RANGE_MIN_HEIGHT tall.
+  const fromV = z['from'];
+  const toV = z['to'];
+  const unit = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+  if (fromV !== undefined && !unit(fromV)) errors.push({ path: 'zones.from', message: 'zones.from must be a number from 0 to 1' });
+  if (toV !== undefined && !unit(toV)) errors.push({ path: 'zones.to', message: 'zones.to must be a number from 0 to 1' });
+  if ((fromV === undefined || unit(fromV)) && (toV === undefined || unit(toV)) && (fromV !== undefined || toV !== undefined)) {
+    const from = (fromV as number | undefined) ?? 0;
+    const to = (toV as number | undefined) ?? 1;
+    // A span written as 0.5 to 0.7 is 0.19999999999999996 in floating point, so the minimum is compared with a tiny allowance.
+    if (!(to - from >= ZONE_RANGE_MIN_HEIGHT - 1e-9)) errors.push({ path: 'zones.to', message: `zones.to (${to}) must be at least ${ZONE_RANGE_MIN_HEIGHT} more than zones.from (${from}), so the bands have height for a hand` });
   }
   const line = z['line'];
   if (line !== undefined) {

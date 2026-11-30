@@ -29,7 +29,7 @@ describe('camera-mirror-fix preservation: the board and the rods', () => {
 
   it('the raw-frame rule: the learner\'s right (raw x below 1/3) is rod 0, the middle is rod 1, the learner\'s left (raw x above 2/3) is rod 2', () => {
     // An independent table: raw x, then the rod.
-    const table: ReadonlyArray<readonly [number, RodIndex]> = [[0, 0], [0.1, 0], [0.2, 0], [0.32, 0], [0.4, 1], [0.5, 1], [0.6, 1], [0.7, 2], [0.8, 2], [0.95, 2], [1, 2]];
+    const table: ReadonlyArray<readonly [number, RodIndex]> = [[0, 0], [0.1, 0], [0.2, 0], [0.3, 0], [0.4, 1], [0.5, 1], [0.6, 1], [0.7, 2], [0.8, 2], [0.95, 2], [1, 2]];
     for (const [x, rod] of table) expect(rodAtRawX(x), `raw x ${x}`).toBe(rod);
   });
 

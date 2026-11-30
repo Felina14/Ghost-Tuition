@@ -21,6 +21,10 @@ export const DIRECTION_MIN_TRAVEL = 0.04;
 export const BEAD_PITCH_AIR = 0.06;
 /** Raw y of the beam in the camera image, the vertical middle, so no calibration is needed. Smaller y (higher up) is the upper region. The zone guide draws this line. */
 export const BEAM_Y_AIR = 0.5;
+/** Raw y where the Air_Zones start, the same value as `zones.from` in lesson.json (a test checks they agree). The bands begin below the learner's face and a little above the beam, so the upper bead still has room. A start value to tune with a real learner (camera-mirror-fix). */
+export const AIR_ZONE_FROM = 0.35;
+/** Raw y where the Air_Zones end, the same value as `zones.to` in lesson.json. A hand below this is out of the zones: no rod, no event, never a mistake. */
+export const AIR_ZONE_TO = 0.95;
 /** A stroke shorter than the Skeleton's "not a shape" extent is a tap. Reusing the Skeleton constant keeps tap and stroke consistent. */
 export const TAP_MAX_EXTENT = MIN_STROKE_EXTENT;
 /** A deliberate "I am done" hold. Longer than the pauses between moves while thinking (about 0.5 to 1 s), shorter than losing interest. It counts only after at least one move in the attempt. */

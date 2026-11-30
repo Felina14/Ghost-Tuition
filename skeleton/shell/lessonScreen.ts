@@ -5,7 +5,8 @@ import { getCoachSkin } from '../coach/skins';
 import { chantLabel, demoCanvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
 import { gradeability } from '../checker/features';
 import { framesOfRecording } from '../recorder/frames';
-import { PEN_KEY, TALK_KEY } from '../constants';
+import { MIRRORED_PREVIEW, PEN_KEY, STREAM_ASPECT_FALLBACK, STREAM_ASPECT_MAX, STREAM_ASPECT_MIN, TALK_KEY } from '../constants';
+import { frameRect, type FrameRect } from '../tracker/convention';
 import { DEFAULT_COACH, DEFAULT_PEN_HAND } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
 import { demonstrationFor } from '../demo/model';
@@ -239,13 +240,30 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     learnerCanvas.setAttribute('role', 'img');
     learnerCanvas.setAttribute('aria-label', 'Your skeleton as the camera sees it');
     if (preview) youStack.append(preview.element);
-    // The zone guide sits between the camera image and the learner skeleton, only where the preview is. The preview is always mirrored by CSS.
-    const zoneGuide = preview && m.zones ? renderZoneGuide(doc, m.zones, true) : null;
+    // The zone guide sits between the camera image and the learner skeleton, only where the preview is. The preview is mirrored by CSS (MIRRORED_PREVIEW).
+    const zoneGuide = preview && m.zones ? renderZoneGuide(doc, m.zones, MIRRORED_PREVIEW) : null;
     if (zoneGuide) {
       zoneGuide.setHidden(true); // the preview has no stream yet
       youStack.append(zoneGuide.element);
     }
     youStack.append(learnerCanvas);
+    // The box takes the camera's own shape once the video reports it, and the frame is contained in it, so the zone bands, the overlay and the judged frame
+    // are the same picture (camera-mirror-fix 2.8). Until then the box has the fallback shape. `currentRect` is where the frame sits in the box.
+    let streamAspect: number | null = null;
+    const boxAspectNow = (): number => {
+      const w = youStack.clientWidth;
+      const h = youStack.clientHeight;
+      return w > 0 && h > 0 ? w / h : Math.min(STREAM_ASPECT_MAX, Math.max(STREAM_ASPECT_MIN, streamAspect ?? STREAM_ASPECT_FALLBACK));
+    };
+    const currentRect = (): FrameRect => frameRect(streamAspect, boxAspectNow());
+    const sizeBox = (): void => {
+      const v = preview?.element;
+      streamAspect = v && v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth / v.videoHeight : null;
+      youStack.style.aspectRatio = String(Math.min(STREAM_ASPECT_MAX, Math.max(STREAM_ASPECT_MIN, streamAspect ?? STREAM_ASPECT_FALLBACK)));
+      zoneGuide?.setFrameRect(currentRect());
+    };
+    preview?.element.addEventListener('loadedmetadata', sizeBox);
+    preview?.element.addEventListener('resize', sizeBox);
     // The tracking-loss banner sits at the bottom edge of the camera and skeleton box (first-run-fixes). It is not a dialog and never takes focus.
     const banner = pauseBanner(doc, { reducedMotion: reduced.current });
     youStack.append(banner.element);
@@ -305,7 +323,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const live = createLiveRegion(doc);
     live.element.setAttribute('aria-label', liveRegionLabel(coachName));
     wrap.append(live.element as unknown as HTMLElement);
-    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId, ...(usesAir ? { airTrail: () => airPen?.trail() ?? null } : {}) });
+    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId, ...(preview ? { frameRect: currentRect } : {}), ...(usesAir ? { airTrail: () => airPen?.trail() ?? null } : {}) });
 
     let voiceOn = true;
     const audio = createAudioOutput(() => new win.AudioContext() as unknown as AudioContextLike);

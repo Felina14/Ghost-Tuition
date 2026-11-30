@@ -1,5 +1,5 @@
 // camera-mirror-fix, task 1.4 (P-M6, defect 1.3): the x flip for a landmark, band or rod has one home, `skeleton/tracker/convention.ts`.
-// Expected failure until task 4.1: `tracker/mirror.ts` and `zones/guide.ts` still flip on their own.
+// Was an expected failure until task 4.1 (`tracker/mirror.ts` and `zones/guide.ts` flipped on their own); a normal test now.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,8 +15,8 @@ function sources(dir: string): string[] {
 const FLIPS = [/\b1\s*-\s*(?:p|pt|lm|point|landmark)\.x\b/, /\[\s*1\s*-\s*hi\s*,\s*1\s*-\s*lo\s*\]/, /scaleX\(\s*-1\s*\)/];
 
 describe('camera-mirror-fix: one flip point', () => {
-  // repro of camera-mirror-fix 1.3 (P-M6)
-  it.fails('no source outside convention.ts flips x for a landmark or a band, and scaleX(-1) is only in the preview CSS rule', () => {
+  // repro of (fixed by task 4.1) camera-mirror-fix 1.3 (P-M6)
+  it('no source outside convention.ts flips x for a landmark or a band, and scaleX(-1) is only in the preview CSS rule', () => {
     const found: string[] = [];
     for (const file of [...sources(join(root, 'skeleton')), ...sources(join(root, 'apps'))]) {
       if (file.endsWith('tracker/convention.ts') || file.endsWith('ui/components.css')) continue;

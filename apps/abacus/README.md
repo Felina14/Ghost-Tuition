@@ -12,7 +12,7 @@ The spec is in `.kiro/specs/app-abacus/` (`requirements.md`, `design.md`, `tasks
 
 | Way | How |
 |---|---|
-| **In the air** (camera) | Hold the right hand in front of the camera. The camera image is split into three vertical thirds, one per rod. The ones rod is on the learner's right, which is the **left** third of the unmirrored camera image. The middle of the image is the beam: a fingertip above it works the upper bead, below it works the lower beads. |
+| **In the air** (camera) | Hold the right hand in front of the camera. The camera image is split into three vertical thirds, one per rod. The ones rod is on the learner's right, which is the **left** third of the unmirrored camera image. The zones cover only the lower part of the image (`zones.from` 0.35 to `zones.to` 0.95 in `lesson.json`, constants `AIR_ZONE_FROM` and `AIR_ZONE_TO`), so they stay off the face, and a fingertip outside them or on the edge between two zones moves nothing and is never a mistake. The middle of the image (y 0.5) is the beam: a fingertip above it works the upper bead, below it works the lower beads. The preview is mirrored like a mirror, so in it the ones rod is on the right of the screen. |
 | **Touch** (phone or tablet) | Tap a bead to move it and every bead between it and the beam, or drag a bead toward or away from the beam. |
 | **Keyboard** | `Left` and `Right` choose the rod (`Left` goes to a higher rod, as drawn). `Up` pushes one lower bead to the beam, `Down` pulls one away. `B` moves the upper bead. `Enter` checks the answer. `Backspace` puts the rods back to where the Problem starts. |
 
@@ -28,7 +28,7 @@ The App follows real soroban technique:
 | Pull lower beads down from the beam (**remove**) | index finger |
 | Move the upper bead, either way | index finger |
 
-The finger is decided from the wrist-relative hand, so moving the whole hand does not count as moving a finger. The rod, the bead and the direction are decided from where the fingertip is in the camera image. A wrong finger gets a short, kind hint such as "You used your thumb to remove. Use your index finger." A move on a rod the Problem does not use gets "Move your hand over the Rod for the ones." When the finger cannot be told apart, or a bead is already at its limit, the result is **uncertain**: it is never counted as a mistake. Touch and keyboard moves are never judged for technique.
+The finger is decided from the wrist-relative hand, so moving the whole hand does not count as moving a finger. The rod, the bead and the direction are decided from where the fingertip is in the camera image. A wrong finger gets a short, kind hint such as "You used your thumb to remove. Use your index finger." A move on a rod the Problem does not use gets "Move your hand over the Ones column, on your right." (it names the side the learner sees in the mirrored preview, and is never given when the hand is already over that rod) When the finger cannot be told apart, or a bead is already at its limit, the result is **uncertain**: it is never counted as a mistake. Touch and keyboard moves are never judged for technique.
 
 ### The levels
 
@@ -71,7 +71,7 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 |---|---|
 | `lesson.json` | The manifest: 28 Problems in three levels, the four support levels and the inputs. |
 | `soroban.ts` | The bead model: `stateOf`, `valueOf`, `applyMove`, `clampCount`. Each number from 0 to 999 has exactly one bead state. |
-| `layout.ts` | Board and camera geometry: rods, bead positions, the three camera thirds, the beam. |
+| `layout.ts` | Board and camera geometry: rods, bead positions, the three camera zones (`rodAtRawX`, `rodAtRaw`, through the Skeleton's one coordinate convention: zone 0 is the learner's right, undecided near an edge), the beam. |
 | `airGesture.ts` | Mid-air detection: finger, rod, bead, direction, count, and the hold-still end of an attempt. |
 | `interpreter.ts` | Turns frames, touch, keys and the lesson context into bead events. Holds the bead state. |
 | `technique.ts`, `hints.ts` | The thumb and index rules and the one table of hint texts. |

@@ -59,16 +59,25 @@ function headOf(pose: readonly Point3[]): Geometry['head'] {
 }
 
 /**
+ * Where each hand's wrist is drawn horizontally, in view units. Hand mode removes position, so without an anchor a hand is drawn in a fixed slot chosen by
+ * its side; with one it is drawn where the hand is in the picture (camera-mirror-fix). Body mode ignores anchors because the pose already carries position.
+ */
+export interface HandAnchors {
+  readonly left?: number;
+  readonly right?: number;
+}
+
+/**
  * The hands of a frame as they are drawn: in `body` mode where the landmarks are, in `hand` mode moved into their
  * own slot (hand mode removes position). Used by skins that draw hands in their own way.
  */
-export function placedHands(frame: NormalisedFrame): (readonly Point3[])[] {
+export function placedHands(frame: NormalisedFrame, anchors?: HandAnchors): (readonly Point3[])[] {
   const out: (readonly Point3[])[] = [];
   for (const side of ['left', 'right'] as const) {
     const h = frame.hands?.[side];
     if (!h) continue;
     if (frame.mode === 'body') out.push(h);
-    else out.push(h.map((p) => ({ x: p.x + HAND_SLOT[side].x, y: p.y + HAND_SLOT[side].y, z: p.z })));
+    else out.push(h.map((p) => ({ x: p.x + (anchors?.[side] ?? HAND_SLOT[side].x), y: p.y + HAND_SLOT[side].y, z: p.z })));
   }
   return out;
 }
@@ -77,7 +86,7 @@ export function placedHands(frame: NormalisedFrame): (readonly Point3[])[] {
  * Turns a normalised frame into lines, joints and a head circle (pure, so it can be tested). Body
  * mode uses the pose, plus hands when present. Hand mode places each hand in its own slot.
  */
-export function skeletonGeometry(frame: NormalisedFrame): Geometry {
+export function skeletonGeometry(frame: NormalisedFrame, anchors?: HandAnchors): Geometry {
   const segments: Segment[] = [];
   const joints: Point3[] = [];
   let head: Geometry['head'] = null;
@@ -98,7 +107,7 @@ export function skeletonGeometry(frame: NormalisedFrame): Geometry {
     for (const side of ['left', 'right'] as const) {
       const h = frame.hands[side];
       if (h) {
-        const l = lines(h, HAND_LINES, HAND_SLOT[side].x, HAND_SLOT[side].y);
+        const l = lines(h, HAND_LINES, anchors?.[side] ?? HAND_SLOT[side].x, HAND_SLOT[side].y);
         segments.push(...l.segments);
         joints.push(...l.joints);
       }

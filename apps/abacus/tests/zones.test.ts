@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SIDE_BORDER_TOLERANCE } from '../../../skeleton/index';
 import { BEAM_Y_AIR } from '../constants';
 import { isUpperRegionRaw, rodAtRawX } from '../layout';
 
@@ -28,9 +29,12 @@ describe('the zones in lesson.json', () => {
       const hi = (i + 1) / n;
       for (const f of [0.1, 0.5, 0.9]) expect(rodAtRawX(lo + f * (hi - lo)), `band ${i} at ${f}`).toBe(i);
     });
-    expect(rodAtRawX(1 / 3 - 1e-9)).toBe(0);
-    expect(rodAtRawX(1 / 3 + 1e-9)).toBe(1);
-    expect(rodAtRawX(2 / 3 - 1e-9)).toBe(1);
-    expect(rodAtRawX(2 / 3 + 1e-9)).toBe(2);
+    // Edges: a point within SIDE_BORDER_TOLERANCE of an edge picks no rod (camera-mirror-fix); just outside it the thirds are the rods.
+    const e = SIDE_BORDER_TOLERANCE * 1.01;
+    expect(rodAtRawX(1 / 3 - e)).toBe(0);
+    expect(rodAtRawX(1 / 3 + e)).toBe(1);
+    expect(rodAtRawX(2 / 3 - e)).toBe(1);
+    expect(rodAtRawX(2 / 3 + e)).toBe(2);
+    expect([1 / 3 - 1e-9, 1 / 3 + 1e-9, 2 / 3 - 1e-9, 2 / 3 + 1e-9].map(rodAtRawX)).toEqual([null, null, null, null]);
   });
 });

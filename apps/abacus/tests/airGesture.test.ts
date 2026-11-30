@@ -1,8 +1,9 @@
 import fc from 'fast-check';
+import { SIDE_BORDER_TOLERANCE } from '../../../skeleton/index';
 import { describe, expect, it } from 'vitest';
 import { advance, initialAir } from '../airGesture';
 import type { AirEvent, AirInput } from '../airGesture';
-import { ATTEMPT_HOLD_MS, BEAD_PITCH_AIR, BEAM_Y_AIR, DIRECTION_MIN_TRAVEL, FINGER_DOMINANCE_MARGIN, FINGER_MOVE_MIN, GESTURE_START_MOVE, GESTURE_TIMEOUT_MS, REST_STEP_EPS } from '../constants';
+import { AIR_ZONE_FROM, AIR_ZONE_TO, ATTEMPT_HOLD_MS, BEAD_PITCH_AIR, BEAM_Y_AIR, DIRECTION_MIN_TRAVEL, FINGER_DOMINANCE_MARGIN, FINGER_MOVE_MIN, GESTURE_START_MOVE, GESTURE_TIMEOUT_MS, REST_STEP_EPS } from '../constants';
 import type { AirState, Finger } from '../types';
 import { FRAME_MS, RAW_PER_UNIT, REST_TIP_X, REST_TIP_Y, ZONE_X, gestureFrames, handFrame } from './helpers';
 
@@ -51,11 +52,17 @@ function reference(
   const travel = dy[best] * RAW_PER_UNIT;
   if (Math.abs(Math.abs(travel) - DIRECTION_MIN_TRAVEL) < 1e-6) return 'skip';
   if (Math.abs(travel) < DIRECTION_MIN_TRAVEL) return { kind: 'none' };
+  // camera-mirror-fix: a fingertip that starts outside the zone guide (its vertical range) belongs to no rod, so no event.
+  if (Math.abs(startY - AIR_ZONE_FROM) < 1e-6 || Math.abs(startY - AIR_ZONE_TO) < 1e-6) return 'skip';
+  if (startY < AIR_ZONE_FROM || startY > AIR_ZONE_TO) return { kind: 'none' };
   const upper = startY < BEAM_Y_AIR;
   const ratio = Math.abs(travel) / BEAD_PITCH_AIR;
   if (!upper && Math.abs(ratio - Math.floor(ratio) - 0.5) < 1e-6) return 'skip';
   const startX = (ZONE_X[zone] as number) + (REST_TIP_X[best] - REST_TIP_X[primary]) * RAW_PER_UNIT;
-  if (Math.abs(startX - 1 / 3) < 1e-6 || Math.abs(startX - 2 / 3) < 1e-6) return 'skip';
+  // camera-mirror-fix: a start within SIDE_BORDER_TOLERANCE of the edge between two zones belongs to no rod, so no event (never a mistake).
+  const edgeGap = Math.min(Math.abs(startX - 1 / 3), Math.abs(startX - 2 / 3));
+  if (Math.abs(edgeGap - SIDE_BORDER_TOLERANCE) < 1e-6) return 'skip';
+  if (edgeGap < SIDE_BORDER_TOLERANCE) return { kind: 'none' };
   const rod = startX < 1 / 3 ? 0 : startX < 2 / 3 ? 1 : 2;
   const direction = upper ? (travel > 0 ? 'set' : 'remove') : travel < 0 ? 'set' : 'remove';
   const count = upper ? 1 : Math.min(4, Math.max(1, Math.round(ratio)));
@@ -69,7 +76,7 @@ const arbFinger = fc.constantFrom(...FINGERS);
 describe('A17: finger decision (Req 3.1, 3.2, 3.3, 3.5, 3.6, 3.7)', () => {
   it('chooses the finger, rod, bead, direction and count as the reference table says, with at most one event', () => {
     fc.assert(
-      fc.property(grid, grid, grid, arbZone, arbFinger, fc.constantFrom(0.2, 0.8), (dt, di, dr, zone, primary, tipStartY) => {
+      fc.property(grid, grid, grid, arbZone, arbFinger, fc.constantFrom(0.2, 0.42, 0.8), (dt, di, dr, zone, primary, tipStartY) => {
         const dy: Record<Finger, number> = { thumb: dt, index: di, other: dr };
         const disp: Record<Finger, number> = { thumb: Math.abs(dt), index: Math.abs(di), other: Math.abs(dr) };
         const expected = reference(disp, dy, primary, tipStartY, zone);
@@ -91,8 +98,8 @@ describe('A17: finger decision (Req 3.1, 3.2, 3.3, 3.5, 3.6, 3.7)', () => {
     expect(one('thumb', -0.6, 0.8)).toEqual([{ type: 'move', move: { rod: 1, bead: 'lower', direction: 'set', count: 2, finger: 'thumb' } }]);
     expect(one('index', 0.6, 0.8)).toEqual([{ type: 'move', move: { rod: 1, bead: 'lower', direction: 'remove', count: 2, finger: 'index' } }]);
     // Upper region: down (toward the beam) is a Set, up is a Remove, always one bead.
-    expect(one('index', 0.6, 0.2, 0)).toEqual([{ type: 'move', move: { rod: 0, bead: 'upper', direction: 'set', count: 1, finger: 'index' } }]);
-    expect(one('index', -0.6, 0.2, 2)).toEqual([{ type: 'move', move: { rod: 2, bead: 'upper', direction: 'remove', count: 1, finger: 'index' } }]);
+    expect(one('index', 0.6, 0.42, 0)).toEqual([{ type: 'move', move: { rod: 0, bead: 'upper', direction: 'set', count: 1, finger: 'index' } }]);
+    expect(one('index', -0.6, 0.42, 2)).toEqual([{ type: 'move', move: { rod: 2, bead: 'upper', direction: 'remove', count: 1, finger: 'index' } }]);
     // A big pull is capped at four beads.
     expect(one('index', 1.5, 0.8)).toEqual([{ type: 'move', move: { rod: 1, bead: 'lower', direction: 'remove', count: 4, finger: 'index' } }]);
     // A wrong finger is still reported as that finger (judging is the rule's job).

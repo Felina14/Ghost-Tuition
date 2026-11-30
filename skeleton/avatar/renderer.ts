@@ -1,15 +1,16 @@
 import { expressionFor } from '../coach/expression';
 import { getCoachSkin } from '../coach/skins';
-import { GLOW_BLUR_PX, RENDER_MAX_DPR, STEADY_GLOW_ALPHA } from '../constants';
+import { GLOW_BLUR_PX, HAND_ANCHOR_MARGIN_UNITS, HAND_WRIST, MIRRORED_PREVIEW, RENDER_MAX_DPR, STEADY_GLOW_ALPHA } from '../constants';
 import type { CoachSkinId } from '../types/coach';
 import type { GateEffect, GateState } from '../gate/gate';
 import { pauseStatus } from '../gate/gate';
 import type { LiveRegion } from '../a11y/liveRegion';
+import { rawXToBoxX, type FrameRect } from '../tracker/convention';
 import { mirrorForPreview } from '../tracker/mirror';
 import { normalise } from '../tracker/normalise';
 import type { LandmarkFrame, NormalisationMode, NormalisedFrame } from '../types/frame';
 import type { CheckResult } from '../types/judging';
-import { backingSize, fitView, skeletonGeometry, viewFor, type Geometry, type Projection } from './geometry';
+import { backingSize, fitView, skeletonGeometry, viewFor, type Geometry, type HandAnchors, type Projection } from './geometry';
 import { glowAlpha, selectOverlay, type Overlay } from './overlay';
 import { drawAirTrail, hasTrail, type AirTrail } from './trail';
 import { drawGeometry, roundRect } from './draw';
@@ -81,6 +82,11 @@ export interface AvatarOptions {
    * Avatar free of state that would have to be pushed on every fingertip sample.
    */
   readonly airTrail?: () => AirTrail | null;
+  /**
+   * Where the camera frame sits inside the learner canvas (default: the whole canvas), read on every frame. In hand mode each hand is drawn at
+   * the wrist's place in the picture, found through this rectangle and the one coordinate convention.
+   */
+  readonly frameRect?: () => FrameRect;
 }
 
 export interface Avatar {
@@ -179,10 +185,12 @@ export function createAvatar(opts: AvatarOptions): Avatar {
   const view = viewFor(opts.mode);
   const skin = getCoachSkin(opts.coach ?? 'bones');
   const coachName = skin.displayName;
-  let mirror = opts.mirror ?? true;
+  let mirror = opts.mirror ?? MIRRORED_PREVIEW;
   let bones: NormalisedFrame | null = null;
   let lastRaw: LandmarkFrame | null = null;
   let learner: NormalisedFrame | null = null;
+  /** The raw x of each hand's wrist in the last learner frame, for the hand-mode overlay anchor. */
+  let wristRawX: { left?: number; right?: number } = {};
   let paused = false;
   let result: CheckResult | null = null;
   let resultAt = 0;
@@ -198,6 +206,32 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     const src = lastRaw === null ? null : mirror ? mirrorForPreview(lastRaw) : lastRaw;
     const n = src === null ? null : normalise(src, opts.mode);
     learner = n !== null && n.ok ? n.frame : null;
+    wristRawX = {};
+    for (const side of ['left', 'right'] as const) {
+      const wrist = lastRaw?.hands?.[side]?.[HAND_WRIST];
+      if (wrist && Number.isFinite(wrist.x)) wristRawX[side] = wrist.x;
+    }
+  };
+
+  /**
+   * The horizontal anchor of each hand's wrist in view units: where the hand is in the picture, not a slot chosen by its label. The box position comes
+   * from the convention (`rawXToBoxX`, which does the mirror flip) and is turned into view units through the projection, so it holds for any box shape.
+   * The hand is kept HAND_ANCHOR_MARGIN_UNITS inside the learner area.
+   */
+  const anchorsFor = (proj: Projection, area: { x: number; w: number }): HandAnchors => {
+    const rect = opts.frameRect?.() ?? { x: 0, y: 0, w: 1, h: 1 };
+    const origin = proj.project({ x: 0, y: 0 }).x;
+    const toView = (px: number): number => (px - origin) / proj.scale;
+    const lo = toView(area.x) + HAND_ANCHOR_MARGIN_UNITS;
+    const hi = toView(area.x + area.w) - HAND_ANCHOR_MARGIN_UNITS;
+    const out: { left?: number; right?: number } = {};
+    for (const side of ['left', 'right'] as const) {
+      const x = wristRawX[side];
+      if (x === undefined) continue;
+      const v = toView(area.x + rawXToBoxX(x, rect, mirror) * area.w);
+      out[side] = lo <= hi ? Math.min(hi, Math.max(lo, v)) : (lo + hi) / 2;
+    }
+    return out;
   };
 
   const sizeOf = (c: HTMLCanvasElement): { w: number; h: number; dpr: number } => {
@@ -260,7 +294,7 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     const minX = area.x + 4;
     const maxX = area.x + area.w - 4;
     if (learner) {
-      drawGeometry(lc, skeletonGeometry(learner), rightProj, colors.accent, overlay.dimLearner ? 0.3 : 1, { alpha: gAlpha, color: colors.glow, blur: GLOW_BLUR_PX }, colors.surface);
+      drawGeometry(lc, skeletonGeometry(learner, learner.mode === 'hand' ? anchorsFor(rightProj, area) : undefined), rightProj, colors.accent, overlay.dimLearner ? 0.3 : 1, { alpha: gAlpha, color: colors.glow, blur: GLOW_BLUR_PX }, colors.surface);
       const box = (b: Bounds | null): { x: number; y: number; w: number; h: number } | null => {
         if (!b) return null;
         const a = rightProj.project({ x: b.minX, y: b.minY });

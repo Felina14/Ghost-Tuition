@@ -190,7 +190,7 @@ function parseLevel(v: unknown, path: string, errors: ManifestError[]): Level | 
 
 /** Copies the validated zones so the manifest never shares objects with the parsed JSON. */
 function copyZones(z: ZoneGuideSpec): ZoneGuideSpec {
-  return { bands: z.bands.map((b) => b.trim()), ...(z.line ? { line: { at: z.line.at, label: z.line.label.trim() } } : {}) };
+  return { bands: z.bands.map((b) => b.trim()), ...(z.line ? { line: { at: z.line.at, label: z.line.label.trim() } } : {}), ...(z.from !== undefined ? { from: z.from } : {}), ...(z.to !== undefined ? { to: z.to } : {}) };
 }
 
 /**

@@ -28,7 +28,9 @@
     "line": {
       "at": 0.5,
       "label": "Beam"
-    }
+    },
+    "from": 0.35,
+    "to": 0.95
   },
   "speechLanguages": [
     "en-US"

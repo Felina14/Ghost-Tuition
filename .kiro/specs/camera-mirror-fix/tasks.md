@@ -110,25 +110,30 @@
     - _Requirements: 2.5, 2.6_
 
 - [ ] 4. Overlay, zones, rods and hints (fixes bugs 1, 3 and 4)
-  - [ ] 4.1 Route every flip through the convention
+  - [x] 4.1 Route every flip through the convention
     - `skeleton/tracker/mirror.ts` `mirrorForPreview` uses `toDisplayX`. `skeleton/zones/guide.ts` uses `displayBand`. `apps/abacus/layout.ts` `rodAtRawX` becomes `zoneIndexAtRawX(x, 3)` and `ZONE_EDGE_1`, `ZONE_EDGE_2` are removed. The renderer default and `lessonScreen.ts` use `MIRRORED_PREVIEW`. Flip the P-M6 source-scan test (task 1.4). Keep `columnAtX` (board space).
     - _Requirements: 1.3, 2.1, 2.7_
-  - [ ] 4.2 Overlay anchored at the wrist
+    - **Result (4.1).** `mirrorForPreview`, `zoneGuide` (via `displayBand`), the renderer default and `lessonScreen.ts` use the convention and `MIRRORED_PREVIEW`; `rodAtRawX` is `zoneIndexAtRawX(x, 3)` and returns `null` near an edge (the old `ZONE_EDGE_*` are gone), so `airGesture` gives no event for a start on an edge. The P-M6 scan is a normal test. Existing tests that expected a rod at exactly 1/3 or 2/3 (`layout`, `zones`, `airGesture` reference, `mirrorPreservation`) were changed to the new border rule. `SIDE_BORDER_TOLERANCE` is exported from `skeleton/index.ts` so app tests can use it.
+  - [x] 4.2 Overlay anchored at the wrist
     - `skeletonGeometry(frame, anchors?)` and `placedHands(frame, anchors?)` take optional wrist anchors in view units; the `body` branch ignores them. `renderer.ts` `recompute()` computes them from the preview copy through `rawXToBoxX`, clamped by `HAND_ANCHOR_MARGIN_UNITS`. The label is not used for position when an anchor exists.
     - Flip the task 1.3 tests. Add **P-M1**, **P-M2** (passing), and **P-M3** (property over random `xRaw` and the mirror flag: overlay side, label and rod agree, and the mirror flag never changes the label or the rod). Check P-M18 (Sign golden frame) still passes.
     - _Requirements: 1.1, 1.2, 2.2, 2.3, 2.17_
-  - [ ] 4.3 Stage box and video match the judged frame
+    - **Result (4.2).** `skeletonGeometry` and `placedHands` take optional `HandAnchors`; the body branch ignores them (the Sign golden fixture still passes). The renderer anchors each hand at its wrist through `rawXToBoxX` and the projection, clamped by `HAND_ANCHOR_MARGIN_UNITS`, and takes an optional `frameRect`. The 1.3 tests are flipped; `tests/fixtures/avatarDraw.ts` draws a frame with the real avatar; P-M1, P-M2 and P-M3 pass in `tests/cameraMirror.test.ts`.
+  - [x] 4.3 Stage box and video match the judged frame
     - `components.css` and `lessonScreen.ts`: the video uses `object-fit: contain`; the box takes the stream's aspect on `loadedmetadata` (clamped to `STREAM_ASPECT_MIN..MAX`, fallback `STREAM_ASPECT_FALLBACK`); `frameRect` is passed to the renderer and the zone guide. `scaleX(-1)` stays only on `.bones-preview`.
     - Flip the P-M8 example (task 1.4). Check there is no horizontal overflow at 320 px.
     - _Requirements: 1.7, 2.8, 3.7_
-  - [ ] 4.4 Zone range: manifest, drawing and judging
+    - **Result (4.3).** The preview uses `object-fit: contain`; `.bones-you-stack` defaults to 4:3 and the lesson screen sets its aspect from `videoWidth / videoHeight` on `loadedmetadata` and `resize` (clamped, fallback `STREAM_ASPECT_FALLBACK`), passes `currentRect()` to the renderer and the zone guide (`setFrameRect`). The P-M8 example is flipped and a rendered property is added. No horizontal overflow at 320 px is not checked by a test (the box is `width: 100%`); it is part of the human check 4.6.
+  - [x] 4.4 Zone range: manifest, drawing and judging
     - `ZoneGuideSpec` gets optional `from` and `to`. `skeleton/manifest/parse.ts` and `print.ts` handle them (validated at `zones.from` or `zones.to`, span at least `ZONE_RANGE_MIN_HEIGHT`, fixed position after `line`). `renderZoneGuide` sets each band's `top` and `height`; labels sit inside the band and never above `ZONE_FACE_SAFE_TOP`. `apps/abacus/lesson.json` sets `from: 0.35`, `to: 0.95`. A new `rodAtRaw(x, y)` in the abacus layout calls `zoneAt`; `airGesture.ts` uses it. A gesture starting outside the range gives no event (never a mistake).
     - Flip the task 1.5 test. Add **P-M9**, **P-M10**, **P-M14**. The golden string test (task 2.6) must still pass for manifests with no range.
     - _Requirements: 1.10, 2.11, 2.12, 3.1_
-  - [ ] 4.5 The wrong-rod hint
+    - **Result (4.4).** `zones.from` and `zones.to` are parsed, validated (at `zones.from` or `zones.to`), printed after `line`; bands are placed by range and frame, with labels kept below `ZONE_FACE_SAFE_TOP`. The abacus sets 0.35 and 0.95; `AIR_ZONE_FROM` and `AIR_ZONE_TO` in the app are tested equal to `lesson.json`. `rodAtRaw(x, y)` uses `zoneAt`; a fingertip start outside the range or on an edge gives no event. P-M9, P-M10 and P-M14 added (`skeleton/zones/range.test.ts`, `skeleton/manifest/zonesRange.test.ts`, `apps/abacus/tests/airZones.test.ts`). The 1.5 test is flipped.
+  - [x] 4.5 The wrong-rod hint
     - `apps/abacus/hints.ts`: `wrongRodHint(expectedRod, actualRod, mirrored)` returns `null` when the rods match, otherwise names the column and, when mirrored, the side as the learner sees it ("the Ones column, on your right"). Update `apps/abacus/README.md` (zone 0 is the learner's right; the `zones` range; the table row for `layout.ts`) and its README line-count test if there is one. Do not edit `messages.ts` (solver work).
     - Flip the task 1.4 hint test. Add **P-M11**.
     - _Requirements: 1.8, 2.9, 2.10_
+    - **Result (4.5).** `wrongRodHint(expected, actual, mirrored)` returns `null` for matching rods, otherwise "Move your hand over the Ones column, on your right." (mirrored) or without the side (not mirrored). `rules.ts` passes the actual rod and `displayIsMirrored()` (a new function export). The abacus README and the two tests that quoted the old sentence are updated. `messages.ts` is untouched. The 1.4 test is flipped and P-M11 added.
   - [ ] 4.6 **(needs human)** Check the overlay, zones and rods with a real camera
     - Move one hand across the three zones: the overlay sits over the real hand in the mirrored preview, the band under the hand is the one named, Ones is on the right, and the hint never names the rod the hand is already over. Check on a 16:9 laptop camera and a 4:3 external camera that drawn bands match judged zones. Check `from` 0.35, `to` 0.95 against the beam and a real face at normal and close distance, and tune them and `ZONE_FACE_SAFE_TOP`. Check `SIDE_BORDER_TOLERANCE` does not flicker for a steady hand.
     - Code part: none.

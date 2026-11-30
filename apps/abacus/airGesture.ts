@@ -18,7 +18,7 @@ import {
   TIP_OTHERS,
   TIP_THUMB,
 } from './constants';
-import { isUpperRegionRaw, rodAtRawX } from './layout';
+import { isUpperRegionRaw, rodAtRaw } from './layout';
 import type { AirBaseline, AirGesture, AirState, BeadMove, Finger, Tip3 } from './types';
 
 /** MediaPipe hand landmarks per hand. */
@@ -128,7 +128,11 @@ function decide(g: AirGesture): AirEvent | null {
   // Image y grows downward. Lower beads: up (travel < 0) is toward the beam, a Set. Upper bead: down (travel > 0) is toward the beam, a Set.
   const direction = upper ? (travel > 0 ? 'set' : 'remove') : travel < 0 ? 'set' : 'remove';
   const count = upper ? 1 : Math.min(MAX_LOWER, Math.max(1, Math.round(Math.abs(travel) / BEAD_PITCH_AIR)));
-  return { type: 'move', move: { rod: rodAtRawX(g.startRawX[best.tip] as number), bead: upper ? 'upper' : 'lower', direction, count, finger: best.finger } };
+  // A start outside the guide, or too near the edge between two zones, belongs to no rod: no event, never a mistake (camera-mirror-fix).
+  // The rod needs the fingertip's start inside the zone guide (x and y), the same area the learner is shown.
+  const rod = rodAtRaw(g.startRawX[best.tip] as number, startY);
+  if (rod === null) return null;
+  return { type: 'move', move: { rod, bead: upper ? 'upper' : 'lower', direction, count, finger: best.finger } };
 }
 
 /**

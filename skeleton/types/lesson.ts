@@ -184,6 +184,12 @@ export interface ZoneGuideSpec {
   readonly bands: readonly string[];
   /** A line across the preview, `at` of the way down from the top of the camera image (greater than 0, less than 1), with its label. */
   readonly line?: { readonly at: number; readonly label: string };
+  /**
+   * The part of the camera frame height the bands cover, as fractions from the top (`from` below `to`, at least ZONE_RANGE_MIN_HEIGHT apart).
+   * Absent: the whole height. A hand outside this range picks no zone, so what is drawn is what is judged (camera-mirror-fix). Keeps the guide off the face.
+   */
+  readonly from?: number;
+  readonly to?: number;
 }
 
 /** One button of the on-screen pad. Press and release are delivered to the Interpreter as key-down and key-up of `key`. */

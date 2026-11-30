@@ -55,7 +55,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.requiresCitation !== undefined ? { requiresCitation: m.requiresCitation } : {}),
     ...(m.inputs ? { inputs: [...m.inputs] } : {}),
     ...(m.penHand !== undefined ? { penHand: m.penHand } : {}),
-    ...(m.zones ? { zones: { bands: [...m.zones.bands], ...(m.zones.line ? { line: { at: m.zones.line.at, label: m.zones.line.label } } : {}) } } : {}),
+    ...(m.zones ? { zones: { bands: [...m.zones.bands], ...(m.zones.line ? { line: { at: m.zones.line.at, label: m.zones.line.label } } : {}), ...(m.zones.from !== undefined ? { from: m.zones.from } : {}), ...(m.zones.to !== undefined ? { to: m.zones.to } : {}) } } : {}),
     ...(m.speechLanguages ? { speechLanguages: [...m.speechLanguages] } : {}),
     ...(m.keys ? { keys: [...m.keys] } : {}),
     ...(m.pad ? { pad: printPad(m.pad) } : {}),

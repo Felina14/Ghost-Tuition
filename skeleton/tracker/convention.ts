@@ -30,6 +30,11 @@ export interface ZoneRange {
   readonly to?: number;
 }
 
+/** Whether the preview the learner sees is mirrored (MIRRORED_PREVIEW), for an app that words a hint by what the learner sees. */
+export function displayIsMirrored(): boolean {
+  return MIRRORED_PREVIEW;
+}
+
 /** The x a raw-frame x has on the preview. The only flip in the skeleton. */
 export function toDisplayX(xRaw: number, mirrored: boolean): number {
   return mirrored ? 1 - xRaw : xRaw;

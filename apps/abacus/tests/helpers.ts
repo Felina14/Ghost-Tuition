@@ -69,6 +69,8 @@ export function handFrame(o: HandFrameOptions): { readonly raw: LandmarkFrame; r
 export interface GestureOptions {
   /** Raw image y of the moving fingertip at rest. Below 0.5 is the upper region. Default 0.7 (lower region). */
   readonly tipStartY?: number;
+  /** Raw image x of the moving fingertip at rest, instead of the middle of the zone (to start a gesture on an edge). */
+  readonly tipStartX?: number;
   readonly startT?: number;
   readonly restFrames?: number;
   readonly rampFrames?: number;
@@ -91,7 +93,7 @@ export function gestureFrames(finger: Finger, dx: number, dy: number, zone: 0 | 
   const tip = FINGER_TIP[finger];
   const restTip = REST[tip] as Point3;
   // Put the wrist where the moving tip's raw y is `tipStartY` at rest.
-  const wristRaw: [number, number] = [(ZONE_X[zone] as number) - restTip.x * RAW_PER_UNIT, tipStartY - restTip.y * RAW_PER_UNIT];
+  const wristRaw: [number, number] = [(opts.tipStartX ?? (ZONE_X[zone] as number)) - restTip.x * RAW_PER_UNIT, tipStartY - restTip.y * RAW_PER_UNIT];
   const out: AirInput[] = [];
   const total = restFrames + ramp + settle;
   for (let k = 0; k < total; k++) {

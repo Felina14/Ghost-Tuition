@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { BOARD_BEAM_Y as BEAM_Y, BOARD_COUNTER_H as BEAD_H } from '../../../skeleton/index';
+import { BOARD_BEAM_Y as BEAM_Y, BOARD_COUNTER_H as BEAD_H, SIDE_BORDER_TOLERANCE } from '../../../skeleton/index';
 import { BEAM_Y_AIR } from '../constants';
 import { beadAt, isUpperRegionRaw, lowerBeadY, rodAtBoardX, rodAtRawX, rodCenterX, upperBeadY } from '../layout';
 import { stateOf } from '../soroban';
@@ -8,6 +8,8 @@ import type { RodIndex } from '../types';
 
 /** Independent zone table (A6): written out by hand, not derived from the implementation. */
 const rawZone = (x: number): RodIndex => (x < 1 / 3 ? 0 : x < 2 / 3 ? 1 : 2);
+/** True within SIDE_BORDER_TOLERANCE of an edge between two zones, where no rod is picked (camera-mirror-fix). */
+const nearEdge = (x: number): boolean => Math.abs(x - 1 / 3) < SIDE_BORDER_TOLERANCE || Math.abs(x - 2 / 3) < SIDE_BORDER_TOLERANCE;
 
 describe('layout', () => {
   it('maps board x to rods with rod 0 on the right', () => {
@@ -41,9 +43,11 @@ describe('layout', () => {
   });
 
   it('splits the raw image into thirds and the beam in the middle', () => {
-    expect([0, 0.2, 1 / 3 - 1e-9].map(rodAtRawX)).toEqual([0, 0, 0]);
-    expect([1 / 3, 0.5, 2 / 3 - 1e-9].map(rodAtRawX)).toEqual([1, 1, 1]);
-    expect([2 / 3, 0.9, 1].map(rodAtRawX)).toEqual([2, 2, 2]);
+    // camera-mirror-fix: a point within SIDE_BORDER_TOLERANCE of the edge between two zones is undecided (null), so a hand sitting on an edge picks no rod.
+    expect([0, 0.2, 1 / 3 - 2 * SIDE_BORDER_TOLERANCE].map(rodAtRawX)).toEqual([0, 0, 0]);
+    expect([1 / 3 + 2 * SIDE_BORDER_TOLERANCE, 0.5, 2 / 3 - 2 * SIDE_BORDER_TOLERANCE].map(rodAtRawX)).toEqual([1, 1, 1]);
+    expect([2 / 3 + 2 * SIDE_BORDER_TOLERANCE, 0.9, 1].map(rodAtRawX)).toEqual([2, 2, 2]);
+    expect([1 / 3 - 1e-9, 1 / 3, 1 / 3 + 1e-9, 2 / 3 - 1e-9, 2 / 3, 2 / 3 + 1e-9].map(rodAtRawX)).toEqual([null, null, null, null, null, null]);
     expect(isUpperRegionRaw(BEAM_Y_AIR - 0.01)).toBe(true);
     expect(isUpperRegionRaw(BEAM_Y_AIR)).toBe(false);
     expect(isUpperRegionRaw(0.9)).toBe(false);
@@ -124,7 +128,7 @@ describe('layout', () => {
 
 describe('A6: zone table and mirroring (Req 3.4, 20.7)', () => {
   it('rodAtRawX equals the independent table, with rod 0 at the image-left', () => {
-    fc.assert(fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (x) => rodAtRawX(x) === rawZone(x)));
+    fc.assert(fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (x) => rodAtRawX(x) === (nearEdge(x) ? null : rawZone(x))));
     expect(rodAtRawX(0.05)).toBe(0);
     expect(rodAtRawX(0.95)).toBe(2);
   });
@@ -133,7 +137,8 @@ describe('A6: zone table and mirroring (Req 3.4, 20.7)', () => {
     fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (a, b) => {
         const [lo, hi] = a <= b ? [a, b] : [b, a];
-        expect(rodAtRawX(lo)).toBeLessThanOrEqual(rodAtRawX(hi));
+        const [rodLo, rodHi] = [rodAtRawX(lo), rodAtRawX(hi)];
+        if (rodLo !== null && rodHi !== null) expect(rodLo).toBeLessThanOrEqual(rodHi);
       }),
     );
   });
@@ -146,7 +151,7 @@ describe('A6: zone table and mirroring (Req 3.4, 20.7)', () => {
         const fromRaw = rodAtRawX(x);
         void drawnX(x, mirrored); // the drawing choice is not an input
         expect(rodAtRawX(x)).toBe(fromRaw);
-        if (Math.abs(x - 0.5) > 0.2) expect(rodAtRawX(drawnX(x, true))).not.toBe(rodAtRawX(drawnX(x, false)));
+        if (Math.abs(x - 0.5) > 0.2 && !nearEdge(drawnX(x, true)) && !nearEdge(drawnX(x, false))) expect(rodAtRawX(drawnX(x, true))).not.toBe(rodAtRawX(drawnX(x, false)));
       }),
     );
   });

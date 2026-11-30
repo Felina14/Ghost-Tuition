@@ -48,10 +48,10 @@ describe('rules: technique, rods, value (Req 7.5, 8)', () => {
   it('names the rod to use for a wrong rod and gives no mistake for a rod that is in use', () => {
     expect(judge(ev('move-rejected', { reason: 'wrong-rod', rod: 1, move: mv('lower', 'set', 'thumb', 1) }), good(7, 1))).toEqual({
       status: 'mistake',
-      mistake: { code: 'wrong-rod', bodyPart: 'right hand', expected: 'Rod 0: ones', actual: 'Rod 1: tens', hint: 'Move your hand over the Rod for the ones.' },
+      mistake: { code: 'wrong-rod', bodyPart: 'right hand', expected: 'Rod 0: ones', actual: 'Rod 1: tens', hint: 'Move your hand over the Ones column, on your right.' },
     });
     const two = item({ kind: 'add', operands: [1, 2], start: 1, answer: 3, rods: 2 });
-    expect(judge(ev('move-rejected', { reason: 'wrong-rod', rod: 2 }), two)).toMatchObject({ status: 'mistake', mistake: { expected: 'Rod 1: tens', actual: 'Rod 2: hundreds', hint: 'Move your hand over the Rod for the tens.' } });
+    expect(judge(ev('move-rejected', { reason: 'wrong-rod', rod: 2 }), two)).toMatchObject({ status: 'mistake', mistake: { expected: 'Rod 1: tens', actual: 'Rod 2: hundreds', hint: 'Move your hand over the Tens column, in the middle.' } });
     expect(judge(ev('move-rejected', { reason: 'wrong-rod', rod: 0 }), two)).toEqual({ status: 'uncertain' });
   });
 
