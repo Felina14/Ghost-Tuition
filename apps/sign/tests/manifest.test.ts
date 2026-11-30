@@ -10,7 +10,8 @@ const text = readFileSync(new URL('../lesson.json', import.meta.url), 'utf8');
 const doc = (): Doc => JSON.parse(text) as Doc;
 
 /** The sentences that every surface must carry word for word (Req 13.1, 13.2). */
-const PRACTICE_COMPANION = 'Bones Sign is a practice companion, not a replacement for Deaf teachers.';
+/** The one line the home card shows, as the first lesson note (first-run-fixes): the disclaimer and the scope in one sentence pair. The description does not repeat it. */
+const PRACTICE_COMPANION = 'A practice companion, not a replacement for Deaf teachers. Checks single signs only.';
 const SINGLE_SIGNS = 'Bones Sign checks single signs: handshape, location, movement and face. It does not understand sentences or grammar.';
 
 const SIGNS = ['hello', 'thank-you', 'please', 'yes', 'no', 'eat', 'drink', 'more', 'help', 'sorry', 'friend', 'good'];
@@ -64,8 +65,7 @@ function shapeViolations(d: Doc): string[] {
 /** Violations of the disclaimer rules (P27). */
 function disclaimerViolations(d: Doc): string[] {
   const out: string[] = [];
-  if (!String(d['description']).includes(PRACTICE_COMPANION)) out.push('description lacks the practice-companion sentence');
-  if (!String(d['description']).toLowerCase().includes('single signs only')) out.push('description lacks "single signs only"');
+  if (/practice companion/i.test(String(d['description']))) out.push('description repeats the practice-companion sentence (the card says it once)');
   if (!(d['lessonNotes'] ?? []).includes(PRACTICE_COMPANION)) out.push('lessonNotes lacks the practice-companion sentence');
   if (!(d['lessonNotes'] ?? []).includes(SINGLE_SIGNS)) out.push('lessonNotes lacks the single-signs sentence');
   for (const i of itemsOf(d)) {
@@ -196,14 +196,15 @@ describe('P27: every surface carries the two disclaimer sentences and the badge'
   it('has the exact sentences, and a notice with an icon and text on every item that is not reviewed', () => {
     const d = doc();
     expect(d['lessonNotes']).toEqual([PRACTICE_COMPANION, SINGLE_SIGNS]);
-    expect(d['description']).toContain(PRACTICE_COMPANION);
+    expect(d['description']).not.toMatch(/practice companion/i);
+    expect(d['lessonNotes'][0]).toMatch(/not a replacement for Deaf teachers/);
+    expect(d['lessonNotes'][0]).toMatch(/single signs only/);
     for (const i of itemsOf(d)) expect(i['notices'], i['id']).toEqual([{ icon: 'warning', text: 'Not yet reviewed by a signer' }]);
   });
 
   it('P27: removing a sentence, dropping a notice or adding a claim is always caught', () => {
     const mutations: ((d: Doc, k: number) => void)[] = [
-      (d) => (d['description'] = 'A friendly sign tutor.'),
-      (d) => (d['description'] = String(d['description']).replace('It checks single signs only.', '')),
+      (d) => (d['description'] += ' A practice companion, not a replacement for Deaf teachers.'),
       (d) => (d['lessonNotes'] = d['lessonNotes'].filter((n: string) => n !== PRACTICE_COMPANION)),
       (d) => (d['lessonNotes'] = d['lessonNotes'].filter((n: string) => n !== SINGLE_SIGNS)),
       (d, k) => (itemsOf(d)[k % 24]!['notices'] = []),

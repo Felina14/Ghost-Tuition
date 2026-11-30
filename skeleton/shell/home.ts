@@ -1,3 +1,4 @@
+import { CARD_NOTES_MAX } from '../constants';
 import { bonesSvg } from '../ui/characters/bones';
 import { button } from '../ui/components/button';
 import { appCard, authorCard } from '../ui/components/card';
@@ -112,7 +113,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     const li = el(doc, 'li', undefined, 'bones-app-item');
     // An App with no landmarkers never asks for the camera: the card just starts it (Req 1.4, 1.5).
     const action = app.cameraless ? 'Start' : 'Start with the camera';
-    const card = appCard(doc, { title: app.title, description: app.description, audience: app.audience, icon: app.icon, ...(app.notes ? { notes: app.notes } : {}), onStart: () => handlers.onSelectApp(app.id, !app.cameraless) });
+    const card = appCard(doc, { title: app.title, description: app.description, audience: app.audience, icon: app.icon, ...(app.notes ? { notes: app.notes.slice(0, CARD_NOTES_MAX) } : {}), onStart: () => handlers.onSelectApp(app.id, !app.cameraless) });
     card.dataset['app'] = app.id;
     const descId = `bones-card-${app.id}-desc`;
     const line = card.querySelector('.bones-card-line');

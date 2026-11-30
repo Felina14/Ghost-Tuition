@@ -1,9 +1,9 @@
 {
   "id": "sign",
   "title": "Bones Sign",
-  "description": "Practise 12 everyday ASL signs with Bones, one sign at a time. Bones Sign is a practice companion, not a replacement for Deaf teachers. It checks single signs only.",
+  "description": "Practise 12 everyday ASL signs with Bones, one sign at a time.",
   "icon": "hands",
-  "audience": "Volunteers, families and Deaf learners without a sign school nearby.",
+  "audience": "Families, volunteers and Deaf learners",
   "order": 2,
   "landmarkers": [
     "pose",
@@ -33,7 +33,7 @@
     "normal": 1
   },
   "lessonNotes": [
-    "Bones Sign is a practice companion, not a replacement for Deaf teachers.",
+    "A practice companion, not a replacement for Deaf teachers. Checks single signs only.",
     "Bones Sign checks single signs: handshape, location, movement and face. It does not understand sentences or grammar."
   ],
   "noDemoText": "Bones hasn't learned this sign yet - record it in Author Mode",

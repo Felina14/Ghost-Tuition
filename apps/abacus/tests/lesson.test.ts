@@ -131,8 +131,10 @@ describe('lesson.json header (Req 1.2 to 1.6)', () => {
     expect(manifest['supportLevels']).toEqual(['visible', 'faded', 'outline', 'invisible']);
     const audience = manifest['audience'] as string;
     expect(Array.from(audience).length).toBeGreaterThanOrEqual(1);
-    expect(Array.from(audience).length).toBeLessThanOrEqual(80);
-    expect(String(manifest['description']).toLowerCase()).toMatch(/practice companion, not a replacement for a teacher/);
+    expect(Array.from(audience).length).toBeLessThanOrEqual(40);
+    // The card says it once, as the first lesson note (first-run-fixes), and not in the description.
+    expect((manifest['lessonNotes'] as string[])[0]).toBe('A practice companion, not a replacement for teachers.');
+    expect(String(manifest['description']).toLowerCase()).not.toMatch(/practice companion/);
   });
 
   it('uses a speech language the Skeleton accepts', () => {

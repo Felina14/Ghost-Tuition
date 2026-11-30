@@ -1,9 +1,9 @@
 {
   "id": "braille",
   "title": "Air Braille",
-  "description": "Learn the Braille code and Braille writing by tapping six fingers in the air, on the keys or on the dots. It teaches the code, not reading by touch. A practice companion, not a replacement for a teacher.",
+  "description": "Learn the Braille code and writing with six fingers, keys or dots. It teaches the code, not reading by touch.",
   "icon": "dots",
-  "audience": "People who lost their sight, and those who help them",
+  "audience": "People who lost their sight",
   "order": 4,
   "landmarkers": [
     "hands"
@@ -107,7 +107,8 @@
     "unguided"
   ],
   "lessonNotes": [
-    "Air Braille teaches the Braille code and writing, not reading by touch. It is a practice companion, not a replacement for a teacher.",
+    "A practice companion, not a replacement for teachers.",
+    "Air Braille teaches the Braille code and writing, not reading by touch.",
     "On the keys, F D S are dots 1 2 3 and J K L are dots 4 5 6. Press R to hear the prompt again and H to hear how to hold your hands."
   ],
   "items": [

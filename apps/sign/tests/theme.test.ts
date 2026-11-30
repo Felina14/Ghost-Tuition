@@ -58,16 +58,17 @@ describe('theme.css: no literal outside the tokens (Req 18.1, 18.2, 19.4)', () =
 });
 
 describe('lesson.json header (Req 1.2, 13.1, 18.3)', () => {
-  const m = JSON.parse(read('../lesson.json')) as { description: string; audience?: string; icon?: string; coach?: string };
+  const m = JSON.parse(read('../lesson.json')) as { description: string; audience?: string; icon?: string; coach?: string; lessonNotes?: string[] };
 
   it('says it is a practice companion, not a replacement for Deaf teachers, and that it checks single signs only', () => {
-    expect(m.description).toContain('Bones Sign is a practice companion, not a replacement for Deaf teachers.');
-    expect(m.description.toLowerCase()).toContain('single signs only');
+    // Once, as the first lesson note (first-run-fixes): the card shows that note and the description does not repeat it.
+    expect(m.lessonNotes?.[0]).toBe('A practice companion, not a replacement for Deaf teachers. Checks single signs only.');
+    expect(m.description.toLowerCase()).not.toContain('practice companion');
   });
 
-  it('has an audience of 1 to 80 characters', () => {
+  it('has an audience of 1 to 40 characters (one line on a home card)', () => {
     expect(Array.from(m.audience ?? '').length).toBeGreaterThanOrEqual(1);
-    expect(Array.from(m.audience ?? '').length).toBeLessThanOrEqual(80);
+    expect(Array.from(m.audience ?? '').length).toBeLessThanOrEqual(40);
   });
 
   it('uses a Skeleton icon and the Bones coach, and supplies no SVG or image', () => {

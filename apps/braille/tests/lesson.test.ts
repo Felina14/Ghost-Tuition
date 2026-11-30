@@ -24,12 +24,11 @@ describe('P16: lesson.json (Req 19.17)', () => {
 
   it('is Air Braille, with the dots icon, an audience of at most 80 characters, bones as the coach, and practice-test mode on', () => {
     expect([m.id, m.title, m.icon, m.coach, m.practiceTest]).toEqual(['braille', 'Air Braille', 'dots', 'bones', true]);
-    expect(m.audience).toBe('People who lost their sight, and those who help them');
-    expect(m.audience!.length).toBeLessThanOrEqual(80);
+    expect(m.audience).toBe('People who lost their sight');
+    expect(m.audience!.length).toBeLessThanOrEqual(40);
     expect(m.audience).toMatch(/lost their sight/);
-    expect(m.description).toMatch(/practice companion/i);
     expect(m.description).toMatch(/not reading by touch/i);
-    expect(m.description).toMatch(/not a replacement for a teacher/i);
+    expect(m.description).not.toMatch(/practice companion/i); // the card says it once, as the first lesson note
   });
 
   it('declares the hands in hand mode with both required, the voice input only, and en-US speech', () => {
@@ -59,8 +58,8 @@ describe('P16: lesson.json (Req 19.17)', () => {
   });
 
   it('has the practice-companion and the not-reading-by-touch notes, each at most 160 characters (the Skeleton\'s note limit)', () => {
-    expect(m.lessonNotes?.[0]).toMatch(/not reading by touch/);
-    expect(m.lessonNotes?.[0]).toMatch(/practice companion, not a replacement for a teacher/);
+    expect(m.lessonNotes?.[0]).toBe('A practice companion, not a replacement for teachers.');
+    expect(m.lessonNotes?.[1]).toMatch(/not reading by touch/);
     for (const n of m.lessonNotes ?? []) expect(n.length).toBeLessThanOrEqual(160);
   });
 

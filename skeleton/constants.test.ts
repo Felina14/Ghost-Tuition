@@ -280,4 +280,19 @@ describe('constants', () => {
       expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40, name).toBe(true);
     }
   });
+
+  it('has the home card limits, each with a rationale comment (first-run-fixes 6.1)', () => {
+    expect([c.CARD_AUDIENCE_MAX_CHARS, c.CARD_DESCRIPTION_MAX_CHARS, c.CARD_DESCRIPTION_MAX_LINES, c.CARD_NOTES_MAX]).toEqual([40, 110, 2, 1]);
+    expect(c.CARD_AUDIENCE_MAX_CHARS).toBeLessThanOrEqual(c.MAX_AUDIENCE_CHARS); // the parser's limit stays the looser one (80)
+    expect(c.MAX_AUDIENCE_CHARS).toBe(80);
+    expect(c.CARD_DESCRIPTION_MAX_CHARS).toBeLessThanOrEqual(c.NOTE_MAX_CHARS);
+    expect(c.CARD_DESCRIPTION_MAX_LINES).toBeGreaterThanOrEqual(1);
+    expect(c.CARD_NOTES_MAX).toBeGreaterThanOrEqual(1); // the disclaimer line
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    for (const name of ['CARD_AUDIENCE_MAX_CHARS', 'CARD_DESCRIPTION_MAX_CHARS', 'CARD_DESCRIPTION_MAX_LINES', 'CARD_NOTES_MAX']) {
+      const at = lines.findIndex((l) => l.startsWith(`export const ${name} `));
+      expect(at, name).toBeGreaterThan(0);
+      expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40, name).toBe(true);
+    }
+  });
 });

@@ -419,12 +419,12 @@
 .bones-card {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--bones-space-3);
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: var(--bones-space-4);
+  padding: var(--bones-space-3) var(--bones-space-4);
   background: var(--bones-surface);
   border: 2px solid var(--bones-border-control);
   border-radius: var(--bones-radius-md);
@@ -446,12 +446,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--bones-radius-sm);
   background: var(--bones-bg);
   color: var(--bones-accent-warm);
-  font-size: 1.75rem;
+  font-size: 1.5rem;
 }
 
 .bones-card-text {
@@ -471,14 +471,22 @@
 }
 
 .bones-card-line {
+  /* At most two lines: the rest is cut, and the full text is still the card's description for assistive technology. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   color: var(--bones-text);
   overflow-wrap: anywhere;
 }
 
 .bones-card-audience {
+  /* One line: a longer one is cut with an ellipsis, and the full text stays in the card's accessible name. */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--bones-text-muted);
   font-size: 0.9375rem;
-  overflow-wrap: anywhere;
 }
 
 .bones-card--author {
@@ -735,7 +743,7 @@
 }
 
 .bones-card-action {
-  margin-top: var(--bones-space-2);
+  margin-top: var(--bones-space-1);
   font-family: var(--bones-font-display);
   font-weight: 700;
   color: var(--bones-accent-warm);
@@ -1325,6 +1333,14 @@
 
 .bones-card-note {
   font-size: 0.9375rem;
+}
+
+/* On a card the one note (the practice-companion line) is at most two lines. */
+.bones-card-note > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .bones-take {

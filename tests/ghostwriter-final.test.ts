@@ -79,7 +79,10 @@ describe('12.3 the App README tells the truth', () => {
     expect(readme).not.toMatch(/\d+(\.\d+)?\s*%\s*(accurate|accuracy)/i);
   });
   it('the manifest card also says practice companion', () => {
-    expect(read('apps/ghostwriter/lesson.json')).toContain('A practice companion, not a replacement for a teacher.');
+    // first-run-fixes: the card says it once, as the first lesson note, and not in the description.
+    const m = JSON.parse(read('apps/ghostwriter/lesson.json')) as { description: string; lessonNotes?: string[] };
+    expect(m.lessonNotes?.[0]).toBe('A practice companion, not a replacement for teachers.');
+    expect(m.description).not.toMatch(/practice companion/i);
   });
 });
 

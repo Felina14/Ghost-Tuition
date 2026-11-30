@@ -63,13 +63,15 @@ describe('theme.css (Req 17.1, 17.2, 17.7)', () => {
 
 describe('lesson.json header (Req 1.2, 17.5, 17.6)', () => {
   const has = existsSync(new URL('../lesson.json', import.meta.url));
-  const manifest = (): { description: string; audience?: string; icon?: string } => JSON.parse(read('../lesson.json')) as { description: string; audience?: string; icon?: string };
+  const manifest = (): { description: string; audience?: string; icon?: string; lessonNotes?: string[] } => JSON.parse(read('../lesson.json')) as { description: string; audience?: string; icon?: string; lessonNotes?: string[] };
 
   // lesson.json is written in task 11.1. Until then these checks are skipped visibly, and they run as soon as the file exists.
   it.skipIf(!has)('says it is a practice companion, not a replacement for a teacher', () => {
-    const d = manifest().description.toLowerCase();
+    // Once, as the first lesson note (first-run-fixes); the card shows that note, and the description does not repeat it.
+    const d = (manifest().lessonNotes?.[0] ?? '').toLowerCase();
     expect(d).toContain('practice companion');
-    expect(d).toMatch(/not a replacement for a teacher/);
+    expect(d).toMatch(/not a replacement for teachers/);
+    expect(manifest().description.toLowerCase()).not.toContain('practice companion');
   });
 
   it.skipIf(!has)('has an audience of 1 to 80 characters', () => {

@@ -1,7 +1,7 @@
 {
   "id": "ghostwriter",
   "title": "Ghost Writer",
-  "description": "Write letters and words with your finger or in the air, and say them back to a friendly ghost. A practice companion, not a replacement for a teacher.",
+  "description": "Write letters and words with your finger or in the air, and say them back to a friendly ghost.",
   "icon": "pencil",
   "audience": "Children aged 4 to 8, English and Tamil",
   "order": 3,
@@ -34,6 +34,9 @@
     "traced",
     "dotted",
     "free"
+  ],
+  "lessonNotes": [
+    "A practice companion, not a replacement for teachers."
   ],
   "items": [
     {

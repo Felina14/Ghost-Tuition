@@ -336,3 +336,14 @@ export const BUBBLE_FONT_SCALE = 1.25;
 
 /** Largest share of the "You" panel the tracking-loss banner may take, as a ratio of its height. "About one fifth" (bugfix 2.10): the banner has one line of title and one of reason, so it normally takes less, and the cap keeps it from covering the learner's head and hands if a long line wraps on a narrow phone. A start value to check on a real screen. */
 export const PAUSE_BANNER_MAX_HEIGHT_RATIO = 0.2;
+
+// First-run fixes: compact home cards with one disclaimer.
+
+/** Longest `audience` line, in characters, that fits one line on a home card at the four-across width (about 280 px of body text at 15 px). A test over the real manifests checks it; the parser keeps `MAX_AUDIENCE_CHARS` (80), so other apps are not newly refused. CSS truncates a longer line to one line as a safety net. A start value to check on a screen. */
+export const CARD_AUDIENCE_MAX_CHARS = 40;
+/** Longest `description`, in characters, that fits the two lines a home card allows (about 55 characters a line at 16 px on a 280 px card). A test over the real manifests checks it. A start value to check on a screen. */
+export const CARD_DESCRIPTION_MAX_CHARS = 110;
+/** Most lines of the description a home card shows; CSS clamps it. Two lines keep the cards about half as tall as before and are enough for one sentence. */
+export const CARD_DESCRIPTION_MAX_LINES = 2;
+/** Most `lessonNotes` a home card shows: one, the practice-companion line. The other notes (what the App checks, which keys to press) stay on the lesson screen, where they help while practising. */
+export const CARD_NOTES_MAX = 1;

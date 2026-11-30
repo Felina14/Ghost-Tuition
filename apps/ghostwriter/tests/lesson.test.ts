@@ -43,12 +43,12 @@ describe('P15 the manifest (Req 1.2 to 1.9)', () => {
     expect(m.featured).toBeUndefined();
   });
 
-  it('has an audience of 1 to 80 characters naming children aged 4 to 8, and a description with the practice-companion note', () => {
+  it('has an audience of 1 to 40 characters naming children aged 4 to 8, and the practice-companion note once, as the first lesson note and not in the description', () => {
     expect((m.audience ?? '').length).toBeGreaterThanOrEqual(1);
-    expect((m.audience ?? '').length).toBeLessThanOrEqual(80);
+    expect((m.audience ?? '').length).toBeLessThanOrEqual(40);
     expect(m.audience).toMatch(/aged 4 to 8/u);
-    expect(m.description).toMatch(/practice companion/iu);
-    expect(m.description).toMatch(/not a replacement for a teacher/iu);
+    expect(m.description).not.toMatch(/practice companion/iu);
+    expect(m.lessonNotes?.[0]).toBe('A practice companion, not a replacement for teachers.');
   });
 });
 

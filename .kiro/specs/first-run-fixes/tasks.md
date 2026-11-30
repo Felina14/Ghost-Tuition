@@ -219,25 +219,31 @@
       - Existing tests changed because the panel gained elements: selectors for "the bubble" in `lessonStage.test.ts` and `lessonInputs.test.ts` now exclude `.bones-bubble--large`; `illusReadoutMount.test.ts` selects the picture's svg inside `.bones-illus`. README stats table refreshed.
 
 - [ ] 6. Fix bug 4: compact home cards with one disclaimer
-  - [ ] 6.1 Constants
+  - [x] 6.1 Constants
     - Add `CARD_AUDIENCE_MAX_CHARS` (40), `CARD_DESCRIPTION_MAX_CHARS` (110), `CARD_DESCRIPTION_MAX_LINES` (2) and `CARD_NOTES_MAX` (1) to `skeleton/constants.ts` with rationale comments and range tests. `MAX_AUDIENCE_CHARS` stays 80.
     - _Requirements: 2.18, 3.1_
-  - [ ] 6.2 Manifests
+  - [x] 6.2 Manifests
     - In the four `lesson.json` files: remove the disclaimer from `description`; make `lessonNotes[0]` the single short disclaimer ("A practice companion, not a replacement for teachers." and for Sign "A practice companion, not a replacement for Deaf teachers. Checks single signs only."); keep Braille's and Sign's other notes after it; shorten `audience` and `description` to the limits. Abacus keeps `order: 1` and `featured: true`. Change no lesson content, items, signs or citations. Update the README lines that quote the old description, if any.
     - _Requirements: 2.17, 2.18, 2.19, 2.20_
-  - [ ] 6.3 Home and card
+  - [x] 6.3 Home and card
     - `skeleton/shell/home.ts`: pass `notes.slice(0, CARD_NOTES_MAX)` to `appCard`. `skeleton/ui/components.css` `.bones-card`: `align-items: center`, padding from spacing tokens, icon 40 px, `-webkit-line-clamp` of `CARD_DESCRIPTION_MAX_LINES` on `.bones-card-line`, single-line ellipsis on `.bones-card-audience`, note clamp. Keep the 4 / 2 / 1 grid, the 44 px hit area, the focus ring and the full audience in the `aria-label`.
     - _Requirements: 2.18, 3.7, 3.10_
-  - [ ] 6.4 Flip and extend the card tests
+  - [x] 6.4 Flip and extend the card tests
     - Flip P-F17 and P-F18 in `tests/homeCards.test.ts` (import the constants from `skeleton/constants.ts`). Add: the disclaimer count is exactly one per card for all four apps; Sign's card contains "Deaf teachers" and "single signs"; the home page still has exactly one `PRACTICE_NOTICE`; abacus is the first card; a CSS test (`components.css.test.ts` style) for the clamp, the single-line audience and token-only spacing; the other lesson notes still show on the lesson screen.
     - _Requirements: 2.17 to 2.20_
   - [ ] 6.5 **(needs human)** Look at the cards
     - At 320, 600, 900 and 1280 px, in English and with Tamil text on a low-end Android phone: cards are about half their old height, nothing overflows horizontally, the focus ring is visible, hover and press still lift. Tune the three limits if a line is clipped.
     - _Requirements: 2.18_
     - Code part: none. Run `npm run dev`.
-  - [ ] 6.6 Run the suite
+  - [x] 6.6 Run the suite
     - `npm test` passes with no `it.fails` left from tasks 1.1 to 1.7 except any not yet flipped (there should be none).
     - _Requirements: 2.17 to 2.20_
+    - **Completion comment (task 6).** `npm test`: 3593 passed, 0 expected failures (no `it.fails` is left anywhere), 2 todo. `npm run build` passes. The parent task stays unticked because 6.5 is open for a person.
+      - 6.1: `CARD_AUDIENCE_MAX_CHARS` 40, `CARD_DESCRIPTION_MAX_CHARS` 110, `CARD_DESCRIPTION_MAX_LINES` 2 and `CARD_NOTES_MAX` 1 in `skeleton/constants.ts`, with a test; `MAX_AUDIENCE_CHARS` stays 80.
+      - 6.2: the four `lesson.json` files. Disclaimer removed from every `description`; `lessonNotes[0]` is "A practice companion, not a replacement for teachers." (Sign: "A practice companion, not a replacement for Deaf teachers. Checks single signs only."); Sign and Braille keep their other notes after it (Braille's own "teaches the code, not reading by touch" note is now the second). Audiences: 36, 38, 39 and 27 characters; descriptions 74, 62, 94 and 109. Abacus keeps `order: 1` and `featured: true`. Files were rewritten through `printManifest` (abacus was not canonical before: its `demo` now prints after `steps`/`target`). No items, signs, recordings or citations changed. The app READMEs did not quote the old card text, so none changed.
+      - 6.3: `skeleton/shell/home.ts` passes `notes.slice(0, CARD_NOTES_MAX)`; `.bones-card` is centred with `--bones-space-3` / `--bones-space-4` padding and a 40 px icon, the description is clamped to two lines, the audience to one line with an ellipsis, the card note to two lines, and the action line sits closer. The grid, hit area, focus ring and lift are unchanged.
+      - 6.4: `tests/homeCards.test.ts` flipped P-F17 and P-F18 and added: one disclaimer per card, as the first note and never in the description or audience; Sign's "Deaf teachers" and "single signs"; one page notice; abacus first (card and hero action); the full audience in the accessible name; the other notes still in the lesson notes; and the CSS rules (clamp, one-line audience, token-only padding, grid and focus kept).
+      - Existing tests that quoted the old wording were updated: `apps/sign/tests/manifest.test.ts` (P27: the practice-companion line is now `lessonNotes[0]` and must not be repeated in the description) and `theme.test.ts`; `apps/abacus/tests/lesson.test.ts` and `theme.test.ts`; `apps/ghostwriter/tests/lesson.test.ts`; `apps/braille/tests/lesson.test.ts` and `readme.test.ts`; `tests/ghostwriter-final.test.ts`. README stats table refreshed.
 
 - [ ] 7. The regression test: every real lesson loads through the real registry
   - [ ] 7.1 Finish `tests/lessonsLoad.test.ts` (P-F1)

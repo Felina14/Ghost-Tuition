@@ -90,7 +90,7 @@ describe('apps/braille/README.md (Req 18.1 to 18.5)', () => {
 
   it('agrees with the manifest: the card text says practice companion and not reading by touch', () => {
     const manifest = read('apps/braille/lesson.json');
-    expect(manifest).toContain('A practice companion, not a replacement for a teacher.');
+    expect(manifest).toContain('A practice companion, not a replacement for teachers.'); // the first lesson note, shown once on the card
     expect(manifest).toContain('not reading by touch');
   });
 });
