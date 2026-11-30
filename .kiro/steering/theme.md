@@ -94,8 +94,9 @@ Rules:
 
 ## Paused state
 
-- Tracking loss or manual pause shows a big centred overlay card (`--radius-lg`, `--shadow-soft`, dimmed backdrop at most 70% black) with the Ghost peeking in over one edge, a title ("Paused" or "I can't see you"), one sentence explaining why, and a primary "Resume" button. Focus moves into the card and returns to the previous control on close. `role="dialog"`, `aria-modal="true"`, with a text label. Esc resumes where manual pause applies.
-- The overlay never reads as a mistake: no `--danger` colour, no outline on body parts (see correctness.md).
+- A **manual pause** (the learner pressed Pause) shows a big centred overlay card (`--radius-lg`, `--shadow-soft`, dimmed backdrop at most 70% black) with the Ghost peeking in over one edge, a title ("Paused"), one sentence explaining why, and a primary "Resume" button. Focus moves into the card and returns to the previous control on close. `role="dialog"`, `aria-modal="true"`, with a text label. Esc resumes.
+- A **tracking loss** (the camera cannot see a required part) shows a compact, non-modal banner at the bottom edge of the "You" panel (camera and skeleton box), at most about one fifth of that panel's height, so the learner can still see themselves. It has a small Ghost, the title "I can't see you" and one line naming the lost required part ("I lost your right hand. Hold it up in front of the camera.") plus "Nothing counts while I cannot see you." It is `role="status"` with `aria-live="polite"`, takes no focus, has no backdrop, no focus trap and no button (it closes by itself when tracking returns), and never takes the pointer. It slides in only when motion is allowed. Only parts the current item needs can cause it.
+- Neither ever reads as a mistake: no `--danger` colour, no outline on body parts (see correctness.md).
 
 ## Buttons and focus
 

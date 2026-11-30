@@ -6,7 +6,7 @@ import type { GateState } from '../gate/gate';
 import type { LandmarkFrame, PartStatus, RequiredPartName } from '../types/frame';
 import type { AppEvent, CheckResult, Interpreter, InterpreterInput } from '../types/judging';
 import type { Item, LessonManifest, StepContext } from '../types/lesson';
-import { PAUSE_COPY, TRACKING_REASSURANCE } from '../ui/components/overlay';
+import { PAUSE_BANNER_COPY, TRACKING_REASSURANCE } from '../ui/components/banner';
 import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
@@ -230,18 +230,18 @@ describe('the App\'s own lines in the lesson (G6)', () => {
 });
 
 describe('what the camera lost, and hands too close together (G7)', () => {
-  it('names the lost hand on the paused card, calmly, and says and captions it', () => {
+  it('names the lost hand on the pause banner, calmly, and says and captions it', () => {
     const t = mount();
     t.mounted.sink.onRawFrame?.(t.frame(0, { leftHand: false }));
     t.setGate(PAUSED);
     t.mounted.sink.onGateEffect({ type: 'pause' } as never, PAUSED);
-    const reason = t.q('.bones-overlay-reason')?.textContent ?? '';
+    const reason = t.q('.bones-pause-banner-reason')?.textContent ?? '';
     expect(reason).toBe(`I lost your left hand. Hold it up in front of the camera. ${TRACKING_REASSURANCE}`);
     expect(t.container.textContent).toContain('I lost your left hand. Hold it up in front of the camera.');
-    expect(t.q('.bones-overlay-title')?.textContent).toBe(PAUSE_COPY.tracking.title);
+    expect(t.q('.bones-pause-banner-title')?.textContent).toBe(PAUSE_BANNER_COPY.title);
     t.setGate(ACTIVE);
     t.mounted.sink.onGateEffect({ type: 'resume' } as never, ACTIVE);
-    expect(t.q<HTMLElement>('.bones-overlay')?.hidden).toBe(true);
+    expect(t.q<HTMLElement>('.bones-pause-banner')?.dataset['open']).toBe('false');
   });
 
   it('keeps the standard reason, and says nothing extra, when no required part is missing from the frame', () => {
@@ -249,7 +249,7 @@ describe('what the camera lost, and hands too close together (G7)', () => {
     t.mounted.sink.onRawFrame?.(t.frame(0));
     t.setGate(PAUSED);
     t.mounted.sink.onGateEffect({ type: 'pause' } as never, PAUSED);
-    expect(t.q('.bones-overlay-reason')?.textContent).toBe(PAUSE_COPY.tracking.reason);
+    expect(t.q('.bones-pause-banner-reason')?.textContent).toBe(PAUSE_BANNER_COPY.reason);
   });
 
   it('names both hands, and follows the latest frame while the card is open', () => {
@@ -257,9 +257,9 @@ describe('what the camera lost, and hands too close together (G7)', () => {
     t.mounted.sink.onRawFrame?.(t.frame(0, { leftHand: false, rightHand: false }));
     t.setGate(PAUSED);
     t.mounted.sink.onGateEffect({ type: 'pause' } as never, PAUSED);
-    expect(t.q('.bones-overlay-reason')?.textContent).toContain('I lost your left hand and your right hand. Hold them up in front of the camera.');
+    expect(t.q('.bones-pause-banner-reason')?.textContent).toContain('I lost your left hand and your right hand. Hold them up in front of the camera.');
     t.mounted.sink.onRawFrame?.(t.frame(50, { rightHand: false }));
-    expect(t.q('.bones-overlay-reason')?.textContent).toContain('I lost your right hand. Hold it up');
+    expect(t.q('.bones-pause-banner-reason')?.textContent).toContain('I lost your right hand. Hold it up');
   });
 
   it('tells the learner once to move the hands apart after they have been too close for HAND_NOTICE_MS, and again only after a clear frame', () => {

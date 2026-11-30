@@ -45,7 +45,7 @@ function fakeWindow() {
   } as unknown as Window & typeof globalThis;
 }
 
-function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?: boolean; camera?: boolean; stream?: MediaStream | null } = {}) {
+function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?: boolean; camera?: boolean; stream?: MediaStream | null; setRequiredHands?: (hands: readonly ('left' | 'right')[] | undefined) => void } = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   const calls: string[] = [];
@@ -59,6 +59,7 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?:
     gateState: o.gate ?? (() => ACTIVE),
     newSession: () => undefined,
     ...(o.stream !== undefined ? { cameraStream: () => o.stream ?? null } : {}),
+    ...(o.setRequiredHands ? { setRequiredHands: o.setRequiredHands } : {}),
   };
   const m = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })(ctx);
   mounts.push(m);
@@ -226,30 +227,31 @@ describe('paused overlay wiring (5.5)', () => {
     expect(t.calls).toEqual(['cat']);
   });
 
-  it('tracking loss opens "I can not see you", Esc does not dismiss it, and it closes when the gate resumes', () => {
+  it('tracking loss shows the "I can\'t see you" banner, not a dialog, Esc does not dismiss it, and it closes when the gate resumes', () => {
     let gate = ACTIVE;
     const t = mount({ gate: () => gate });
     gate = PAUSED;
     t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
-    const overlay = t.container.ownerDocument.querySelector('.bones-overlay') as HTMLElement;
-    const dialog = overlay.querySelector('[role="dialog"]') as HTMLElement;
-    expect(overlay.hidden).toBe(false);
-    expect(dialog.dataset['cause']).toBe('tracking');
-    expect(dialog.querySelector('h2')?.textContent).toBe("I can't see you");
+    const banner = t.q<HTMLElement>('.bones-pause-banner');
+    expect(banner.dataset['open']).toBe('true');
+    expect(banner.querySelector('.bones-pause-banner-title')?.textContent).toBe("I can't see you");
+    expect((t.container.ownerDocument.querySelector('.bones-overlay') as HTMLElement).hidden).toBe(true); // the dialog stays closed
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(overlay.hidden).toBe(false);
+    expect(banner.dataset['open']).toBe('true');
     gate = ACTIVE;
     t.m.sink.onGateEffect({ type: 'resume' }, ACTIVE);
-    expect(overlay.hidden).toBe(true);
+    expect(banner.dataset['open']).toBe('false');
   });
 
-  it('the Pause control does nothing while tracking loss already pauses the lesson', () => {
+  it('the Pause control does nothing while a tracking loss already pauses the lesson', () => {
     let gate = ACTIVE;
     const t = mount({ gate: () => gate });
     gate = PAUSED;
     t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
     t.control('pause').click();
-    expect((t.container.ownerDocument.querySelector('.bones-overlay [role="dialog"]') as HTMLElement).dataset['cause']).toBe('tracking');
+    // The pause control does nothing while the gate is already paused for tracking loss: no dialog opens, the banner stays.
+    expect((t.container.ownerDocument.querySelector('.bones-overlay') as HTMLElement).hidden).toBe(true);
+    expect(t.q<HTMLElement>('.bones-pause-banner').dataset['open']).toBe('true');
   });
 });
 
@@ -283,9 +285,9 @@ describe('primaryActionFor', () => {
 
 // ---- first-run-fixes, tasks 1.4, 1.5 and 2.5 ----
 describe('first-run-fixes: the tracking-loss pause', () => {
-  // repro of first-run-fixes 1.7 (P-F11, flipped by task 4.6): a tracking pause is a compact, non-modal status banner. Today it is a modal dialog
-  // with a backdrop that moves focus into the card.
-  it.fails('shows a status banner, not a dialog, takes no focus and opens no backdrop', () => {
+  // Reproduction of first-run-fixes 1.7 (P-F11), a normal test since task 4.6: a tracking pause is a compact, non-modal status banner (it used to be a modal
+  // dialog with a backdrop that moved focus into the card).
+  it('shows a status banner, not a dialog, takes no focus and opens no backdrop', () => {
     let gate = ACTIVE;
     const t = mount({ gate: () => gate });
     const before = document.activeElement;
@@ -326,5 +328,37 @@ describe('first-run-fixes: an item with no demonstration', () => {
   it.fails('shows the item instruction as a large speech bubble in the demo panel when voice is unavailable', () => {
     const t = mount({ manifest: noRecording({ prompt: 'Say the word cat' }) });
     expect(t.q<HTMLElement>('.bones-demo-panel .bones-bubble--large .bones-bubble-text')?.textContent).toBe('Say the word cat');
+  });
+});
+
+// ---- first-run-fixes task 4.4: the lesson tells the tracker which hands the item needs ----
+describe('first-run-fixes: required hands follow the item', () => {
+  const twoHanded = (): LessonManifest =>
+    base({
+      landmarkers: [], inputs: ['touch'], requiredHands: ['right'],
+      items: [
+        { id: 'i0', label: 'cat', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' }, requiredHands: ['left'] },
+        { id: 'i1', label: 'dog', pass: { consecutiveCorrect: 1 }, target: { expected: 'dog' } },
+        { id: 'i2', label: 'owl', pass: { consecutiveCorrect: 1 }, target: { expected: 'owl' }, requiredHands: ['left', 'right'] },
+      ],
+      levels: [{ id: 'L', items: ['i0', 'i1', 'i2'] }],
+    });
+
+  it('calls setRequiredHands once for the first item, and once with the new list for each item change (the manifest list when the item has none)', () => {
+    const calls: unknown[] = [];
+    const t = mount({ manifest: twoHanded(), setRequiredHands: (h) => void calls.push(h) });
+    expect(calls).toEqual([['left']]);
+    t.answer('cat');
+    expect(calls).toEqual([['left'], ['right']]);
+    t.answer('dog');
+    expect(calls).toEqual([['left'], ['right'], ['left', 'right']]);
+    t.answer('owl'); // the lesson is complete: there is no item, so nothing more is sent
+    expect(calls).toHaveLength(3);
+  });
+
+  it('a mount with no setRequiredHands (the non-camera path) works as before', () => {
+    const t = mount({ manifest: twoHanded() });
+    t.answer('cat');
+    expect(t.q('.bones-item-line').textContent).toContain('dog');
   });
 });

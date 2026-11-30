@@ -5,7 +5,7 @@ import * as api from '../index';
 import type { GateEffect, GateState } from '../gate/gate';
 import { printManifest } from '../manifest/print';
 import type { Tracker, TrackerConfig } from '../tracker/tracker';
-import type { LandmarkFrame, PartStatus, RequiredPartName } from '../types/frame';
+import type { LandmarkFrame, PartStatus, RequiredPartName, Side } from '../types/frame';
 import type { LessonManifest } from '../types/lesson';
 import { getAppRegistration, registerApp } from './appRegistry';
 import { buildHomeModel, NO_APPS_MESSAGE, PRACTICE_NOTICE, renderHome } from './home';
@@ -114,9 +114,9 @@ const gate = (phase: GateState['phase']): GateState => ({ phase, required: [], n
 
 function shellHarness(opts: { reg?: Registry; nonCamera?: boolean; withAuthor?: boolean } = {}) {
   const root = page();
-  const log = { configs: [] as TrackerConfig[], launched: 0, confirmed: 0, left: 0, mounts: [] as LessonMountContext[], started: 0, unmounted: 0, effects: [] as GateEffect[], rawSeen: 0, authorMounted: 0, authorUnmounted: 0 };
+  const log = { configs: [] as TrackerConfig[], launched: 0, confirmed: 0, left: 0, mounts: [] as LessonMountContext[], started: 0, unmounted: 0, effects: [] as GateEffect[], rawSeen: 0, authorMounted: 0, authorUnmounted: 0, hands: [] as (readonly Side[] | undefined)[] };
   let cb!: TrackerCallbacks;
-  const tracker: Tracker = { launch: () => void log.launched++, confirmCamera: async () => void log.confirmed++, leave: () => void log.left++, state: () => gate('Calibrating') };
+  const tracker: Tracker = { launch: () => void log.launched++, confirmCamera: async () => void log.confirmed++, leave: () => void log.left++, state: () => gate('Calibrating'), setRequiredHands: (h) => void log.hands.push(h) };
   const mountLesson = (ctx: LessonMountContext): LessonMount => {
     log.mounts.push(ctx);
     return {
@@ -193,6 +193,25 @@ describe('Shell flow: select an App, permission, calibration', () => {
         expect(h.log.mounts[0]?.gateState().phase).toBe('Active');
       }
     }
+  });
+
+  // first-run-fixes 4.4: the lesson gets a way to tell the tracker which hands the item needs, on the camera path only.
+  it('the camera path gives the lesson setRequiredHands, which reaches the tracker; the non-camera path gives none', () => {
+    const h = shellHarness({ nonCamera: true });
+    h.press('Start Title a with the camera');
+    h.cb().onGateEffect({ type: 'startTracker' }, gate('Calibrating'));
+    const ctx = h.log.mounts[0];
+    expect(ctx?.camera).toBe(true);
+    ctx?.setRequiredHands?.(['left']);
+    ctx?.setRequiredHands?.(undefined);
+    expect(h.log.hands).toEqual([['left'], undefined]);
+
+    const n = shellHarness({ nonCamera: true });
+    n.press('Start Title a with the camera');
+    n.cb().onGateEffect({ type: 'showUnavailable', reason: 'denied', offerNonCameraPath: true }, gate('Idle'));
+    n.press('Continue without the camera');
+    expect(n.log.mounts[0]?.camera).toBe(false);
+    expect(n.log.mounts[0]?.setRequiredHands).toBeUndefined();
   });
 
   it('no camera: a different message; "Try again" starts the flow again with a new Tracker', () => {

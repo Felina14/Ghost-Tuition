@@ -321,3 +321,8 @@ export const APP_TEXT_MAX_CHARS = 600;
 
 /** Most `demo` steps one item may list. Real items need two to four steps; twelve leaves room for a long sum or a longer movement and keeps a replay under a minute at the normal step time. A longer list is an authoring mistake. */
 export const MAX_DEMO_STEPS = 12;
+
+// First-run fixes: the tracking-loss banner.
+
+/** Largest share of the "You" panel the tracking-loss banner may take, as a ratio of its height. "About one fifth" (bugfix 2.10): the banner has one line of title and one of reason, so it normally takes less, and the cap keeps it from covering the learner's head and hands if a long line wraps on a narrow phone. A start value to check on a real screen. */
+export const PAUSE_BANNER_MAX_HEIGHT_RATIO = 0.2;

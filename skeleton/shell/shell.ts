@@ -5,7 +5,7 @@ import { requiredParts } from '../tracker/confidence';
 import { createGateRunner, type DeliveredFrame } from '../tracker/runner';
 import type { Tracker, TrackerConfig, TrackerDeps } from '../tracker/tracker';
 import { renderCalibration, renderExplanation, renderUnavailable, unavailableView, type CalibrationPanel } from '../tracker/ui';
-import type { LandmarkFrame } from '../types/frame';
+import type { LandmarkFrame, Side } from '../types/frame';
 import { getAppRegistration, hasNonCameraPath, type AppRegistration } from './appRegistry';
 import { stage, type Stage } from '../ui/components/stage';
 import { topBar, type TopBar } from '../ui/components/topbar';
@@ -40,6 +40,11 @@ export interface LessonMountContext {
   readonly cameraStream?: () => MediaStream | null;
   /** Goes back to the home screen (the recap's home action). */
   readonly leave?: () => void;
+  /**
+   * Tells the tracker which hands the current item needs, so only those can pause the lesson. Called when the first item is shown and whenever the item changes.
+   * Absent on the non-camera path, where there is no tracker.
+   */
+  readonly setRequiredHands?: (hands: readonly Side[] | undefined) => void;
 }
 
 export interface LessonChrome {
@@ -182,7 +187,7 @@ export function createShell(deps: ShellDeps): Shell {
             const { s, bar } = frame('calibrating', app.title, { bottom: true, panels: true, appId: app.id });
             lessonContainer = s.main;
             const chrome: LessonChrome = { topBar: bar, main: s.main, footer: s.footer as HTMLElement };
-            mount = deps.mountLesson({ app, registration: reg, camera: true, container: s.main, gateState: () => tracker?.state() ?? state, newSession: () => startCamera(app), chrome, cameraStream: () => tracker?.stream?.() ?? null, leave: () => shell.showHome() });
+            mount = deps.mountLesson({ app, registration: reg, camera: true, container: s.main, gateState: () => tracker?.state() ?? state, newSession: () => startCamera(app), chrome, cameraStream: () => tracker?.stream?.() ?? null, leave: () => shell.showHome(), setRequiredHands: (hands) => tracker?.setRequiredHands?.(hands) });
             // The checklist sits in the You panel beside the camera preview; a mount without one gets a box of its own.
             let host = mount.calibrationHost?.();
             if (!host) {

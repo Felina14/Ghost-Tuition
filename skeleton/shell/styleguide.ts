@@ -6,6 +6,7 @@ import { ghostSvg } from '../ui/characters/ghost';
 import { button } from '../ui/components/button';
 import { speechBubble } from '../ui/components/bubble';
 import { appCard, authorCard } from '../ui/components/card';
+import { pauseBanner } from '../ui/components/banner';
 import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
 import { cameraPlaceholder } from '../ui/components/preview';
@@ -31,6 +32,7 @@ export const STYLEGUIDE_SECTIONS = [
   'Ghost',
   'Calibration checklist',
   'Paused card',
+  'Pause banner',
   'Cards',
 ] as const;
 
@@ -296,6 +298,13 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
   const paused = pausedOverlay(doc, { onResume: noop, reducedMotion: () => reduced, inline: true });
   add('Paused card').append(paused.element);
 
+  // Pause banner: the compact tracking-loss notice, shown open inside a box that stands in for the camera and skeleton stack.
+  const bannerHost = h(doc, 'div', 'bones-sg-banner-host');
+  const banner = pauseBanner(doc, { reducedMotion: () => reduced });
+  bannerHost.append(banner.element);
+  banner.show('I lost your right hand. Hold it up in front of the camera.');
+  add('Pause banner').append(bannerHost);
+
   // Cards.
   const grid = h(doc, 'ul', 'bones-card-grid');
   const one = h(doc, 'li');
@@ -311,6 +320,7 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
     element: s.root,
     destroy() {
       paused.destroy();
+      banner.destroy();
       s.root.remove();
     },
   };

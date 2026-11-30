@@ -54,6 +54,7 @@ import type { GateState } from '../gate/gate';
 import type { SessionView } from '../session/controller';
 import { coachCharacter, demoPanelTitle } from '../ui/characters/coach';
 import { speechBubble } from '../ui/components/bubble';
+import { pauseBanner } from '../ui/components/banner';
 import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
 import { cameraPlaceholder, cameraPreview } from '../ui/components/preview';
@@ -228,6 +229,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       youStack.append(zoneGuide.element);
     }
     youStack.append(learnerCanvas);
+    // The tracking-loss banner sits at the bottom edge of the camera and skeleton box (first-run-fixes). It is not a dialog and never takes focus.
+    const banner = pauseBanner(doc, { reducedMotion: reduced.current });
+    youStack.append(banner.element);
     // The stroke guide (G2): a canvas over the writing area that never takes the pointer. The air-pen view gets one over the learner canvas.
     const hasGuides = m.items.some((it) => it.steps?.some((st) => st.guide !== undefined) === true);
     const guideTargets: GuideTarget[] = [];
@@ -752,11 +756,18 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     };
     const overlay = pausedOverlay(doc, { reducedMotion: reduced.current, onResume: () => resumeManual() });
     chrome.main.parentElement?.append(overlay.element);
+    let lostText: string | null = null; // what the camera lost, in words; the banner shows it
     const syncOverlay = (): void => {
       const realPaused = pauseStatus(ctx.gateState()) === 'Paused';
-      if (manualPause) overlay.open('manual');
-      else if (realPaused && overlay.cause() !== 'tracking') overlay.open('tracking');
-      else if (!realPaused) overlay.close();
+      if (manualPause) {
+        // A pause the learner asked for is the dialog; it wins over the banner.
+        overlay.open('manual');
+        banner.hide();
+      } else {
+        overlay.close();
+        if (realPaused) banner.show(lostText);
+        else banner.hide();
+      }
     };
     const pauseManual = (): void => {
       if (manualPause || pauseStatus(ctx.gateState()) === 'Paused') return;
@@ -806,6 +817,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         store.clear(); // writing for the last item is not the answer to the next one
         loadPlayer(v.currentItem);
         showItemNotes(v.currentItem);
+        // Only the hands this item needs can pause the lesson (first-run-fixes). Called once per item change, and for the first item at mount.
+        if (v.currentItem) ctx.setRequiredHands?.(v.currentItem.requiredHands ?? m.requiredHands);
       } else if (v.lesson.supportLevel !== appliedSupport) {
         // A change of support level sets the demonstration speed again (K6); a speed the learner chose in between is replaced, as the support changed.
         appliedSupport = v.lesson.supportLevel;
@@ -861,11 +874,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The hint is only for an App that needs both hands in hand mode, where hands that overlap cannot be told apart.
     const needsTwoHands = m.normalisation === 'hand' && (m.requiredHands ?? ['left', 'right']).length >= 2;
     let overlapState: OverlapNoticeState = NO_OVERLAP;
-    let lostText: string | null = null;
     const sayHint = (text: string): void => coach.sayPrompt(controller.view().currentItem?.id ?? m.id, text, pauseStatus(gateState()) === 'Paused', 'notice');
     const watchHands = (f: LandmarkFrame): void => {
       lostText = lostPartsText(lostRequiredParts(ctx.gateState().required, f.parts));
-      if (overlay.cause() === 'tracking') overlay.setDetail(lostText);
+      if (banner.isShown()) banner.show(lostText); // the banner says what was lost, and changes only when that changes
       if (!needsTwoHands) return;
       const out = overlapNoticeStep(overlapState, f.handFlags, f.t);
       overlapState = out.state;
@@ -880,8 +892,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           controller.onGateEffect(e, seen);
           if (e.type === 'pause') chant.stop();
           if (e.type === 'pause' && !manualPause) {
-            overlay.setDetail(lostText); // the pause card says what was lost
-            if (lostText !== null) sayHint(lostText);
+            if (lostText !== null) sayHint(lostText); // the banner (shown by syncOverlay below) says what was lost
           }
           setInputsActive(seen.phase === 'Active');
           if (e.type === 'resume' && !manualPause) recapFlow.resume();
@@ -902,6 +913,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         offRecapPrimary();
         offBar();
         overlay.destroy();
+        banner.destroy();
         preview?.destroy();
         zoneGuide?.destroy();
         ownStage?.remove();

@@ -1079,6 +1079,78 @@
   justify-content: center;
 }
 
+/* ---- Tracking-loss banner ---------------------------------------------------------------------------------- */
+
+/* A compact status at the bottom edge of the camera and skeleton box. Not a dialog: no backdrop, no focus, and it never takes the pointer. */
+.bones-pause-banner {
+  position: absolute;
+  inset-inline: var(--bones-space-2);
+  bottom: var(--bones-space-2);
+  max-height: calc(var(--bones-pause-banner-max-ratio, 0.2) * 100%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.bones-pause-banner-card {
+  display: flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  box-sizing: border-box;
+  max-height: 100%;
+  padding: var(--bones-space-2) var(--bones-space-3);
+  overflow: hidden;
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  box-shadow: var(--bones-shadow-soft);
+  color: var(--bones-text);
+}
+
+.bones-pause-banner-card[hidden] {
+  display: none;
+}
+
+.bones-pause-banner-peek {
+  flex: none;
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+}
+
+.bones-pause-banner-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.bones-pause-banner-title {
+  font-family: var(--bones-font-display);
+  color: var(--bones-bone);
+}
+
+.bones-pause-banner-reason {
+  overflow-wrap: anywhere;
+}
+
+/* It slides in only when motion is allowed; under reduced motion it simply appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .bones-pause-banner[data-open='true'] .bones-pause-banner-card {
+    animation: bones-banner-in 0.25s ease-out;
+  }
+  @keyframes bones-banner-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
 /* ---- Recap and Author Mode --------------------------------------------------------------------------------- */
 
 .bones-recap {
@@ -1218,6 +1290,13 @@
 .bones-sg-back {
   color: var(--bones-accent-warm);
   font-weight: 700;
+}
+
+.bones-sg-banner-host {
+  position: relative;
+  min-height: 160px;
+  background: var(--bones-bg);
+  border-radius: var(--bones-radius-md);
 }
 
 .bones-sg-section {

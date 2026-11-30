@@ -21,6 +21,11 @@ export interface GateState {
   /** Timestamp when the current continuous good run began, or null. Used in Calibrating and Paused. */
   readonly holdSince: number | null;
   /**
+   * Required_Parts given by `setRequired` during Calibrating. The calibration check keeps the list in `required` until calibration is done; then this
+   * list replaces it (a learner calibrates on the App's own list, and the first item's list applies once the lesson is Active).
+   */
+  readonly pendingRequired?: readonly RequiredPartName[];
+  /**
    * True for an App that declares no landmarkers: the gate starts Active and never leaves it, so there is no
    * camera, no Calibration and no Tracking_Loss (Req 1.4, 1.5). Absent for every other App.
    */
@@ -41,6 +46,8 @@ export type GateInput =
       readonly normalisable: boolean;
     }
   | { readonly kind: 'tick'; readonly t: number }
+  /** The Required_Parts of the current item changed. It is not a frame: no timer of the old list carries over, and nothing is emitted. */
+  | { readonly kind: 'setRequired'; readonly required: readonly RequiredPartName[] }
   | { readonly kind: 'leave' };
 
 export type GateEffect =
@@ -116,6 +123,23 @@ export function gateStep(state: GateState, input: GateInput): GateResult {
     return { state: { ...state, phase: 'Stopped', lowSince: null, holdSince: null }, effects: [{ type: 'stopCamera' }] };
   }
 
+  if (input.kind === 'setRequired') {
+    if (input.required.length === 0) return unchanged(state); // an empty list means "never good", so it is not a list an item can ask for
+    switch (state.phase) {
+      case 'Explaining':
+        return { state: { ...state, required: [...input.required], lowSince: null, holdSince: null }, effects: NONE };
+      case 'Calibrating': {
+        const { pendingRequired: _old, ...rest } = state;
+        return { state: { ...rest, pendingRequired: [...input.required] }, effects: NONE };
+      }
+      case 'Active':
+      case 'Paused':
+        return { state: { ...state, required: [...input.required], lowSince: null, holdSince: null }, effects: NONE };
+      default:
+        return unchanged(state); // Idle and Stopped
+    }
+  }
+
   switch (state.phase) {
     case 'Idle':
       if (input.kind !== 'launch') return unchanged(state);
@@ -151,7 +175,8 @@ export function gateStep(state: GateState, input: GateInput): GateResult {
       }
       const holdSince = state.holdSince ?? input.t;
       if (input.t - holdSince >= CALIBRATION_HOLD_DURATION_MS) {
-        return { state: { ...state, phase: 'Active', lowSince: null, holdSince: null }, effects: [{ type: 'ready' }] };
+        const { pendingRequired, ...rest } = state;
+        return { state: { ...rest, ...(pendingRequired ? { required: pendingRequired } : {}), phase: 'Active', lowSince: null, holdSince: null }, effects: [{ type: 'ready' }] };
       }
       return { state: { ...state, holdSince }, effects: NONE };
     }

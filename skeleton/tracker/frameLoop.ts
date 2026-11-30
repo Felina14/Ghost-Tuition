@@ -10,7 +10,8 @@ export interface FrameLoopDeps {
   readonly scheduler: FrameScheduler;
   readonly landmarkers: Landmarkers;
   readonly declared: readonly LandmarkerName[];
-  readonly required: readonly RequiredPartName[];
+  /** The Required_Parts now. A getter, because the Tracker changes them when the item changes; it is read for every frame. */
+  readonly required: () => readonly RequiredPartName[];
   /** Called with every Raw_Frame. The Tracker hands it to the gate. */
   readonly onFrame: (frame: LandmarkFrame) => void;
 }
@@ -72,7 +73,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
         }
         frameNo++;
         const aspect = video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 4 / 3;
-        deps.onFrame(convert({ t, aspect, declared: deps.declared, required: deps.required, pose, hands, face }));
+        deps.onFrame(convert({ t, aspect, declared: deps.declared, required: deps.required(), pose, hands, face }));
       } finally {
         busy = false;
       }

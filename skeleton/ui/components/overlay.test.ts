@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accessibleName, tabbables } from '../../../tests/fixtures/accessibleName';
-import { PAUSE_COPY, pausedOverlay, RESUME_WAITING_REASON } from './overlay';
+import { PAUSE_COPY, pausedOverlay } from './overlay';
 
 // An open overlay listens on the document, so every overlay a test made is destroyed afterwards.
 const made: { destroy(): void }[] = [];
@@ -49,12 +49,10 @@ describe('paused overlay', () => {
     expect(o.element.classList.contains('bones-overlay')).toBe(true);
   });
 
-  it('the title differs for a manual pause and for tracking loss', () => {
+  it('the title of a manual pause is "Paused" (a tracking loss is the banner, tested in banner.test.ts)', () => {
     expect(PAUSE_COPY.manual.title).toBe('Paused');
-    expect(PAUSE_COPY.tracking.title).toBe("I can't see you");
+    expect(Object.keys(PAUSE_COPY)).toEqual(['manual']);
     const { o, card } = setup();
-    o.open('tracking');
-    expect(card.querySelector('h2')?.textContent).toBe("I can't see you");
     o.open('manual');
     expect(card.querySelector('h2')?.textContent).toBe('Paused');
   });
@@ -87,25 +85,14 @@ describe('paused overlay', () => {
     expect(document.activeElement).toBe(before);
   });
 
-  it('tracking loss: Esc does nothing, Resume is disabled with a reason, focus goes to the title', () => {
-    const { o, card, onResume } = setup();
-    o.open('tracking');
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(onResume).not.toHaveBeenCalled();
-    const resume = card.querySelector('button') as HTMLButtonElement;
-    expect(resume.disabled).toBe(true);
-    expect(resume.textContent).toContain(RESUME_WAITING_REASON);
-    expect(document.activeElement).toBe(card.querySelector('h2'));
-  });
-
   it('P10: focus moves in, never leaves the card while open, and returns to the opener on close', () => {
     fc.assert(
-      fc.property(fc.constantFrom('manual' as const, 'tracking' as const), fc.array(fc.boolean(), { minLength: 1, maxLength: 12 }), (cause, presses) => {
+      fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 12 }), (presses) => {
         while (made.length > 0) made.pop()!.destroy();
         document.body.innerHTML = '';
         const { o, before, card } = setup();
         before.focus();
-        o.open(cause);
+        o.open('manual');
         expect(card.contains(document.activeElement)).toBe(true);
         for (const shift of presses) {
           pressTab(shift);
@@ -154,7 +141,7 @@ describe('paused overlay', () => {
     expect(rules.length).toBeGreaterThan(3);
     for (const m of rules) expect(m[2], m[1]).not.toMatch(/--bones-danger|--bones-label-mistake/);
     const { o } = setup();
-    o.open('tracking');
+    o.open('manual');
     expect(o.element.outerHTML).not.toMatch(/danger|mistake|outline/i);
     expect(css).toMatch(/\.bones-overlay\s*\{[^}]*background:\s*var\(--bones-overlay-dim\)/);
   });

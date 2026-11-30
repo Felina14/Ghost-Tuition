@@ -255,4 +255,13 @@ describe('constants', () => {
     const at = lines.findIndex((l) => l.startsWith('export const MAX_DEMO_STEPS'));
     expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40).toBe(true);
   });
+
+  it('has the pause banner height ratio, "about one fifth" (first-run-fixes 4.5)', () => {
+    expect(c.PAUSE_BANNER_MAX_HEIGHT_RATIO).toBe(0.2);
+    expect(c.PAUSE_BANNER_MAX_HEIGHT_RATIO).toBeGreaterThan(0);
+    expect(c.PAUSE_BANNER_MAX_HEIGHT_RATIO).toBeLessThanOrEqual(0.25); // it must leave the learner visible
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const at = lines.findIndex((l) => l.startsWith('export const PAUSE_BANNER_MAX_HEIGHT_RATIO'));
+    expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40).toBe(true);
+  });
 });

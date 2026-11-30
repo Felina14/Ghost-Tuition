@@ -39,7 +39,7 @@ const brailleTests = [
   'skeleton/readout/readout.test.ts',
   'skeleton/gate/handNotices.test.ts',
   'skeleton/voice/cooldownSlot.test.ts',
-  'skeleton/ui/components/overlayDetail.test.ts',
+  'skeleton/ui/components/banner.test.ts',
   'skeleton/shell/keysPadMount.test.ts',
   'skeleton/shell/illusReadoutMount.test.ts',
   'skeleton/shell/commitMount.test.ts',

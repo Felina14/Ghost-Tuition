@@ -129,7 +129,7 @@ describe('frame loop', () => {
       scheduler: w.scheduler,
       landmarkers: { pose: { close() {}, detectForVideo: (_v, t) => (times.push(t), calls++, goodPose) }, closeAll() {} },
       declared: ['pose'],
-      required: ['leftShoulder', 'rightShoulder'],
+      required: () => ['leftShoulder', 'rightShoulder'],
       onFrame: () => undefined,
     });
     loop.start();
@@ -152,7 +152,7 @@ describe('frame loop', () => {
       scheduler: w.scheduler,
       landmarkers: { pose: { close() {}, detectForVideo: () => { throw new Error('gpu lost'); } }, closeAll() {} },
       declared: ['pose'],
-      required: ['leftShoulder', 'rightShoulder'],
+      required: () => ['leftShoulder', 'rightShoulder'],
       onFrame: (f) => frames.push(f.confidence),
     });
     loop.start();
@@ -172,7 +172,7 @@ describe('frame loop', () => {
       scheduler: w.scheduler,
       landmarkers: { face: { close() {}, detectForVideo: () => (faceCalls++, w.results.face) }, closeAll() {} },
       declared: ['face'],
-      required: ['head'],
+      required: () => ['head'],
       onFrame: (f) => seen.push(f.face?.length),
     });
     loop.setFaceStride(2);
@@ -555,14 +555,13 @@ describe('camera stream for the preview (visual-design 5.2)', () => {
   });
 });
 
-// ---- first-run-fixes, task 1.3: the tracker cannot be told which hands the item needs (expected failure until task 4.3) ----
+// ---- first-run-fixes, tasks 1.3 and 4.3: the tracker is told which hands the item needs ----
 describe('first-run-fixes: required hands per item in the tracker', () => {
   const handConfig: TrackerConfig = { declared: ['hands'], mode: 'hand', nonCameraPath: false };
-  type WithRequiredHands = { setRequiredHands?: (hands: readonly ('left' | 'right')[] | undefined) => void };
 
-  // repro of first-run-fixes 1.5, 1.6 (flipped by task 4.3). The fake's first hand is labelled "Left", which is the learner's right hand
+  // Reproduction of first-run-fixes 1.5, 1.6, a normal test since task 4.3. The fake's first hand is labelled "Left", which is the learner's right hand
   // (the swapped-label rule), so dropping it loses the anatomical right hand while the left stays live.
-  it.fails('an item that needs only the left hand is not paused when the right hand is lost for two seconds', async () => {
+  it('an item that needs only the left hand is not paused when the right hand is lost for two seconds', async () => {
     const w = world();
     const t = w.make(handConfig);
     t.launch();
@@ -570,12 +569,57 @@ describe('first-run-fixes: required hands per item in the tracker', () => {
     w.scheduler.emit(0);
     w.scheduler.emit(CALIBRATION_HOLD_DURATION_MS);
     expect(t.state().phase).toBe('Active');
-    (t as unknown as WithRequiredHands).setRequiredHands?.(['left']);
+    t.setRequiredHands?.(['left']);
     const both = w.results.hands;
     w.results.hands = { landmarks: [both.landmarks[1] ?? []], handedness: [both.handedness[1] ?? []] };
     let now = CALIBRATION_HOLD_DURATION_MS;
     for (let i = 0; i < 60; i++) w.scheduler.emit((now += 33));
     expect(w.log.effects.filter((e) => e.type === 'pause')).toHaveLength(0);
     expect(t.state().phase).toBe('Active');
+  });
+
+  // Decision 7 of design.md: frame confidence is the minimum over the Required_Parts, so a weak hand that is not required must not lower it.
+  // The fake's first hand is the learner's right hand; a handedness score of 0.3 gives it a part confidence of 0.3 (hand mode places two hands by position).
+  async function weakRightHand(setHands: boolean) {
+    const w = world();
+    const t = w.make(handConfig);
+    t.launch();
+    await t.confirmCamera();
+    w.scheduler.emit(0);
+    w.scheduler.emit(CALIBRATION_HOLD_DURATION_MS);
+    expect(t.state().phase).toBe('Active');
+    if (setHands) t.setRequiredHands?.(['left']);
+    const both = w.results.hands;
+    w.results.hands = { landmarks: both.landmarks, handedness: [[{ categoryName: 'Left', score: 0.3 }], both.handedness[1] ?? []] };
+    let now = CALIBRATION_HOLD_DURATION_MS;
+    for (let i = 0; i < 60; i++) w.scheduler.emit((now += 33));
+    return { w, t };
+  }
+
+  it('a weak right hand pauses the lesson while it is required (guard, passes before and after)', async () => {
+    const { w, t } = await weakRightHand(false);
+    expect(w.log.effects.filter((e) => e.type === 'pause')).toHaveLength(1);
+    expect(t.state().phase).toBe('Paused');
+  });
+
+  it('a weak right hand that the item does not need neither lowers the frame confidence nor pauses', async () => {
+    const { w, t } = await weakRightHand(true);
+    expect(w.log.effects.filter((e) => e.type === 'pause')).toHaveLength(0);
+    expect(t.state().phase).toBe('Active');
+    expect(w.log.delivered.length).toBeGreaterThan(0);
+    expect(w.log.delivered.at(-1)?.raw.confidence).toBeGreaterThanOrEqual(0.5);
+  });
+
+  it('setRequiredHands(undefined) goes back to the App list, and setRequiredHands tells the gate the new parts', async () => {
+    const w = world();
+    const t = w.make(handConfig);
+    t.launch();
+    await t.confirmCamera();
+    w.scheduler.emit(0);
+    w.scheduler.emit(CALIBRATION_HOLD_DURATION_MS);
+    t.setRequiredHands?.(['right']);
+    expect(t.state().required).toEqual(['rightHand']);
+    t.setRequiredHands?.(undefined);
+    expect(t.state().required).toEqual(['leftHand', 'rightHand']);
   });
 });

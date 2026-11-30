@@ -2,7 +2,8 @@ import { ghostSvg } from '../characters/ghost';
 import { h } from '../dom';
 import { button } from './button';
 
-export type PauseCause = 'manual' | 'tracking';
+/** Only a pause the learner asked for opens this card. A tracking loss is a compact banner (`banner.ts`), not a dialog. */
+export type PauseCause = 'manual';
 
 export interface PauseCopy {
   readonly title: string;
@@ -12,13 +13,8 @@ export interface PauseCopy {
 /** What the overlay says. Calm words: a pause is never a mistake (Req 15.5). */
 export const PAUSE_COPY: Readonly<Record<PauseCause, PauseCopy>> = {
   manual: { title: 'Paused', reason: 'Take your time. Press Resume when you are ready to carry on.' },
-  tracking: { title: "I can't see you", reason: 'Come back into view and we will carry on by ourselves. Nothing counts while I cannot see you.' },
 };
-/** What follows the lost parts in the reason of a tracking-loss pause. A pause is never a mistake. */
-export const TRACKING_REASSURANCE = 'Nothing counts while I cannot see you.';
 export const RESUME_LABEL = 'Resume';
-/** Shown inside the Resume button while it cannot be used, so the reason is text (Req 4.7). */
-export const RESUME_WAITING_REASON = 'Carries on when I can see you';
 
 export interface PausedOverlayOptions {
   readonly onResume: () => void;
@@ -29,16 +25,11 @@ export interface PausedOverlayOptions {
 
 export interface PausedOverlay {
   readonly element: HTMLElement;
-  /** Opens for a cause, or changes the cause of an open overlay. Records the focused element and moves focus in. */
-  open(cause: PauseCause): void;
+  /** Opens the card. Records the focused element and moves focus in. */
+  open(cause?: PauseCause): void;
   /** Closes and puts focus back where it was. */
   close(): void;
   cause(): PauseCause | null;
-  /**
-   * What the camera lost, in the learner's words ("I lost your left hand. Hold it up in front of the camera."). While a tracking-loss pause is open it is the reason, with the
-   * calm line that nothing counts; `null` brings back the standard reason. It does not move focus or change the cause.
-   */
-  setDetail(text: string | null): void;
   destroy(): void;
 }
 
@@ -47,9 +38,8 @@ let counter = 0;
 /**
  * The paused overlay (Req 15.1 to 15.6): a dimmed backdrop and a centred card with the Ghost peeking over the top
  * edge, a title, one sentence of reason and the primary Resume button. A `role="dialog"` with `aria-modal`, named by
- * its title and described by its reason. While it is open Tab and Shift+Tab stay inside the card, and Esc resumes a
- * manual pause. A tracking-loss pause cannot be dismissed: it closes when the caller sees tracking return. No danger
- * colour and no loop animation; the Ghost is a still pose under Reduced_Motion.
+ * its title and described by its reason. While it is open Tab and Shift+Tab stay inside the card, and Esc resumes. No danger colour
+ * and no loop animation; the Ghost is a still pose under Reduced_Motion.
  */
 export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): PausedOverlay {
   const id = `bones-pause-${++counter}`;
@@ -74,18 +64,16 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
   backdrop.hidden = !opts.inline;
 
   let current: PauseCause | null = null;
-  let detail: string | null = null;
   let opener: Element | null = null;
   let resume: HTMLButtonElement | null = null;
 
   const paint = (cause: PauseCause): void => {
     const copy = PAUSE_COPY[cause];
     title.textContent = copy.title;
-    reason.textContent = cause === 'tracking' && detail !== null ? `${detail} ${TRACKING_REASSURANCE}` : copy.reason;
+    reason.textContent = copy.reason;
     card.dataset['cause'] = cause;
-    peek.replaceChildren(ghostSvg(doc, { expression: cause === 'manual' ? 'happy' : 'thinking', size: 88, reducedMotion: opts.reducedMotion() }));
-    const waiting = cause === 'tracking';
-    resume = button(doc, { label: RESUME_LABEL, variant: 'primary', icon: 'play', onClick: () => opts.onResume(), ...(waiting ? { disabled: true, disabledReason: RESUME_WAITING_REASON } : {}) });
+    peek.replaceChildren(ghostSvg(doc, { expression: 'happy', size: 88, reducedMotion: opts.reducedMotion() }));
+    resume = button(doc, { label: RESUME_LABEL, variant: 'primary', icon: 'play', onClick: () => opts.onResume() });
     actions.replaceChildren(resume);
   };
 
@@ -100,7 +88,7 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (current === 'manual') opts.onResume();
+      opts.onResume();
       return;
     }
     if (e.key !== 'Tab') return;
@@ -134,7 +122,7 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
 
   return {
     element: backdrop,
-    open(cause) {
+    open(cause = 'manual') {
       if (opts.inline) {
         paint(cause);
         return;
@@ -161,12 +149,6 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
       if (back && 'focus' in back && doc.contains(back)) (back as HTMLElement).focus();
     },
     cause: () => current,
-    setDetail(text) {
-      if (text === detail) return;
-      detail = text;
-      const shown = current ?? (opts.inline ? (card.dataset['cause'] as PauseCause | undefined) ?? null : null);
-      if (shown === 'tracking') reason.textContent = detail !== null ? `${detail} ${TRACKING_REASSURANCE}` : PAUSE_COPY.tracking.reason;
-    },
     destroy() {
       current = null;
       doc.removeEventListener('keydown', onKey, true);

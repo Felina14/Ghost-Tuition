@@ -47,6 +47,11 @@ export interface Tracker {
   state(): GateState;
   /** The open camera stream for the decorative preview, or null before the camera opens and after leave. Optional for fakes. */
   stream?(): MediaStream | null;
+  /**
+   * The hands the current item needs (`undefined`: the App's own list, as at launch). The Required_Parts are recomputed with them, frame confidence uses them from the next
+   * frame, and the gate is told. The hold, label resolution and overlap flags are not touched. Optional for fakes.
+   */
+  setRequiredHands?(hands: readonly Side[] | undefined): void;
 }
 
 /**
@@ -55,7 +60,8 @@ export interface Tracker {
  * MediaPipe itself (Req 1.6).
  */
 export function createTracker(config: TrackerConfig, deps: TrackerDeps): Tracker {
-  const required = requiredParts(config.declared, config.requiredHands, config.mode, config.penHand);
+  // The Required_Parts follow the current item: the frame loop reads them for every frame (frame confidence) and the gate is told when they change.
+  let required = requiredParts(config.declared, config.requiredHands, config.mode, config.penHand);
   const faceDeclared = config.declared.includes('face');
   let handle: CameraHandle | null = null;
   let landmarkers: Landmarkers | null = null;
@@ -81,7 +87,7 @@ export function createTracker(config: TrackerConfig, deps: TrackerDeps): Tracker
       scheduler: deps.makeScheduler(current.video),
       landmarkers,
       declared: config.declared,
-      required,
+      required: () => required,
       onFrame: (raw) => {
         watchdog.noteFrame(raw.t);
         deps.onRawFrame?.(raw);
@@ -172,6 +178,11 @@ export function createTracker(config: TrackerConfig, deps: TrackerDeps): Tracker
       runner.dispatch({ kind: 'leave' });
     },
     state: () => runner.state(),
+    setRequiredHands(hands) {
+      if (left) return;
+      required = requiredParts(config.declared, hands ?? config.requiredHands, config.mode, config.penHand);
+      runner.dispatch({ kind: 'setRequired', required });
+    },
     stream: () => (left ? null : (handle?.stream ?? null)),
   };
   return tracker;

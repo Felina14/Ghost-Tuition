@@ -103,6 +103,7 @@ describe('styleguide page (visual-design 6.2)', () => {
     expect([...s('ghost').querySelectorAll('svg[data-character="ghost"]')].map((e) => e.getAttribute('data-expression'))).toEqual(['happy', 'thinking', 'cheering']);
     expect([...s('calibration-checklist').querySelectorAll('li')].map((li) => li.getAttribute('data-status'))).toEqual(['done', 'attention', 'waiting']);
     expect(s('paused-card').querySelector('.bones-overlay-card h2')?.textContent).toBe('Paused');
+    expect(s('pause-banner').querySelector('[role="status"].bones-pause-banner')?.textContent).toContain("I can't see you");
     expect(s('cards').querySelector('.bones-card:not(.bones-card--author)')).not.toBeNull();
     expect(s('cards').querySelector('.bones-card--author')).not.toBeNull();
   });
@@ -133,6 +134,17 @@ describe('styleguide page (visual-design 6.2)', () => {
   it('every control has a name', () => {
     const root = render();
     for (const e of operables(root)) expect(accessibleName(e), e.outerHTML.slice(0, 80)).not.toBe('');
+  });
+
+  // first-run-fixes task 4.6: the banner sample is shown open, is a status and not a dialog, and has nothing to tab to.
+  it('the pause banner sample is open, a polite status, not a dialog, and adds no tab stop', () => {
+    const root = render();
+    const section = root.querySelector('section[aria-labelledby="bones-sg-pause-banner"]') as HTMLElement;
+    const banner = section.querySelector('.bones-pause-banner') as HTMLElement;
+    expect(banner.dataset['open']).toBe('true');
+    expect(banner.getAttribute('aria-live')).toBe('polite');
+    expect(section.querySelector('[role="dialog"], [aria-modal="true"], button, [tabindex]')).toBeNull();
+    expect(banner.outerHTML).not.toMatch(/danger/);
   });
 
   it('the paused card is an inline sample: not a dialog, not modal, and it does not trap focus', () => {

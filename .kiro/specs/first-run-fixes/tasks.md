@@ -128,40 +128,47 @@
       - README stats table refreshed (`npm run stats -- --write`).
 
 - [ ] 4. Fix bug 2: per-item required parts and the compact pause banner
-  - [ ] 4.1 Gate: the `setRequired` input
+  - [x] 4.1 Gate: the `setRequired` input
     - In `skeleton/gate/gate.ts`: new input `{ kind: 'setRequired'; required }`. Valid in `Explaining`, `Calibrating`, `Active` and `Paused`; ignored in `Idle`, `Stopped` and for an empty list. Replaces `state.required`, keeps the phase, clears `lowSince` and `holdSince`, emits no effect. In `Calibrating` the new list is stored but the calibration check keeps the list in force until `ready` (decision 5 of design.md: store it as pending and apply it on `ready`; add `pendingRequired?` to `GateState`).
     - P-F9 in `skeleton/gate/gate.test.ts` (inert: same phase, no effect, no `deliver`, `pause` or `resume` by itself; empty list ignored; timers reset). P-F7 and P-F8 as in the design table: flip the P-F7 `it.fails` of 1.3 and add P-F8 (gap under `HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS` never pauses; over it with one more frame always does; the pause names only required parts, through `lostRequiredParts`).
     - _Requirements: 2.8, 2.9, 3.2_
-  - [ ] 4.2 Required parts per item
+  - [x] 4.2 Required parts per item
     - `skeleton/shell/requiredForItem.ts` (pure): `requiredPartsForItem(manifest, item, penHand)`. P-F6 in `requiredForItem.test.ts` against an independent reference (shoulders for body, head for face, listed hands, default both, pen hand rule). An item without its own list equals today's result.
     - _Requirements: 2.7, 2.8, 3.3_
-  - [ ] 4.3 Tracker: a mutable required list used everywhere
+  - [x] 4.3 Tracker: a mutable required list used everywhere
     - In `skeleton/tracker/tracker.ts`: `required` becomes state; the frame loop receives a getter (`required: () => RequiredPartName[]` in `createFrameLoop` and `convert`) so `frameConfidence` uses the current list; `Tracker.setRequiredHands(hands)` recomputes it and dispatches `setRequired`. Optional on the interface, as `stream?` is. Update the fakes where needed.
     - Flip the `setRequiredHands` reproduction of 1.3 and add a test that a low-confidence hand that is not required does not lower frame confidence or pause (decision 7 of design.md).
     - _Requirements: 2.8, 2.9_
-  - [ ] 4.4 Shell and lesson screen wiring
+  - [x] 4.4 Shell and lesson screen wiring
     - `LessonMountContext.setRequiredHands?` in `skeleton/shell/shell.ts` passes the tracker method (absent on the non-camera path). In `lessonScreen.ts` `refreshItem`, call it on the first item and on every item change with `item.requiredHands ?? manifest.requiredHands`.
     - Lesson-screen test with a fake tracker: moving to an item with a different list calls it once with that list; the non-camera path never calls it.
     - _Requirements: 2.8, 2.9_
-  - [ ] 4.5 The pause banner component
+  - [x] 4.5 The pause banner component
     - New `skeleton/ui/components/banner.ts`: `pauseBanner(doc, opts)` with `show(text)`, `hide()`, `destroy()`. Always in the DOM, `role="status"`, `aria-live="polite"`, `aria-atomic="true"`, no `tabindex`, no controls, small Ghost, title "I can't see you", the lost-part line from `lostPartsText` plus `TRACKING_REASSURANCE`. Add `PAUSE_BANNER_MAX_HEIGHT_RATIO` and `BUBBLE_FONT_SCALE`-independent banner CSS in `components.css` using tokens only: bottom edge of `.bones-you-stack`, `pointer-events: none`, `max-height` from the ratio, slide-in only under `--motion-ok`, no `--danger`.
     - Add `PAUSE_BANNER_MAX_HEIGHT_RATIO` to `skeleton/constants.ts` with its comment and range test.
     - _Requirements: 2.10, 3.7, 3.10_
-  - [ ] 4.6 Use the banner for tracking loss; keep the dialog for a manual pause
+  - [x] 4.6 Use the banner for tracking loss; keep the dialog for a manual pause
     - In `lessonScreen.ts` the `realPaused` branch calls `banner.show(...)` and never opens the dialog; the manual branch is unchanged; when both are true the dialog wins and the banner is hidden; the banner closes on resume. `watchHands` sets the banner detail with `lostPartsText` (required parts only).
     - Remove the `'tracking'` cause, `setDetail` and the disabled Resume from `pausedOverlay`; move `PAUSE_COPY.tracking` to `banner.ts`. Move the tracking-cause tests of `overlay.test.ts` to `banner.test.ts` (list them in the completion comment). Add a banner sample next to "Paused card" in `skeleton/shell/styleguide.ts`, and a styleguide test for it.
     - Flip the P-F11 reproduction of 1.4. Add unit tests: roles, no focus change, no focusable child, text names only lost required parts, nothing under `--danger`, reduced motion adds no animation class.
     - _Requirements: 2.10, 2.11, 3.7_
-  - [ ] 4.7 Update `.kiro/steering/theme.md`, "Paused state"
+  - [x] 4.7 Update `.kiro/steering/theme.md`, "Paused state"
     - Describe the banner for tracking loss (compact, non-modal, bottom edge of the "You" panel, `role="status"`, no focus move) and keep the big centred card for a manual pause. Change nothing else in that file.
     - _Requirements: 3.10_
   - [ ] 4.8 **(needs human)** Real-webcam check of the required hands and the banner
     - With Bones Sign (or any app with `hands`): drop a hand the item does not need (no pause, no banner); drop the required hand (banner at the bottom edge after about 0.55 s, not over the head or hands, closes about one second after the hand returns). Also rest both hands between items and note whether a required hand still pauses (design decision 3 of bugfix.md). Check at 320, 600 and 1280 px.
     - _Requirements: 2.9, 2.10_
     - Code part: none. Run `npm run dev`.
-  - [ ] 4.9 Run the suite
+  - [x] 4.9 Run the suite
     - `npm test` passes. The only `it.fails` left are those of 1.5 to 1.7.
     - _Requirements: 2.7 to 2.11_
+    - **Completion comment (task 4).** `npm test`: 3509 passed, 13 expected failures (the 17 left after task 3 minus the four flipped here), 2 todo. `npm run build` passes. The parent task stays unticked because 4.8 is open for a person.
+      - Gate (4.1): `setRequired` in `skeleton/gate/gate.ts`; in Calibrating the list is stored as `pendingRequired` and applied on `ready`. Tests in `gate.test.ts`: P-F7 (flipped), P-F8 (gap under hold plus debounce never pauses; over it pauses once and names only the required hand) and P-F9. The test helper `handsFrame` now gives frame confidence 1, as the converter does when the required parts are detected; the P-F7 assertions are unchanged.
+      - 4.2: `skeleton/shell/requiredForItem.ts` and its P-F6 test. 4.3: `Tracker.setRequiredHands`, a mutable list, and `createFrameLoop`'s `required` is now a getter (the three `createFrameLoop` calls in `tracker.test.ts` pass `() => [...]`). Reproduction flipped; new tests: a weak hand that is not required neither lowers frame confidence nor pauses (and does pause while required), and `setRequiredHands(undefined)` restores the App list.
+      - 4.4: `LessonMountContext.setRequiredHands`, passed by the shell on the camera path only (`shell.test.ts`), called from `refreshItem` for the first item and each change (`lessonStage.test.ts`).
+      - 4.5 and 4.6: `skeleton/ui/components/banner.ts`, banner CSS in `components.css`, `PAUSE_BANNER_MAX_HEIGHT_RATIO` (0.2) with its test. `lessonScreen.ts` shows the banner for a tracking pause and the dialog only for a manual pause (the dialog wins). `pausedOverlay` lost its `tracking` cause, `setDetail`, `RESUME_WAITING_REASON` and the disabled Resume; `PAUSE_BANNER_COPY` and `TRACKING_REASSURANCE` live in `banner.ts`. The P-F11 reproduction is flipped.
+      - Tests that moved or changed because of the banner: in `overlay.test.ts` the "title differs for tracking loss" test is now manual-only, "tracking loss: Esc does nothing, Resume is disabled…" moved to `banner.test.ts` (Esc and Tab are not handled), the P10 focus property and the danger-colour test use the manual cause only; `overlayDetail.test.ts` was folded into `banner.test.ts` (detail words, standard reason, no danger, still Ghost) and deleted, and `tests/braille-final.test.ts` lists `banner.test.ts` in its place; in `lessonStage.test.ts` the two tracking-loss wiring tests now check the banner; in `illusReadoutMount.test.ts` the lost-hand tests read `.bones-pause-banner-*`. New in `banner.test.ts`: roles, no focus change, no focusable child, only the given lost parts named, no danger, motion only when allowed, CSS checks.
+      - Styleguide: a "Pause banner" section shows it open (`styleguide.ts`, with a test). 4.7: the "Paused state" section of `.kiro/steering/theme.md` now describes the card for a manual pause and the banner for tracking loss; nothing else in that file changed.
 
 - [ ] 5. Fix bug 3: a demonstration for every item, the placeholder and the instruction bubble
   - [ ] 5.1 Constants, types and the public API

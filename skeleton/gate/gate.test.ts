@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { CALIBRATION_HOLD_DURATION_MS, CONFIDENCE_THRESHOLD, LOSS_DEBOUNCE_WINDOW_MS, RESUME_HOLD_DURATION_MS } from '../constants';
+import { CALIBRATION_HOLD_DURATION_MS, CONFIDENCE_THRESHOLD, HAND_HOLD_MS, LOSS_DEBOUNCE_WINDOW_MS, RESUME_HOLD_DURATION_MS } from '../constants';
 import { requiredParts } from '../tracker/confidence';
+import { lostRequiredParts } from './handNotices';
 import type { PartStatus, RequiredPartName } from '../types/frame';
 import { gateStep, initialGate, pauseStatus, PAUSE_MESSAGE, RESUME_MESSAGE, type GateEffect, type GateInput, type GateState } from './gate';
 
@@ -397,14 +398,15 @@ describe('held parts', () => {
   });
 });
 
-// ---- first-run-fixes, task 1.3: the gate cannot be told which hands the current item needs (expected failures until task 4.1) ----
-// `setRequired` does not exist yet, so the input is built through `unknown`. The gate ignores unknown inputs, which is the behaviour the tests show.
-const setRequired = (required: readonly RequiredPartName[]): GateInput => ({ kind: 'setRequired', required }) as unknown as GateInput;
+// ---- first-run-fixes, tasks 1.3 and 4.1: the gate is told which hands the current item needs ----
+const setRequired = (required: readonly RequiredPartName[]): GateInput => ({ kind: 'setRequired', required });
 const handsFrame = (t: number, left: boolean, right: boolean): GateInput => ({
   kind: 'frame',
   t,
   parts: { ...partsOf(true), leftHand: { detected: left, confidence: left ? 1 : 0 }, rightHand: { detected: right, confidence: right ? 1 : 0 } },
-  confidence: left && right ? 1 : 0,
+  // The converter computes the frame confidence from the Required_Parts only, so a missing part that is not required does not lower it; the gate itself checks
+  // that every required part is detected.
+  confidence: 1,
   normalisable: true,
 });
 const activeWith = (required: readonly RequiredPartName[]): GateState => {
@@ -413,8 +415,8 @@ const activeWith = (required: readonly RequiredPartName[]): GateState => {
 };
 
 describe('first-run-fixes: per-item required parts in the gate', () => {
-  // repro of first-run-fixes 1.5 (flipped by task 4.1)
-  it.fails('setRequired replaces the required parts and keeps the phase', () => {
+  // Reproduction of first-run-fixes 1.5, a normal test since task 4.1.
+  it('setRequired replaces the required parts and keeps the phase', () => {
     const s = activeWith(['rightHand']);
     expect(s.phase).toBe('Active');
     const r = gateStep(s, setRequired(['leftHand', 'rightHand']));
@@ -423,9 +425,8 @@ describe('first-run-fixes: per-item required parts in the gate', () => {
     expect(r.effects).toEqual([]);
   });
 
-  // repro of first-run-fixes 1.5, 1.6 (P-F7, flipped by task 4.1): a hand the item does not need never pauses, however long it is lost.
-  // The gate ignores setRequired today, so the old list (right hand) still pauses when that hand is lost for longer than the debounce.
-  it.fails('P-F7: after setRequired to the left hand only, any loss of the right hand never pauses', () => {
+  // Reproduction of first-run-fixes 1.5, 1.6 (P-F7), a normal test since task 4.1: a hand the item does not need never pauses, however long it is lost.
+  it('P-F7: after setRequired to the left hand only, any loss of the right hand never pauses', () => {
     const run1 = fc.record({ rightDetected: fc.boolean(), frames: fc.integer({ min: 1, max: 30 }), dt: fc.integer({ min: 20, max: 60 }) });
     fc.assert(
       fc.property(fc.array(run1, { minLength: 1, maxLength: 12 }), (runs) => {
@@ -491,5 +492,103 @@ describe('first-run-fixes preservation: the gate and the required parts (clauses
         expect(requiredParts(lm, rh, mode, pen)).toEqual(expected);
       }),
     );
+  });
+});
+
+
+// ---- first-run-fixes task 4.1: P-F8 and P-F9 ----
+describe('P-F8: a required hand lost past the hold and the debounce pauses, a shorter gap does not', () => {
+  const FRAME_MS = 33;
+  const lossLimit = HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS;
+
+  /** What the converter gives the gate: the hand is held (still detected) for HAND_HOLD_MS after its last live frame, then missing. */
+  function feed(gapMs: number, extra: number): { state: GateState; effects: GateEffect[] } {
+    let s = activeWith(['rightHand']);
+    let t = CALIBRATION_HOLD_DURATION_MS + 500;
+    const lastLive = t;
+    s = gateStep(s, handsFrame(t, true, true)).state;
+    const effects: GateEffect[] = [];
+    for (let at = lastLive + FRAME_MS; at < lastLive + gapMs + extra; at += FRAME_MS) {
+      t = at;
+      const held = at - lastLive < HAND_HOLD_MS;
+      const frame: GateInput = held
+        ? { kind: 'frame', t: at, parts: { ...partsOf(true), rightHand: { detected: true, confidence: 1, held: true } }, confidence: 1, normalisable: true }
+        : handsFrame(at, true, false);
+      const r = gateStep(s, frame);
+      s = r.state;
+      effects.push(...r.effects);
+    }
+    return { state: s, effects };
+  }
+
+  it('a gap shorter than HAND_HOLD_MS + LOSS_DEBOUNCE_WINDOW_MS never pauses', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: lossLimit - FRAME_MS }), (gap) => {
+      const r = feed(gap, 0);
+      expect(r.state.phase).toBe('Active');
+      expect(r.effects.some((e) => e.type === 'pause')).toBe(false);
+    }));
+  });
+
+  it('a gap longer than the limit, plus one frame, always pauses once, and the pause names only the required hand', () => {
+    fc.assert(fc.property(fc.integer({ min: lossLimit + 1, max: lossLimit + 2000 }), (gap) => {
+      const r = feed(gap, 2 * FRAME_MS);
+      expect(r.state.phase).toBe('Paused');
+      expect(r.effects.filter((e) => e.type === 'pause')).toHaveLength(1);
+      const lastParts = { ...partsOf(true), leftHand: { detected: false, confidence: 0 }, rightHand: { detected: false, confidence: 0 } };
+      expect(lostRequiredParts(r.state.required, lastParts)).toEqual(['rightHand']);
+    }));
+  });
+});
+
+describe('P-F9: setRequired is inert', () => {
+  const requiredArb = fc.subarray(ALL, { minLength: 1 });
+  const phases = (): [string, GateState][] => [
+    ['Explaining', run(initialGate(), [launch()]).state],
+    ['Calibrating', calibrating()],
+    ['Active', active()],
+    ['Paused', paused()],
+  ];
+
+  it('keeps the phase, emits no effect, and resets the loss and hold timers', () => {
+    fc.assert(fc.property(requiredArb, fc.constantFrom(...phases()), (list, [name, state]) => {
+      const r = gateStep(state, setRequired(list));
+      expect(r.effects, name).toEqual([]);
+      expect(r.state.phase, name).toBe(state.phase);
+      expect(r.state.lowSince, name).toBeNull();
+      expect(r.state.holdSince, name).toBeNull();
+      if (name !== 'Calibrating') expect(r.state.required, name).toEqual(list);
+    }));
+  });
+
+  it('is ignored with an empty list, in Idle and in Stopped', () => {
+    for (const [name, state] of [...phases(), ['Idle', initialGate()] as [string, GateState], ['Stopped', gateStep(active(), { kind: 'leave' }).state] as [string, GateState]]) {
+      expect(gateStep(state, setRequired([])), name).toEqual({ state, effects: [] });
+    }
+    for (const state of [initialGate(), gateStep(active(), { kind: 'leave' }).state]) expect(gateStep(state, setRequired(['head']))).toEqual({ state, effects: [] });
+  });
+
+  it('never delivers, pauses or resumes by itself, whatever frame follows only through the new list', () => {
+    fc.assert(fc.property(requiredArb, (list) => {
+      const r = gateStep(active(), setRequired(list));
+      expect(r.effects.map((e) => e.type).filter((t) => ['deliver', 'pause', 'resume'].includes(t))).toEqual([]);
+    }));
+  });
+
+  it('in Calibrating the old list stays in force until ready, then the new list applies', () => {
+    const s0 = run(initialGate(), [{ kind: 'launch', needsTracking: true, required: ['rightHand'], nonCameraPath: false }, { kind: 'confirmCamera' }, { kind: 'cameraGranted' }]).state;
+    const s1 = gateStep(s0, setRequired(['leftHand'])).state;
+    expect(s1.required).toEqual(['rightHand']);
+    // The calibration is judged on the old list: a right hand alone completes it, and the left hand is not asked for.
+    const done = run(s1, [handsFrame(0, false, true), handsFrame(CALIBRATION_HOLD_DURATION_MS, false, true)]);
+    expect(done.state.phase).toBe('Active');
+    expect(done.state.required).toEqual(['leftHand']);
+    expect(done.state.pendingRequired).toBeUndefined();
+  });
+
+  it('a frame that satisfies the new list keeps the lesson Active and delivers it', () => {
+    const s = gateStep(activeWith(['rightHand']), setRequired(['leftHand'])).state;
+    const r = gateStep(s, handsFrame(CALIBRATION_HOLD_DURATION_MS + 100, true, false));
+    expect(r.state.phase).toBe('Active');
+    expect(r.effects).toEqual([{ type: 'deliver', t: CALIBRATION_HOLD_DURATION_MS + 100 }]);
   });
 });
