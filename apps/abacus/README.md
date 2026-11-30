@@ -12,11 +12,13 @@ The spec is in `.kiro/specs/app-abacus/` (`requirements.md`, `design.md`, `tasks
 
 | Way | How |
 |---|---|
-| **In the air** (camera) | Hold the right hand in front of the camera. The camera image is split into three vertical thirds, one per rod. The ones rod is on the learner's right, which is the **left** third of the unmirrored camera image. The zones cover only the lower part of the image (`zones.from` 0.35 to `zones.to` 0.95 in `lesson.json`, constants `AIR_ZONE_FROM` and `AIR_ZONE_TO`), so they stay off the face, and a fingertip outside them or on the edge between two zones moves nothing and is never a mistake. The middle of the image (y 0.5) is the beam: a fingertip above it works the upper bead, below it works the lower beads. The preview is mirrored like a mirror, so in it the ones rod is on the right of the screen. |
+| **In the air** (camera, **Air mode (beta)**, off by default) | Turn on the "Air mode (beta)" switch under the board, which asks for the camera, then hold the right hand in front of it. The camera image is split into three vertical thirds, one per rod. The ones rod is on the learner's right, which is the **left** third of the unmirrored camera image. The zones cover only the lower part of the image (`zones.from` 0.35 to `zones.to` 0.95 in `lesson.json`, constants `AIR_ZONE_FROM` and `AIR_ZONE_TO`), so they stay off the face, and a fingertip outside them or on the edge between two zones moves nothing and is never a mistake. The middle of the image (y 0.5) is the beam: a fingertip above it works the upper bead, below it works the lower beads. The preview is mirrored like a mirror, so in it the ones rod is on the right of the screen. |
 | **Touch** (phone or tablet) | Tap a bead to move it and every bead between it and the beam, or drag a bead toward or away from the beam. |
 | **Keyboard** | `Left` and `Right` choose the rod (`Left` goes to a higher rod, as drawn). `Up` pushes one lower bead to the beam, `Down` pulls one away. `B` moves the upper bead. `Enter` checks the answer. `Backspace` puts the rods back to where the Problem starts. |
 
 Every part of a lesson works with the keyboard alone and with no camera or microphone.
+
+The page opens with touch and the keyboard first: the board is the biggest thing on it (two thirds of the width on a wide screen, the full width on a phone), the key hints are visible text under it (`keyHints` in `lesson.json`), and the "Air mode (beta)" switch (`airOptIn`) sits below them. The camera, its zones and the tracking messages appear only while the switch is on. Messages (a wrong rod, a pause) appear in a strip below the board and the camera, never over them.
 
 ### How the technique is judged (mid-air only)
 

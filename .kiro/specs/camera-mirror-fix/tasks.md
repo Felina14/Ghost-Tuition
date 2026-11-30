@@ -186,15 +186,18 @@
     - _Requirements: 2.15, 2.16_
 
 - [ ] 7. Final checks
-  - [ ] 7.1 Property and reproduction audit
+  - [x] 7.1 Property and reproduction audit
     - Every `it.fails` of task 1 has been flipped (none left with a `repro of camera-mirror-fix` comment and `.fails`). P-M1 to P-M20 each exist as a passing test. Run `npm test` and `npm run build`; both pass. No lowered `numRuns`, no skipped test added.
     - _Requirements: 2.1 to 2.17, 3.1 to 3.10_
-  - [ ] 7.2 Single flip point and boundary
+    - **Result (7.1).** `tests/cameraMirrorFinal.test.ts` keeps this true: no `it.fails` is left in any test file (all task 1 reproductions were flipped in tasks 3 to 6), P-M1 to P-M20 each appear in a camera-mirror-fix test (P-M20 is the 7.2 block of the same file), the spec added no skipped or todo test and no `numRuns` under 100 (`tests/setup.ts` still sets 100). `npm test` passes (318 files, 3856 passed, 2 todo that are older than this spec: S4 and S8 in `tests/abacus-contract.test.ts`) and `npm run build` passes.
+  - [x] 7.2 Single flip point and boundary
     - The P-M6 source scan passes. `node scripts/check-boundaries.mjs` passes. No app, sign or abacus names in new `/skeleton` files. No import from `/apps` in `/skeleton`. Apps import only `skeleton/index.ts`. No `any` in public API types. No secrets, no AWS calls added.
     - _Requirements: 3.9_
-  - [ ] 7.3 Docs and steering consistency
+    - **Result (7.2).** P-M6 (`tests/singleFlipPoint.test.ts`) passes. `node scripts/check-boundaries.mjs` passes, and the same test file runs it. The four new skeleton files (`convention.ts`, `airSwitch.ts`, `statusCard.ts`, `dock.ts`) name no app, sign, rod or bead. Nothing in `/skeleton` imports from `/apps`, apps import the skeleton only through `skeleton/index`, and the new files and the public entry have no `any` type. A scan of the new files, the shell, the lesson screen and the spec's tests finds no key, secret or AWS client. No AWS call was added.
+  - [x] 7.3 Docs and steering consistency
     - `tech.md` and `theme.md` match the code (convention bullet, Paused state, dock). The abacus README matches the layout, the zone range and the hint wording. Root README mentions "Air mode (beta)" and the touch and keyboard path in one line each. The abacus-solver files are unchanged apart from calls to shared helpers (list any in the result).
     - _Requirements: 3.8, 3.10_
+    - **Result (7.3).** `tech.md` has the convention bullet and `theme.md` has the convention paragraph, the "Paused state" dock text (task 5.3) and, new here, one bullet saying an app whose camera is optional opens touch-first with the "Air mode (beta)" switch off. The abacus README now describes the touch-first page, the switch, the zone range, the zone-0-is-the-learner's-right rule and the new hint wording. The root README has one line for the touch-and-keyboard path and one for Air mode (beta). The abacus-solver files (`solver.ts`, `sumJudge.ts`, `sumParser.ts`, `messages.ts`, `types.ts`) were last written before this spec started and are unchanged. The abacus files this spec changed are `airGesture.ts` (rod from the shared zone helper), `layout.ts` (`rodAtRawX`, `rodAtRaw` call the shared helpers), `constants.ts` (`AIR_ZONE_FROM`, `AIR_ZONE_TO`), `hints.ts` (`wrongRodHint`), `rules.ts` (passes the actual rod and `displayIsMirrored()` to `wrongRodHint`, and names `bodyPart: 'rods'` for a wrong rod), `lesson.json` (`zones.from`, `zones.to`, `airOptIn`, `keyHints`) and the README. README line counts refreshed.
   - [ ] 7.4 **(needs human)** Re-run Felina's camera test on a real machine
     - Repeat the 30 Nov test: right hand at the learner's right is labelled right, drawn on the right over Ones, and selects rod 0; left hand at the left, drawn on the left over Hundreds; no "I lost your right hand" while the right hand is held up; no band or message over the face; messages below the work area; the page starts with touch and keyboard and Air mode off. Test with the preview mirrored (default). Note any mismatch against the constants.
     - Code part: none.
