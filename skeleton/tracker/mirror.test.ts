@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { bodyFrame, handFrame } from '../../tests/arbitraries';
+import { bodyFrame, handFrame, realLabel } from '../../tests/arbitraries';
 import { HAND_LABEL_MIN_SCORE } from '../constants';
 import { labelHands, toAnatomicalSide, type DetectedHand } from './hands';
 import { mirrorForPreview, readSides } from './mirror';
@@ -46,13 +46,16 @@ describe('toAnatomicalSide and labelHands', () => {
   const pts = Array.from({ length: 21 }, () => ({ x: 0.1, y: 0.2, z: 0.3 }));
   const hand = (label: 'Left' | 'Right', score: number): DetectedHand => ({ label, score, landmarks: pts });
 
-  it('swaps the label because the video is un-mirrored', () => {
-    expect(toAnatomicalSide('Left')).toBe('right');
-    expect(toAnatomicalSide('Right')).toBe('left');
+  // camera-mirror-fix 3.3: rewritten. The old test pinned the swap ("Left" is the learner's right). The conversion now follows the one constant
+  // HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT (false: the label names the learner's own hand), because Felina's real camera test showed the swap inverted a real
+  // right hand. The expected sides are read from the constant, so a retest that flips it needs no change here.
+  it('converts the label with the one constant: a real hand\'s label (`realLabel`) is that hand\'s own side', () => {
+    expect(toAnatomicalSide(realLabel('right'))).toBe('right');
+    expect(toAnatomicalSide(realLabel('left'))).toBe('left');
   });
 
   it('labels a clear hand and applies the score as visibility', () => {
-    const h = labelHands([hand('Left', 0.9)]);
+    const h = labelHands([hand(realLabel('right'), 0.9)]);
     expect(h.left).toBeUndefined();
     expect(h.right).toHaveLength(21);
     expect(h.right?.[0]).toEqual({ x: 0.1, y: 0.2, z: 0.3, visibility: 0.9 });
@@ -60,8 +63,8 @@ describe('toAnatomicalSide and labelHands', () => {
 
   // Rewritten by hand-overlap-tracking task 4: two hands with the same label are both kept (placed by position), not both omitted.
   it('omits a lone low-score hand (boundary is inclusive) and keeps both hands of a duplicate label', () => {
-    expect(labelHands([hand('Right', HAND_LABEL_MIN_SCORE - 0.01)])).toEqual({});
-    expect(labelHands([hand('Right', HAND_LABEL_MIN_SCORE)]).left).toBeDefined();
+    expect(labelHands([hand(realLabel('left'), HAND_LABEL_MIN_SCORE - 0.01)])).toEqual({});
+    expect(labelHands([hand(realLabel('left'), HAND_LABEL_MIN_SCORE)]).left).toBeDefined();
     const dup = labelHands([hand('Left', 0.95), hand('Left', 0.95)]);
     expect(dup.left).toBeDefined();
     expect(dup.right).toBeDefined();

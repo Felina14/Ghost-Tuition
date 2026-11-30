@@ -83,23 +83,27 @@
     - **Result (2.6).** `skeleton/manifest/mirrorGolden.test.ts` with `tests/fixtures/manifestZones.golden.json` (printed before any change): print is byte-identical and round-trips, `iconn`, `colour` (root and zones) and an item field are still `Unknown field` errors, and `scripts/check-boundaries.mjs` passes. `tests/lessonsLoad.test.ts` already passes for all four apps. README line counts refreshed (skeleton 54100, abacus 6170).
 
 - [ ] 3. The convention module and the hand labels (fixes bug 2; base for bugs 1 and 3)
-  - [ ] 3.1 Constants
+  - [x] 3.1 Constants
     - Add to `skeleton/constants.ts`, each with a rationale comment from `design.md`: `MIRRORED_PREVIEW`, `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT`, `SIDE_BORDER_TOLERANCE`, `ZONE_RANGE_MIN_HEIGHT`, `ZONE_FACE_SAFE_TOP`, `HAND_ANCHOR_MARGIN_UNITS`, `STREAM_ASPECT_FALLBACK`, `STREAM_ASPECT_MIN`, `STREAM_ASPECT_MAX`, `STATUS_CARD_MAX_HEIGHT_RATIO`, `BOARD_MIN_WIDTH_RATIO`. `PAUSE_BANNER_MAX_HEIGHT_RATIO` is unchanged. Extend the existing constants test so each has a rationale comment and a value in range.
     - Replace the local fallback in the task 1.5 test with the real constant.
     - _Requirements: 2.1, 2.4, 2.5, 2.11, 2.13, 2.15_
-  - [ ] 3.2 Implement `skeleton/tracker/convention.ts` (pure)
+    - **Result (3.1).** The 11 constants are in `skeleton/constants.ts` with rationale comments; `PAUSE_BANNER_MAX_HEIGHT_RATIO` is unchanged (0.2). `skeleton/constants.test.ts` checks each value's range and comment. The 1.5 test now imports the real `ZONE_FACE_SAFE_TOP`.
+  - [x] 3.2 Implement `skeleton/tracker/convention.ts` (pure)
     - Replace the stub with the real functions from `design.md`: `toDisplayX`, `sideOfRawX`, `sideOfDisplayX`, `zoneIndexAtRawX`, `displayBand`, `frameRect`, `rawXToBoxX`, `zoneAt`. A point within `SIDE_BORDER_TOLERANCE` of a side or zone edge gives `null`. Header comment states the convention in full (raw frame, displayed frame, side, zone 0 is the learner's right). Export through `skeleton/index.ts` (named exports, typed `Side`, `FrameRect`, `ZoneRange`).
     - Unit tests for the edges (0, 1/3, 2/3, 0.5, 1), `displayBand` for 1 to `ZONE_MAX_BANDS` bands, and `frameRect` for narrow, wide and equal aspects.
     - **P-M4** (independent reference table, written by hand, not computed from the code), **P-M7** (borders are undecided), **P-M8** property part (box-space edges equal `rawXToBoxX` of the raw edges, 1e-9, any aspects, either mirror setting).
     - _Requirements: 2.1, 2.7, 2.8, 2.17_
-  - [ ] 3.3 Fix the hand label
+    - **Result (3.2).** `skeleton/tracker/convention.ts` is real and exported from `skeleton/index.ts` (eight functions, types `FrameRect` and `ZoneRange`; `publicApi.test.ts` lists them). `skeleton/tracker/convention.test.ts` has the edge unit tests, `displayBand` for 1 to 8 bands, `frameRect`, `zoneAt`, P-M4 (a hand-written table of 14 rows), P-M7 and the property part of P-M8. All passed on the first run except one test bug (an arrow returning the assertion to fast-check), fixed in the test.
+  - [x] 3.3 Fix the hand label
     - In `skeleton/tracker/hands.ts`, `toAnatomicalSide` reads `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT` (`false`: `Left` is `left`). Keep it the only place the label is converted. Update the comments in `hands.ts`. Rewrite the two existing single-hand tests that encoded the swap to the new constant, with a comment giving the reason and a pointer to this spec. They are the only existing tests that may change.
     - Flip the task 1.2 tests (remove `.fails`). Add **P-M5** as a passing property.
     - Add a one-line "Superseded by camera-mirror-fix" note to skeleton-core decision 6 and to `hand-overlap-tracking/design.md` line 43 (these two edits only).
     - _Requirements: 1.4, 1.5, 1.6, 2.4, 2.5, 2.6_
-  - [ ] 3.4 Document the convention in steering
+    - **Result (3.3).** `toAnatomicalSide` follows `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT` (false: no swap) and is still the only place the label is converted. The task 1.2 reproductions and the 1.3 reproduction that goes through the converter are flipped; the two forced-wrong-label overlay tests and the two unmirrored P-M1/P-M2 cases stay expected failures until task 4.2. More than two existing tests encoded the swap through single-hand fixtures, so they were moved to a new test helper `realLabel(side)` in `tests/arbitraries.ts`, which reads the constant (`convert`, `convertHands`, `resolveHands`, `hands`, `mirror` and `tracker` tests): a retest that flips the constant then needs no fixture change. Notes added to skeleton-core decision 6 and hand-overlap-tracking design line 43. README line counts refreshed.
+  - [x] 3.4 Document the convention in steering
     - Add a short bullet to `.kiro/steering/tech.md` "Conventions" and a pointer in `theme.md` "Layout" (raw frame, mirrored preview, zone 0 and rod 0 are the learner's right, one helper module, no other flips). No other steering change in this task.
     - _Requirements: 2.1_
+    - **Result (3.4).** One bullet in `tech.md` "Conventions" and one paragraph in `theme.md` "Layout". No other steering change.
   - [ ] 3.5 **(needs human)** Re-check the label orientation on a real camera
     - Hold the right hand alone, then the left alone, then both, with no pose. Labels must match the real hands and "I lost your right hand" must show only when the right hand is out of view. If labels are inverted, flip `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT` (one line) and re-run `npm test`. Record the result in the constant's comment.
     - Code part: none.

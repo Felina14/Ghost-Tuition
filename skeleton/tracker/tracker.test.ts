@@ -11,7 +11,7 @@ import { createTracker, type TrackerConfig } from './tracker';
 import { createGateRunner, type DeliveredFrame } from './runner';
 import { setDiagnosticSink } from '../diagnostic';
 import { HAND_HOLD_MS, NO_HANDS } from '../../tests/fixtures/handTestSupport';
-import { handResultOfSynthetic, syntheticHand } from '../../tests/arbitraries';
+import { handResultOfSynthetic, realLabel, syntheticHand } from '../../tests/arbitraries';
 
 // ---- Fakes: no camera, no models, no timers ---------------------------------------------------
 
@@ -52,7 +52,7 @@ function world(opts: { camera?: 'ok' | 'denied' | 'none' | 'broken'; modelsFail?
   const log = { opened: [] as CameraConstraints[], stopped: 0, created: [] as string[], closed: [] as string[], effects: [] as GateEffect[], delivered: [] as DeliveredFrame[], errors: [] as string[], perf: [] as string[] };
   const results: { pose: PoseResultLike; hands: HandResultLike; face: FaceResultLike } = {
     pose: goodPose,
-    hands: { landmarks: [handPts, handPts.map((p) => ({ ...p, x: p.x + 0.3 }))], handedness: [[{ categoryName: 'Left', score: 0.95 }], [{ categoryName: 'Right', score: 0.95 }]] },
+    hands: { landmarks: [handPts, handPts.map((p) => ({ ...p, x: p.x + 0.3 }))], handedness: [[{ categoryName: realLabel('right'), score: 0.95 }], [{ categoryName: realLabel('left'), score: 0.95 }]] },
     face: { faceLandmarks: [Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.3, z: 0 }))] },
   };
   const camera: CameraSource = {
@@ -560,8 +560,8 @@ describe('camera stream for the preview (visual-design 5.2)', () => {
 describe('first-run-fixes: required hands per item in the tracker', () => {
   const handConfig: TrackerConfig = { declared: ['hands'], mode: 'hand', nonCameraPath: false };
 
-  // Reproduction of first-run-fixes 1.5, 1.6, a normal test since task 4.3. The fake's first hand is labelled "Left", which is the learner's right hand
-  // (the swapped-label rule), so dropping it loses the anatomical right hand while the left stays live.
+  // Reproduction of first-run-fixes 1.5, 1.6, a normal test since task 4.3. The fake's first hand is the learner's right hand (the image's left, labelled
+  // with `realLabel('right')`; camera-mirror-fix 3.3 removed the old swap), so dropping it loses the anatomical right hand while the left stays live.
   it('an item that needs only the left hand is not paused when the right hand is lost for two seconds', async () => {
     const w = world();
     const t = w.make(handConfig);
@@ -591,7 +591,7 @@ describe('first-run-fixes: required hands per item in the tracker', () => {
     expect(t.state().phase).toBe('Active');
     if (setHands) t.setRequiredHands?.(['left']);
     const both = w.results.hands;
-    w.results.hands = { landmarks: both.landmarks, handedness: [[{ categoryName: 'Left', score: 0.3 }], both.handedness[1] ?? []] };
+    w.results.hands = { landmarks: both.landmarks, handedness: [[{ categoryName: realLabel('right'), score: 0.3 }], both.handedness[1] ?? []] };
     let now = CALIBRATION_HOLD_DURATION_MS;
     for (let i = 0; i < 60; i++) w.scheduler.emit((now += 33));
     return { w, t };
@@ -627,9 +627,9 @@ describe('first-run-fixes: required hands per item in the tracker', () => {
 
 // ---- camera-mirror-fix, task 1.2: bug 2, "I lost your right hand" while the right hand is held up ---------------------------------------------
 describe('camera-mirror-fix: the required right hand is seen as the right hand', () => {
-  // repro of camera-mirror-fix 1.5. Calibrate with both real hands, lose them for longer than HAND_CONTINUITY_MAX_AGE_MS so continuity cannot help, then hold
+  // repro of (fixed by task 3.3) camera-mirror-fix 1.5. Calibrate with both real hands, lose them for longer than HAND_CONTINUITY_MAX_AGE_MS so continuity cannot help, then hold
   // up the real right hand alone. With no pose wrist the label decides, and today it swaps, so the right hand never counts and the lesson stays paused.
-  it.fails('a real right hand held up alone resumes the lesson (requiredHands: right)', async () => {
+  it('a real right hand held up alone resumes the lesson (requiredHands: right)', async () => {
     const w = world();
     const t = w.make({ declared: ['hands'], mode: 'hand', requiredHands: ['right'], nonCameraPath: false });
     t.launch();

@@ -1,4 +1,5 @@
 import {
+  HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT,
   HAND_ASSIGN_MARGIN,
   HAND_CONTINUITY_MAX_AGE_MS,
   HAND_CONTINUITY_MAX_DX,
@@ -9,16 +10,21 @@ import {
 } from '../constants';
 import type { HandFlag, HandFlags, HandsOf, Landmark, Point3, Side } from '../types/frame';
 
-/** MediaPipe's handedness label, which assumes a mirrored (selfie) image. */
+/** MediaPipe's handedness label ("Left" or "Right") for one detected hand. */
 export type HandednessLabel = 'Left' | 'Right';
 
 /**
- * The tracker feeds the un-mirrored video, so MediaPipe's label is the opposite of the learner's
- * anatomical side ("Left" -> right). This is the only place the swap happens; the preview mirror
- * never touches it (design.md, "Landmark labelling").
+ * The learner's own side for a MediaPipe label. This is the only place the label is converted, and it follows the one constant
+ * HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT (camera-mirror-fix). With the constant false the label names the subject's own hand
+ * ("Left" is the learner's left), which is the literal reading of the MediaPipe documentation and what Felina's first real camera
+ * test showed: the old swap made a real right hand arrive as `left`. The two-hand position rule below (the larger wrist x is the
+ * left hand in the un-mirrored image) agrees with this orientation. The preview mirror never touches it. (needs human) Re-check on a
+ * real camera; flip the constant if a retest disagrees.
  */
 export function toAnatomicalSide(label: HandednessLabel): Side {
-  return label === 'Left' ? 'right' : 'left';
+  const left: Side = HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT ? 'right' : 'left';
+  const right: Side = HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT ? 'left' : 'right';
+  return label === 'Left' ? left : right;
 }
 
 export interface DetectedHand {
@@ -156,7 +162,7 @@ export function boxIou(a: readonly Point3[], b: readonly Point3[], aspect: numbe
  * 2. Previous frame: the last live wrist of a side, younger than HAND_CONTINUITY_MAX_AGE_MS, within HAND_CONTINUITY_MAX_DX
  *    horizontally.
  * 3. Two hands nothing else could place: the larger wrist x is the anatomical left hand (un-mirrored image). A single hand: the
- *    swapped label, only when its score is at least HAND_LABEL_MIN_SCORE and the side is free; otherwise it is omitted.
+ *    label's own side (`toAnatomicalSide`), only when its score is at least HAND_LABEL_MIN_SCORE and the side is free; otherwise it is omitted.
  *
  * Two hands with the same label are both flagged `duplicate-label`; two live hands whose boxes have IoU of at least
  * HAND_OVERLAP_IOU are both flagged `overlap` (which wins over `duplicate-label`). More than two detections keep the two with the
@@ -208,7 +214,7 @@ export function resolveHands(detected: readonly DetectedHand[], context: HandRes
     for (const [h, s] of r.pairs) assigned.set(h, s);
   }
 
-  // Tier 3: horizontal order for two hands, the swapped label for one.
+  // Tier 3: horizontal order for two hands, the label's own side for one.
   const rest = unassigned();
   if (rest.length === 2 && free().length === 2) {
     const [a, b] = rest as [number, number];

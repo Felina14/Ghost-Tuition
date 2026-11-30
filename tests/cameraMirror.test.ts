@@ -47,9 +47,12 @@ function drawnFraction(hand: ReturnType<typeof syntheticHand>, mirror: boolean):
 }
 
 describe('camera-mirror-fix: a hand at the learner\'s side is drawn, labelled and mapped to a rod consistently', () => {
+  // The mirrored cases pass since task 3.3 (the label is right, so the label-placed overlay is on the right half). The unmirrored cases stay expected
+  // failures until task 4.2 anchors the overlay at the wrist: today the overlay is placed by label and ignores the preview setting.
+  const caseIt = (mirror: boolean): typeof it => (mirror ? it : (it.fails as typeof it));
   for (const mirror of [true, false]) {
     // repro of camera-mirror-fix 1.1, 1.4 (P-M1): right hand at the learner's right. Mirrored: right half of the overlay. Unmirrored: left half.
-    it.fails(`P-M1: a right hand at raw x 0.2 (preview mirrored: ${mirror}) is labelled right, drawn on the ${mirror ? 'right' : 'left'} and selects rod 0`, () => {
+    caseIt(mirror)(`P-M1: a right hand at raw x 0.2 (preview mirrored: ${mirror}) is labelled right, drawn on the ${mirror ? 'right' : 'left'} and selects rod 0`, () => {
       const hand = syntheticHand('right', 0.2, 0.6);
       const { fraction, label } = drawnFraction(hand, mirror);
       expect(label).toBe('right');
@@ -58,7 +61,7 @@ describe('camera-mirror-fix: a hand at the learner\'s side is drawn, labelled an
     });
 
     // repro of camera-mirror-fix 1.1, 1.4 (P-M2): left hand at the learner's left. Mirrored: left half. Unmirrored: right half. Rod 2 (hundreds).
-    it.fails(`P-M2: a left hand at raw x 0.8 (preview mirrored: ${mirror}) is labelled left, drawn on the ${mirror ? 'left' : 'right'} and selects rod 2`, () => {
+    caseIt(mirror)(`P-M2: a left hand at raw x 0.8 (preview mirrored: ${mirror}) is labelled left, drawn on the ${mirror ? 'left' : 'right'} and selects rod 2`, () => {
       const hand = syntheticHand('left', 0.8, 0.6);
       const { fraction, label } = drawnFraction(hand, mirror);
       expect(label).toBe('left');

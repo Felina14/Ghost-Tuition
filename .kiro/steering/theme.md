@@ -65,6 +65,8 @@ Rules:
 
 Direction (spec: `.kiro/specs/immersive-ui`): Ghost Tuition is a night scene you walk into, not a form. Product name in all user-facing text is "Ghost Tuition". Each app has its own full-screen hash route (`#/abacus`, `#/sign`, `#/ghostwriter`, `#/braille`, `#/author`); the Hub (`#/`) shows no app UI. Browser back works.
 
+Left and right on the stage follow one convention (see `tech.md`, "One coordinate convention"): the preview is mirrored like a mirror, the learner's right hand is on the right, and zone 0 / rod 0 ("ones") is the learner's right. Video, overlay, zone bands, rod order and hand labels must all agree with what the learner sees.
+
 - Full-height stage (`min-height: 100dvh`), content centred, max width about 1280px, generous padding. No controls stacked in the top-left corner on a bare page.
 - **Top bar:** Ghost Tuition logo (small skull SVG) + app name on the left; the candle/pumpkin progress row in the middle of a lesson; small icon-and-label controls on the right: Motion on/off, voice on/off, pause, Tools, Settings, back. Each has an accessible name and a visible label or tooltip, a 44px minimum hit area, and a toggle state shown with `aria-pressed` and an icon change (not colour alone).
 - **One interactive stage per lesson** (replaces the old two panels). A single large rounded stage (`--radius-lg`, `--bg-panel`, `--shadow-soft`):

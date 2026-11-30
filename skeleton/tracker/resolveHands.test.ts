@@ -27,11 +27,11 @@ describe('resolveHands tier 1: pose wrists', () => {
 
   it('matches a hand at HAND_POSE_WRIST_MAX_DIST - 0.01 by pose, and not at + 0.01 (then the label decides)', () => {
     const only = { right: { x: 0.3, y: 0.5 } };
-    // The label says "anatomical left" ("Right"), the pose wrist says right.
-    const near = resolveHands([det('Right', 0.95, 0.3 + HAND_POSE_WRIST_MAX_DIST - 0.01)], { ...CTX, poseWrists: only });
+    // The label says the learner's left hand ("Left"; camera-mirror-fix 3.3 removed the swap), the pose wrist says right.
+    const near = resolveHands([det('Left', 0.95, 0.3 + HAND_POSE_WRIST_MAX_DIST - 0.01)], { ...CTX, poseWrists: only });
     expect(near.hands.right).toBeDefined();
     expect(near.hands.left).toBeUndefined();
-    const far = resolveHands([det('Right', 0.95, 0.3 + HAND_POSE_WRIST_MAX_DIST + 0.01)], { ...CTX, poseWrists: only });
+    const far = resolveHands([det('Left', 0.95, 0.3 + HAND_POSE_WRIST_MAX_DIST + 0.01)], { ...CTX, poseWrists: only });
     expect(far.hands.left).toBeDefined();
     expect(far.hands.right).toBeUndefined();
   });
@@ -52,8 +52,8 @@ describe('resolveHands tier 1: pose wrists', () => {
   it('uses the aspect: a horizontal gap counts as image width times aspect', () => {
     const w = { right: { x: 0.3, y: 0.5 } };
     // 0.1 apart in x: 0.1 at aspect 1 (inside), 0.16 at aspect 1.6 (outside).
-    expect(resolveHands([det('Right', 0.95, 0.4)], { aspect: 1, t: 0, poseWrists: w }).hands.right).toBeDefined();
-    expect(resolveHands([det('Right', 0.95, 0.4)], { aspect: 1.6, t: 0, poseWrists: w }).hands.right).toBeUndefined();
+    expect(resolveHands([det('Left', 0.95, 0.4)], { aspect: 1, t: 0, poseWrists: w }).hands.right).toBeDefined();
+    expect(resolveHands([det('Left', 0.95, 0.4)], { aspect: 1.6, t: 0, poseWrists: w }).hands.right).toBeUndefined();
   });
 });
 
@@ -77,15 +77,15 @@ describe('resolveHands tier 2: the previous frame', () => {
 
   it('ignores a previous position more than HAND_CONTINUITY_MAX_DX away horizontally', () => {
     const one = { left: { wrist: { x: 0.3, y: 0.5 }, t: 900 } };
-    const near = resolveHands([det('Left', 0.9, 0.3 + HAND_CONTINUITY_MAX_DX - 0.01)], { ...CTX, previous: one });
-    expect(near.hands.left).toBeDefined(); // by continuity, although the label says anatomical right
-    const far = resolveHands([det('Left', 0.9, 0.3 + HAND_CONTINUITY_MAX_DX + 0.01)], { ...CTX, previous: one });
+    const near = resolveHands([det('Right', 0.9, 0.3 + HAND_CONTINUITY_MAX_DX - 0.01)], { ...CTX, previous: one });
+    expect(near.hands.left).toBeDefined(); // by continuity, although the label says the learner's right hand
+    const far = resolveHands([det('Right', 0.9, 0.3 + HAND_CONTINUITY_MAX_DX + 0.01)], { ...CTX, previous: one });
     expect(far.hands.right).toBeDefined(); // by label
     expect(far.hands.left).toBeUndefined();
   });
 
   it('is only used for hands the pose did not place', () => {
-    const r = resolveHands([det('Left', 0.9, 0.7), det('Left', 0.9, 0.3)], { ...CTX, poseWrists: { left: { x: 0.7, y: 0.5 } }, previous });
+    const r = resolveHands([det('Left', 0.9, 0.7), det('Right', 0.9, 0.3)], { ...CTX, poseWrists: { left: { x: 0.7, y: 0.5 } }, previous });
     expect(r.hands.left?.[0]?.x).toBeCloseTo(0.7, 9);
     expect(r.hands.right?.[0]?.x).toBeCloseTo(0.3, 9);
   });
@@ -100,20 +100,20 @@ describe('resolveHands tier 3: horizontal order and the label', () => {
     }
   });
 
-  it('with identical wrists the first hand keeps the side of its own (swapped) label', () => {
+  it('with identical wrists the first hand keeps the side of its own label', () => {
     const r = resolveHands([det('Right', 0.95, 0.4), det('Right', 0.95, 0.4)], CTX);
     expect(r.hands.left).toBeDefined();
     expect(r.hands.right).toBeDefined();
   });
 
-  it('a single hand follows the swapped label when its score is at least HAND_LABEL_MIN_SCORE, and is omitted below', () => {
-    expect(resolveHands([det('Left', HAND_LABEL_MIN_SCORE, 0.4)], CTX).hands.right).toBeDefined();
-    expect(resolveHands([det('Right', HAND_LABEL_MIN_SCORE, 0.4)], CTX).hands.left).toBeDefined();
+  it('a single hand follows its own label (no swap; camera-mirror-fix 3.3) when its score is at least HAND_LABEL_MIN_SCORE, and is omitted below', () => {
+    expect(resolveHands([det('Right', HAND_LABEL_MIN_SCORE, 0.4)], CTX).hands.right).toBeDefined();
+    expect(resolveHands([det('Left', HAND_LABEL_MIN_SCORE, 0.4)], CTX).hands.left).toBeDefined();
     expect(resolveHands([det('Left', HAND_LABEL_MIN_SCORE - 0.001, 0.4)], CTX).hands).toEqual({});
   });
 
   it('a second hand whose label side is already taken is omitted', () => {
-    const r = resolveHands([det('Left', 0.9, 0.7), det('Left', 0.9, 0.3)], { ...CTX, poseWrists: { right: { x: 0.7, y: 0.5 } } });
+    const r = resolveHands([det('Left', 0.9, 0.7), det('Right', 0.9, 0.3)], { ...CTX, poseWrists: { right: { x: 0.7, y: 0.5 } } });
     expect(r.hands.right?.[0]?.x).toBeCloseTo(0.7, 9);
     expect(r.hands.left).toBeUndefined();
   });
@@ -196,7 +196,7 @@ describe('resolveHands invariants', () => {
   });
 
   it('sets each landmark visibility to the hand score clamped to 0..1', () => {
-    const r = resolveHands([det('Left', 1.4, 0.3)], CTX);
+    const r = resolveHands([det('Right', 1.4, 0.3)], CTX);
     expect(r.hands.right?.every((p) => p.visibility === 1)).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HAND_HOLD_MS, HAND_OVERLAP_SETTLE_MS, NO_HANDS, handResultOf, poseWithWrists } from '../../tests/fixtures/handTestSupport';
+import { realLabel } from '../../tests/arbitraries';
 import type { LandmarkerName } from '../types/frame';
 import { requiredParts } from './confidence';
 import { createFrameConverter, toLandmarkFrame, EMPTY_HAND_TRACK, convertFrame } from './convert';
@@ -7,20 +8,21 @@ import { createFrameConverter, toLandmarkFrame, EMPTY_HAND_TRACK, convertFrame }
 // hand-overlap-tracking, task 4.4: held parts, hand flags, the settle rule and the per-stream converter.
 const HANDS: LandmarkerName[] = ['hands'];
 const base = { aspect: 4 / 3, declared: HANDS, required: requiredParts(HANDS, undefined, 'hand') };
-const apart = handResultOf({ label: 'Right', score: 0.95, x: 0.6 }, { label: 'Left', score: 0.95, x: 0.1 });
-const overlapping = handResultOf({ label: 'Right', score: 0.95, x: 0.5 }, { label: 'Left', score: 0.95, x: 0.52 });
+// Real labels (camera-mirror-fix 3.3): the learner's left hand is on the image's right (large x), the right hand on its left.
+const apart = handResultOf({ label: realLabel('left'), score: 0.95, x: 0.6 }, { label: realLabel('right'), score: 0.95, x: 0.1 });
+const overlapping = handResultOf({ label: realLabel('right'), score: 0.95, x: 0.5 }, { label: realLabel('left'), score: 0.95, x: 0.52 });
 
 describe('createFrameConverter', () => {
   it('holds a missing hand for HAND_HOLD_MS, marks the part held and counts it as detected', () => {
     const convert = createFrameConverter();
     const live = convert({ ...base, t: 1000, hands: apart });
-    const held = convert({ ...base, t: 1000 + HAND_HOLD_MS - 1, hands: handResultOf({ label: 'Left', score: 0.95, x: 0.1 }) });
+    const held = convert({ ...base, t: 1000 + HAND_HOLD_MS - 1, hands: handResultOf({ label: realLabel('right'), score: 0.95, x: 0.1 }) });
     expect(held.hands?.left).toEqual(live.hands?.left);
     expect(held.parts.leftHand).toEqual({ detected: true, confidence: 0.95, held: true });
     expect(held.parts.rightHand.held).toBeUndefined();
     expect(held.handFlags).toEqual({ left: 'held' });
     expect(held.lowConfidence).toBe(false);
-    const gone = convert({ ...base, t: 1000 + HAND_HOLD_MS, hands: handResultOf({ label: 'Left', score: 0.95, x: 0.1 }) });
+    const gone = convert({ ...base, t: 1000 + HAND_HOLD_MS, hands: handResultOf({ label: realLabel('right'), score: 0.95, x: 0.1 }) });
     expect(gone.hands?.left).toBeUndefined();
     expect(gone.parts.leftHand).toEqual({ detected: false, confidence: 0 });
     expect(gone.handFlags).toBeUndefined();
@@ -67,7 +69,7 @@ describe('createFrameConverter', () => {
     const convert = createFrameConverter();
     convert({ ...base, t: 0, hands: apart });
     // Only one hand is seen, with the label that would put it on the other side.
-    const f = convert({ ...base, t: 33, hands: handResultOf({ label: 'Right', score: 0.95, x: 0.12 }) });
+    const f = convert({ ...base, t: 33, hands: handResultOf({ label: realLabel('left'), score: 0.95, x: 0.12 }) });
     expect(f.hands?.right?.[0]?.x).toBeCloseTo(0.12, 9); // continuity: this is the hand that was at x = 0.1 (anatomical right)
     expect(f.hands?.left?.[0]?.x).toBeCloseTo(0.6, 9); // the other hand is held
   });

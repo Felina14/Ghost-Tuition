@@ -29,4 +29,5 @@
 - ES modules, TypeScript strict mode, no `any` in `/skeleton` public API types.
 - Pure functions for all judging logic so they are testable without a camera.
 - Landmarks are normalised (translation and uniform-scale invariant, relative to shoulders) before any checker sees them.
+- **One coordinate convention** (`skeleton/tracker/convention.ts`, camera-mirror-fix). Raw frame = what the tracker sees, not mirrored: the learner's right hand is on the image's left. Displayed frame = the mirrored preview: `xDisplay = 1 - xRaw`, so the learner's right hand is on the right of the preview. Sides are the learner's own and never change with the preview. Zone 0 (rod 0, "ones") is the learner's right. Only `convention.ts` flips `x` for a landmark, band or rod; every consumer calls its helpers. A point near a side or zone edge is undecided (`null`), never a mistake. MediaPipe's hand label is converted in one place (`toAnatomicalSide`) by the constant `HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT`.
 - License: MIT.

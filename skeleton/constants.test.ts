@@ -296,6 +296,31 @@ describe('constants', () => {
     }
   });
 
+  it('has the camera-mirror-fix constants with documented values in range, each with a rationale comment (camera-mirror-fix 3.1)', () => {
+    expect(c.MIRRORED_PREVIEW).toBe(true);
+    expect(c.HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT).toBe(false);
+    expect(c.SIDE_BORDER_TOLERANCE).toBeGreaterThan(0.01); // wrist jitter is about 0.005 to 0.01 of the frame width
+    expect(c.SIDE_BORDER_TOLERANCE).toBeLessThan(1 / 3 / 2); // far under half a zone, so a zone keeps a decided middle
+    expect(c.ZONE_RANGE_MIN_HEIGHT).toBeGreaterThan(0);
+    expect(c.ZONE_RANGE_MIN_HEIGHT).toBeLessThanOrEqual(0.5);
+    expect(c.ZONE_FACE_SAFE_TOP).toBeGreaterThan(0);
+    expect(c.ZONE_FACE_SAFE_TOP).toBeLessThan(0.5);
+    expect(c.HAND_ANCHOR_MARGIN_UNITS).toBeGreaterThan(0);
+    expect(c.STREAM_ASPECT_MIN).toBeLessThan(c.STREAM_ASPECT_FALLBACK);
+    expect(c.STREAM_ASPECT_FALLBACK).toBeLessThan(c.STREAM_ASPECT_MAX);
+    expect(c.STATUS_CARD_MAX_HEIGHT_RATIO).toBeGreaterThan(0);
+    expect(c.STATUS_CARD_MAX_HEIGHT_RATIO).toBeLessThanOrEqual(c.PAUSE_BANNER_MAX_HEIGHT_RATIO);
+    expect(c.BOARD_MIN_WIDTH_RATIO).toBeGreaterThan(0.5);
+    expect(c.BOARD_MIN_WIDTH_RATIO).toBeLessThan(1);
+    expect(c.PAUSE_BANNER_MAX_HEIGHT_RATIO).toBe(0.2); // unchanged
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    for (const name of ['MIRRORED_PREVIEW', 'HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT', 'SIDE_BORDER_TOLERANCE', 'ZONE_RANGE_MIN_HEIGHT', 'ZONE_FACE_SAFE_TOP', 'HAND_ANCHOR_MARGIN_UNITS', 'STREAM_ASPECT_FALLBACK', 'STREAM_ASPECT_MIN', 'STREAM_ASPECT_MAX', 'STATUS_CARD_MAX_HEIGHT_RATIO', 'BOARD_MIN_WIDTH_RATIO']) {
+      const at = lines.findIndex((l) => l.startsWith(`export const ${name} `));
+      expect(at, name).toBeGreaterThan(0);
+      expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 80, name).toBe(true);
+    }
+  });
+
   it('has the sources constants with documented values (abacus-solver design.md)', () => {
     expect(c.MAX_SOURCES).toBe(20);
     expect(c.MAX_SOURCE_FIELD_CHARS).toBe(300);

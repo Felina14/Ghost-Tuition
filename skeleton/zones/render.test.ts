@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ZONE_FACE_SAFE_TOP } from '../constants';
 import { renderZoneGuide } from './render';
 
 // S3, task 17.3: the drawn guide.
@@ -71,8 +72,6 @@ describe('S3: the zone guide styles', () => {
 // ---- camera-mirror-fix, task 1.5: bug 4, the zone grid covers the face ----
 // The `zones` above are the same three bands and beam line the abacus manifest declares, so this is the real shape without naming an App here.
 // Expected failure until task 4.4: bands get a vertical range (`from`, `to`) and start below the face.
-// Local stand-in for `ZONE_FACE_SAFE_TOP` until the constant exists (task 3.1): the head and face fill the top of the frame down to about this fraction.
-const ZONE_FACE_SAFE_TOP = 0.3;
 describe('camera-mirror-fix: the zone guide stays off the face', () => {
   // repro of camera-mirror-fix 1.10 (P-M14)
   it.fails('no band starts above the face-safe line (it starts in the lower part of the frame)', () => {

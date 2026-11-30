@@ -32,8 +32,8 @@ function rawFrameWith(key: 'left' | 'right', h: SyntheticHand): LandmarkFrame {
 }
 
 describe('camera-mirror-fix: the hand overlay follows the hand (hand mode)', () => {
-  // repro of camera-mirror-fix 1.1: a real right hand at the learner's right (raw x 0.2, so the right of the mirrored preview), through the real converter.
-  it.fails('a real right hand at raw x 0.2 is drawn in the right half of the mirrored overlay', () => {
+  // repro of camera-mirror-fix 1.1, fixed by task 3.3 (the label): a real right hand at the learner's right (raw x 0.2, so the right of the mirrored preview), through the real converter.
+  it('a real right hand at raw x 0.2 is drawn in the right half of the mirrored overlay', () => {
     const frame = toLandmarkFrame({ t: 100, aspect: 4 / 3, declared: ['hands'], required: requiredParts(['hands'], ['right'], 'hand'), hands: handResultOfSynthetic(syntheticHand('right', 0.2, 0.6)) });
     expect(drawnCentreX(frame, true)).toBeGreaterThan(0);
   });

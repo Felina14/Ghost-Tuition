@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT } from '../skeleton/constants';
 import type { HandsOf, Landmark, LandmarkFrame, Point3, RequiredPartName } from '../skeleton/types/frame';
 
 const coord = fc.double({ min: -1, max: 2, noNaN: true, noDefaultInfinity: true });
@@ -122,7 +123,7 @@ export interface SyntheticHand {
   readonly side: 'left' | 'right';
   readonly xRaw: number;
   readonly yRaw: number;
-  /** The MediaPipe label of this real hand for the un-mirrored feed: the label names the subject's own hand (design.md, "Bug 2"). */
+  /** The MediaPipe label of this real hand for the un-mirrored feed (see `realLabel`). */
   readonly label: 'Left' | 'Right';
   readonly score: number;
   readonly landmarks: { x: number; y: number; z: number }[];
@@ -135,7 +136,7 @@ export function syntheticHand(side: 'left' | 'right', xRaw: number, yRaw: number
     if (i === 9) return { x: xRaw, y: yRaw - 0.025, z: 0 };
     return { x: xRaw + ((i % 5) - 2) * 0.005, y: yRaw - 0.02 - (i % 4) * 0.002, z: 0 };
   });
-  return { side, xRaw, yRaw, label: side === 'left' ? 'Left' : 'Right', score: 0.95, landmarks };
+  return { side, xRaw, yRaw, label: realLabel(side), score: 0.95, landmarks };
 }
 
 /** What `detectForVideo` returns for these hands, in the order given. */
@@ -155,3 +156,13 @@ export const boxAspectArb: fc.Arbitrary<number> = fc.double({ min: 0.5, max: 3, 
 export const zoneRangeArb: fc.Arbitrary<{ from: number; to: number }> = fc.double({ min: 0, max: 0.8, noNaN: true }).chain((from) => fc.double({ min: from + 0.2, max: 1, noNaN: true }).map((to) => ({ from, to })));
 export const rodArb: fc.Arbitrary<0 | 1 | 2> = fc.constantFrom(0, 1, 2);
 export const mirrorArb: fc.Arbitrary<boolean> = fc.boolean();
+
+/**
+ * The MediaPipe label the real model gives for the learner's own `side`, for the un-mirrored feed. It follows the one constant, so a retest that flips
+ * HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT only needs the constant changed (camera-mirror-fix 3.5). Fixtures name the real hand with this, never a bare "Left" or "Right".
+ */
+export function realLabel(side: 'left' | 'right'): 'Left' | 'Right' {
+  const own = side === 'left' ? 'Left' : 'Right';
+  if (!HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT) return own;
+  return own === 'Left' ? 'Right' : 'Left';
+}

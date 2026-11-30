@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { handResultOfSynthetic, syntheticHand } from '../../tests/arbitraries';
+import { handResultOfSynthetic, realLabel, syntheticHand } from '../../tests/arbitraries';
 import { handResultOf, poseWithWrists, HAND_POSE_WRIST_MAX_DIST } from '../../tests/fixtures/handTestSupport';
 import { HAND_LABEL_MIN_SCORE } from '../constants';
 import type { HandsOf, Landmark } from '../types/frame';
@@ -74,7 +74,7 @@ describe('P-H2: label resolution never swaps anatomy when pose wrists are presen
     );
   });
 
-  // Passes today and after: with consistent labels (swapped MediaPipe label rule) the pose-based answer equals the label-based one.
+  // Passes before and after: with consistent labels (the real label of each hand) the pose-based answer equals the label-based one.
   it('guard: when the label agrees with the pose wrists the hands are on the same sides', () => {
     const frame = toLandmarkFrame({
       t: 100,
@@ -82,7 +82,7 @@ describe('P-H2: label resolution never swaps anatomy when pose wrists are presen
       declared: DECLARED,
       required: requiredParts(DECLARED, undefined, 'body'),
       pose: poseWithWrists({ left: { x: 0.8, y: 0.5 }, right: { x: 0.2, y: 0.5 } }),
-      hands: handResultOf({ label: 'Right', score: 0.95, x: 0.8 }, { label: 'Left', score: 0.95, x: 0.2 }),
+      hands: handResultOf({ label: realLabel('left'), score: 0.95, x: 0.8 }, { label: realLabel('right'), score: 0.95, x: 0.2 }),
     });
     expect(frame.hands?.left?.[0]?.x).toBeCloseTo(0.8, 9);
     expect(frame.hands?.right?.[0]?.x).toBeCloseTo(0.2, 9);
@@ -92,7 +92,8 @@ describe('P-H2: label resolution never swaps anatomy when pose wrists are presen
 // ---- hand-overlap-tracking, task 2: preservation tests (pass before and after the fix) ----------------------------------
 
 // 2.1. Independent reference: a copy of the OLD `labelHands` rule, written from the old design (Req 1.4, 1.8 and skeleton-core
-// decisions 5 and 6): MediaPipe's "Left" label is the learner's anatomical right hand (the video is un-mirrored), a hand whose
+// decisions 5 and 6), with the label conversion of camera-mirror-fix 3.3 (no swap: a real hand's label names the learner's own hand, `realLabel`; the
+// old rule swapped it, which was the bug): a hand whose
 // score is below HAND_LABEL_MIN_SCORE is omitted, two hands with the same label are both omitted, and each landmark's
 // visibility is the score clamped to 0..1. It lives only in this test and is never imported by the code under test.
 function oldLabelHands(result: HandResultLike): HandsOf<Landmark> {
@@ -102,7 +103,7 @@ function oldLabelHands(result: HandResultLike): HandsOf<Landmark> {
   for (const h of labelled) {
     if (labelled.filter((o) => o.label === h.label).length !== 1 || !(h.score >= HAND_LABEL_MIN_SCORE)) continue;
     const visibility = Math.min(1, Math.max(0, h.score));
-    out[h.label === 'Left' ? 'right' : 'left'] = h.landmarks.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility }));
+    out[h.label === realLabel('left') ? 'left' : 'right'] = h.landmarks.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility }));
   }
   return out;
 }
@@ -115,8 +116,8 @@ describe('P-H6: well-separated, differently-labelled hands and no gap give the o
   const anatomicalRightX = fc.double({ min: 0.05, max: 0.3, noNaN: true });
 
   /**
-   * DECISION: the arbitraries only generate labels that agree with the learner's geometry (MediaPipe "Right" on the larger x, "Left" on
-   * the smaller x), which is the case where every source agrees. When a label contradicts the geometry the fix intentionally
+   * DECISION: the arbitraries only generate labels that agree with the learner's geometry (the learner's left hand, on the larger x, has
+   * `realLabel('left')`; the right hand, on the smaller x, `realLabel('right')`), which is the case where every source agrees. When a label contradicts the geometry the fix intentionally
    * differs from the old rule (design.md, label resolution tier 3), and that case is covered by P-H2 instead.
    */
   const scene = fc.oneof(
@@ -128,10 +129,10 @@ describe('P-H6: well-separated, differently-labelled hands and no gap give the o
   it.each([[true], [false]])('equals the reference landmark by landmark, with pose wrists consistent with the labels: %s', (withPose) => {
     fc.assert(
       fc.property(scene, (s) => {
-        // MediaPipe label "Right" is the anatomical left hand and "Left" is the anatomical right hand.
+        // Each hand carries the real label of its own side (camera-mirror-fix 3.3).
         const specs = [
-          ...(s.kind !== 'right-only' ? [{ label: 'Right', score: s.sl, x: s.xl, y: s.yl }] : []),
-          ...(s.kind !== 'left-only' ? [{ label: 'Left', score: s.sr, x: s.xr, y: s.yr }] : []),
+          ...(s.kind !== 'right-only' ? [{ label: realLabel('left'), score: s.sl, x: s.xl, y: s.yl }] : []),
+          ...(s.kind !== 'left-only' ? [{ label: realLabel('right'), score: s.sr, x: s.xr, y: s.yr }] : []),
         ];
         if (s.swapOrder) specs.reverse();
         const hands = handResultOf(...specs);
@@ -165,7 +166,7 @@ describe('a single hand that nothing can place', () => {
   });
 
   it('is kept when its score is exactly HAND_LABEL_MIN_SCORE (the old boundary)', () => {
-    const f = toLandmarkFrame({ t: 1, aspect: ASPECT, declared: ['hands'], required: requiredParts(['hands'], undefined, 'hand'), hands: handResultOf({ label: 'Left', score: HAND_LABEL_MIN_SCORE, x: 0.3 }) });
+    const f = toLandmarkFrame({ t: 1, aspect: ASPECT, declared: ['hands'], required: requiredParts(['hands'], undefined, 'hand'), hands: handResultOf({ label: realLabel('right'), score: HAND_LABEL_MIN_SCORE, x: 0.3 }) });
     expect(f.hands?.right).toBeDefined();
     expect(f.hands?.left).toBeUndefined();
   });
@@ -173,25 +174,25 @@ describe('a single hand that nothing can place', () => {
 
 // ---- camera-mirror-fix, task 1.2: bug 2, the hand label is inverted for a single hand with no pose wrist ------------------------------------
 // Felina's real right hand arrived as `left`. The abacus declares only `hands`, so there is no pose wrist and one hand depends on the label alone.
-// Expected failures until task 3.3 (the label conversion reads HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT, no swap).
+// Reproductions of camera-mirror-fix 1.4, 1.5 and 1.6, normal tests since task 3.3: the label conversion reads HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT (no swap).
 describe('camera-mirror-fix: hand labels agree with where the real hand is', () => {
   const convert = (...hands: ReturnType<typeof syntheticHand>[]) =>
     toLandmarkFrame({ t: 100, aspect: 4 / 3, declared: ['hands'], required: requiredParts(['hands'], ['right'], 'hand'), hands: handResultOfSynthetic(...hands) });
 
-  // repro of camera-mirror-fix 1.4
-  it.fails('a real right hand alone at the learner\'s right (raw x 0.2, no pose) is the right hand', () => {
+  // repro of (fixed by task 3.3) camera-mirror-fix 1.4
+  it('a real right hand alone at the learner\'s right (raw x 0.2, no pose) is the right hand', () => {
     const frame = convert(syntheticHand('right', 0.2, 0.6));
     expect(Object.keys(frame.hands ?? {})).toEqual(['right']);
   });
 
-  // repro of camera-mirror-fix 1.4
-  it.fails('a real left hand alone at the learner\'s left (raw x 0.8, no pose) is the left hand', () => {
+  // repro of (fixed by task 3.3) camera-mirror-fix 1.4
+  it('a real left hand alone at the learner\'s left (raw x 0.8, no pose) is the left hand', () => {
     const frame = convert(syntheticHand('left', 0.8, 0.6));
     expect(Object.keys(frame.hands ?? {})).toEqual(['left']);
   });
 
-  // repro of camera-mirror-fix 1.4 (P-M5): the one-hand label rule and the two-hand position rule must give the same side for each hand.
-  it.fails('P-M5: for two well-separated real hands the label rule and the position rule give the same side', () => {
+  // repro of (fixed by task 3.3) camera-mirror-fix 1.4 (P-M5): the one-hand label rule and the two-hand position rule must give the same side for each hand.
+  it('P-M5: for two well-separated real hands the label rule and the position rule give the same side', () => {
     fc.assert(
       fc.property(fc.double({ min: 0.05, max: 0.4, noNaN: true }), fc.double({ min: 0.6, max: 0.95, noNaN: true }), fc.double({ min: 0.3, max: 0.7, noNaN: true }), (xRight, xLeft, y) => {
         const right = syntheticHand('right', xRight, y); // the learner's right hand is on the image's left

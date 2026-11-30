@@ -471,3 +471,28 @@ export const STYLEGUIDE_ROUTE_TITLE = 'Styleguide';
 export const MAX_SOURCES = 20;
 /** Longest text, in characters, of any one field of a source entry. A long title with an author line is about 150 characters; 300 allows a note without letting a manifest fill the info sheet. */
 export const MAX_SOURCE_FIELD_CHARS = 300;
+
+// Camera mirror fix: one coordinate convention (skeleton/tracker/convention.ts).
+
+/** Whether the camera preview the learner sees is mirrored, like a mirror. True because a mirrored preview is what learners expect when they watch their own hands, and the CSS mirror on the video, the overlay, the zone bands and the zone order all read this one value (camera-mirror-fix design, "The convention"). */
+export const MIRRORED_PREVIEW = true;
+/** Whether MediaPipe's Left and Right hand label is the opposite of the learner's own side for the un-mirrored video this app feeds the tracker. False: the label already names the subject's own hand, as the MediaPipe documentation reads literally, and Felina's first real camera test (30 Nov 2026) showed a real right hand arriving as the left hand while the code swapped. Needs a real-camera recheck; this is the one line to flip if a retest disagrees. */
+export const HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT = false;
+/** How close a point may be to a side or zone edge, as a fraction of the frame width, before it is undecided. Wrist jitter at 20 to 30 frames a second is about 0.005 to 0.01 of the frame width, so twice the upper figure keeps a steady hand from flickering between two zones. A start value to tune with a camera. */
+export const SIDE_BORDER_TOLERANCE = 0.02;
+/** Smallest height of a zone band range (`zones.from` to `zones.to`), as a fraction of the frame height. A band shorter than a fifth of the frame is too small to hold a hand, so the parser refuses it. */
+export const ZONE_RANGE_MIN_HEIGHT = 0.2;
+/** Fraction of the frame height, counted from the top, that the zone guide and the status messages never cover. A learner sitting at a desk has the head and face down to about this line, and the guide must not draw over them. A start value to tune with a real face. */
+export const ZONE_FACE_SAFE_TOP = 0.3;
+/** How far from the edge of the learner view a hand overlay is anchored, in wrist-to-knuckle units. A spread hand is about 3.2 units wide, so half of it keeps the whole hand inside the box when the wrist is at the edge of the frame. */
+export const HAND_ANCHOR_MARGIN_UNITS = 1.6;
+/** Aspect ratio (width over height) the preview box assumes until the video reports its size. 4:3 is the most common webcam shape, and a box that is a little wrong for a moment is better than one that jumps. */
+export const STREAM_ASPECT_FALLBACK = 4 / 3;
+/** Narrowest camera frame the preview box follows (width over height). A portrait phone camera is about 0.56, so 0.5 includes it without letting a bad report make the box absurdly tall. */
+export const STREAM_ASPECT_MIN = 0.5;
+/** Widest camera frame the preview box follows (width over height). An ultra-wide webcam is about 2.4, so 2.5 includes it and stops a bad report from making a sliver. */
+export const STREAM_ASPECT_MAX = 2.5;
+/** Largest share of the stage height a status card may take, as a ratio. "About 15%" (camera-mirror-fix 2.13): the card holds one or two lines of 16 px text, so it normally takes less and never hides the work above it. */
+export const STATUS_CARD_MAX_HEIGHT_RATIO = 0.15;
+/** Smallest share of the stage width the board takes in the touch-first layout at 900 px and wider. Two thirds (camera-mirror-fix 2.15) makes the board the largest and clearly tappable element on the page. */
+export const BOARD_MIN_WIDTH_RATIO = 2 / 3;

@@ -5,6 +5,7 @@ import type { FaceResultLike, HandResultLike, NormalizedLandmarkLike, PoseResult
 import { toLandmarkFrame } from './convert';
 import { requiredParts } from './confidence';
 import { handResultOf, poseWithWrists } from '../../tests/fixtures/handTestSupport';
+import { realLabel } from '../../tests/arbitraries';
 
 // MediaPipe-shaped fixtures (field names as in @mediapipe/tasks-vision 1.2.3 results).
 const lm = (x: number, y = 0.5, z = 0, visibility?: number): NormalizedLandmarkLike => (visibility === undefined ? { x, y, z } : { x, y, z, visibility });
@@ -26,7 +27,7 @@ const base = { t: 1234.5, aspect: 4 / 3, declared: ALL, required: requiredParts(
 
 describe('toLandmarkFrame', () => {
   it('carries the timestamp and aspect, and converts pose, hands and face', () => {
-    const f = toLandmarkFrame({ ...base, pose: poseResult(0.9, 0.8), hands: handResult({ label: 'Left', score: 0.95, x: 0.2 }, { label: 'Right', score: 0.9, x: 0.7 }), face: faceResult() });
+    const f = toLandmarkFrame({ ...base, pose: poseResult(0.9, 0.8), hands: handResult({ label: realLabel('right'), score: 0.95, x: 0.2 }, { label: realLabel('left'), score: 0.9, x: 0.7 }), face: faceResult() });
     expect(f.t).toBe(1234.5);
     expect(f.aspect).toBeCloseTo(4 / 3);
     expect(f.pose).toHaveLength(33);
@@ -36,26 +37,27 @@ describe('toLandmarkFrame', () => {
     expect(f.lowConfidence).toBe(false);
   });
 
-  it('labels hands anatomically: the MediaPipe "Left" label becomes the learner\'s right hand (un-mirrored video)', () => {
-    const f = toLandmarkFrame({ ...base, hands: handResult({ label: 'Left', score: 0.95, x: 0.2 }) });
+  // camera-mirror-fix 3.3: the label is no longer swapped (HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT is false), so the label names the learner's own hand.
+  it('labels hands anatomically: the label of a real right hand is the learner\'s right hand (un-mirrored video)', () => {
+    const f = toLandmarkFrame({ ...base, hands: handResult({ label: 'Right', score: 0.95, x: 0.2 }) });
     expect(f.hands?.left).toBeUndefined();
     expect(f.hands?.right?.[0]).toMatchObject({ x: 0.2, visibility: 0.95 });
-    const g = toLandmarkFrame({ ...base, hands: handResult({ label: 'Right', score: 0.95, x: 0.7 }) });
+    const g = toLandmarkFrame({ ...base, hands: handResult({ label: 'Left', score: 0.95, x: 0.7 }) });
     expect(g.hands?.left?.[0]?.x).toBe(0.7);
     expect(g.hands?.right).toBeUndefined();
   });
 
   // Rewritten by hand-overlap-tracking task 4: a duplicate label no longer drops both hands (skeleton-core decision 5 is superseded).
   it('keeps both hands of a duplicate label and flags them; a lone low-score hand is omitted; an unknown label is skipped', () => {
-    const dup = toLandmarkFrame({ ...base, hands: handResult({ label: 'Left', score: 0.99, x: 0.2 }, { label: 'Left', score: 0.99, x: 0.6 }) });
+    const dup = toLandmarkFrame({ ...base, hands: handResult({ label: 'Right', score: 0.99, x: 0.2 }, { label: 'Right', score: 0.99, x: 0.6 }) });
     expect(dup.hands?.left?.[0]?.x).toBe(0.6); // no pose: the larger x is the anatomical left hand
     expect(dup.hands?.right?.[0]?.x).toBe(0.2);
     expect(dup.handFlags).toEqual({ left: 'duplicate-label', right: 'duplicate-label' });
     expect(dup.parts.leftHand.detected && dup.parts.rightHand.detected).toBe(true);
-    const lone = toLandmarkFrame({ ...base, hands: handResult({ label: 'Right', score: HAND_LABEL_MIN_SCORE - 0.01, x: 0.2 }) });
+    const lone = toLandmarkFrame({ ...base, hands: handResult({ label: 'Left', score: HAND_LABEL_MIN_SCORE - 0.01, x: 0.2 }) });
     expect(lone.hands).toBeUndefined();
     // With two hands, position places both whatever their scores are.
-    const weak = toLandmarkFrame({ ...base, hands: handResult({ label: 'Right', score: HAND_LABEL_MIN_SCORE - 0.01, x: 0.2 }, { label: 'Left', score: 0.9, x: 0.7 }) });
+    const weak = toLandmarkFrame({ ...base, hands: handResult({ label: 'Left', score: HAND_LABEL_MIN_SCORE - 0.01, x: 0.2 }, { label: 'Right', score: 0.9, x: 0.7 }) });
     expect(weak.hands?.left?.[0]?.x).toBe(0.7);
     expect(weak.hands?.right?.[0]?.x).toBe(0.2);
     expect(weak.handFlags).toBeUndefined();
@@ -84,14 +86,14 @@ describe('toLandmarkFrame', () => {
   });
 
   it('the face counts as 1.0 per landmark; hand landmarks carry the handedness score; clamped', () => {
-    const f = toLandmarkFrame({ ...base, face: faceResult(), hands: handResult({ label: 'Right', score: 1.4, x: 0.5 }) });
+    const f = toLandmarkFrame({ ...base, face: faceResult(), hands: handResult({ label: 'Left', score: 1.4, x: 0.5 }) });
     expect(f.face?.every((p) => p.visibility === 1)).toBe(true);
     expect(f.hands?.left?.every((p) => p.visibility === 1)).toBe(true);
   });
 
   it('frame confidence is the minimum over the required parts only', () => {
     const required: RequiredPartName[] = ['leftShoulder', 'rightShoulder', 'leftHand'];
-    const f = toLandmarkFrame({ ...base, required, pose: poseResult(0.9, 0.7), hands: handResult({ label: 'Right', score: 0.8, x: 0.5 }), face: undefined });
+    const f = toLandmarkFrame({ ...base, required, pose: poseResult(0.9, 0.7), hands: handResult({ label: 'Left', score: 0.8, x: 0.5 }), face: undefined });
     expect(f.confidence).toBeCloseTo(0.7);
     expect(f.parts.rightHand).toEqual({ detected: false, confidence: 0 }); // not required, so it does not drag confidence to 0
   });
