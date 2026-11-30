@@ -1,0 +1,289 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (theme first: it overrides style skills; then skeleton-boundary, correctness, accessibility, tech, structure, sign-accuracy, product). No App names or App ids in `/skeleton`. No `any` in public API types. Apps use only `skeleton/index.ts`, and never touch the camera, MediaPipe, audio or the voice relay.
+- `Req n.m` refers to `.kiro/specs/immersive-ui/requirements.md`. `P<n>` refers to the correctness properties in `design.md`. Do not edit `requirements.md` or `design.md`.
+- Product name in all user-facing text is "Ghost Tuition". App names stay Phantom Abacus, Bones Sign, Ghost Writer, Air Braille. Hero tagline: "Free after-school lessons from a skeleton who never goes home."
+- Colours, radii, fonts, shadows and spacing come only from Tokens. Never write a literal colour in a stylesheet or DOM code. Every animation sits behind `--bones-motion-ok`, the `prefers-reduced-motion` media rule and `html[data-motion="on"]`.
+- Pure logic takes plain data and an injected clock or seeded random source, so tests are deterministic. Builders take a `Document` and plain data and return elements. jsdom tests use `// @vitest-environment jsdom` like the existing shell tests. Test structure, names, `aria-*`, focus and tab order, never pixels.
+- Property-based tests use fast-check with at least 100 runs (`{ numRuns: 100 }` or more), live next to the code (`*.test.ts` in the same folder), and check against an independent reference where one is possible (correctness.md). Thresholds and tolerances are named constants in `skeleton/constants.ts` with a comment on how they were chosen.
+- Presentation only. Do not change gate, tracker, voice, relay, recap data, lesson engine verdicts or checker logic. Judging stays deterministic. Keep all existing tests passing after every task. Where a test asserts old DOM (two panels, card grid, `PRACTICE_NOTICE`) that a task changes on purpose, update only that selector or text in the same task and say so in the task notes.
+- Keep everything from first-run-fixes: required hands only, the compact tracking-loss banner, the placeholder demo, the speech bubble, generated demos and compact cards.
+- Verify current browser API details (`ResizeObserver`, `matchMedia`, Web Audio autoplay rules, `inert`) with Context7 before relying on them, as `tech.md` requires.
+- Do not run git. Do not deploy and do not create AWS resources. No credentials or secrets in any file.
+- Tasks marked **(needs human)** need a person looking at a real screen, camera, device or screen reader. An automated agent leaves them unticked and lists what to look at.
+
+## Tasks
+
+- [ ] 1. Constants, tokens and manifest fields
+  - [ ] 1.1 Named constants
+    - Add to `skeleton/constants.ts` every constant in `design.md` ("Named constants"): routing, ambient motion, FPS governor, stage layout, reward, stars and progress. Each has a comment on how the value was chosen. Export none of them from `skeleton/index.ts` except what an App may read.
+    - Test: a constants test checks `AMBIENT_MAX_SPEED_PX_S >= AMBIENT_BAT_SPEED_PX_S`, `GOVERNOR_ON_STREAK > GOVERNOR_OFF_STREAK`, `AMBIENT_HUB_GHOSTS` and `AMBIENT_STAGE_GHOSTS` are within 2 to 4, `AMBIENT_GLOW_PERIOD_MS >= 3000`, `AMBIENT_BOB_PERIOD_MS >= 3000`, `REWARD_MAX_MS <= 2000`.
+    - _Req 4.1, 4.2, 4.6, 4.9, 7.1, 7.7_
+  - [ ] 1.2 Decoration tokens
+    - Add only the tokens in `design.md` ("Token additions") to `skeleton/ui/tokens.css`, as aliases or `color-mix` of existing Tokens where possible. Add `--bones-scrim`. Do not change any existing Token value or font.
+    - Update the Token contrast test to cover every new text pair (scrim text, door text, bubble, tray, star labels).
+    - _Req 12.2, 12.3, 10.5_
+  - [ ] 1.3 Manifest fields `route`, `infoSheet`, `cameraFreePath`
+    - Add the three optional fields to `LessonManifest`, `ROOT_KEYS`, `manifest/validate.ts`, `manifest/parse.ts` and `manifest/print.ts`. `route`: `^[a-z][a-z0-9-]{0,23}$`, not `author` or `styleguide`. `infoSheet`: non-empty string at most `MAX_INFO_CHARS` (600) after trimming. `cameraFreePath`: boolean. Duplicate route ids across Apps are a registry error naming both Apps.
+    - Tests (fast-check, P33): `parse(print(m))` equals `m` for random valid manifests with and without the new fields; an invalid, reserved or over-long value is rejected with its path; all existing `apps/*/lesson.json` still parse.
+    - _Req 11.3, 1.2_
+  - [ ] 1.4 Registry route ids and `StageArt` types
+    - Registry exposes `routeId` per App (manifest `route`, else folder name) and `knownRouteIds()`. Add `StageArt`, `DemoSurface` types and the optional `stageArt` field to `AppRegistration`. Export the two types from `skeleton/index.ts`. Nothing else new is exported.
+    - Tests: route id defaults to the folder name; duplicate and reserved ids are errors; the public API test lists the new exports and no camera, audio or socket handle.
+    - _Req 1.2, 5.5, 11.1, 11.2_
+  - [ ] 1.5 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 2. Pure logic: router and routes
+  - [ ] 2.1 `parseRoute` and `routeHash`
+    - Add `skeleton/shell/router.ts`: `parseRoute(hash, knownIds)` returns `hub`, `app`, `author`, `styleguide` or `unknown`. Case and trailing slash are ignored. `routeHash` is the inverse for the first four. Keep `routeOf` in `route.ts` for the existing styleguide/home split and have it delegate.
+    - Tests (fast-check, P1): `parseRoute` is total over random strings; `routeHash(parseRoute(h))` normalises valid hashes; unknown ids never become `app`.
+    - _Req 1.1, 1.2, 1.6_
+  - [ ] 2.2 `startHashRouter` with teardown contract
+    - Generalise `startRouter`: one view alive at a time, teardown before build, same-route hashchange is a no-op. A view that throws is caught, reported through `diagnostic`, and replaced by the Hub with the status line "Something went wrong opening that door."
+    - Tests (fast-check, P1, P3): for any sequence of hash changes the alive view equals `parseRoute` of the last hash and every earlier view was torn down; a throwing view falls back to the Hub.
+    - _Req 1.3, 1.5, 13.1_
+  - [ ] 2.3 Titles, focus target and unknown-route message
+    - Pure `routeTitle(route, appTitle)` returns "Ghost Tuition" or "Ghost Tuition: <App title>". Export `UNKNOWN_ROUTE_MESSAGE`.
+    - Tests: every title starts with `ROUTE_TITLE_PREFIX`; the unknown route gives the Hub title.
+    - _Req 1.6, 1.8_
+  - [ ] 2.4 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 3. Pure logic: ambient placement, exclusion, governor, motion settings
+  - [ ] 3.1 Exclusion maths
+    - Add `skeleton/ambient/exclusion.ts`: `intersects` (open rectangles), `grow`, `freeRects`, `clampToFree`, `stepAvoiding`, `staticPositions`. No DOM.
+    - Tests (fast-check, P10, P11): for random bounds, 0 to 6 random keep-out rectangles and random sprites and velocities, the result of `stepAvoiding` and `clampToFree` never intersects any grown keep-out rectangle and stays inside the bounds, or is reported as "cannot fit". The invariant is checked with an independent plain rectangle-overlap function written in the test. `staticPositions` is free of every keep-out rectangle.
+    - _Req 4.4, 4.5, 4.7, 13.3_
+  - [ ] 3.2 Sprites
+    - Add `skeleton/ambient/sprites.ts`: `createSprites(kind, bounds, keepOut, seed)` and `step(state, dtMs, nowMs)` with a seeded random source. `dt` is capped at 100 ms, speed at `AMBIENT_MAX_SPEED_PX_S`. Bat schedule: at most one at a time, at most once per `AMBIENT_BAT_MIN_GAP_MS`, skipped when no free top band exists.
+    - Tests (fast-check, P10, P12): over random seeds, step sequences (including very large `dt`) and keep-out changes, no visible sprite rectangle (including bob) intersects a grown keep-out rectangle; sprite count never exceeds `AMBIENT_MAX_SPRITES`; ghosts are 2 to 4; bat spacing and concurrency hold; speed never exceeds the cap; same seed and inputs give the same positions.
+    - _Req 4.1, 4.2, 4.4, 4.6, 4.11, 13.3_
+  - [ ] 3.3 FPS governor
+    - Add `skeleton/ambient/governor.ts`: `INITIAL_GOVERNOR` and `governorStep(state, t)` exactly as in `design.md` (slow/fast streaks, ignore gap, start grace, hysteresis).
+    - Tests (fast-check, P14): compare against a separately written reference state machine over random gap sequences (fast, slow, huge); a single slow frame never flips; fewer than `GOVERNOR_OFF_STREAK` slow frames never flip; recovery needs `GOVERNOR_ON_STREAK`; a gap over `GOVERNOR_IGNORE_GAP_MS` resets both streaks; nothing changes before the start grace.
+    - _Req 4.9, 4.10, 13.4_
+  - [ ] 3.4 Motion state and settings store
+    - Add `skeleton/ambient/motionState.ts`: pure `resolveMotion` and `createMotionStore({storage, reducedMotion})` with `get`, `subscribe`, `setUser`, `setGovernor`, `setReduced`, `canTurnOn`. The learner choice is kept in memory and in `localStorage` key `bones.motion`; a storage failure is ignored. On change the store sets `html[data-motion]` and `--bones-motion-ok` and calls `applyMotion`.
+    - Tests (fast-check, P8): `resolveMotion` is `off` whenever reduced motion is set, for all input combinations and random event sequences; `canTurnOn()` is false under reduced motion; a throwing storage still works; the stored value is read once.
+    - _Req 4.7, 4.8, 12.4, 13.2_
+  - [ ] 3.5 Sound preference
+    - Add `skeleton/reward/soundPref.ts`: pure `soundDefault(voiceOn, stored)` and a store (`bones.sound`, in-memory fallback). Sound is off when voice is off unless the learner turned it on.
+    - Tests (P29): truth table plus a fast-check over random sequences of voice and learner changes.
+    - _Req 7.2_
+  - [ ] 3.6 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 4. Pure logic: stage layout, progress model, feedback and stars
+  - [ ] 4.1 Stage layout model
+    - Add `skeleton/stage/layout.ts`: `stageLayout({width, height})` returns `work`, `teacher`, `bubble`, `actions` rectangles. Teacher beside the work at `STAGE_WIDE_MIN_PX` and up, in a corner of size `TEACHER_NARROW_SIZE_PX` below it, never over the work.
+    - Tests (fast-check, P16): the teacher and bubble rectangles never intersect `work`; nothing leaves the stage width; beside at 900 and up, corner below; widths 320, 600, 900, 1280 as fixed cases. A test compares the breakpoint in `stage.css` to `STAGE_WIDE_MIN_PX` (added with task 5.1).
+    - _Req 5.1, 5.2, 13.3_
+  - [ ] 4.2 Progress model
+    - Add `skeleton/progress/model.ts`: `progressModel(state, manifest)` returns entries in manifest order, `lit` from `ItemProgress.passed`, `current` from `state.currentItem`; `progressLabel(entries)` gives "Progress: N of M lit"; `entryLabel(entry, index)` gives "Item K, lit" or "Item K, not yet".
+    - Tests (fast-check, P30): over random states, lit entries equal exactly the passed items, order equals the manifest, at most one `current`, labels match.
+    - _Req 8.1, 8.2, 8.3, 8.5, 13.6_
+  - [ ] 4.3 Feedback mapping
+    - Add `skeleton/reward/feedback.ts`: `feedbackFor(result)` returns `reward`, `pointer` (from `{code, bodyPart, expected, actual, hint}`), `uncertain` (also for tracking loss) or `none`. Pure; no import from `checker/`, `interpreter/` or `lesson/engine` except types.
+    - Tests (fast-check, P26): `correct` gives `reward`; `mistake` gives `pointer` carrying the event's body part or element and hint; `uncertain` and tracking loss give `uncertain` with no pointer target; same input gives same output.
+    - _Req 7.1, 7.3, 7.4, 7.6, 13.5_
+  - [ ] 4.4 Star rule
+    - Add `skeleton/reward/stars.ts`: `starsFor(progress)` and `totalStars(entries)` with the constants from task 1.1; add `buildSpellEntries(state, manifest)` (manifest order) next to `buildRecap` without changing it.
+    - Tests (fast-check, P31): same input same output; within 0 to 3; 0 when not passed; fewer mistakes never gives fewer stars (checked against a brute-force pair comparison); total equals the sum and the maximum is 3 times the item count; `buildRecap` output is unchanged for the same state.
+    - _Req 9.1, 9.3, 9.6, 13.7_
+  - [ ] 4.5 Pointer target rectangle
+    - Add pure `targetRect(target, workRect, art)` in `skeleton/stage/pointerRect.ts`: a body part uses the avatar part regions, an element uses `StageArt.locate`; a null or invalid result gives `null` (text label only).
+    - Tests (fast-check): the result is inside the work rectangle or `null`; an invalid `locate` never throws.
+    - _Req 7.3_
+  - [ ] 4.6 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 5. Skeleton UI components: stylesheet, dialogs, tray, bubble, progress row, scene
+  - [ ] 5.1 `skeleton/ui/stage.css`
+    - Stage, bubble, teacher, tray, sheets, progress row, door, hub scene, ambient layer, intro. Tokens only. Every animation sits inside `@media (prefers-reduced-motion: no-preference)` and `html[data-motion="on"]`, with periods of 3 s or more. The `:focus-visible` rule is kept. Breakpoints equal the named constants. Doors: 4, 2, 1 columns; no overflow at 320px.
+    - Tests (P9, P12, P35): no literal colours; every `animation:` is gated; no loop period under 3 s; no `outline: none` without a replacement; `.bones-ambient` has `pointer-events: none`; `min-height: 100dvh` on the lesson root; the media breakpoint equals `STAGE_WIDE_MIN_PX`.
+    - _Req 4.3, 4.7, 4.12, 5.1, 10.5, 12.4, 13.10_
+  - [ ] 5.2 Shared modal dialog
+    - Add `skeleton/stage/dialog.ts`: `modalDialog(doc, {label, content, onClose, restoreFocus})` with `role="dialog"`, `aria-modal="true"`, label, focus in, Tab and Shift+Tab trap, Esc closes, focus returns, `inert` on the page behind (fallback `aria-hidden`). Move the paused overlay onto it with no behaviour change.
+    - Tests (P24): fast-check over random Tab and Shift+Tab sequences keeps focus inside; Esc and the close button return focus; the existing paused overlay tests pass unchanged.
+    - _Req 6.6, 10.6_
+  - [ ] 5.3 Info sheet and settings sheet
+    - `stage/infoSheet.ts` (title, text from `infoSheet` or the generic default, close button) and `stage/settingsSheet.ts` (voice, captions, motion, sound, app settings slot). The Sound switch uses the sound preference store; the Motion switch uses the motion store and says why it is off under reduced motion.
+    - Tests: labelled dialogs; the default info text contains "practice companion" and "not a replacement"; switches use `role="switch"` and `aria-checked`; the motion switch cannot turn motion on under reduced motion.
+    - _Req 2.6, 4.8, 6.6, 7.2, 10.6_
+  - [ ] 5.4 Tool tray
+    - `stage/tray.ts` as in `design.md`: toggle "Tools" with `aria-expanded`, `aria-controls`, chevron icon and text, collapsed by default, 44px hit area, Esc closes and returns focus, disabled controls stay with a visible reason (`aria-describedby`).
+    - Tests (P22): collapsed by default; toggle semantics; Tab order after the toggle; Esc behaviour; a disabled control stays in the DOM with its reason text.
+    - _Req 6.3, 6.4, 6.5, 13.8_
+  - [ ] 5.5 Coach bubble and teacher view
+    - `stage/bubble.ts` (large, `aria-live="polite"`, tail to the teacher, text at least `BUBBLE_MIN_FONT_PX`) and `stage/teacher.ts` (Bones or Ghost from the coach skin, Expression through `toExpression`, `aria-hidden` unless it conveys state not in text).
+    - Tests (P19): the bubble always holds the active prompt; same event gives the same deterministic text with voice off; `aria-live` is set; no import of model or voice-relay code.
+    - _Req 5.3, 5.8, 5.9_
+  - [ ] 5.6 Progress row
+    - `progress/row.ts`: `ul` with the accessible name from `progressLabel`, per-item text from `entryLabel`, `aria-current="step"`, pumpkin and candle skins with different shapes for lit and plain, steady glow when motion is off, compact mode through `ResizeObserver` (with a `resize` fallback).
+    - Tests (P30): list semantics and names; lit and plain differ by SVG shape, not colour alone; `aria-current` on the current item only; compact mode keeps the count text.
+    - _Req 8.1 to 8.6, 13.6_
+  - [ ] 5.7 Hub scene
+    - `scene/scene.ts`: inline SVG with moon, two hill silhouettes, graveyard, two fog bands, Tokens only, `aria-hidden`, `pointer-events: none`. Fog drifts only under `html[data-motion="on"]`.
+    - Tests: `aria-hidden`; no literal colours; the SVG has no `<animate>` elements (all motion is CSS and gated).
+    - **(needs human)**: look at the scene on a laptop and a phone. Is it friendly-spooky, not scary, and is text always on a panel or scrim?
+    - _Req 2.1, 4.6, 10.5_
+  - [ ] 5.8 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 6. Ambient layer (DOM) and motion toggle
+  - [ ] 6.1 Ambient art
+    - `ambient/art.ts`: `ghostSprite`, `batSprite`, `candle`, `pumpkin`, `fogBand` as inline SVG with token fills, rounded shapes, small smiles, no gore.
+    - Tests: every sprite SVG is `aria-hidden`, has no literal colour and no `<animate>`.
+    - _Req 4.1, 4.2, 4.6_
+  - [ ] 6.2 Ambient layer
+    - `ambient/layer.ts`: `ambientLayer(doc, {kind, seed})` with `setKeepOut`, `setBounds`, `setMotion`, `setHidden`, `dispose`. One `requestAnimationFrame` loop throttled to `AMBIENT_FRAME_MS`, running only when the motion state is `on` and the page is visible; transform-only updates; no layout reads in the loop; keep-out rectangles come from `ResizeObserver` entries and `setKeepOut`; re-clamps in the same frame when a rectangle changes. Static mode places sprites with `staticPositions`.
+    - Tests (P9, P10, P13, P15; use the small helpers in `skeleton/ui/testHelpers.ts` for fake `requestAnimationFrame`, `ResizeObserver`, `visibilityState`): decorative attributes; reduced motion starts `off` and schedules no frame; hidden page cancels the frame and visible resumes only if `on`; after a keep-out change no sprite rectangle intersects it in the same step (fast-check over random rectangles and window sizes, widths 320, 600, 900, 1280); the loop never calls `getBoundingClientRect`.
+    - _Req 4.3, 4.4, 4.5, 4.7, 4.10, 4.11, 13.2, 13.3_
+  - [ ] 6.3 Motion toggle control
+    - `ui/motionToggle.ts`: button with `aria-pressed`, icon change and text label ("Motion on" or "Motion off"), reachable by keyboard, bound to the motion store; under reduced motion it stays off and shows the reason.
+    - Tests: accessible name, pressed state and icon change; Enter and Space toggle; the toggle can't turn motion on under reduced motion.
+    - _Req 4.8, 6.8, 13.10_
+  - [ ] 6.4 Wire the governor and motion store
+    - `main.ts` and the shell create one motion store. The frame loop gets a `frameTap(t)` that feeds `governorStep` (one call per frame, no allocation beyond the state); on the camera-free path the ambient loop feeds it. The store's governor input is updated from the result. `watchMotion` follows the store.
+    - Tests (P14): with a fake frame loop, sustained slow frames turn `html[data-motion]` to `off` and recovery turns it back after the longer streak; the existing frame-loop and fps tests pass unchanged.
+    - **(needs human)**: on a low-end phone, confirm the camera loop holds about 20 fps with ambient motion on, and that motion turns off by itself when it drops.
+    - _Req 4.9, 4.11, 13.4_
+  - [ ] 6.5 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 7. Routing, Hub and Intro in the shell
+  - [ ] 7.1 Hub and doors
+    - `shell/hub.ts`, `shell/doors.ts`: `hubModel(registry)` and `renderHub`. Header with logo and Motion_Toggle, "Skip to the doors" link, hero with "Ghost Tuition", the tagline, the sub-line and waving Bones, the Doors list (App doors from manifest title, one line and audience; author door with dashed accent border and plus icon), the single `FOOTER_LINE`, and the Hub ambient layer. `renderHome` becomes a thin wrapper. Replace `PRACTICE_NOTICE` with `FOOTER_LINE` and remove its other uses.
+    - Tests (P2, P5): exactly one disclaimer line; hero title and tagline; every Door has name, line and audience; no Door has the camera-free switch or a disclaimer; the Hub has no `.bones-stage`, video, checklist or error text; landmarks and the skip link exist; tab order is skip link, Motion_Toggle, Doors, footer. Update the old `home.test.ts` text and card selectors in the same task and list them in the notes.
+    - _Req 2.1 to 2.7, 2.10, 2.11, 10.7, 13.9_
+  - [ ] 7.2 Dev panel and production filtering
+    - `shell/devPanel.ts`, loaded by a dynamic import behind `import.meta.env.DEV`. Failed Apps are omitted from the production Hub model and listed only in the panel.
+    - Tests (P6): a development-mode model puts errors only in the panel; a production-mode model has no failed Door and no error text; a build-output test (skipped with a message when no build exists) asserts the production bundle has no `bones-dev-panel` string.
+    - _Req 2.8, 2.9_
+  - [ ] 7.3 Intro screen
+    - `shell/intro.ts` as in `design.md`: heading as focus target, audience line, one sentence on why the camera is needed and that video stays on the device, Start (primary, 56px), "About this lesson" opening the Info sheet, and the Camera_Free_Toggle (`role="switch"`, off by default) only where `cameraFree.available`.
+    - Tests (P4, P7): the explanation comes before Start in DOM order; the switch exists only when available and is off by default; Enter on Start starts; with the switch on, a fake `getUserMedia` is never called; a direct load never calls it before Start.
+    - _Req 1.7, 3.1 to 3.5_
+  - [ ] 7.4 Shell router wiring
+    - `shell/shell.ts` and `src/main.ts` own the router views. On a route change: teardown (camera released, session stopped, voice closed, timers cleared, ambient layer disposed), then build, set the document title, move focus to the new `h1`, announce the title through the live region; on back to the Hub, focus the Door the learner left from (remembered in memory). Unknown hash shows the Hub plus the status line. Direct load of an App route opens the Intro only. The Styleguide route still builds no shell, tracker, voice client or relay.
+    - Tests (P2, P3): each route opens only its App; back and forward restore the previous route; the fake camera source's `stop` is called when an App route is left; focus and title checks; the existing shell tests pass with only selector updates.
+    - _Req 1.1 to 1.9, 13.1_
+  - [ ] 7.5 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 8. Lesson stage in the shell
+  - [ ] 8.1 Stage builder
+    - `stage/stage.ts`: `lessonStage(doc, opts)` returns `{root, work, teacher, bubble, actions, tools, keepOut()}` with the DOM from `design.md`: top bar (logo and name, Progress_Row, Motion, voice, pause, Tools, Settings, back), one `.bones-stage`, the Work_Area with the "You" label, teacher and bubble beside it, the stage ambient layer, the actions row and the tool region. `keepOut()` returns the Work_Area, bubble, teacher and open-dialog rectangles to the layer, and updates on resize.
+    - Tests (P16, P17, P25): one `.bones-stage`; no "Bones shows you" panel and no second canvas panel; the teacher and bubble inside the stage; "You" label on the work; Tab order is top bar, work, bubble, actions, Tools toggle; every top bar control has an accessible name, a visible label or tooltip and `aria-pressed` where it toggles.
+    - _Req 5.1, 5.2, 5.10, 6.8, 13.10_
+  - [ ] 8.2 Rebuild `createLessonMount` on the stage
+    - Keep its dependencies, handlers and session logic. Render the camera preview, learner canvas, the App work surface (touch canvas, counter board, prompt and dots) and the compact tracking-loss banner inside the Work_Area. Hand the existing control elements (retry, undo, redo, clear, typed answer, language, Ask, captions log, per-finger options) to the Tool_Tray or the Settings_Sheet. The actions row renders `primaryActionFor` as at most two buttons with one primary ("Show me" replays the demonstration). Shortcuts stay on the stage root.
+    - Tests (P20, P21, P22, P23): the ids of the moved controls are found only inside the tool region or a sheet; the actions row has at most two buttons and one primary; shortcuts (F/D/S/J/K/L, Undo, Redo) reach the session with the tray closed; camera denied or camera-free shows the placeholder and the non-camera controls; the banner is inside the Work_Area and has no focus and no backdrop; the required-hands, placeholder-demo and generated-demo tests pass unchanged. Update selectors in the old two-panel tests only.
+    - _Req 5.1, 5.11, 5.12, 5.13, 6.1, 6.2, 6.7, 6.9, 13.8_
+  - [ ] 8.3 Demo overlay host
+    - `stage/overlay.ts`: a separate `<svg>` layer exactly over the Work_Area, `aria-hidden`, `pointer-events: none`, with a visible label "Bones shows you" (or the coach's display name) and an `aria-label` on its wrapper. Default drawers for the four `DemoVisual` kinds (`strokes`, `board`, `dots`, `illustration`) and for a recording replay as a translucent bone-white ghost beside the learner skeleton, using the `DemoSurface.hand('ghost' | 'bones')` helper. Move the existing demo player to draw into it. `StageArt.drawDemo` is called inside a try/catch; on a throw it reports once through `diagnostic` and uses the default drawer.
+    - Tests (P18): playing every visual kind leaves the learner canvas command log, `BoardState`, committed interpreter state and landmark buffer unchanged; the layer is `aria-hidden` and labelled; a throwing `drawDemo` falls back; judging modules do not import `stage/overlay` (boundary scan).
+    - **(needs human)**: watch each demo on the stage. Is it clearly different from the learner's own work, and does it never cover the learner's hands?
+    - _Req 5.4, 5.5, 5.6, 5.7, 5.12, 13.5_
+  - [ ] 8.4 Wire ambient keep-out to the stage
+    - The stage passes `keepOut()` to its ambient layer after every layout change, when a dialog opens or closes, and when the tracking banner shows. The Hub passes none except its text panels.
+    - Tests (P10): in a jsdom stage with fake rectangles at widths 320, 600, 900, 1280, no sprite rectangle overlaps the work, bubble, teacher or an open dialog at any simulated frame (fast-check over random rectangles).
+    - _Req 4.4, 4.5, 13.3_
+  - [ ] 8.5 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 9. Feedback, reward, near-miss pointer and spell-book recap
+  - [ ] 9.1 Reward view
+    - `reward/rewardView.ts`: on `reward`, `REWARD_GHOSTS` small ghosts orbit a ring outside the Work_Area (`REWARD_RING_GAP_PX`) for at most `REWARD_MAX_MS`, the teacher shows `cheering`, the bubble says what was right, the live region carries the same text. With motion off the Reward is a steady glow plus a check icon and the text, with no orbit.
+    - Tests (P28): ends by `REWARD_MAX_MS` with a fake clock; ring rectangles never intersect the Work_Area; static form with motion off; text equals the live-region text; a dialog opening clears the timer and keeps the static check.
+    - _Req 7.1, 7.5, 7.7_
+  - [ ] 9.2 Chime
+    - `reward/chime.ts` through an `AudioPort` interface (fake in tests); lazily creates the `AudioContext` inside the Start click; two sine notes at `REWARD_CHIME_HZ`, gain `REWARD_CHIME_GAIN`, `REWARD_CHIME_MS`. Failures are silent. Plays only if the sound preference allows it.
+    - Tests (P29): no context before a gesture; the notes and gain match the constants; off by default with voice off; a blocked context does not throw.
+    - **(needs human)**: listen to the chime on speakers and headphones. Is it quiet, short and friendly?
+    - _Req 7.2_
+  - [ ] 9.3 Near-miss pointer
+    - `stage/pointer.ts`: a bony or ghost hand points from the teacher to `targetRect`, a `--bones-danger` outline of `POINTER_OUTLINE_PX` and a text label from the mistake hint. With motion off it is a static arrow plus label. Never shown for `uncertain`.
+    - Tests: the outline and label come from the event's body part or element; no pointer for `uncertain` or tracking loss; the label is also in the live region; a null `locate` gives a text label and no outline.
+    - **(needs human)**: with a real camera, make a deliberate mistake on each app and check the pointer lands on the right part.
+    - _Req 7.3, 7.5_
+  - [ ] 9.4 Uncertain bubble
+    - On `uncertain` or tracking loss, the teacher shows `thinking`, the bubble reads "I can't see your hand" (naming the lost part if known) and "Nothing counts while I cannot see you.", the compact banner stays at the bottom of the Work_Area. No `--bones-danger`, no outline, no pointer.
+    - Tests (P27): after the feedback plays, session state, attempt count, mistake count, committed board, Braille letter and answer are unchanged; no danger class or outline is applied; the wording matches.
+    - _Req 7.4, 13.5_
+  - [ ] 9.5 Wire feedback to the stage
+    - The stage subscribes to the session's check results and passes them to `feedbackFor`; the pumpkin lights from the progress model on the state change, not from the Reward. Reward and pointer code import nothing from judging modules except types (boundary scan).
+    - Tests (P26, P34): a `correct` result triggers the Reward, a `mistake` the pointer with the event's body part, `uncertain` the bubble; nothing the feedback does is read back by the session.
+    - _Req 7.1, 7.3, 7.4, 7.6, 13.5_
+  - [ ] 9.6 Spell book
+    - `recap/spellbook.ts` and `recap/panel.ts`: open-book SVG frame, an ordered list with one entry per item (label, three star shapes, "2 of 3 stars" text), the total line "You earned 14 of 18 stars.", items to revisit with a text tag, the title "Ghost Tuition: your spell book", the existing recap and creative text below, one primary button. Stars fill one by one only when motion is on (within `REWARD_MAX_MS`); otherwise all at once. Recap data and storage are unchanged.
+    - Tests (P32): one entry per item in manifest order; text alternatives; total line; one primary button; revisit items listed; with motion off all stars are filled at once; `SessionRecap` and what is stored are unchanged. Update the old recap panel text tests only where the title or layout changed, and say so in the notes.
+    - **(needs human)**: read the spell book with a screen reader and look at it with a child. Does it feel like a reward?
+    - _Req 9.1 to 9.7, 13.7_
+  - [ ] 9.7 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 10. App integration: Phantom Abacus and Ghost Writer
+  - [ ] 10.1 Abacus manifest and art
+    - `apps/abacus/lesson.json`: add `icon`/`audience` if missing, `route` is `abacus` by default, add `infoSheet` text. Add `apps/abacus/art.ts` with a `StageArt`: `drawDemo` moves Bones' bony hand to the counter being moved and animates it between its two positions in the overlay (the real board is untouched), `locate` returns the rectangle of a column or counter by element id. Register it through `registerApp({ stageArt })`. Import only from `skeleton/index.ts`.
+    - Tests (in `apps/abacus/tests/`): `locate` is inside 0..1 for every column and counter (fast-check); the demo draws nothing into the real board state; the manifest still parses; the boundary test passes for the new file. Existing abacus tests stay green.
+    - **(needs human)**: with a real camera, play the abacus demo and check the hand moves the right beads, then check a bead mistake is pointed at correctly.
+    - _Req 5.4, 5.5, 7.3, 11.2, 11.4_
+  - [ ] 10.2 Abacus on the stage
+    - Make sure the abacus board renders inside the Work_Area, the teacher is Bones, the Progress_Row has one pumpkin per item, invisible-mode answer input sits in the Tool_Tray, and the Intro shows the camera-free switch only if the App declares a non-camera path.
+    - Tests: a jsdom mount of the abacus lesson shows one stage, one primary action, the board in the Work_Area, and no tool control outside the tray.
+    - _Req 3.2, 5.2, 6.1, 6.2, 8.1_
+  - [ ] 10.3 Ghost Writer manifest and art
+    - `apps/ghostwriter/lesson.json`: `infoSheet`, `route` default. `apps/ghostwriter/art.ts` `StageArt`: `drawDemo` moves the ghost hand along the guide stroke points and draws the trail in the overlay on the same canvas area, `locate` returns the rectangle of a stroke or step. The coach skin is the Ghost, so the teacher is the Ghost.
+    - Tests: stroke points map into the work rectangle for random guide strokes (fast-check); the demo never writes to the learner's strokes; Tamil and English `lang` attributes are kept on the prompt text.
+    - **(needs human)**: a child aged 4 to 8, or an adult acting as one, draws a letter in English and Tamil on touch and in the air. Is the ghost hand clear, and is the Tamil text readable?
+    - _Req 5.4, 5.5, 7.3, 11.2_
+  - [ ] 10.4 Ghost Writer on the stage
+    - Drawing canvas inside the Work_Area, language choice, typing and Clear in the Tool_Tray, the single primary "I'm done" action plus "Show me", the Progress_Row.
+    - Tests: one stage and the tools only in the tray; the existing writing and transcript tests pass.
+    - _Req 5.2, 6.1, 6.2, 8.1_
+  - [ ] 10.5 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 11. App integration: Air Braille, Bones Sign and Author mode
+  - [ ] 11.1 Braille manifest and art
+    - `apps/braille/lesson.json`: `infoSheet`, `route` default, camera-free path declared. `apps/braille/art.ts` `StageArt`: `drawDemo` lights the dots of the cell in the overlay on the cell's position, `locate` returns the rectangle of a dot by id. Judging and Perkins mapping are unchanged.
+    - Tests: `locate` covers all 6 dots inside 0..1; the demo lights exactly the dots of the `dots` visual (all 64 patterns, compared to the independent reference table); the real pressed-dots state is untouched.
+    - _Req 5.4, 5.5, 7.3, 11.2_
+  - [ ] 11.2 Braille without visuals
+    - Check the stage with the stage canvas and ambient layer hidden: every cell state, typed letter and answer reaches a live region as text; F/D/S/J/K/L work with the tray closed; the prompt and bubble text are readable; Bones guides hand position by voice or caption.
+    - Tests (P36): extend `apps/braille/tests/` and `keysPadMount.test.ts`: hide the stage canvas and ambient layer (`display: none`), press the keys, and assert the live-region text and the committed letter.
+    - **(needs human)**: a screen-reader and keys-only pass of Air Braille with the monitor off, ideally with someone who is blind or low-vision.
+    - _Req 10.3, 10.8_
+  - [ ] 11.3 Sign manifest and info sheet
+    - `apps/sign/lesson.json`: `infoSheet` with the single-isolated-signs limit, the dictionary variant used and that it does not replace Deaf teachers (sign-accuracy.md); `route` default. The recorded demo plays as the ghost overlay beside the learner using the skeleton's default recording replay, with no `stageArt` needed.
+    - Tests: the info text contains the three required statements; the Sign Door and Intro carry no long disclaimer; the manifest parses and every sign still cites its source; the overlay label is present.
+    - **(needs human)**: a person who signs reviews the info text and the ghost overlay, and checks the demo side-by-side with the learner view with a real camera.
+    - _Req 2.6, 5.4, 5.6_
+  - [ ] 11.4 Author mode route
+    - `#/author` gets the route, the top bar, the title "Ghost Tuition: Make your own lesson" and a back control. The inner screen is unchanged (Decision 22).
+    - Tests: `#/author` opens the author screen only; focus and title; back returns to the Hub with focus on the author Door; existing author tests pass.
+    - _Req 1.1, 1.3, 1.5, 1.8, 1.9_
+  - [ ] 11.5 Scaffolder and skill text
+    - Update `scripts/` scaffolder to write `route`, `icon`, `audience` and an `infoSheet` stub into a new App's `lesson.json`, and update `power/` `create-bones-app` skill text. A scaffolded App gets a Door, Intro and stage with no extra wiring.
+    - Tests: scaffold into a temp folder, parse the manifest with `parseManifest`, register it, and assert a Door and an Intro render for it.
+    - _Req 11.5_
+  - [ ] 11.6 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 12. Styleguide
+  - [ ] 12.1 New sections
+    - `skeleton/shell/styleguide.ts` adds every item in Req 14.1: Door (default, focus and hover samples), author Door, Hub scene, hero with waving Bones, Footer_Line, Ambient_Layer with a visible Motion_Toggle in a fixed box with a dashed sample keep-out rectangle, Lesson_Stage with placeholder content, teacher with bubble, Demo_Overlay sample, Progress_Row (unlit, partly lit, all lit), Tool_Tray closed and open, Settings and Info sheets as static non-modal samples, Reward, Near_Miss_Pointer, Uncertain_Bubble and Spell_Book. No App names.
+    - Tests (P37): every section heading exists; it renders with `getUserMedia`, `WebSocket` and `fetch` doubles that throw if called; keyboard order starts at the first interactive element; no App names (P34); the existing styleguide tests pass.
+    - **(needs human)**: review the Styleguide against `theme.md` on a laptop and a phone.
+    - _Req 13.11, 14.1, 14.2_
+  - [ ] 12.2 Checkpoint: run the full test suite and `tsc --noEmit`.
+
+- [ ] 13. Final checks
+  - [ ] 13.1 Cross-cutting tests
+    - P34 (no App names or ids in the new `skeleton` directories; apps import only `skeleton/index.ts`; `apps/*/art.ts` has no forbidden import; `skeleton` imports nothing from `apps`), P35 (no literal colours in `stage.css` and new DOM code; `:focus-visible` rule; every animation gated by the reduced-motion media rule and `data-motion`), a `stage/`, `reward/`, `ambient/` import scan showing no judging imports except types, and the accessible-name scan over every builder.
+    - _Req 10.1, 10.4, 10.5, 11.1, 11.4, 13.10_
+  - [ ] 13.2 Reduced motion end to end
+    - A jsdom test with a fake `matchMedia` that toggles `reduce` while the Hub, a lesson stage, the Reward and the Spell Book are open: ambient loops stop, sprites move to static positions outside the keep-out rectangles, the Reward and stars become static with check icon and text, and no reload is needed.
+    - _Req 4.7, 4.12, 7.5, 9.7, 13.2_
+  - [ ] 13.3 Documentation
+    - Update the README: the Ghost Tuition name and tagline, the routes (`#/abacus`, `#/sign`, `#/ghostwriter`, `#/braille`, `#/author`, `#/styleguide`), the motion toggle and what the FPS guard does, how an App supplies `route`, `infoSheet`, `cameraFreePath` and optional `stageArt`, and the honest limits (ambient values are tuned by guess, Tamil at small sizes unverified, sign content needs review by a person who signs). Keep one short disclaimer wording consistent with `FOOTER_LINE`. Update each app README only if its text conflicts.
+    - _Req 11.5, 12.1_
+  - [ ] 13.4 Final verification
+    - Run `npm test`, `npx tsc --noEmit`, `npm run check-boundaries` and `npm run build`. Check the build output has no Dev_Panel marker. Report anything that fails and anything left unticked as **(needs human)**. Do not deploy.
+    - _Req 13.12_
+  - [ ] 13.5 **(needs human)** Immersive review
+    - With Felina: Hub, each app route, a full lesson in each app, the Reward, the pointer, tracking loss, the Spell Book and the Styleguide on a laptop and a phone at 320px. One adult and one child review: friendly-spooky, not scary; ghosts never over the hands or the work; no motion over the learner's hands. A keyboard-only walk, a screen-reader pass (Hub, stage, spell book, Air Braille with the screen off), a reduced-motion pass, an FPS check with the camera on a low-end phone, and a back-button walk through every route.
+    - _Req 4.4, 4.9, 10.1, 10.3_
