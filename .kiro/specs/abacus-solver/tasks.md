@@ -55,14 +55,14 @@
     - Random sums give deeply equal results on two calls and the input is not mutated. A source scan of `solver.ts`, `sumParser.ts` and `sumJudge.ts` finds no `Date`, `Math.random`, `performance`, `document`, `window` or `fetch`.
     - _Requirements: 1.8, 4.7_
 
-- [ ] 3. Sum parser (pure)
-  - [ ] 3.1 Implement `apps/abacus/sumParser.ts`
+- [x] 3. Sum parser (pure)
+  - [x] 3.1 Implement `apps/abacus/sumParser.ts`
     - `parseSum(text)` and `formatSum(sum)`. Pipeline per the design: length cap, NFC, trim, optional trailing `=`, `= ?`, `?` and `.`, the symbol form with ASCII `[0-9]`, `+`, `-`, U+2212 and U+2013, and the word form (`plus`, `minus`, case-insensitive, white space required). Error codes `not-a-sum`, `too-many-digits`, `unsupported-operator`, with messages from `messages.ts`. Never throws, for any input including non-strings. Does not check scope.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 9.11_
-  - [ ] 3.2 Write S6, the round trip and whitespace property
+  - [x] 3.2 Write S6, the round trip and whitespace property
     - `parseSum(formatSum(sum))` returns the same sum for all operands and operators; extra white space, trailing tails, word operators in any case, and U+2212 or U+2013 leave the result unchanged.
     - _Requirements: 4.1, 4.2, 4.3, 4.9, 10.8_
-  - [ ] 3.3 Write S7, the totality and strictness property
+  - [x] 3.3 Write S7, the totality and strictness property
     - For `fc.string` and `fc.fullUnicodeString` and structured strings, `parseSum` never throws, is deterministic, gives an error for strings with no digit, gives `too-many-digits` for a digit run longer than 3, never accepts non-ASCII digits (Arabic-Indic, Tamil, fullwidth), and rejects text longer than `MAX_SUM_TEXT_CHARS`.
     - _Requirements: 4.4, 4.5, 4.6, 4.10, 9.11, 10.8_
 
