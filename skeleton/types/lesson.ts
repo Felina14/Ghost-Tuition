@@ -258,6 +258,13 @@ export interface LessonManifest {
   readonly coach?: CoachSkinId;
   /** Allows practice-test mode for this App. It still needs the hidden `?test=1` query to turn on (practice-test mode, Req 21). */
   readonly practiceTest?: boolean;
+  /**
+   * The camera is an optional extra for this App: its page opens with touch and keys working and the camera off, and a switch labelled "Air mode (beta)" turns the
+   * camera path on and off in place (camera-mirror-fix). Needs a declared landmarker. Absent or false: the camera-first flow.
+   */
+  readonly airOptIn?: boolean;
+  /** Short lines shown as visible text under the board, saying which keys do what ("Up: move a counter up"). For an App whose keys are not a `keys` list. */
+  readonly keyHints?: readonly string[];
   /** Which guide mode each support level shows. Keys are declared `supportLevels`. Absent: every level shows the full guide. */
   readonly guideModes?: Readonly<Record<string, GuideMode>>;
   /** The noun of the step progress line, "Step" by default ("Letter 2 of 4"). */

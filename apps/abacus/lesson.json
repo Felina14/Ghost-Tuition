@@ -37,6 +37,13 @@
   ],
   "coach": "bones",
   "practiceTest": true,
+  "airOptIn": true,
+  "keyHints": [
+    "Left and Right: choose a rod. Left goes to the hundreds.",
+    "Up: push a bead up to the beam. Down: pull one away.",
+    "B: move the top bead.",
+    "Enter: check your answer. Backspace: start again."
+  ],
   "supportLevels": [
     "visible",
     "faded",

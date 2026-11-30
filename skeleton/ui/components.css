@@ -2063,3 +2063,93 @@
   color: var(--bones-text-muted);
   min-height: 1.5em;
 }
+
+/* ---- Touch first and Air mode (camera-mirror-fix) ---------------------------------------------------------------- */
+
+/* An App that opts in to Air mode puts the board column first. At 900 px and wider the board column takes two thirds (BOARD_MIN_WIDTH_RATIO), the coach and
+   the demonstration the rest; below that everything stacks, board first, at the full width. min-width: 0 stops a wide child from overflowing at 320 px. */
+.bones-main--touch-first {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bones-space-3);
+}
+
+.bones-main--touch-first > * {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .bones-main--touch-first {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* The keyboard hints are ordinary visible text under the board. */
+.bones-key-hints {
+  margin: var(--bones-space-3) 0 0;
+  padding-inline-start: var(--bones-space-4);
+  color: var(--bones-text);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The Air mode switch: a pill button with a knob, the words "On" or "Off", and one sentence of why. The state is the words and the knob's place, never colour alone. */
+.bones-air-switch {
+  margin-top: var(--bones-space-3);
+}
+
+.bones-air-switch-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  box-sizing: border-box;
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
+  padding: var(--bones-space-2) var(--bones-space-4);
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-bone);
+  border-radius: var(--bones-radius-pill);
+  color: var(--bones-text);
+  font-family: var(--bones-font-display);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.bones-air-switch-knob {
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 24px;
+  border: 2px solid var(--bones-bone);
+  border-radius: var(--bones-radius-pill);
+  position: relative;
+}
+
+.bones-air-switch-knob::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--bones-radius-pill);
+  background: var(--bones-bone);
+}
+
+.bones-air-switch[data-on='true'] .bones-air-switch-knob::after {
+  inset-inline-start: 18px;
+  background: var(--bones-accent);
+}
+
+.bones-air-switch-state {
+  font-weight: 700;
+}
+
+.bones-air-switch-reason {
+  margin: var(--bones-space-2) 0 0;
+  color: var(--bones-text-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}

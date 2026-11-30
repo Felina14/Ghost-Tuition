@@ -21,6 +21,23 @@ export interface LessonSink {
   onRawFrame(frame: LandmarkFrame): void;
 }
 
+/**
+ * Where Air mode is, for an App that opts in to it (`airOptIn`). The shell tells the lesson screen, which shows the switch, the camera block and the notice.
+ * `unavailable` carries one plain sentence for the dock; the camera is off again after it.
+ */
+export type AirStatus =
+  | { readonly kind: 'off' }
+  | { readonly kind: 'requesting' }
+  | { readonly kind: 'calibrating' }
+  | { readonly kind: 'on' }
+  | { readonly kind: 'unavailable'; readonly message: string };
+
+/** Turns the camera path on and off for a lesson that is already on screen, with no remount, so the learner's place and the board stay. */
+export interface AirControl {
+  enable(): void;
+  disable(): void;
+}
+
 export interface LessonMountContext {
   readonly app: AppEntry;
   readonly registration: AppRegistration | undefined;
@@ -45,6 +62,8 @@ export interface LessonMountContext {
    * Absent on the non-camera path, where there is no tracker.
    */
   readonly setRequiredHands?: (hands: readonly Side[] | undefined) => void;
+  /** Present only for an App with `airOptIn`: the lesson screen uses it to turn the camera path on and off in place. */
+  readonly air?: AirControl;
 }
 
 export interface LessonChrome {
@@ -60,6 +79,8 @@ export interface LessonMount {
   unmount(): void;
   /** Where the calibration checklist goes: inside the You panel, beside the camera preview (Req 14.7). */
   calibrationHost?(): HTMLElement;
+  /** Air mode moved (only for an App with `airOptIn`). */
+  setAirStatus?(status: AirStatus): void;
 }
 
 export interface AuthorMount {
@@ -114,6 +135,7 @@ export function createShell(deps: ShellDeps): Shell {
   let author: AuthorMount | null = null;
   let panel: CalibrationPanel | null = null;
   let lessonContainer: HTMLElement | null = null;
+  let stopAir: (() => void) | null = null; // turns the Air mode tracker of the current lesson off, so no camera outlives its screen
   let generation = 0; // bumps on every screen change, so late callbacks from a left App are ignored
 
   /** Draws a fresh Stage with a Top_Bar whose back control goes home (visual-design Req 18.3). */
@@ -131,7 +153,9 @@ export function createShell(deps: ShellDeps): Shell {
   };
 
   function teardown(): void {
-    generation++;
+    generation++; // an Air mode tracker's callbacks check this, so a left screen hears nothing
+    stopAir?.();
+    stopAir = null;
     tracker?.leave();
     tracker = null;
     mount?.unmount();
@@ -227,7 +251,102 @@ export function createShell(deps: ShellDeps): Shell {
       onEffect: (e, s) => mount?.sink.onGateEffect(e, s),
     });
     runner.dispatch({ kind: 'launch', needsTracking: false, required: [], nonCameraPath: true });
-    mount = deps.mountLesson({ app, registration: reg, camera: false, container, gateState: runner.state, newSession: () => startNoCamera(app), chrome: { topBar: bar, main: s.main, footer: s.footer as HTMLElement }, leave: () => shell.showHome() });
+    // An App with `airOptIn` opens with touch and keys and no camera; its lesson screen gets a way to turn the camera path on and off in place.
+    const m = app.manifest;
+    const airApp = m.airOptIn === true && m.landmarkers.length > 0;
+    let airTracker: Tracker | null = null;
+    let airPanel: CalibrationPanel | null = null;
+    let airGeneration = 0; // bumps on every switch, so late callbacks from a tracker that was turned off are ignored
+    const mine = generation;
+    const alive = (g: number): boolean => mine === generation && g === airGeneration;
+    // The lesson follows the tracker only once it has frames (Active or Paused). While it starts or calibrates, the touch-and-keys gate stays in charge, so
+    // the learner can keep playing and can always turn Air mode off.
+    const gateOf = (): GateState => {
+      const t = airTracker?.state();
+      return t !== undefined && (t.phase === 'Active' || t.phase === 'Paused') ? t : runner.state();
+    };
+    const airOff = (status: AirStatus): void => {
+      airGeneration++;
+      airPanel?.destroy();
+      airPanel = null;
+      const t = airTracker;
+      airTracker = null;
+      t?.leave(); // stops every camera track
+      // A lesson the tracker had paused for tracking loss goes on by touch and keys.
+      if (t !== null) mount?.sink.onGateEffect({ type: 'resume' }, runner.state());
+      mount?.setAirStatus?.(status);
+    };
+    const enableAir = (): void => {
+      if (!airApp || airTracker !== null) return;
+      const g = ++airGeneration;
+      const penHand = m.inputs?.includes('air') === true ? (m.penHand ?? DEFAULT_PEN_HAND) : undefined;
+      const required = requiredParts(m.landmarkers, m.requiredHands, m.normalisation ?? 'body', penHand);
+      const cfg: TrackerConfig = { declared: m.landmarkers, mode: m.normalisation ?? 'body', ...(m.requiredHands ? { requiredHands: m.requiredHands } : {}), ...(penHand ? { penHand } : {}), nonCameraPath: true };
+      const fail = (message: string): void => airOff({ kind: 'unavailable', message });
+      const guard = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A): void => {
+        if (alive(g)) fn(...a);
+      };
+      const callbacks: TrackerCallbacks = {
+        onDeliver: guard((f) => mount?.sink.onDeliver(f)),
+        onRawFrame: guard((f) => {
+          airPanel?.update(f.parts);
+          mount?.sink.onRawFrame(f);
+        }),
+        onError: guard(() => fail('The tracking models could not be loaded, so Air mode is off. Touch and the keyboard still work.')),
+        onGateEffect: guard((effect, state) => {
+          switch (effect.type) {
+            case 'showExplanation':
+              // The switch already said why the camera is needed, so turning it on is the learner's yes: ask for the camera now.
+              void airTracker?.confirmCamera();
+              return;
+            case 'showUnavailable':
+              fail(effect.reason === 'denied' ? 'Camera access was not allowed, so Air mode is off. Touch and the keyboard still work.' : 'No camera was found, so Air mode is off. Touch and the keyboard still work.');
+              return;
+            case 'startTracker': {
+              mount?.setAirStatus?.({ kind: 'calibrating' });
+              const host = mount?.calibrationHost?.();
+              if (host) airPanel = renderCalibration(doc, host, required, {});
+              break;
+            }
+            case 'ready':
+              airPanel?.destroy();
+              airPanel = null;
+              mount?.setAirStatus?.({ kind: 'on' });
+              break;
+            default:
+              break;
+          }
+          mount?.sink.onGateEffect(effect, state);
+        }),
+      };
+      mount?.setAirStatus?.({ kind: 'requesting' });
+      airTracker = deps.createTracker(cfg, callbacks);
+      airTracker.launch();
+    };
+    stopAir = (): void => {
+      airGeneration++;
+      airPanel?.destroy();
+      airPanel = null;
+      airTracker?.leave();
+      airTracker = null;
+    };
+    mount = deps.mountLesson({
+      app,
+      registration: reg,
+      camera: false,
+      container,
+      gateState: airApp ? gateOf : runner.state,
+      newSession: () => startNoCamera(app),
+      chrome: { topBar: bar, main: s.main, footer: s.footer as HTMLElement },
+      leave: () => shell.showHome(),
+      ...(airApp
+        ? {
+            cameraStream: () => airTracker?.stream?.() ?? null,
+            setRequiredHands: (hands: readonly Side[] | undefined) => airTracker?.setRequiredHands?.(hands),
+            air: { enable: enableAir, disable: () => airOff({ kind: 'off' }) },
+          }
+        : {}),
+    });
     mount.start();
   }
 

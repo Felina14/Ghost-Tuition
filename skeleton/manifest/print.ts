@@ -62,6 +62,8 @@ export function printManifest(m: LessonManifest): string {
     ...(m.readout ? { readout: printReadout(m.readout) } : {}),
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
     ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),
+    ...(m.airOptIn !== undefined ? { airOptIn: m.airOptIn } : {}),
+    ...(m.keyHints ? { keyHints: [...m.keyHints] } : {}),
     ...(m.guideModes ? { guideModes: { ...m.guideModes } } : {}),
     ...(m.stepNoun !== undefined ? { stepNoun: m.stepNoun } : {}),
     supportLevels: [...m.supportLevels],

@@ -496,3 +496,5 @@ export const STREAM_ASPECT_MAX = 2.5;
 export const STATUS_CARD_MAX_HEIGHT_RATIO = 0.15;
 /** Smallest share of the stage width the board takes in the touch-first layout at 900 px and wider. Two thirds (camera-mirror-fix 2.15) makes the board the largest and clearly tappable element on the page. */
 export const BOARD_MIN_WIDTH_RATIO = 2 / 3;
+/** Most keyboard hint lines (`keyHints`) a manifest can list under the board. A key map of four to six lines fits beside a board without scrolling on a phone; a longer list is a manual and belongs in the app's own help. */
+export const MAX_KEY_HINTS = 6;

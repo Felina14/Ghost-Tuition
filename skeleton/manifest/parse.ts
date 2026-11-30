@@ -5,7 +5,7 @@ import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
 import type { SpeechLanguage } from '../types/transcript';
 import type { IconId } from '../ui/icons';
-import { MAX_DEMO_STEPS, MAX_TAKES_PER_ITEM } from '../constants';
+import { MAX_DEMO_STEPS, MAX_KEY_HINTS, MAX_TAKES_PER_ITEM } from '../constants';
 import type { AnyIconId } from '../ui/icons';
 import { parseIllustration, validateKeys, validatePad, validateReadout } from './keysPad';
 import { checkSteps, parseSteps, stepNounProblem } from './steps';
@@ -27,7 +27,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'noDemoText', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'noDemoText', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps', 'illustration', 'demo', 'requiredHands'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -218,6 +218,17 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   if (typeof doc['order'] !== 'number' || !Number.isFinite(doc['order'])) errors.push({ path: 'order', message: 'order must be a number' });
   if (doc['featured'] !== undefined && typeof doc['featured'] !== 'boolean') errors.push({ path: 'featured', message: 'featured must be true or false' });
   if (doc['practiceTest'] !== undefined && typeof doc['practiceTest'] !== 'boolean') errors.push({ path: 'practiceTest', message: 'practiceTest must be true or false' });
+  if (doc['airOptIn'] !== undefined && typeof doc['airOptIn'] !== 'boolean') errors.push({ path: 'airOptIn', message: 'airOptIn must be true or false' });
+  if (doc['airOptIn'] === true && !(Array.isArray(doc['landmarkers']) && doc['landmarkers'].length > 0)) errors.push({ path: 'airOptIn', message: 'airOptIn needs a declared landmarker, since the camera is what it turns on' });
+  if (doc['keyHints'] !== undefined) {
+    const hints = doc['keyHints'];
+    if (!Array.isArray(hints) || hints.length < 1 || hints.length > MAX_KEY_HINTS) errors.push({ path: 'keyHints', message: `keyHints must be a list of 1 to ${MAX_KEY_HINTS} short lines` });
+    else
+      hints.forEach((h: unknown, i) => {
+        const problem = noteProblem(h);
+        if (problem) errors.push({ path: `keyHints[${i}]`, message: `Key hint ${problem}` });
+      });
+  }
   if (doc['stepNoun'] !== undefined) {
     const problem = stepNounProblem(doc['stepNoun']);
     if (problem) errors.push({ path: 'stepNoun', message: `stepNoun ${problem}` });
@@ -343,6 +354,8 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(readoutResult.readout ? { readout: readoutResult.readout } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
+    ...(doc['airOptIn'] !== undefined ? { airOptIn: doc['airOptIn'] as boolean } : {}),
+    ...(doc['keyHints'] !== undefined ? { keyHints: (doc['keyHints'] as string[]).map((h) => h.trim()) } : {}),
     ...(doc['guideModes'] !== undefined ? { guideModes: { ...(doc['guideModes'] as Record<string, GuideMode>) } } : {}),
     ...(doc['stepNoun'] !== undefined ? { stepNoun: (doc['stepNoun'] as string).trim() } : {}),
     supportLevels: supportLevels as string[],

@@ -68,10 +68,11 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     const buttons = primaryButtons(root);
     expect(buttons).toHaveLength(1);
     expect(buttons[0]?.textContent).toBe('Start Phantom Abacus');
-    expect(buttons[0]?.getAttribute('aria-label')).toBe('Start Phantom Abacus with the camera');
+    // camera-mirror-fix 6.4: the abacus opens with touch and keys and the camera off (`airOptIn`), so the hero says "Start" and not "with the camera".
+    expect(buttons[0]?.getAttribute('aria-label')).toBe('Start Phantom Abacus');
     expect(onSelectApp).not.toHaveBeenCalled();
     buttons[0]?.click();
-    expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('abacus', true);
+    expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('abacus', false);
   });
 
   it('wins by (order, id) when another App is also featured, and the diagnostic names the other', () => {

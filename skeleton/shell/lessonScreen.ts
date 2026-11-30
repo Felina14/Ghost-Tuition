@@ -66,7 +66,10 @@ import { statusCard } from '../ui/components/statusCard';
 import { isDrawablePart } from '../avatar/regions';
 import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
-import { cameraPlaceholder, cameraPreview } from '../ui/components/preview';
+import { cameraPlaceholder, cameraPreview, type CameraPreview } from '../ui/components/preview';
+import { airSwitch } from '../ui/components/airSwitch';
+import type { ZoneGuideView } from '../zones/render';
+import type { AirStatus } from './shell';
 import { renderZoneGuide } from '../zones/render';
 import { stage } from '../ui/components/stage';
 import { topBar } from '../ui/components/topbar';
@@ -136,6 +139,11 @@ let lessonCounter = 0;
  * session controller, which hands them to the slot router, so they reach an App's Checker or Interpreter and nothing
  * else (Req 9.1). Browser-bound; it is exercised in Node with a fake window in `lessonInputs.test.ts`.
  */
+/** The name of the switch that turns the optional camera path on and off. */
+const AIR_SWITCH_LABEL = 'Air mode (beta)';
+/** One sentence on why the camera is needed, on screen before any permission request. */
+const AIR_SWITCH_REASON = 'Air mode uses your camera, only inside your browser, so I can follow your hand, and it stays off until you turn it on.';
+
 export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContext) => LessonMount {
   const recordings = env.recordings ?? bundledRecordings;
   const { doc, win, clock } = env;
@@ -189,6 +197,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     wrap.className = 'bones-lesson';
     const reduced = watchReducedMotion(win, () => undefined);
     const hasCamera = ctx.camera && m.landmarkers.length > 0;
+    // Air mode: the camera is an optional extra. The page opens with touch and keys, the board first, and the camera block (picture, zones, calibration list,
+    // tracking messages) exists only while the learner has the switch on (camera-mirror-fix 2.15, 2.16).
+    const airOpt = m.airOptIn === true && ctx.air !== undefined && m.landmarkers.length > 0;
 
     // Demo_Panel: the coach replays the recording, with the demonstration and lesson controls under it.
     const character = coachCharacter(doc, coachId, { size: 64, reducedMotion: reduced.current() });
@@ -235,21 +246,26 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     you.element.classList.add('bones-you-panel');
     const youStack = doc.createElement('div');
     youStack.className = 'bones-you-stack';
-    const preview = hasCamera ? cameraPreview(doc) : null;
+    let preview: CameraPreview | null = hasCamera ? cameraPreview(doc) : null;
     const learnerCanvas = doc.createElement('canvas');
     learnerCanvas.width = 480;
     learnerCanvas.height = 420;
     learnerCanvas.className = 'bones-canvas bones-learner-canvas';
     learnerCanvas.setAttribute('role', 'img');
     learnerCanvas.setAttribute('aria-label', 'Your skeleton as the camera sees it');
-    if (preview) youStack.append(preview.element);
     // The zone guide sits between the camera image and the learner skeleton, only where the preview is. The preview is mirrored by CSS (MIRRORED_PREVIEW).
-    const zoneGuide = preview && m.zones ? renderZoneGuide(doc, m.zones, MIRRORED_PREVIEW) : null;
-    if (zoneGuide) {
-      zoneGuide.setHidden(true); // the preview has no stream yet
-      youStack.append(zoneGuide.element);
-    }
-    youStack.append(learnerCanvas);
+    let zoneGuide: ZoneGuideView | null = null;
+    /** Puts the camera picture, the zone guide and the skeleton canvas into the box, in that order. */
+    const fillCameraBox = (): void => {
+      if (preview) youStack.insertBefore(preview.element, youStack.firstChild);
+      zoneGuide = preview && m.zones ? renderZoneGuide(doc, m.zones, MIRRORED_PREVIEW) : null;
+      if (zoneGuide) {
+        zoneGuide.setHidden(true); // the preview has no stream yet
+        youStack.insertBefore(zoneGuide.element, learnerCanvas.parentNode === youStack ? learnerCanvas : null);
+      }
+      if (learnerCanvas.parentNode !== youStack) youStack.append(learnerCanvas);
+    };
+    fillCameraBox();
     // The box takes the camera's own shape once the video reports it, and the frame is contained in it, so the zone bands, the overlay and the judged frame
     // are the same picture (camera-mirror-fix 2.8). Until then the box has the fallback shape. `currentRect` is where the frame sits in the box.
     let streamAspect: number | null = null;
@@ -265,8 +281,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       youStack.style.aspectRatio = String(Math.min(STREAM_ASPECT_MAX, Math.max(STREAM_ASPECT_MIN, streamAspect ?? STREAM_ASPECT_FALLBACK)));
       zoneGuide?.setFrameRect(currentRect());
     };
-    preview?.element.addEventListener('loadedmetadata', sizeBox);
-    preview?.element.addEventListener('resize', sizeBox);
+    const watchPreview = (): void => {
+      preview?.element.addEventListener('loadedmetadata', sizeBox);
+      preview?.element.addEventListener('resize', sizeBox);
+    };
+    watchPreview();
     // The status dock sits in the flow directly below the camera and skeleton box, so a message never covers the picture, the board or the face
     // (camera-mirror-fix 2.13, 2.14). One message at a time: the manual pause card, the tracking-loss banner (not a dialog, never takes focus) or a hint card.
     const statusDock = doc.createElement('div');
@@ -287,7 +306,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       return c;
     };
     if (hasGuides && usesAir) youStack.append(newGuideCanvas(480, 420));
-    if (!hasCamera) youStack.append(cameraPlaceholder(doc, reg?.nonCameraPath || m.landmarkers.length === 0 ? 'No camera needed here. Use the controls below.' : 'The camera is off.'));
+    if (!hasCamera && !airOpt) youStack.append(cameraPlaceholder(doc, reg?.nonCameraPath || m.landmarkers.length === 0 ? 'No camera needed here. Use the controls below.' : 'The camera is off.'));
     const calibrationHost = doc.createElement('div');
     calibrationHost.className = 'bones-calibration-host';
     const heard = doc.createElement('p');
@@ -301,8 +320,73 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const stepNotice = doc.createElement('p');
     stepNotice.className = 'bones-step-notice';
     stepNotice.setAttribute('role', 'status');
-    you.body.append(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost);
-    chrome.main.append(demo.element, you.element);
+    // The keyboard hints are plain visible text (manifest `keyHints`), so the keys are never a secret.
+    const keyHints = m.keyHints ? doc.createElement('ul') : null;
+    if (keyHints && m.keyHints) {
+      keyHints.className = 'bones-key-hints';
+      keyHints.setAttribute('aria-label', 'Keyboard');
+      for (const line of m.keyHints) {
+        const li = doc.createElement('li');
+        li.textContent = line;
+        keyHints.append(li);
+      }
+    }
+    // Air mode: the switch, its status handler, and the camera block that exists only while the switch is on.
+    let airSw: ReturnType<typeof airSwitch> | null = null;
+    let airNotice: string | null = null; // one sentence in the dock when the camera could not start
+    let cameraBlockOn = false;
+    const showCameraBlock = (): void => {
+      if (cameraBlockOn) return;
+      cameraBlockOn = true;
+      preview = cameraPreview(doc);
+      fillCameraBox();
+      watchPreview();
+      you.body.insertBefore(youStack, statusDock);
+      statusDock.insertBefore(banner.element, hintCard.element);
+    };
+    const hideCameraBlock = (): void => {
+      if (!cameraBlockOn) return;
+      cameraBlockOn = false;
+      preview?.destroy(); // clears the stream reference, so no camera track stays alive through the page
+      preview = null;
+      zoneGuide?.destroy();
+      zoneGuide = null;
+      streamAspect = null;
+      youStack.style.removeProperty('aspect-ratio');
+      youStack.remove();
+      banner.hide();
+      banner.element.remove();
+      lostText = null;
+      avatar.setLearner(null);
+    };
+    const setAirStatus = (st: AirStatus): void => {
+      if (st.kind === 'off' || st.kind === 'unavailable') {
+        airSw?.setOn(false);
+        hideCameraBlock();
+        airNotice = st.kind === 'unavailable' ? st.message : null;
+      } else {
+        airNotice = null;
+        airSw?.setOn(true);
+        showCameraBlock();
+      }
+      syncDock();
+    };
+    if (airOpt) {
+      airSw = airSwitch(doc, {
+        label: AIR_SWITCH_LABEL,
+        reason: AIR_SWITCH_REASON,
+        onToggle: (next) => (next ? ctx.air?.enable() : ctx.air?.disable()),
+      });
+    }
+    if (airOpt) {
+      // Touch and keys first: the board (inside inputHost) and the hints, then the switch, then the camera block when it is on, then the messages.
+      you.body.append(inputHost, ...(keyHints ? [keyHints] : []), (airSw as NonNullable<typeof airSw>).element, statusDock, calibrationHost, heard, stepLine, stepNotice);
+      chrome.main.classList.add('bones-main--touch-first');
+      chrome.main.append(you.element, demo.element); // the board column first, the coach and the demonstration beside or below it
+    } else {
+      you.body.append(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost, ...(keyHints ? [keyHints] : []));
+      chrome.main.append(demo.element, you.element);
+    }
 
     // Bottom_Bar: the coach's speech bubble with the active prompt, the primary action, the transcript and End.
     const bubble = speechBubble(doc, { character: character.element, coachName });
@@ -329,7 +413,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const live = createLiveRegion(doc);
     live.element.setAttribute('aria-label', liveRegionLabel(coachName));
     wrap.append(live.element as unknown as HTMLElement);
-    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId, ...(preview ? { frameRect: currentRect } : {}), ...(usesAir ? { airTrail: () => airPen?.trail() ?? null } : {}) });
+    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId, frameRect: currentRect, ...(usesAir ? { airTrail: () => airPen?.trail() ?? null } : {}) });
 
     let voiceOn = true;
     const audio = createAudioOutput(() => new win.AudioContext() as unknown as AudioContextLike);
@@ -850,17 +934,18 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       chrome.topBar.setPressed('captions', on);
     };
     const overlay = pausedOverlay(doc, { reducedMotion: reduced.current, dock: true, onResume: () => resumeManual() });
-    statusDock.append(overlay.element, banner.element, hintCard.element);
+    statusDock.append(overlay.element, ...(airOpt ? [] : [banner.element]), hintCard.element); // with Air mode the banner joins the dock only while the camera is on
     let lostText: string | null = null; // what the camera lost, in words; the banner shows it
     // Shows the one message the dock has room for (`dockPriority`): the pause card, else the tracking-loss banner, else the hint card.
     syncDock = (): void => {
       const realPaused = pauseStatus(ctx.gateState()) === 'Paused';
-      const which = dockPriority({ manualPause, trackingLoss: realPaused, hint: dockHint });
+      const shownHint = dockHint ?? airNotice;
+      const which = dockPriority({ manualPause, trackingLoss: realPaused, hint: shownHint });
       if (which === 'pause-card') overlay.open('manual');
       else overlay.close();
       if (which === 'tracking-banner') banner.show(lostText);
       else banner.hide();
-      if (which === 'status-card' && dockHint !== null) hintCard.show(dockHint);
+      if (which === 'status-card' && shownHint !== null) hintCard.show(shownHint);
       else hintCard.hide();
     };
     const syncOverlay = syncDock;
@@ -1009,6 +1094,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       },
       start: () => controller.begin(),
       calibrationHost: () => calibrationHost,
+      ...(airOpt ? { setAirStatus } : {}),
       unmount() {
         offPrimary();
         offRecapPrimary();
@@ -1018,6 +1104,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         hintCard.destroy();
         preview?.destroy();
         zoneGuide?.destroy();
+        airSw?.destroy();
         ownStage?.remove();
         doc.removeEventListener('keydown', onKey);
         if (m.keys !== undefined) {
