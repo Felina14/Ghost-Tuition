@@ -1,15 +1,18 @@
 // The generated demonstration of a Phantom Abacus item (first-run-fixes 5.6): an animated bead board built from lesson data, with no recording. Pure: it reads the item's
 // `target` and `demo` text and never the Interpreter's state, and it never decides whether anything is correct.
 import type { BoardState, DemoStep, Item } from '../../skeleton/index';
+import { ASK_TAG } from './constants';
+import { askSteps } from './askDemo';
 import { rodLabel } from './hints';
 import { stateOf } from './soroban';
+import { solve } from './solver';
 import { readTarget } from './target';
 import type { BeadState, RodIndex, RodState } from './types';
 
 const RODS: readonly RodIndex[] = [2, 1, 0];
 
 /** The board the Skeleton draws for the beads: a column per rod, `rods` of them in use, and the rod of the move just made highlighted. */
-function boardOf(beads: BeadState, inUse: number, moved: RodIndex | null): BoardState {
+export function boardOf(beads: BeadState, inUse: number, moved: RodIndex | null): BoardState {
   return {
     columns: beads.map((r, i) => ({ upper: r.upper, lower: r.lower, value: 5 * r.upper + r.lower, label: rodLabel(i as RodIndex) })),
     inUse,
@@ -49,6 +52,12 @@ function moves(start: BeadState, answer: BeadState): { readonly state: BeadState
  */
 export function demonstrate(item: Item): readonly DemoStep[] | null {
   const target = readTarget(item);
+  // An asked sum (abacus-solver): the steps come from the solver, one board step per Digit_Step. Any other item, and an ask item that is not solvable, takes the path below.
+  if (target !== null && target.tags.includes(ASK_TAG) && (target.kind === 'add' || target.kind === 'subtract') && target.operands.length === 1) {
+    const sum = { start: target.start, operator: target.kind === 'add' ? ('+' as const) : ('-' as const), operand: target.operands[0] as number };
+    const solved = solve(sum);
+    if (solved.ok) return askSteps(sum, solved);
+  }
   const lines = item.demo;
   if (target === null || lines === undefined || lines.length === 0) return null;
   const boards = moves(stateOf(target.start), stateOf(target.answer));

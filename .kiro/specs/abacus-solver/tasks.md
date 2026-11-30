@@ -81,15 +81,15 @@
     - The signature of the solver's own board sequence equals that of the same sum done one bead at a time on the same rods in the same order, and differs from a run that visits the rods in a different order (sums with at least two non-zero digit steps).
     - _Requirements: 6.3_
 
-- [ ] 5. Generated demonstration and the ask resolver (pure)
-  - [ ] 5.1 Export `boardOf` from `apps/abacus/demonstration.ts` and write `apps/abacus/askDemo.ts`
+- [x] 5. Generated demonstration and the ask resolver (pure)
+  - [x] 5.1 Export `boardOf` from `apps/abacus/demonstration.ts` and write `apps/abacus/askDemo.ts`
     - `askSteps(sum, solved)`: a start step, one board step per Digit_Step (board after all of the Step's Moves, highlight on the Step's place, caption from `describeMove` of each Move then "(<method> method)"), and an answer step. `describeMove` names the rod in words and the bead action in plain words, and says "carry" or "borrow" for a Move whose `rod` differs from `place`. A sum with operand 0 gives the start and answer steps with a caption saying nothing changes.
     - Make `demonstrate(item)` call `askSteps` only when the item's target has the `ask` tag and describes a solvable sum. Every other item takes the existing path unchanged.
     - _Requirements: 5.6, 5.7, 5.8, 5.9_
-  - [ ] 5.2 Write `apps/abacus/ask.ts`
+  - [x] 5.2 Write `apps/abacus/ask.ts`
     - `resolveAsk({text, source, explicit}): FreeInputResult`. `parseSum` then `solve`. With `explicit: true` every parse error or rejection gives `{kind: 'message'}`. With `explicit: false` an unparsable text gives `{kind: 'ignore'}`. A success gives `{kind: 'item'}` with the id `ask-<start>-<plus|minus>-<operand>`, the label, a `target` of `{kind: 'add'|'subtract', start, operands: [operand], answer, rods: 3, tags: ['ask']}` accepted by `readTarget`, `demo` lines from `askSteps`, and `pass: {consecutiveCorrect: 1}`. Text is never put into markup.
     - _Requirements: 5.2, 5.3, 5.5, 9.12_
-  - [ ] 5.3 Write S13 and S14
+  - [x] 5.3 Write S13 and S14
     - S13: for all 1000 starts with three random operands each, plus the edge sums, `askSteps` has one step per Digit_Step plus start and answer; first board `stateOf(start)`, last `stateOf(answer)`; every caption is non-empty, names a rod in words and a method. A stored snapshot proves `demonstrate` output for every existing lesson item is unchanged.
     - S14: `resolveAsk` results for random strings and formatted sums as in the design, and a hostile string such as `<b>1</b> + 2` appears only as plain text in the output.
     - _Requirements: 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 9.12_

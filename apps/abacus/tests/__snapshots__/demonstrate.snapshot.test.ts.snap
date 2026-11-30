@@ -1,0 +1,3711 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`existing lesson items: demonstrate output is unchanged > matches the stored snapshot for every item 1`] = `
+[
+  {
+    "id": "digit-1",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 1 bottom bead up to the beam with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 1",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-2",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 2 bottom beads up to the beam with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 2",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-3",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 3 bottom beads up to the beam with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 3",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-4",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 4 bottom beads up to the beam with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 4",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-5",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down to the beam with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 5",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-6",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down to the beam with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 1 bottom bead up to the beam with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 6",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-7",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down to the beam with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 2 bottom beads up to the beam with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 7",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-8",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down to the beam with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 3 bottom beads up to the beam with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 8",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-9",
+    "steps": [
+      {
+        "caption": "The abacus is empty",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down to the beam with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 4 bottom beads up to the beam with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 9",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "digit-0",
+    "steps": [
+      {
+        "caption": "The abacus shows 7",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull the top bead up with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull the 2 bottom beads down with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 0",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-11-plus-22",
+    "steps": [
+      {
+        "caption": "The abacus shows 11",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 2 bottom beads up on the tens rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 2 bottom beads up on the ones rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 33",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-21-plus-13",
+    "steps": [
+      {
+        "caption": "The abacus shows 21",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 1 bottom bead up on the tens rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 3 bottom beads up on the ones rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 34",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-32-plus-52",
+    "steps": [
+      {
+        "caption": "The abacus shows 32",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down on the tens rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 2 bottom beads up on the ones rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 84",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-14-plus-25",
+    "steps": [
+      {
+        "caption": "The abacus shows 14",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 2 bottom beads up on the tens rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down on the ones rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 39",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-23-plus-61",
+    "steps": [
+      {
+        "caption": "The abacus shows 23",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down on the tens rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 1 bottom bead up on the tens rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 1 bottom bead up on the ones rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 84",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-67-plus-22",
+    "steps": [
+      {
+        "caption": "The abacus shows 67",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 2 bottom beads up on the tens rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push 2 bottom beads up on the ones rod with your thumb",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 89",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-33-minus-21",
+    "steps": [
+      {
+        "caption": "The abacus shows 33",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 2 bottom beads down on the tens rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 1 bottom bead down on the ones rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 12",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-48-minus-25",
+    "steps": [
+      {
+        "caption": "The abacus shows 48",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 2 bottom beads down on the tens rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull the top bead up on the ones rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 23",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-79-minus-54",
+    "steps": [
+      {
+        "caption": "The abacus shows 79",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull the top bead up on the tens rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 4 bottom beads down on the ones rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 25",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-86-minus-31",
+    "steps": [
+      {
+        "caption": "The abacus shows 86",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 3 bottom beads down on the tens rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 1 bottom bead down on the ones rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 55",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-47-minus-36",
+    "steps": [
+      {
+        "caption": "The abacus shows 47",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 3 bottom beads down on the tens rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull the top bead up on the ones rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 1 bottom bead down on the ones rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 11",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "p-99-minus-44",
+    "steps": [
+      {
+        "caption": "The abacus shows 99",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 4 bottom beads down on the tens rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 1,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 4 bottom beads down on the ones rod with your index finger",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 55",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 2,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "c-1-plus-4",
+    "steps": [
+      {
+        "caption": "The abacus shows 1",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "To add 4 you do not have enough bottom beads. Add 5, then take away 1.",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 0,
+                "value": 1,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down with your index finger (+5)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 1 bottom bead down with your index finger (-1)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 5",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 0,
+                "upper": 1,
+                "value": 5,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "c-2-plus-4",
+    "steps": [
+      {
+        "caption": "The abacus shows 2",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "To add 4 you do not have enough bottom beads. Add 5, then take away 1.",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 0,
+                "value": 2,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down with your index finger (+5)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 1 bottom bead down with your index finger (-1)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 6",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "c-3-plus-4",
+    "steps": [
+      {
+        "caption": "The abacus shows 3",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "To add 4 you do not have enough bottom beads. Add 5, then take away 1.",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down with your index finger (+5)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 1 bottom bead down with your index finger (-1)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 7",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "c-4-plus-3",
+    "steps": [
+      {
+        "caption": "The abacus shows 4",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "To add 3 you do not have enough bottom beads. Add 5, then take away 2.",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down with your index finger (+5)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 2 bottom beads down with your index finger (-2)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 7",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 2,
+                "upper": 1,
+                "value": 7,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "c-3-plus-3",
+    "steps": [
+      {
+        "caption": "The abacus shows 3",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "To add 3 you do not have enough bottom beads. Add 5, then take away 2.",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 0,
+                "value": 3,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down with your index finger (+5)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 2 bottom beads down with your index finger (-2)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 6",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 1,
+                "upper": 1,
+                "value": 6,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+  {
+    "id": "c-4-plus-4",
+    "steps": [
+      {
+        "caption": "The abacus shows 4",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "To add 4 you do not have enough bottom beads. Add 5, then take away 1.",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 0,
+                "value": 4,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Push the top bead down with your index finger (+5)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 4,
+                "upper": 1,
+                "value": 9,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Pull 1 bottom bead down with your index finger (-1)",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": 0,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+      {
+        "caption": "Now the abacus shows 8",
+        "visual": {
+          "board": {
+            "columns": [
+              {
+                "label": "Rod 0: ones",
+                "lower": 3,
+                "upper": 1,
+                "value": 8,
+              },
+              {
+                "label": "Rod 1: tens",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+              {
+                "label": "Rod 2: hundreds",
+                "lower": 0,
+                "upper": 0,
+                "value": 0,
+              },
+            ],
+            "highlight": null,
+            "inUse": 1,
+            "selected": null,
+          },
+          "kind": "board",
+        },
+      },
+    ],
+  },
+]
+`;
