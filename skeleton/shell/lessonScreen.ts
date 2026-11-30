@@ -8,6 +8,10 @@ import { framesOfRecording } from '../recorder/frames';
 import { PEN_KEY, TALK_KEY } from '../constants';
 import { DEFAULT_COACH, DEFAULT_PEN_HAND } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
+import { demonstrationFor } from '../demo/model';
+import { instructionText } from '../demo/instruction';
+import { createDemoPlayer, type DemoPlayer } from '../demo/player';
+import { createDemoView } from '../demo/view';
 import { createPlayer, type Player } from '../player/player';
 import { bindChecker, bindInterpreter, createSessionController, type SessionController } from '../session/controller';
 import { renderLessonControls, type LessonControls } from '../session/controls';
@@ -42,8 +46,9 @@ import type { LandmarkFrame } from '../types/frame';
 import type { AvatarLike } from '../session/controller';
 import type { Item, Recording, StepContext } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
-import { STEP_NOTICE_TEXT } from '../session/steps';
+import { sessionMistakes, STEP_NOTICE_TEXT } from '../session/steps';
 import { guideModeFor } from '../strokes/guide';
+import type { GuideColors } from '../strokes/guideDraw';
 import { canvasTarget, createGuideView, type GuideTarget, type GuideView } from '../strokes/guideView';
 import { bundledRecordings } from './discovery';
 import { demonstrationPaths, loadTakes } from './takes';
@@ -204,7 +209,19 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     itemNotesHost.setAttribute('role', 'status'); // announced politely when the item (and so its notices) changes
     notesHost.append(lessonNotesHost, itemNotesHost);
     for (const list of [noteList(doc, lessonNoteRows(m), 'bones-lesson-note-list'), noteList(doc, unavailableRows(m), 'bones-unavailable-list')]) if (list) lessonNotesHost.append(list);
-    demo.body.append(canvas, itemLine, notesHost, controlsHost);
+    // A generated demonstration or the placeholder takes the place of the replayed skeleton when the item has no recording (first-run-fixes).
+    const drawColors = (): GuideColors => {
+      const style = win.getComputedStyle ? win.getComputedStyle(canvas) : { getPropertyValue: () => '' };
+      const colors = readColors(style);
+      const fontStack = (win.getComputedStyle ? win.getComputedStyle(canvas).getPropertyValue('--bones-font-display').trim() : '') || 'system-ui, sans-serif';
+      return { line: colors.bone, number: colors.surface, glow: colors.glow, font: fontStack };
+    };
+    const demoView = createDemoView({ doc, character: () => coachCharacter(doc, coachId, { size: 96, reducedMotion: reduced.current() }).element, colors: drawColors });
+    // The instruction as a large speech bubble from the coach, shown whenever the coach is not speaking aloud (no relay, relay down, or voice switched off).
+    const instructionBubble = speechBubble(doc, { character: coachCharacter(doc, coachId, { size: 56, reducedMotion: reduced.current() }).element, coachName, large: true });
+    instructionBubble.setLive('off'); // the bottom bubble and the transcript already announce the same words
+    instructionBubble.element.hidden = true;
+    demo.body.append(demoView.element, canvas, itemLine, instructionBubble.element, notesHost, controlsHost);
     // The Item picture (manifest `illustration`), between the item line and the notes. It only shows what the Item and the last result say.
     const illustration: IllustrationView | null = m.items.some((it) => it.illustration !== undefined) ? renderIllustration(doc, demo.body) : null;
     if (illustration) demo.body.insertBefore(illustration.element, notesHost);
@@ -658,6 +675,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
 
     // The demonstration Player follows the current item.
     let player: Player | null = null;
+    let demoPlayer: DemoPlayer | null = null; // the player of a generated demonstration, when the item has no recording
     let playerItem: string | null = null;
     let controls: LessonControls | null = null;
     let appliedSupport = controller.view().lesson.supportLevel;
@@ -665,6 +683,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       controls?.destroy();
       controlsHost.replaceChildren();
       player = null;
+      demoPlayer = null;
       let options: readonly { readonly value: number; readonly label: string }[] = [];
       if (item && demonstrationPaths(item).length > 0) {
         // The first take that loads is shown by default; "Show another signer" picks another by number (K1).
@@ -691,14 +710,25 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         }
       }
       playerItem = item?.id ?? null;
+      // No recording that loaded: the App's hook, the item's own data, or the coach with a placeholder (first-run-fixes 2.12, 2.15).
+      const demonstration = item === null ? null : demonstrationFor({ item, manifest: m, coachName, coachId, appId: ctx.app.id, recordingLoaded: player !== null, ...(reg?.demonstrate ? { hook: reg.demonstrate } : {}) });
+      if (demonstration?.kind === 'generated') {
+        demoPlayer = createDemoPlayer(demonstration.steps, { clock, reducedMotion: reduced.current(), onStep: () => refreshInstruction() });
+        demoPlayer.setSpeed(demoSpeedFor(m, controller.view().lesson.supportLevel));
+        demoView.showGenerated(demonstration.steps, demoPlayer);
+        demoPlayer.autoplay();
+      } else if (demonstration?.kind === 'placeholder') demoView.showPlaceholder(demonstration.text);
+      else demoView.clear();
+      canvas.hidden = demonstration?.kind === 'generated' || demonstration?.kind === 'placeholder';
       controls = renderLessonControls(doc, controlsHost, {
         controller,
-        ...(player ? { player } : {}),
+        ...(player ? { player } : demoPlayer ? { player: demoPlayer } : {}),
         coachName,
         toggleVoice: () => {
           voiceOn = !voiceOn;
           coach.setVoiceOn(voiceOn); // off: audio is discarded, captions continue
           if (!voiceOn) audio.flush();
+          refreshInstruction(); // with the voice off the instruction shows as a bubble
           return voiceOn;
         },
         initialVoiceOn: voiceOn,
@@ -709,6 +739,37 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         controlsHost.append(picker);
         if (changedByLearner) picker.querySelector('select')?.focus();
       }
+    };
+    // The instruction bubble: deterministic text from the lesson data, recomputed only when the item, the step, the demonstration step or the support level changes,
+    // and shown or hidden by whether the coach is speaking aloud.
+    let instructionKey = '';
+    const refreshInstruction = (): void => {
+      const v = controller.view();
+      const item = v.currentItem;
+      const index = v.step?.index ?? 0;
+      const demoStep = demoPlayer?.frameIndex() ?? 0;
+      const key = `${item?.id ?? ''}#${index}#${demoStep}#${v.lesson.supportLevel}`;
+      const speaking = client.mode() === 'Voice' && voiceOn;
+      const visible = item !== null && !speaking;
+      let changed = false;
+      if (key !== instructionKey) {
+        instructionKey = key;
+        changed = true;
+        const text = item === null ? '' : instructionText({ item, coachName, appId: ctx.app.id, demoStep, ctx: { step: index, steps: item.steps?.length ?? 1, slot: item.steps?.[index]?.slot ?? 'event', sessionMistakes: sessionMistakes(v.lesson), support: m.supportLevels[v.lesson.supportLevel] ?? '' }, ...(reg?.promptFor ? { promptFor: reg.promptFor } : {}) });
+        instructionBubble.setText(text);
+      }
+      instructionBubble.element.hidden = !visible;
+      // The bottom bubble carries the same words when the coach is not speaking, so the two always agree.
+      if (visible && changed && instructionBubble.text() !== '') {
+        captionPanel.show(instructionBubble.text(), 'local'); // a prompt in the bubble is also in the transcript, as for every caption
+        bubble.setText(instructionBubble.text());
+      }
+    };
+    const offInstructionView = controller.subscribe(refreshInstruction);
+    const offInstructionVoice = client.onMessage(() => refreshInstruction()); // the relay says it is ready, or that voice is unavailable
+    const offInstruction = (): void => {
+      offInstructionView();
+      offInstructionVoice();
     };
     const showItemNotes = (item: Item | null): void => {
       itemNotesHost.replaceChildren();
@@ -744,6 +805,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       voiceOn = !voiceOn;
       coach.setVoiceOn(voiceOn); // off: audio is discarded, captions continue
       if (!voiceOn) audio.flush();
+      refreshInstruction(); // with the voice off the instruction shows as a bubble
       return voiceOn;
     };
     let captionsOn = true;
@@ -817,12 +879,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         store.clear(); // writing for the last item is not the answer to the next one
         loadPlayer(v.currentItem);
         showItemNotes(v.currentItem);
+        refreshInstruction();
         // Only the hands this item needs can pause the lesson (first-run-fixes). Called once per item change, and for the first item at mount.
         if (v.currentItem) ctx.setRequiredHands?.(v.currentItem.requiredHands ?? m.requiredHands);
       } else if (v.lesson.supportLevel !== appliedSupport) {
         // A change of support level sets the demonstration speed again (K6); a speed the learner chose in between is replaced, as the support changed.
         appliedSupport = v.lesson.supportLevel;
         player?.setSpeed(demoSpeedFor(m, appliedSupport));
+        demoPlayer?.setSpeed(demoSpeedFor(m, appliedSupport));
       }
     };
     const offView = controller.subscribe(refreshItem);
@@ -832,6 +896,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let frameHandle = win.requestAnimationFrame(function loop() {
       syncPreview();
       player?.tick();
+      demoPlayer?.tick();
+      demoView.tick();
+      refreshInstruction(); // shows or hides the instruction bubble when the voice becomes available or not
       recapFlow.tick(); // ends a creative request that has waited too long
       answerPtt?.tick(); // stops a recording that is too long, and ends a wait for an answer that never comes
       frameHandle = win.requestAnimationFrame(loop);
@@ -938,6 +1005,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         touch?.controller.destroy();
         avatar.stop();
         offView();
+        offInstruction();
+        demoView.destroy();
         offMarks();
         illustration?.destroy();
         readout?.destroy();

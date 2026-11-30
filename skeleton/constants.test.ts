@@ -264,4 +264,20 @@ describe('constants', () => {
     const at = lines.findIndex((l) => l.startsWith('export const PAUSE_BANNER_MAX_HEIGHT_RATIO'));
     expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40).toBe(true);
   });
+
+  it('has the generated-demonstration and bubble constants, each with a rationale comment (first-run-fixes 5.1, 5.5)', () => {
+    expect([c.DEMO_STEP_MS, c.DEMO_STROKE_PX_PER_S, c.BUBBLE_FONT_SCALE]).toEqual([2000, 0.6, 1.25]);
+    expect(c.DEMO_SPEED_MIN).toBe(c.PLAYBACK_SPEED_MIN);
+    expect(c.DEMO_SPEED_MAX).toBe(c.PLAYBACK_SPEED_MAX);
+    expect(c.DEMO_SPEED_MIN).toBeLessThan(c.DEMO_SPEED_MAX);
+    expect(c.DEMO_STEP_MS).toBeGreaterThanOrEqual(1000); // long enough to read a short line
+    expect(c.DEMO_STROKE_PX_PER_S).toBeGreaterThan(0);
+    expect(c.BUBBLE_FONT_SCALE).toBeGreaterThanOrEqual(1.25); // bugfix 2.13: at least about 1.25 times the body size
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    for (const name of ['DEMO_STEP_MS', 'DEMO_SPEED_MIN', 'DEMO_SPEED_MAX', 'DEMO_STROKE_PX_PER_S', 'BUBBLE_FONT_SCALE']) {
+      const at = lines.findIndex((l) => l.startsWith(`export const ${name} `));
+      expect(at, name).toBeGreaterThan(0);
+      expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40, name).toBe(true);
+    }
+  });
 });

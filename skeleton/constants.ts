@@ -321,6 +321,16 @@ export const APP_TEXT_MAX_CHARS = 600;
 
 /** Most `demo` steps one item may list. Real items need two to four steps; twelve leaves room for a long sum or a longer movement and keeps a replay under a minute at the normal step time. A longer list is an authoring mistake. */
 export const MAX_DEMO_STEPS = 12;
+/** How long a generated demonstration step stays on screen at normal speed, in milliseconds. A child reads a short line of 6 to 10 words in about 2 s, and the step list is short (2 to 4 steps for the real items). The support level's demonstration speed divides it (0.5 gives 4 s). A start value to check with a child and an older adult. */
+export const DEMO_STEP_MS = 2000;
+/** Slowest speed of a generated demonstration. The same range as the recording Player, so the same speed control works for both. */
+export const DEMO_SPEED_MIN = PLAYBACK_SPEED_MIN;
+/** Fastest speed of a generated demonstration (see `DEMO_SPEED_MIN`). */
+export const DEMO_SPEED_MAX = PLAYBACK_SPEED_MAX;
+/** How fast the ghost draws a stroke in a generated demonstration, in units of the guide box (its longer side is 1) per second. A letter of one or two strokes then takes about 2 to 3 s, in step with `DEMO_STEP_MS`, and a child can follow the pen. A start value to check on a screen. The name keeps "PX" from the tasks file; the unit is the guide box, not pixels. */
+export const DEMO_STROKE_PX_PER_S = 0.6;
+/** How much larger the instruction bubble in the demonstration panel is than body text. 1.25 times the 16 px body minimum is 20 px: clearly a prominent line, still wrapping at 320 px. The token `--bones-font-size-bubble` in tokens.css is this value in rem. */
+export const BUBBLE_FONT_SCALE = 1.25;
 
 // First-run fixes: the tracking-loss banner.
 

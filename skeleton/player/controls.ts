@@ -1,5 +1,5 @@
 import { PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN } from '../constants';
-import type { Player, PlayerState } from './player';
+import type { DemoControls, PlayerState } from './player';
 
 export const SPEED_CHOICES: readonly number[] = [PLAYBACK_SPEED_MIN, 0.5, 1, 1.5, PLAYBACK_SPEED_MAX];
 
@@ -18,7 +18,7 @@ export interface ControlsModel {
 const WORDS: Record<PlayerState, string> = { Stopped: 'stopped', Playing: 'playing', PausedPlayback: 'paused', Ended: 'finished' };
 
 /** What the controls show for a given player state (pure, so it can be tested without a DOM). */
-export function controlsModel(state: PlayerState, index: number, count: number, speed: number): ControlsModel {
+export function controlsModel(state: PlayerState, index: number, count: number, speed: number, unit: 'frame' | 'step' = 'frame'): ControlsModel {
   const toggle =
     state === 'Playing' ? ({ label: 'Pause', action: 'pause' } as const) : state === 'PausedPlayback' ? ({ label: 'Resume', action: 'resume' } as const) : ({ label: 'Play', action: 'play' } as const);
   return {
@@ -28,7 +28,7 @@ export function controlsModel(state: PlayerState, index: number, count: number, 
     stepForwardEnabled: count > 0 && index < count - 1,
     speeds: SPEED_CHOICES.map((value) => ({ value, label: `${value}×` })),
     speed,
-    status: count === 0 ? 'No frames' : `Frame ${index + 1} of ${count}, ${WORDS[state]}`,
+    status: count === 0 ? `No ${unit}s` : `${unit === 'step' ? 'Step' : 'Frame'} ${index + 1} of ${count}, ${WORDS[state]}`,
   };
 }
 
@@ -43,7 +43,7 @@ export interface PlayerControls {
  * always present, which is how Reduced_Motion users move through the demonstration (Req 10.5).
  * Pressing a button applies the command at once with `tick()`.
  */
-export function renderPlayerControls(doc: Document, root: HTMLElement, player: Player): PlayerControls {
+export function renderPlayerControls(doc: Document, root: HTMLElement, player: DemoControls): PlayerControls {
   const group = doc.createElement('div');
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', 'Demonstration controls');
@@ -62,7 +62,7 @@ export function renderPlayerControls(doc: Document, root: HTMLElement, player: P
   };
   const back = button('Step back', () => player.step(-1));
   const toggle = button('Play', () => {
-    const m = controlsModel(player.state(), player.frameIndex(), player.frameCount(), player.speed());
+    const m = controlsModel(player.state(), player.frameIndex(), player.frameCount(), player.speed(), player.unit);
     player[m.toggle.action]();
   });
   const forward = button('Step forward', () => player.step(1));
@@ -88,7 +88,7 @@ export function renderPlayerControls(doc: Document, root: HTMLElement, player: P
   root.append(group);
 
   const update = (): void => {
-    const m = controlsModel(player.state(), player.frameIndex(), player.frameCount(), player.speed());
+    const m = controlsModel(player.state(), player.frameIndex(), player.frameCount(), player.speed(), player.unit);
     toggle.textContent = m.toggle.label;
     back.setAttribute('aria-disabled', String(!m.stepBackEnabled));
     forward.setAttribute('aria-disabled', String(!m.stepForwardEnabled));

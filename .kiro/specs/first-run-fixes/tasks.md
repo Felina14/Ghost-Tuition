@@ -171,34 +171,34 @@
       - Styleguide: a "Pause banner" section shows it open (`styleguide.ts`, with a test). 4.7: the "Paused state" section of `.kiro/steering/theme.md` now describes the card for a manual pause and the banner for tracking loss; nothing else in that file changed.
 
 - [ ] 5. Fix bug 3: a demonstration for every item, the placeholder and the instruction bubble
-  - [ ] 5.1 Constants, types and the public API
+  - [x] 5.1 Constants, types and the public API
     - Add `DEMO_STEP_MS`, `DEMO_SPEED_MIN`, `DEMO_SPEED_MAX` (aliases of the playback range) and `DEMO_STROKE_PX_PER_S` to `skeleton/constants.ts` with rationale comments and range tests. Add `DemoStep`, `DemoVisual`, `Demonstration` and `AppRegistration.demonstrate?` to the types and export them from `skeleton/index.ts`; update `publicApi.test.ts`.
     - _Requirements: 2.15_
-  - [ ] 5.2 The model: `demonstrationFor` and `validateDemoSteps`
+  - [x] 5.2 The model: `demonstrationFor` and `validateDemoSteps`
     - Replace the stub from 1.5. Order: recording that loaded, hook, steps derived from item data (`demo` text, `steps[].guide`, `illustration`), placeholder with `manifest.noDemoText ?? "<Coach> hasn't learned this one yet - record it in Author Mode"`. The hook runs inside `try/catch`; a throw, `null`, `[]` or an invalid list falls through and reports through `diagnostic` naming the app. `validateDemoSteps`: 1 to `MAX_DEMO_STEPS` steps, non-blank captions within `NOTE_MAX_CHARS`, boards through the board validation, strokes through the guide validation, dots 1 to 6 and unique.
     - P-F12 in `skeleton/demo/model.test.ts` (flip the task 1.5 `it.fails`), plus unit tests for each order step, each hook failure path and the validator.
     - _Requirements: 2.12, 2.15, 3.5_
-  - [ ] 5.3 The generated-demonstration player
+  - [x] 5.3 The generated-demonstration player
     - `skeleton/demo/player.ts`: `createDemoPlayer(steps, { clock, reducedMotion, onStep })` with the control surface of `Player` that the lesson controls use, behind a shared `DemoControls` interface; a step lasts `DEMO_STEP_MS / speed`; `strokes` steps animate at `DEMO_STROKE_PX_PER_S`; plays once and stops; no autoplay under reduced motion and each step shown static. Change `renderLessonControls` to accept either through the interface (no behaviour change for a Player).
     - Unit tests with the fake clock: speed, step, restart, end, reduced motion. A property: for any steps and speeds, the step index never exceeds the last step and never moves backwards while playing.
     - _Requirements: 2.15, 3.5_
-  - [ ] 5.4 The view and the placeholder
+  - [x] 5.4 The view and the placeholder
     - `skeleton/demo/view.ts`: renders into the "Bones shows you" panel the coach character (96 px), the current step's visual (board through `renderBoard` with `mode: 'visible'`, strokes through the existing guide drawing, a six-dot cell drawn with the illustration classes with text and shape as well as colour, an illustration through `renderIllustration`) and a visually hidden live caption. `skeleton/demo/placeholder.ts`: the coach character and the text, `role="note"`, no canvas, no `--danger`. `lessonScreen.ts` `loadPlayer` uses `demonstrationFor` and swaps between Player, generated player and placeholder when the item changes.
     - Flip the placeholder reproduction of 1.5. Test: the placeholder disappears when an item with a demonstration is shown; it names the coach (ghost skin gives "The ghost"); a hook throw shows the placeholder, not a crash.
     - _Requirements: 2.12, 2.15, 3.5_
-  - [ ] 5.5 The prominent instruction bubble
+  - [x] 5.5 The prominent instruction bubble
     - `skeleton/demo/instruction.ts`: replace the stub with `instructionText` (promptFor via the existing `promptText` helper, then `item.prompt`, then the current `demo` step, then "`<Coach>`: copy me, `<label>`"). Add a `large` option to `speechBubble` (class `bones-bubble--large`, display font, `--bones-font-size-bubble` set to 1.25rem in `tokens.css`, with `BUBBLE_FONT_SCALE` in constants and a token test). The demo panel gets a second bubble with `aria-live="off"`, shown when the coach is not speaking aloud (mode not `Voice`, or voice toggled off) and updated on item, step and mode changes. The bottom bubble carries the same text.
     - P-F15 and P-F16 in `skeleton/demo/instruction.test.ts` and `skeleton/shell/lessonStage.test.ts`. Flip the bubble reproduction of 1.5. The preservation example of 2.6 must still pass (Voice mode: no demo-panel bubble).
     - _Requirements: 2.13, 2.14, 3.6_
-  - [ ] 5.6 Abacus hook (`apps/abacus`)
+  - [x] 5.6 Abacus hook (`apps/abacus`)
     - `demonstrate(item)` in the app registration: reads the target through the app's own reader and the soroban layout helpers, returns one `board` step per `demo` entry (the board before and after each move) and a final step with the answer. Pure, no Interpreter state, no judging. Captions are the `demo` strings.
     - `apps/abacus/tests/demonstration.test.ts`: flip P-F13 and P-F14 for abacus. P-F14 compares the final board value with `target.answer` computed in the test from the column counters, independent of the app's layout code.
     - _Requirements: 2.16_
-  - [ ] 5.7 Braille hook (`apps/braille`)
+  - [x] 5.7 Braille hook (`apps/braille`)
     - `demonstrate(item)`: reads `target.dots` through `patterns.ts`, returns a `dots` step with a deterministic caption from `wording.ts` ("The letter a is dot 1") and a second step naming the finger for each dot (Perkins mapping already in the app). No judging.
     - `apps/braille/tests/demonstration.test.ts`: flip P-F13 and P-F14. P-F14 compares the lit dots with an independent 64-pattern reference table written in the test (not `patterns.ts`).
     - _Requirements: 2.16_
-  - [ ] 5.8 Ghost Writer and Sign
+  - [x] 5.8 Ghost Writer and Sign
     - Ghost Writer needs no hook: confirm the generic derivation from `steps[].guide` gives a `strokes` step for each guided step and skips the "say it" step. Flip P-F13 and P-F14 in `apps/ghostwriter/tests/demonstration.test.ts` (strokes equal the item's guide strokes).
     - Sign has no hook and no `demo` data. Flip the Sign placeholder test (`noDemoText` from task 3.6). Do not add signs, recordings or captions that describe signs.
     - _Requirements: 2.12, 2.16, 3.8_
@@ -206,9 +206,17 @@
     - Abacus bead moves read as correct soroban technique **(a soroban teacher)**; the ghost's stroke order for the letters; the dot cell and finger wording for Braille; step timing (`DEMO_STEP_MS`, `DEMO_STROKE_PX_PER_S`) for a child and an older adult; the bubble at 320, 600 and 1280 px with the voice off and with the relay running locally (no deploy); a screen reader reads the step caption once.
     - _Requirements: 2.12 to 2.16_
     - Code part: none. Run `npm run dev`.
-  - [ ] 5.10 Run the suite
+  - [x] 5.10 Run the suite
     - `npm test` passes. The only `it.fails` left are those of 1.7.
     - _Requirements: 2.12 to 2.16, 3.5, 3.6_
+    - **Completion comment (task 5).** `npm test`: 3583 passed, 2 expected failures (the `tests/homeCards.test.ts` pair, task 6), 2 todo. `npm run build` passes. The parent task stays unticked because 5.9 is open for a person.
+      - Constants (5.1): `DEMO_STEP_MS` 2000, `DEMO_SPEED_MIN`/`DEMO_SPEED_MAX` (the playback range), `DEMO_STROKE_PX_PER_S` 0.6 and `BUBBLE_FONT_SCALE` 1.25, with comments and a test; `--bones-font-size-bubble: 1.25rem` in `tokens.css` with a token test. `AppRegistration.demonstrate?` added; the model types were already exported from `skeleton/index.ts` (no new runtime name, `publicApi.test.ts` unchanged apart from task 1's `demonstrationFor`).
+      - Model (5.2): `skeleton/demo/model.ts` (`demonstrationFor`, `validateDemoSteps`, `derivedSteps`, `placeholderText`), with P-F12 and unit tests for the order, each hook failure path and the validator.
+      - Player (5.3): `skeleton/demo/player.ts` (`createDemoPlayer`, `stepDurationMs`) behind the new `DemoControls` interface in `skeleton/player/player.ts` (`Player` extends it; `renderPlayerControls` and `renderLessonControls` take it; the status reads "Step 1 of 3"). Unit tests and the monotone-index property in `player.test.ts`.
+      - View and placeholder (5.4): `skeleton/demo/view.ts`, `placeholder.ts`, CSS in `components.css`; `lessonScreen.ts` `loadPlayer` swaps between the recording Player, a generated player and the placeholder, and hides the empty skeleton canvas for the last two. Tests in `view.test.ts` and `lessonStage.test.ts` (placeholder removed when the next item has a demonstration, "The ghost…", a throwing hook, controls counting steps). Reproduction flipped.
+      - Instruction bubble (5.5): `skeleton/demo/instruction.ts` (P-F15 in `instruction.test.ts`), `speechBubble` `large` option, a second bubble in the demo panel shown whenever the coach is not speaking aloud (no relay, relay down, voice off), refreshed on item, step, demo step, support, relay message, voice toggle and every animation frame. P-F16 tests in `lessonStage.test.ts` and `lessonInputs.test.ts`. Reproduction flipped. The preservation test of 2.6 now checks that the bubble is hidden (it is in the page, not shown) in Voice mode.
+      - Apps (5.6 to 5.8): `apps/abacus/demonstration.ts` and `apps/braille/demonstration.ts` (registered as `demonstrate`), new `letterDotsLine` and `fingerLine` in `apps/braille/wording.ts`; the four app `demonstration.test.ts` files are flipped (abacus and braille pass their hook in, no assertion changed) and extended; `tests/demonstrationRegistration.test.ts` checks which apps register a hook; Ghost Writer and Sign need none (confirmed). `tests/braille-contract.test.ts` now lists `demonstrate` among the registered keys.
+      - Existing tests changed because the panel gained elements: selectors for "the bubble" in `lessonStage.test.ts` and `lessonInputs.test.ts` now exclude `.bones-bubble--large`; `illusReadoutMount.test.ts` selects the picture's svg inside `.bones-illus`. README stats table refreshed.
 
 - [ ] 6. Fix bug 4: compact home cards with one disclaimer
   - [ ] 6.1 Constants

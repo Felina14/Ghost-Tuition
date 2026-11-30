@@ -15,7 +15,13 @@ export interface PlayerOptions {
   readonly onComplete?: () => void;
 }
 
-export interface Player {
+/**
+ * What the demonstration controls need from something that plays a demonstration: the recording Player, or the player of a generated demonstration (first-run-fixes).
+ * A "frame" is a recorded frame or a step of a generated demonstration.
+ */
+export interface DemoControls {
+  /** What `frameIndex` and `frameCount` count: recorded frames (the default) or the steps of a generated demonstration. */
+  readonly unit?: 'frame' | 'step';
   state(): PlayerState;
   /** Index of the frame being shown. */
   frameIndex(): number;
@@ -41,6 +47,9 @@ export interface Player {
   /** Listener for any change of state, frame or speed (the controls use it). Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
 }
+
+/** The recording Player: everything the controls need, and nothing else. */
+export interface Player extends DemoControls {}
 
 /** A recorded frame as the normalised frame the Avatar draws. */
 export function toNormalisedFrame(recording: Recording, frame: RecordingFrame): NormalisedFrame {

@@ -136,7 +136,7 @@ describe('the Item picture and the readout in the lesson (G3, G4)', () => {
   it('draws the current Item\'s picture in the Demo_Panel, and the readout rows in the "You" panel, all up at the start', () => {
     const t = mount();
     expect(t.q('.bones-demo-panel .bones-illus')?.hasAttribute('hidden')).toBe(false);
-    expect(t.q('.bones-demo-panel svg')?.getAttribute('aria-label')).toBe('Picture of i0');
+    expect(t.q('.bones-demo-panel .bones-illus svg')?.getAttribute('aria-label')).toBe('Picture of i0');
     expect(t.q('.bones-you-panel .bones-readout')).not.toBeNull();
     expect([...t.container.querySelectorAll('.bones-readout-row')].map((r) => (r as HTMLElement).dataset['down'])).toEqual(['false', 'false']);
   });
@@ -170,7 +170,7 @@ describe('the Item picture and the readout in the lesson (G3, G4)', () => {
     expect(t.q('.bones-readout-row[data-id="r2"] .bones-readout-mark-text')?.textContent).toContain('Check');
     expect(t.q('.bones-illus-result')?.textContent).toContain('outlined');
     t.key('keydown', 'a'); // right: the item is passed and the next one starts
-    expect(t.q('.bones-demo-panel svg')?.getAttribute('aria-label')).toBe('Picture of i1');
+    expect(t.q('.bones-demo-panel .bones-illus svg')?.getAttribute('aria-label')).toBe('Picture of i1');
     expect(t.container.querySelectorAll('.bones-illus-shape--marked')).toHaveLength(0);
     expect([...t.container.querySelectorAll('.bones-readout-row')].every((r) => (r as HTMLElement).dataset['marked'] === 'false')).toBe(true);
   });

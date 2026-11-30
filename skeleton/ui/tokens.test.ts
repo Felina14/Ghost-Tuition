@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GLOW_BLUR_PX, SUCCESS_GLOW_MS } from '../constants';
+import { BUBBLE_FONT_SCALE, GLOW_BLUR_PX, SUCCESS_GLOW_MS } from '../constants';
 import { DEFAULT_COLORS } from '../avatar/renderer';
 import { contrast, luminance, parseTokens } from './contrast';
 
@@ -31,6 +31,11 @@ describe('design tokens', () => {
   it('keeps glow values in step with the named constants', () => {
     expect(t.get('--bones-glow-blur')).toBe(`${GLOW_BLUR_PX}px`);
     expect(t.get('--bones-glow-duration')).toBe(`${SUCCESS_GLOW_MS}ms`);
+  });
+
+  it('keeps the instruction bubble size in step with BUBBLE_FONT_SCALE, and larger than the body text (first-run-fixes 5.5)', () => {
+    expect(t.get('--bones-font-size-bubble')).toBe(`${BUBBLE_FONT_SCALE}rem`);
+    expect(BUBBLE_FONT_SCALE).toBeGreaterThanOrEqual(1.25);
   });
 
   it('documents that apps may override only the decorative accents', () => {

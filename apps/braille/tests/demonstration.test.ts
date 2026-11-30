@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { demonstrationFor } from '../../../skeleton/index';
+import { demonstrate } from '../demonstration';
 import type { Item, LessonManifest } from '../../../skeleton/index';
 
 // first-run-fixes task 1.6 (P-F13, P-F14): every Air Braille item has a generated demonstration (the six-dot cell) with zero recordings.
-// Until task 5.7 gives the App its `demonstrate` hook, the calls pass no hook; task 5.7 passes it here without changing any assertion.
+// The calls pass the App's own `demonstrate` hook, as the lesson screen does through its registration.
 
 const raw = JSON.parse(readFileSync(new URL('../lesson.json', import.meta.url), 'utf8')) as LessonManifest;
 const items = raw.items.map((i) => ({ ...i, recordings: [] }) as Item);
@@ -17,26 +18,57 @@ const LETTER_DOTS: Readonly<Record<string, readonly number[]>> = {
 };
 
 describe('Air Braille demonstrates without any recording', () => {
-  // repro of first-run-fixes 1.10 (P-F13, flipped by task 5.7)
-  it.fails('every item gives a generated demonstration with at least one step', () => {
+  // Reproduction of first-run-fixes 1.10, a normal test since task 5.
+  it('every item gives a generated demonstration with at least one step', () => {
     for (const item of items) {
-      const d = demonstrationFor({ item, manifest: raw, coachName: 'Bones', recordingLoaded: false });
+      const d = demonstrationFor({ item, manifest: raw, coachName: 'Bones', recordingLoaded: false, hook: demonstrate });
       expect(d.kind, item.id).toBe('generated');
       if (d.kind === 'generated') expect(d.steps.length, item.id).toBeGreaterThan(0);
     }
   });
 
-  // repro of first-run-fixes 2.16 (P-F14, flipped by task 5.7): the lit dots are the standard dots of the letter, and the caption names them.
-  it.fails('lights the dots of the letter and names them in the caption', () => {
+  // Reproduction of first-run-fixes 2.16, a normal test since task 5.
+  it('lights the dots of the letter and names them in the caption', () => {
     for (const item of items) {
-      const d = demonstrationFor({ item, manifest: raw, coachName: 'Bones', recordingLoaded: false });
+      const d = demonstrationFor({ item, manifest: raw, coachName: 'Bones', recordingLoaded: false, hook: demonstrate });
       expect(d.kind, item.id).toBe('generated');
       if (d.kind !== 'generated') continue;
       const cell = d.steps.map((s) => s.visual).find((v) => v?.kind === 'dots');
       const expected = LETTER_DOTS[item.id] ?? [];
       expect(cell?.kind === 'dots' ? [...cell.on] : null, item.id).toEqual(expected);
       for (const dot of expected) expect(d.steps.map((s) => s.caption).join(' '), `${item.id} dot ${dot}`).toMatch(new RegExp(`\\b${dot}\\b`));
-      expect(demonstrationFor({ item, manifest: raw, coachName: 'Bones', recordingLoaded: false }), item.id).toEqual(d);
+      expect(demonstrationFor({ item, manifest: raw, coachName: 'Bones', recordingLoaded: false, hook: demonstrate }), item.id).toEqual(d);
     }
+  });
+});
+
+// ---- The shape of the hook (task 5.7) ----
+const FINGERS: Readonly<Record<number, string>> = { 1: 'left index finger', 2: 'left middle finger', 3: 'left ring finger', 4: 'right index finger', 5: 'right middle finger', 6: 'right ring finger' };
+
+describe('the braille demonstrate hook', () => {
+  it('gives two steps: the cell with the letter and its dots named, then which finger presses each dot', () => {
+    for (const item of items) {
+      const dots = (item.target as { dots: number[] }).dots;
+      const out = demonstrate(item) ?? [];
+      expect(out, item.id).toHaveLength(2);
+      expect(out[0]?.caption, item.id).toMatch(new RegExp(`^The letter ${item.id} is dots? `));
+      for (const dot of dots) expect(out[1]?.caption, `${item.id} dot ${dot}`).toContain(`Dot ${dot}: ${FINGERS[dot]}`);
+      expect(out[1]?.caption.match(/Dot \d/g)?.length, item.id).toBe(dots.length); // no finger for a dot that is not raised
+      for (const s of out) expect(s.visual).toEqual({ kind: 'dots', on: dots });
+    }
+  });
+
+  it('is pure, and its words never use a banned word', () => {
+    for (const item of items) {
+      expect(demonstrate(item)).toEqual(demonstrate(item));
+      const text = (demonstrate(item) ?? []).map((s) => s.caption).join(' ').toLowerCase();
+      for (const banned of ['wrong', 'bad', 'stupid', 'slow', 'fail', "can't", 'cannot']) expect(text, `${item.id} ${banned}`).not.toMatch(new RegExp(`\\b${banned}\\b`));
+    }
+  });
+
+  it('gives null for an item with no valid pattern, and never throws', () => {
+    const bare = { id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } } as Item;
+    expect(demonstrate(bare)).toBeNull();
+    for (const dots of [[], [7], ['x'], 'dot 1', null]) expect(demonstrate({ ...bare, target: { dots } } as unknown as Item), JSON.stringify(dots)).toBeNull();
   });
 });

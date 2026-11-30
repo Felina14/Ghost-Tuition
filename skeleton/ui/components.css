@@ -1079,6 +1079,86 @@
   justify-content: center;
 }
 
+/* ---- Demonstration panel (first-run-fixes) ---------------------------------------------------------------------- */
+
+/* The prominent instruction bubble: the display font at the bubble size, so what to do is the biggest text in the panel. */
+.bones-bubble--large {
+  flex: 0 1 auto;
+  width: 100%;
+}
+
+.bones-bubble--large .bones-bubble-head {
+  width: 56px;
+  height: 56px;
+}
+
+.bones-bubble--large .bones-bubble-text {
+  font-family: var(--bones-font-display);
+  font-size: var(--bones-font-size-bubble);
+  line-height: 1.5;
+}
+
+.bones-bubble--large[hidden] {
+  display: none;
+}
+
+/* A generated demonstration or the placeholder, in place of the replayed skeleton. */
+.bones-demo-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bones-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--bones-space-3);
+  background: var(--bones-bg);
+  border-radius: var(--bones-radius-md);
+  color: var(--bones-text);
+}
+
+.bones-demo-view[hidden] {
+  display: none;
+}
+
+.bones-demo-coach {
+  flex: none;
+  display: inline-flex;
+}
+
+.bones-demo-visual {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 420px;
+}
+
+.bones-demo-visual[hidden],
+.bones-demo-step[hidden],
+.bones-demo-placeholder[hidden] {
+  display: none;
+}
+
+.bones-demo-canvas-strokes {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 7;
+}
+
+.bones-demo-step,
+.bones-demo-placeholder {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.bones-demo-placeholder {
+  padding: var(--bones-space-3);
+  border: 2px dashed var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  font-family: var(--bones-font-display);
+  font-size: 1.125rem;
+}
+
 /* ---- Tracking-loss banner ---------------------------------------------------------------------------------- */
 
 /* A compact status at the bottom edge of the camera and skeleton box. Not a dialog: no backdrop, no focus, and it never takes the pointer. */

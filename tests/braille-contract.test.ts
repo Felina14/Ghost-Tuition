@@ -25,9 +25,9 @@ beforeEach(() => {
 afterEach(() => warn.mockRestore());
 
 describe('Air Braille registration (Req 1.8)', () => {
-  it('registers the Interpreter, the rule, the transcript Checker, the two hooks, the recap and the non-camera path, and nothing else', () => {
+  it('registers the Interpreter, the rule, the transcript Checker, the two hooks, the demonstration hook, the recap and the non-camera path, and nothing else', () => {
     expect(reg).toBeDefined();
-    expect(Object.keys(reg ?? {}).sort()).toEqual(['interpreter', 'nonCameraPath', 'noticeFor', 'onAppEvent', 'promptFor', 'recap', 'transcriptChecker']);
+    expect(Object.keys(reg ?? {}).sort()).toEqual(['demonstrate', 'interpreter', 'nonCameraPath', 'noticeFor', 'onAppEvent', 'promptFor', 'recap', 'transcriptChecker']);
     expect(hasNonCameraPath('braille')).toBe(true);
     expect(getInterpreter('braille')).toBe(reg?.interpreter);
     expect(getChecker('braille', 'transcript')).toBe(reg?.transcriptChecker?.checker);

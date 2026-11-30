@@ -47,6 +47,17 @@ export function slowLine(dots: readonly number[]): string {
   return `Let's go one dot at a time: ${parts.join('. ')}.`;
 }
 
+/** "The letter a is dot 1": what the demonstration says first. The letter is named here because the demonstration is shown, not asked (the read quiz never says it). */
+export function letterDotsLine(letter: string, dots: readonly number[]): string {
+  return `The letter ${letter} is ${dotsPhrase(dots)}`;
+}
+
+/** "Dot 1: left index finger. Dot 4: right index finger.": which finger presses each dot, in ascending order. */
+export function fingerLine(dots: readonly number[]): string {
+  const parts = DOTS.filter((d) => dots.includes(d)).map((d) => `Dot ${d}: ${partOf(d)}`);
+  return parts.length === 0 ? 'No fingers press anything' : `${parts.join('. ')}.`;
+}
+
 export type MistakeCode = 'dot-missing' | 'dot-extra' | 'dot-wrong';
 
 export interface HintInput {

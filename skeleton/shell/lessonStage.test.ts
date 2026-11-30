@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accessibleName, operables, tabbables } from '../../tests/fixtures/accessibleName';
 import type { GateState } from '../gate/gate';
@@ -45,12 +47,12 @@ function fakeWindow() {
   } as unknown as Window & typeof globalThis;
 }
 
-function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?: boolean; camera?: boolean; stream?: MediaStream | null; setRequiredHands?: (hands: readonly ('left' | 'right')[] | undefined) => void } = {}) {
+function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?: boolean; camera?: boolean; stream?: MediaStream | null; setRequiredHands?: (hands: readonly ('left' | 'right')[] | undefined) => void; registration?: Partial<AppRegistration> } = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   const calls: string[] = [];
   const manifest = o.manifest ?? base();
-  const registration = { transcriptChecker: { checker: wordChecker(calls) as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration;
+  const registration = { transcriptChecker: { checker: wordChecker(calls) as never, targetFor: (i: Item) => i.target }, ...(o.registration ?? {}) } as unknown as AppRegistration;
   const ctx: LessonMountContext = {
     app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: `/apps/${manifest.id}/lesson.json` },
     registration,
@@ -89,10 +91,10 @@ describe('lesson Stage layout', () => {
   it('a ghost coach titles the demo panel "Ghost shows you" and puts the Ghost in the bubble', () => {
     const t = mount({ manifest: base({ coach: 'ghost' }) });
     expect(accessibleName(t.q('.bones-demo-panel'))).toBe('Ghost shows you');
-    expect(t.q('.bones-bubble [data-character="ghost"]')).not.toBeNull();
+    expect(t.q('.bones-bubble:not(.bones-bubble--large) [data-character="ghost"]')).not.toBeNull();
     expect(openingLine('Ghost')).toBe("Hi! I'm Ghost. Watch me first, then copy me.");
-    expect(t.q('.bones-bubble').textContent).toContain('Ghost says:');
-    expect(t.q('.bones-bubble').textContent).not.toContain('Bones');
+    expect(t.q('.bones-bubble:not(.bones-bubble--large)').textContent).toContain('Ghost says:');
+    expect(t.q('.bones-bubble:not(.bones-bubble--large)').textContent).not.toContain('Bones');
   });
 
   it('the footer holds the bubble, one primary action, the transcript and End as a secondary button', () => {
@@ -171,7 +173,7 @@ describe('Top_Bar controls', () => {
 
   it('captions off hides only the transcript: the active prompt stays in the bubble, which then announces it', () => {
     const t = mount();
-    const bubble = t.q<HTMLElement>('.bones-bubble');
+    const bubble = t.q<HTMLElement>('.bones-bubble:not(.bones-bubble--large)');
     const transcript = t.q<HTMLElement>('.bones-transcript');
     const prompt = bubble.querySelector('.bones-bubble-text')?.textContent;
     expect(prompt).not.toBe('');
@@ -191,7 +193,7 @@ describe('Top_Bar controls', () => {
     const t = mount();
     t.answer('cat');
     const log = t.q('[role="log"]').textContent ?? '';
-    const bubble = t.q('.bones-bubble-text').textContent ?? '';
+    const bubble = t.q('.bones-bubble:not(.bones-bubble--large) .bones-bubble-text').textContent ?? '';
     expect(bubble).not.toBe('');
     expect(log).toContain(bubble);
   });
@@ -317,15 +319,15 @@ describe('first-run-fixes: the tracking-loss pause', () => {
 describe('first-run-fixes: an item with no demonstration', () => {
   const noRecording = (over: Partial<Item> = {}): LessonManifest => base({ items: [{ id: 'i0', label: 'cat', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' }, ...over }], levels: [{ id: 'L', items: ['i0'] }] });
 
-  // repro of first-run-fixes 1.8 (flipped by task 5.4): the panel shows the coach with a friendly placeholder, not an empty canvas.
-  it.fails('shows the coach placeholder in the "Bones shows you" panel', () => {
+  // Reproduction of first-run-fixes 1.8, a normal test since task 5.4: the panel shows the coach with a friendly placeholder, not an empty canvas.
+  it('shows the coach placeholder in the "Bones shows you" panel', () => {
     const t = mount({ manifest: noRecording() });
     const panel = t.q<HTMLElement>('.bones-demo-panel');
     expect(panel.textContent).toContain("Bones hasn't learned this one yet - record it in Author Mode");
   });
 
-  // repro of first-run-fixes 1.9 (P-F16, flipped by task 5.5): with no relay (text only) the instruction is a large bubble in the demonstration panel.
-  it.fails('shows the item instruction as a large speech bubble in the demo panel when voice is unavailable', () => {
+  // Reproduction of first-run-fixes 1.9 (P-F16), a normal test since task 5.5: with no relay (text only) the instruction is a large bubble in the demonstration panel.
+  it('shows the item instruction as a large speech bubble in the demo panel when voice is unavailable', () => {
     const t = mount({ manifest: noRecording({ prompt: 'Say the word cat' }) });
     expect(t.q<HTMLElement>('.bones-demo-panel .bones-bubble--large .bones-bubble-text')?.textContent).toBe('Say the word cat');
   });
@@ -360,5 +362,88 @@ describe('first-run-fixes: required hands follow the item', () => {
     const t = mount({ manifest: twoHanded() });
     t.answer('cat');
     expect(t.q('.bones-item-line').textContent).toContain('dog');
+  });
+});
+
+// ---- first-run-fixes task 5.4: the panel follows the item ----
+describe('first-run-fixes: the demonstration panel', () => {
+  const twoItems = (second: Partial<Item>, over: Partial<LessonManifest> = {}): LessonManifest =>
+    base({ items: [{ id: 'i0', label: 'cat', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' } }, { id: 'i1', label: 'dog', pass: { consecutiveCorrect: 1 }, target: { expected: 'dog' }, ...second }], levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
+  const placeholder = (t: ReturnType<typeof mount>): HTMLElement => t.q<HTMLElement>('.bones-demo-placeholder');
+
+  it('shows the placeholder for an item with no demonstration, and takes it away when the next item has one', () => {
+    const t = mount({ manifest: twoItems({ demo: ['Say dog', 'Now say it again'] }) });
+    expect(placeholder(t).hidden).toBe(false);
+    expect(t.q<HTMLCanvasElement>('.bones-demo-canvas').hidden).toBe(true); // the empty skeleton canvas is not shown
+    t.answer('cat');
+    expect(placeholder(t).hidden).toBe(true);
+    expect(t.q('.bones-demo-step').textContent).toBe('Step 1 of 2: Say dog');
+    expect(t.q<HTMLElement>('.bones-demo-view').hidden).toBe(false);
+  });
+
+  it('names the ghost for the ghost skin, and uses the App wording when the manifest gives it', () => {
+    const ghost = mount({ manifest: base({ coach: 'ghost' }) });
+    expect(placeholder(ghost).textContent).toBe("The ghost hasn't learned this one yet - record it in Author Mode");
+    const own = mount({ manifest: base({ noDemoText: "Bones hasn't learned this sign yet - record it in Author Mode" }) });
+    expect(placeholder(own).textContent).toBe("Bones hasn't learned this sign yet - record it in Author Mode");
+  });
+
+  it('a hook that throws shows the placeholder and the lesson still works', () => {
+    const t = mount({ manifest: base(), registration: { demonstrate: () => { throw new Error('boom'); } } as Partial<AppRegistration> });
+    expect(placeholder(t).hidden).toBe(false);
+    t.answer('cat');
+    expect(t.calls).toEqual(['cat']);
+  });
+
+  it('a hook that gives steps shows them instead of the placeholder, with the controls counting steps', () => {
+    const t = mount({ manifest: base(), registration: { demonstrate: () => [{ caption: 'First' }, { caption: 'Second' }] } as Partial<AppRegistration> });
+    expect(placeholder(t).hidden).toBe(true);
+    expect(t.q('.bones-demo-step').textContent).toBe('Step 1 of 2: First');
+    expect(t.q('[aria-label="Demonstration controls"] [role="status"]').textContent).toContain('Step 1 of 2');
+    const forward = [...t.container.querySelectorAll<HTMLButtonElement>('.bones-demo-controls button')].find((b) => b.textContent === 'Step forward') as HTMLButtonElement;
+    forward.click();
+    expect(t.q('.bones-demo-step').textContent).toBe('Step 2 of 2: Second');
+  });
+});
+
+describe('first-run-fixes: the instruction bubble (P-F16)', () => {
+  const withPrompt = (): LessonManifest => base({ items: [{ id: 'i0', label: 'cat', prompt: 'Say the word cat', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' } }, { id: 'i1', label: 'dog', prompt: 'Say the word dog', pass: { consecutiveCorrect: 1 }, target: { expected: 'dog' } }], levels: [{ id: 'L', items: ['i0', 'i1'] }] });
+  const big = (t: ReturnType<typeof mount>): HTMLElement => t.q<HTMLElement>('.bones-demo-panel .bones-bubble--large');
+
+  it('is a polite-off bubble with the coach head and the instruction, the same words as the bottom bubble and the transcript', () => {
+    const t = mount({ manifest: withPrompt() });
+    expect(big(t).hidden).toBe(false);
+    expect(big(t).getAttribute('aria-live')).toBe('off');
+    expect(big(t).querySelector('.bones-bubble-head svg')).not.toBeNull();
+    expect(big(t).querySelector('.bones-bubble-text')?.textContent).toBe('Say the word cat');
+    expect(t.q('.bones-bubble:not(.bones-bubble--large) .bones-bubble-text').textContent).toBe('Say the word cat');
+    expect(t.q('.bones-transcript').textContent).toContain('Say the word cat');
+  });
+
+  it('follows the item', () => {
+    const t = mount({ manifest: withPrompt() });
+    t.answer('cat');
+    expect(big(t).querySelector('.bones-bubble-text')?.textContent).toBe('Say the word dog');
+  });
+
+  it('uses the App\'s promptFor line first, then the generic line when the item has no wording', () => {
+    const own = mount({ manifest: withPrompt(), registration: { promptFor: (i: Item) => `Please say ${i.label}` } as Partial<AppRegistration> });
+    expect(big(own).querySelector('.bones-bubble-text')?.textContent).toBe('Please say cat');
+    const generic = mount();
+    expect(big(generic).querySelector('.bones-bubble-text')?.textContent).toBe('Bones: copy me, cat');
+  });
+
+  it('is larger than body text: its text uses the bubble size token, in the display font', () => {
+    const css = readFileSync(join(import.meta.dirname, '../ui/components.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => (m[1] as string).trim() === '.bones-bubble--large .bones-bubble-text').map((m) => m[2]).join('');
+    expect(rule).toMatch(/font-size:\s*var\(--bones-font-size-bubble\)/);
+    expect(rule).toMatch(/font-family:\s*var\(--bones-font-display\)/);
+  });
+
+  it('shows nothing once the lesson is complete', () => {
+    const t = mount({ manifest: withPrompt() });
+    t.answer('cat');
+    t.answer('dog');
+    expect(big(t).hidden).toBe(true);
   });
 });

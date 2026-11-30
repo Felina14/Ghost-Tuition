@@ -521,11 +521,43 @@ describe('unmount', () => {
 // first-run-fixes task 2.6 (clause 3.6): while the relay is connected (Voice mode) the relay captions reach the bottom bubble as before, and nothing else
 // is added to the demonstration panel. Passes today and must pass after task 5, which adds the prominent bubble only for text-only mode.
 describe('first-run-fixes preservation: voice mode', () => {
-  it('shows the relay caption in the bottom bubble and no large bubble in the demonstration panel', () => {
+  it('shows the relay caption in the bottom bubble and keeps the large demonstration-panel bubble hidden', () => {
     const t = mount({ manifest: base({ id: 'voice-app', inputs: ['touch'] }), relay: true });
     t.ws()!.open();
     t.ws()!.receive({ v: 1, type: 'caption', id: 'e1', text: 'Nice work, say it again', utteranceId: 'u1', final: true });
-    expect(t.container.querySelector('.bones-bubble .bones-bubble-text')?.textContent).toContain('Nice work, say it again');
-    expect(t.container.querySelector('.bones-demo-panel .bones-bubble--large')).toBeNull();
+    expect(t.container.querySelector('.bones-bubble:not(.bones-bubble--large) .bones-bubble-text')?.textContent).toContain('Nice work, say it again');
+    expect(t.container.querySelector<HTMLElement>('.bones-demo-panel .bones-bubble--large')?.hidden ?? true).toBe(true); // it is in the page but not shown while the coach speaks
+  });
+});
+
+// first-run-fixes P-F16 (task 5.5): the large instruction bubble in the demonstration panel follows voice availability.
+describe('first-run-fixes: the instruction bubble follows the voice', () => {
+  const withPrompt = (): LessonManifest => base({ id: 'voice-bubble', inputs: ['touch'], items: [{ id: 'i0', label: 'cat', prompt: 'Say the word cat', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' } }], levels: [{ id: 'L', items: ['i0'] }] });
+  const big = (t: ReturnType<typeof mount>): HTMLElement => t.container.querySelector('.bones-demo-panel .bones-bubble--large') as HTMLElement;
+  const voiceControl = (t: ReturnType<typeof mount>): HTMLButtonElement => t.container.querySelector('[data-control="voice"]') as HTMLButtonElement;
+
+  it('with no relay (text only) it is shown, with the item instruction', () => {
+    const t = mount({ manifest: withPrompt() });
+    expect(big(t).hidden).toBe(false);
+    expect(big(t).querySelector('.bones-bubble-text')?.textContent).toBe('Say the word cat');
+  });
+
+  it('while the relay is connected it is hidden, and it comes back when the relay says voice is unavailable', () => {
+    const t = mount({ manifest: withPrompt(), relay: true });
+    expect(big(t).hidden).toBe(false); // still connecting: the coach is not speaking yet
+    t.ws()!.open();
+    expect(big(t).hidden).toBe(true);
+    t.ws()!.receive({ v: 1, type: 'unavailable', reason: 'down', retryable: true });
+    expect(big(t).hidden).toBe(false);
+  });
+
+  it('switching the voice off shows it, and switching it on again hides it, while the relay is connected', () => {
+    const t = mount({ manifest: withPrompt(), relay: true });
+    t.ws()!.open();
+    expect(big(t).hidden).toBe(true);
+    voiceControl(t).click();
+    expect(big(t).hidden).toBe(false);
+    voiceControl(t).click();
+    expect(big(t).hidden).toBe(true);
   });
 });

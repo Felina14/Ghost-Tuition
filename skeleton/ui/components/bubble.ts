@@ -5,6 +5,8 @@ export interface SpeechBubbleOptions {
   readonly character: Element;
   /** The coach's display name, read before the text. */
   readonly coachName: string;
+  /** The prominent form for the demonstration panel: the display font at `--bones-font-size-bubble`, so the instruction is easy to read (first-run-fixes 2.13). */
+  readonly large?: boolean;
 }
 
 export interface SpeechBubble {
@@ -18,7 +20,7 @@ export interface SpeechBubble {
 
 /** The coach's speech bubble: the head, a tail pointing at it, and the caption text of the active prompt. */
 export function speechBubble(doc: Document, opts: SpeechBubbleOptions): SpeechBubble {
-  const element = h(doc, 'div', 'bones-bubble');
+  const element = h(doc, 'div', opts.large ? 'bones-bubble bones-bubble--large' : 'bones-bubble');
   element.setAttribute('aria-live', 'polite');
   element.setAttribute('aria-atomic', 'true');
   const head = h(doc, 'div', 'bones-bubble-head');

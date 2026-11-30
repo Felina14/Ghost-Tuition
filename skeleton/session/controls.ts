@@ -1,5 +1,5 @@
 import { askLabel } from '../coach/text';
-import type { Player } from '../player/player';
+import type { DemoControls } from '../player/player';
 import { renderPlayerControls, SPEED_CHOICES, type PlayerControls } from '../player/controls';
 import type { SessionController, SessionView } from './controller';
 
@@ -44,7 +44,7 @@ export interface LessonControlsDeps {
    * The demonstration controls (play or pause, step, replay, speed) beside the lesson ones. Give it for every item that has a recording
    * that loaded. When the item has a recording but there is no Player, the controls say that the demonstration could not be loaded.
    */
-  readonly player?: Player;
+  readonly player?: DemoControls;
   /** Called when the voice toggle is pressed. The caller changes the Voice_Coach and returns the new state. */
   readonly toggleVoice: () => boolean;
   readonly initialVoiceOn: boolean;

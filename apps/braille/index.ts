@@ -5,6 +5,7 @@
 import { registerApp } from '../../skeleton/index';
 import './theme.css';
 import { onAppEvent, readChecker, targetFor, type ReadTarget } from './checker';
+import { demonstrate } from './demonstration';
 import { interpreter, type BrailleState } from './interpreter';
 import { recapGenerator } from './recap';
 import { noticeFor, promptFor } from './wording';
@@ -15,6 +16,8 @@ registerApp<ReadTarget, BrailleState>('braille', {
   transcriptChecker: { checker: readChecker, targetFor },
   promptFor,
   noticeFor,
+  // The six-dot cell and the fingers for every letter, from the lesson data (first-run-fixes).
+  demonstrate,
   recap: recapGenerator,
   // Keys, the on-screen dots and a typed letter need no camera and no microphone (Req 4.4).
   nonCameraPath: true,

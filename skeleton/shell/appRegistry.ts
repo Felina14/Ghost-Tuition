@@ -4,6 +4,7 @@ import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judgi
 import type { RecapGenerator } from '../types/recap';
 import type { Item, Recording, StepContext } from '../types/lesson';
 import type { FeatureSpec } from '../checker/features';
+import type { DemoStep } from '../demo/model';
 import type { ConfusionConfig } from '../author/confusionView';
 
 /**
@@ -44,6 +45,12 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
    * recording which of them can be graded (`gradeability`): Author Mode warns the author, and the learner is told what cannot be checked.
    */
   readonly features?: (item: Item) => readonly FeatureSpec[];
+  /**
+   * Optional. The steps of a generated demonstration for an item, built from the lesson data, for an item that has no recording (an animated board, the dots of a
+   * letter). Pure and output only: it never decides a result. `null` means nothing to add; a throw or an invalid list is reported and the Skeleton falls back to
+   * what the item's own data gives. A recording that loaded always wins.
+   */
+  readonly demonstrate?: (item: Item) => readonly DemoStep[] | null;
   /**
    * Optional. Lets Author_Mode list the items of this App whose takes are too alike: the landmarks to compare on and the distance at or below which a pair is
    * too alike. Advice only; it changes nothing.

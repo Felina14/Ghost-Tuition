@@ -11,8 +11,8 @@ const parsed = parseManifest(text, { recordingPaths: new Set() });
 const manifest = (parsed.ok ? parsed.manifest : (JSON.parse(text) as LessonManifest)) as LessonManifest;
 
 describe('Bones Sign without recordings', () => {
-  // repro of first-run-fixes 1.8, 2.12 (flipped by task 5.8)
-  it.fails('shows the placeholder naming the sign, for every item', () => {
+  // Reproduction of first-run-fixes 1.8, a normal test since task 5.
+  it('shows the placeholder naming the sign, for every item', () => {
     for (const item of manifest.items as readonly Item[]) {
       const d = demonstrationFor({ item: { ...item, recordings: [] }, manifest, coachName: 'Bones', recordingLoaded: false });
       expect(d.kind, item.id).toBe('placeholder');
