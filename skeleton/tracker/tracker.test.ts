@@ -554,3 +554,28 @@ describe('camera stream for the preview (visual-design 5.2)', () => {
     expect(t.stream?.()).toBeNull();
   });
 });
+
+// ---- first-run-fixes, task 1.3: the tracker cannot be told which hands the item needs (expected failure until task 4.3) ----
+describe('first-run-fixes: required hands per item in the tracker', () => {
+  const handConfig: TrackerConfig = { declared: ['hands'], mode: 'hand', nonCameraPath: false };
+  type WithRequiredHands = { setRequiredHands?: (hands: readonly ('left' | 'right')[] | undefined) => void };
+
+  // repro of first-run-fixes 1.5, 1.6 (flipped by task 4.3). The fake's first hand is labelled "Left", which is the learner's right hand
+  // (the swapped-label rule), so dropping it loses the anatomical right hand while the left stays live.
+  it.fails('an item that needs only the left hand is not paused when the right hand is lost for two seconds', async () => {
+    const w = world();
+    const t = w.make(handConfig);
+    t.launch();
+    await t.confirmCamera();
+    w.scheduler.emit(0);
+    w.scheduler.emit(CALIBRATION_HOLD_DURATION_MS);
+    expect(t.state().phase).toBe('Active');
+    (t as unknown as WithRequiredHands).setRequiredHands?.(['left']);
+    const both = w.results.hands;
+    w.results.hands = { landmarks: [both.landmarks[1] ?? []], handedness: [both.handedness[1] ?? []] };
+    let now = CALIBRATION_HOLD_DURATION_MS;
+    for (let i = 0; i < 60; i++) w.scheduler.emit((now += 33));
+    expect(w.log.effects.filter((e) => e.type === 'pause')).toHaveLength(0);
+    expect(t.state().phase).toBe('Active');
+  });
+});

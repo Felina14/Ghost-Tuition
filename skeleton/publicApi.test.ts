@@ -36,7 +36,7 @@ describe('public API surface (8.4)', () => {
         'parseManifest', 'printManifest', 'closestTake', 'symmetricDistance', 'takeDistances', 'parseRecording', 'framesOfRecording', 'diagnostic',
         'POSE_LEFT_ELBOW', 'POSE_RIGHT_ELBOW', 'POSE_LEFT_WRIST', 'POSE_RIGHT_WRIST', 'POSE_CONTACT_DISTANCE', 'MIN_FEATURE_VISIBLE_FRAMES', 'HAND_OVERLAP_SETTLE_MS', 'MAX_TAKES_PER_ITEM', 'SIGNER_LABEL_MAX_CHARS',
         'judgeFeatures', 'contactFromPose', 'gradeability', 'featureKind', 'isFeatureVisible', 'visibleFrames',
-        'normaliseStrokes', 'normaliseTranscript',
+        'normaliseStrokes', 'normaliseTranscript', 'demonstrationFor',
         'tallyOf', 'attemptsToCsv', 'parseAttemptsCsv', 'attemptsToJson', 'parseAttemptsJson',
         'columnAtX', 'columnCenterX', 'columnWidth', 'counterAt', 'counterPositions', 'lowerCounterY', 'upperCounterY', 'BOARD_BEAM_Y', 'BOARD_COUNTER_H', 'PROMPT_MAX_CHARS',
         'POSE_LEFT_SHOULDER', 'POSE_RIGHT_SHOULDER', 'HAND_WRIST', 'HAND_MIDDLE_MCP', 'CONFIDENCE_THRESHOLD', 'DEFAULT_POSE_TOLERANCE',

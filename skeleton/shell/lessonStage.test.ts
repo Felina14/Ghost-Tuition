@@ -280,3 +280,51 @@ describe('primaryActionFor', () => {
     expect(primaryActionFor(view({ paused: true }), false).enabled).toBe(false);
   });
 });
+
+// ---- first-run-fixes, tasks 1.4, 1.5 and 2.5 ----
+describe('first-run-fixes: the tracking-loss pause', () => {
+  // repro of first-run-fixes 1.7 (P-F11, flipped by task 4.6): a tracking pause is a compact, non-modal status banner. Today it is a modal dialog
+  // with a backdrop that moves focus into the card.
+  it.fails('shows a status banner, not a dialog, takes no focus and opens no backdrop', () => {
+    let gate = ACTIVE;
+    const t = mount({ gate: () => gate });
+    const before = document.activeElement;
+    gate = PAUSED;
+    t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
+    const banner = [...document.querySelectorAll('[role="status"]')].find((e) => e.textContent?.includes("I can't see you")) as HTMLElement | undefined;
+    expect(banner).toBeDefined();
+    expect(banner?.getAttribute('aria-live')).toBe('polite');
+    expect(banner?.hasAttribute('aria-modal')).toBe(false);
+    expect(banner?.querySelector('button, [tabindex]')).toBeNull();
+    expect(document.activeElement).toBe(before);
+    expect((document.querySelector('.bones-overlay') as HTMLElement | null)?.hidden ?? true).toBe(true);
+  });
+
+  // Preservation (clause 3.7, task 2.5): the manual pause keeps its dialog.
+  it('a manual pause is still a modal dialog named "Paused" with an enabled Resume button and no danger styling', () => {
+    const t = mount();
+    t.control('pause').click();
+    const dialog = document.querySelector('[role="dialog"][aria-modal="true"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    const resume = [...dialog.querySelectorAll('button')].find((b) => b.textContent?.includes('Resume')) as HTMLButtonElement;
+    expect(resume.disabled).toBe(false);
+    expect(dialog.outerHTML).not.toMatch(/danger/i);
+  });
+});
+
+describe('first-run-fixes: an item with no demonstration', () => {
+  const noRecording = (over: Partial<Item> = {}): LessonManifest => base({ items: [{ id: 'i0', label: 'cat', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' }, ...over }], levels: [{ id: 'L', items: ['i0'] }] });
+
+  // repro of first-run-fixes 1.8 (flipped by task 5.4): the panel shows the coach with a friendly placeholder, not an empty canvas.
+  it.fails('shows the coach placeholder in the "Bones shows you" panel', () => {
+    const t = mount({ manifest: noRecording() });
+    const panel = t.q<HTMLElement>('.bones-demo-panel');
+    expect(panel.textContent).toContain("Bones hasn't learned this one yet - record it in Author Mode");
+  });
+
+  // repro of first-run-fixes 1.9 (P-F16, flipped by task 5.5): with no relay (text only) the instruction is a large bubble in the demonstration panel.
+  it.fails('shows the item instruction as a large speech bubble in the demo panel when voice is unavailable', () => {
+    const t = mount({ manifest: noRecording({ prompt: 'Say the word cat' }) });
+    expect(t.q<HTMLElement>('.bones-demo-panel .bones-bubble--large .bones-bubble-text')?.textContent).toBe('Say the word cat');
+  });
+});

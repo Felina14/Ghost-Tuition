@@ -517,3 +517,15 @@ describe('unmount', () => {
     key('keydown', 't');
   });
 });
+
+// first-run-fixes task 2.6 (clause 3.6): while the relay is connected (Voice mode) the relay captions reach the bottom bubble as before, and nothing else
+// is added to the demonstration panel. Passes today and must pass after task 5, which adds the prominent bubble only for text-only mode.
+describe('first-run-fixes preservation: voice mode', () => {
+  it('shows the relay caption in the bottom bubble and no large bubble in the demonstration panel', () => {
+    const t = mount({ manifest: base({ id: 'voice-app', inputs: ['touch'] }), relay: true });
+    t.ws()!.open();
+    t.ws()!.receive({ v: 1, type: 'caption', id: 'e1', text: 'Nice work, say it again', utteranceId: 'u1', final: true });
+    expect(t.container.querySelector('.bones-bubble .bones-bubble-text')?.textContent).toContain('Nice work, say it again');
+    expect(t.container.querySelector('.bones-demo-panel .bones-bubble--large')).toBeNull();
+  });
+});

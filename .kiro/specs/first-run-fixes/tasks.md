@@ -14,42 +14,52 @@
 
 ## Tasks
 
-- [ ] 1. Write the bug-condition tests that reproduce the four bugs (expected-failure, `it.fails`)
-  - [ ] 1.1 Bug 1: the real abacus lesson fails to load
+- [x] 1. Write the bug-condition tests that reproduce the four bugs (expected-failure, `it.fails`)
+  - [x] 1.1 Bug 1: the real abacus lesson fails to load
     - New `tests/lessonsLoad.test.ts`, written as in design P-F1: list `apps/*/lesson.json` from disk, call `discoverRegistry()`, assert `failures` is `[]` and every app folder is in `registry.apps`. Mark it `it.fails`. It fails today with the 28 `items[n].demo: Unknown field "demo"` errors of abacus (defect 1.1).
     - Add the guard that passes today and after: the same test over `sign`, `ghostwriter` and `braille` only (filter the registry by id) reports no failures. This pins the "check all four apps" finding.
     - Add in `skeleton/manifest/` a small `demo.test.ts` with `it.fails` examples: a manifest item with `demo: ["a", "b"]` and `landmarkers: ["hands"]` and no recording parses and prints back unchanged (fails with `Unknown field "demo"`, defects 1.1, 1.3). A second `it.fails`: the same item with `demo` still needs no recording (defect 1.2; it fails today only because of the first error, so also write it against a manifest that has `steps` replaced by `demo`, to reach the check).
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4_
-  - [ ] 1.2 Bug 1: the abacus manifest test still hides the problem
+  - [x] 1.2 Bug 1: the abacus manifest test still hides the problem
     - In `tests/abacus-manifest.test.ts` add, beside (not instead of) the existing workaround, an `it.fails('parses as it is, with demo and no recording')` that calls `parseManifest(text, { recordingPaths: new Set() })` on the real file and expects `ok: true`. This replaces the `it.todo` in spirit; task 3.6 removes the workaround and the `it.todo` and flips this test.
     - _Requirements: 1.4, 2.5_
-  - [ ] 1.3 Bug 2: the gate cannot be told which hands the item needs
+  - [x] 1.3 Bug 2: the gate cannot be told which hands the item needs
     - In `skeleton/gate/gate.test.ts`: reach `Active` with `required: ['rightHand']`, send `{ kind: 'setRequired', required: ['leftHand', 'rightHand'] }` (cast through `unknown` with a comment, since the input kind does not exist yet) and assert `state.required` equals the new list. Fails today: the gate ignores unknown inputs, so the list does not change (defect 1.5).
     - P-F7 as `it.fails` in the same file. Start `Active` with `required: ['rightHand']`, send `setRequired` with `['leftHand']` (same cast), then feed generated frames in which the left hand is always detected and the right hand has any status for any length. Assert the gate never pauses. Fails today: the gate ignores `setRequired`, so the right hand is still required and a long right-hand loss pauses (behavioural reason).
     - In `skeleton/tracker/tracker.test.ts`, with the existing `world()` fakes: call `tracker.setRequiredHands?.(['left'])` (optional-call, so it does not throw on today's code) and then lose the right hand for 2 s with the left hand good. Assert no `pause` effect. Fails today (the right hand is still required, the tracker pauses).
     - _Requirements: 1.5, 1.6, 2.7, 2.8, 2.9_
-  - [ ] 1.4 Bug 2: the tracking-loss pause is a modal dialog
+  - [x] 1.4 Bug 2: the tracking-loss pause is a modal dialog
     - In `skeleton/ui/components/overlay.test.ts` (or a new `skeleton/shell/pauseBanner.test.ts`): mount the lesson screen with the fake window as in `lessonStage.test.ts`, drive the gate to `Paused` for tracking loss, and assert P-F11: the pause element has `role="status"`, no `aria-modal`, no backdrop and does not take focus. Fails today: `pausedOverlay` opens a `role="dialog"` with `aria-modal="true"`, a backdrop, and moves focus into the card (defect 1.7).
     - Add a normal (passing) test of the current manual-pause dialog behaviour (focus trap, Esc, Resume). It belongs to task 2.5; list it there.
     - _Requirements: 1.7, 2.10, 2.11_
-  - [ ] 1.5 Bug 3: an item with no recording has no demonstration
+  - [x] 1.5 Bug 3: an item with no recording has no demonstration
     - Create the stub `skeleton/demo/model.ts` (types final from `design.md`, `demonstrationFor` throws `not implemented`) and `skeleton/demo/instruction.ts` (`instructionText`, same). They are replaced in task 5.
     - `skeleton/demo/model.test.ts`: P-F12 as `it.fails` (stub throws, so the assertions fail by "not implemented"). Also a behavioural example against the real lesson screen in `skeleton/shell/lessonStage.test.ts` style: mount a lesson whose only item has no recording, and assert the "Bones shows you" panel contains the placeholder text "`Bones` hasn't learned this one yet - record it in Author Mode". Fails today: the panel only has the empty canvas (defect 1.8).
     - A second behavioural example: with the fake socket never connecting (text-only), the demo panel has an element with the large bubble class whose text equals the item's `prompt`. Fails today (defect 1.9).
     - _Requirements: 1.8, 1.9, 2.12, 2.13, 2.14_
-  - [ ] 1.6 Bug 3: Abacus, Ghost Writer and Braille have no demonstration without recordings
+  - [x] 1.6 Bug 3: Abacus, Ghost Writer and Braille have no demonstration without recordings
     - In `apps/abacus/tests/demonstration.test.ts`, `apps/ghostwriter/tests/demonstration.test.ts` and `apps/braille/tests/demonstration.test.ts` (the apps import only `skeleton/index.ts`; the stub is exported from the public API in this task so the import works): P-F13 as `it.fails`. For every item of the app's real `lesson.json`, with recordings emptied, `demonstrationFor` returns `generated` with at least one step. Fails today with "not implemented". Add one `it.fails` for P-F14 per app (abacus final board value equals `target.answer`, Ghost Writer strokes equal the item's guide, Braille lit dots equal an independent 64-pattern table written in the test).
     - In `apps/sign/tests/demonstration.test.ts`: every Sign item with no recording gives `placeholder` whose text contains "Bones hasn't learned this sign yet - record it in Author Mode" (`it.fails`: no `noDemoText` and no model yet).
     - _Requirements: 1.10, 2.16_
-  - [ ] 1.7 Bug 4: the disclaimer appears twice and cards are tall
+  - [x] 1.7 Bug 4: the disclaimer appears twice and cards are tall
     - New `tests/homeCards.test.ts` (example-based, over the real manifests through `discoverRegistry` and the home model, rendering with the fake document): P-F17 as `it.fails` (Sign and Braille cards contain "practice companion" twice, the others have it in the description only). P-F18 as `it.fails`: `audience` over `CARD_AUDIENCE_MAX_CHARS`, `description` over `CARD_DESCRIPTION_MAX_CHARS`. Fails today with the real lengths (description 129 to 203, audience 39 to 68). Constants do not exist yet: define them in the test as local `const`s with a `// replaced by skeleton/constants.ts in task 6` comment, and import from the real file when flipping.
     - The "abacus is the first card" check passes today only if the registry loads; keep it inside the `it.fails` of 1.1 so there is one reason to fail.
     - _Requirements: 1.11, 1.12, 2.17, 2.18, 2.19, 2.20_
-  - [ ] 1.8 Run the suite and record the failures
+  - [x] 1.8 Run the suite and record the failures
     - Run `npm test`. Confirm every `it.fails` of 1.1 to 1.7 fails for the stated reason: temporarily remove `.fails` and read each error (then restore). The suite otherwise passes. List the test names in the task's completion comment so the fix tasks can find them.
     - _Requirements: 1.1 to 1.12_
+    - **Completion comment (task 1).** 21 expected failures (`it.fails`) were added; `npm test` stays green. Each was checked by running it unmarked (then restored): the failure is the stated behavioural reason, not a missing import. Names to flip, by task:
+      - Task 3.5: `tests/lessonsLoad.test.ts` "has no failures, and every app folder is a registered app, with the featured app first" (28 `items[n].demo: Unknown field "demo"` errors); `tests/abacus-manifest.test.ts` "parses as it is, with demo and no recording (first-run-fixes)"; `skeleton/manifest/demo.test.ts` (two: parse and print an item with `demo`; no recording needed for an item with `demo`; both fail with `Unknown field "demo"`).
+      - Task 4.1 and 4.3: `skeleton/gate/gate.test.ts` "setRequired replaces the required parts and keeps the phase" and "P-F7: after setRequired to the left hand only, any loss of the right hand never pauses"; `skeleton/tracker/tracker.test.ts` "an item that needs only the left hand is not paused when the right hand is lost for two seconds" (a `pause` effect is emitted).
+      - Task 4.6: `skeleton/shell/lessonStage.test.ts` "shows a status banner, not a dialog, takes no focus and opens no backdrop" (no `role="status"` banner; the pause is a dialog).
+      - Task 5: `skeleton/demo/model.test.ts` P-F12 and P-F15 (the stubs throw "not implemented"); `skeleton/shell/lessonStage.test.ts` "shows the coach placeholder in the "Bones shows you" panel" and "shows the item instruction as a large speech bubble in the demo panel when voice is unavailable"; `apps/abacus`, `apps/ghostwriter`, `apps/braille` `tests/demonstration.test.ts` (two each, P-F13 and P-F14; "not implemented") and `apps/sign/tests/demonstration.test.ts` (placeholder, "not implemented").
+      - Task 6.4: `tests/homeCards.test.ts` P-F17 (abacus has no card, Sign and Braille repeat the disclaimer) and P-F18 (abacus audience is 49 characters, over 40).
+    - Stubs created: `skeleton/demo/model.ts` (types final, `demonstrationFor` throws) and `skeleton/demo/instruction.ts` (`instructionText` throws). `demonstrationFor` and the `DemoStep`, `DemoVisual`, `Demonstration`, `DemonstrationInput` types are exported from `skeleton/index.ts` now so the app tests can import them; `publicApi.test.ts` lists the new runtime name.
+    - Deviations, all small: the 1.4 banner test and the 1.5 placeholder and bubble tests are in `skeleton/shell/lessonStage.test.ts` (its `mount()` helper lives there) and not in `overlay.test.ts` or `pauseBanner.test.ts`. The second `demo.test.ts` reproduction fails on the same unknown-field error as the first, because nothing else is reachable until the field is read (the guard that an item with no demonstration still errors is a normal test). The 1.7 card limits are local constants in `tests/homeCards.test.ts` until task 6.1. App tests pass no hook yet; tasks 5.6 and 5.7 pass the App's hook in the input without changing an assertion.
+    - Side effect: new files under `apps/*/tests` change the line counts, so the README stats table was refreshed with `npm run stats -- --write` (a README test compares it).
 
 - [ ] 2. Write preservation tests (expected to PASS before and after every fix)
+  - Note: the preservation tests for 2.1 to 2.4, 2.6 and 2.7 were already written while doing task 1 (`skeleton/manifest/preserve.test.ts`, the gate, tracker and hand-hold tests, `skeleton/shell/takesMount.test.ts`, `skeleton/shell/lessonInputs.test.ts`, `skeleton/shell/lessonStage.test.ts`, `tests/homeCards.test.ts`) and pass on the current code. They are not ticked: task 2 still has to review them against its list and run 2.8.
   - [ ] 2.1 Manifest preservation (3.1)
     - `skeleton/manifest/preserve.test.ts`: a golden string. For a manifest with every existing optional field and none of the new ones (`demo`, item `requiredHands`, `noDemoText`), `printManifest(parseManifest(text))` equals a fixed text written into the test from the current output. Property: for any key outside the known lists, the parser still reports `Unknown field` (P-F5, example list plus generated keys; excludes the new key names, which task 3 adds to the exclusion).
     - Re-run the existing `cardFields`, `extensions`, `steps`, `takesFields` and `manifest` tests as the baseline; they must stay unchanged.

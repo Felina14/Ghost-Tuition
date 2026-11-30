@@ -105,3 +105,62 @@ describe('the lesson screen gives the loaded takes to the frame Checker target',
     expect(seen[0]).toEqual({ item: 'i0', takes: [1, 3], paths: ['recordings/t1.json', 'recordings/t3.json'] });
   });
 });
+
+// first-run-fixes task 2.4 (clause 3.5): an item with a recording keeps the Player and its controls; one whose recording cannot be loaded keeps its note.
+describe('first-run-fixes preservation: the recording demonstration', () => {
+  let mounts: LessonMount[] = [];
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true })) as never);
+  });
+  afterEach(() => {
+    mounts.forEach((m) => m.unmount());
+    mounts = [];
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+  const win = {
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => undefined,
+    devicePixelRatio: 1,
+    setInterval: () => 1,
+    clearInterval: () => undefined,
+    crypto: { randomUUID: () => 'id' },
+    matchMedia: undefined,
+  } as unknown as Window & typeof globalThis;
+
+  function mountWith(recordings: string[]): HTMLElement {
+    const manifest: LessonManifest = {
+      id: 'fix', title: 'Fixture', description: 'd', order: 0, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['s'],
+      items: [item({ recordings })],
+      levels: [{ id: 'L', items: ['i0'] }],
+    };
+    const previous = setDiagnosticSink(() => undefined);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const ctx: LessonMountContext = {
+      app: { id: 'fix', title: 'Fixture', description: 'd', manifest, path: '/apps/fix/lesson.json' },
+      registration: { checker: { checker: { check: () => ({ status: 'correct' }) } as Checker<string>, targetFor: () => 'target' } } as unknown as AppRegistration,
+      camera: true,
+      container,
+      gateState: () => ACTIVE,
+      newSession: () => undefined,
+    };
+    const m = createLessonMount({ win, doc: document, clock: { now: () => 0 }, recordings: texts, relayUrl: null })(ctx);
+    mounts.push(m);
+    m.start();
+    setDiagnosticSink(previous);
+    return container;
+  }
+
+  it('shows the speed control of the Player for an item whose recording loads', () => {
+    const c = mountWith(['recordings/t1.json']);
+    expect(c.querySelector('.bones-demo-controls select')).not.toBeNull();
+    expect(c.textContent).not.toContain('The demonstration could not be loaded for this item.');
+  });
+
+  it('still says so when the item has a recording that cannot be parsed', () => {
+    const c = mountWith(['recordings/bad.json']);
+    expect(c.querySelector('.bones-demo-controls select')).toBeNull();
+    expect(c.textContent).toContain('The demonstration could not be loaded for this item.');
+  });
+});

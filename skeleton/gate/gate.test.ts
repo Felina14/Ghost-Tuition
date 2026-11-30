@@ -396,3 +396,100 @@ describe('held parts', () => {
     );
   });
 });
+
+// ---- first-run-fixes, task 1.3: the gate cannot be told which hands the current item needs (expected failures until task 4.1) ----
+// `setRequired` does not exist yet, so the input is built through `unknown`. The gate ignores unknown inputs, which is the behaviour the tests show.
+const setRequired = (required: readonly RequiredPartName[]): GateInput => ({ kind: 'setRequired', required }) as unknown as GateInput;
+const handsFrame = (t: number, left: boolean, right: boolean): GateInput => ({
+  kind: 'frame',
+  t,
+  parts: { ...partsOf(true), leftHand: { detected: left, confidence: left ? 1 : 0 }, rightHand: { detected: right, confidence: right ? 1 : 0 } },
+  confidence: left && right ? 1 : 0,
+  normalisable: true,
+});
+const activeWith = (required: readonly RequiredPartName[]): GateState => {
+  const launched = run(initialGate(), [{ kind: 'launch', needsTracking: true, required, nonCameraPath: false }, { kind: 'confirmCamera' }, { kind: 'cameraGranted' }]).state;
+  return run(launched, [handsFrame(0, true, true), handsFrame(CALIBRATION_HOLD_DURATION_MS, true, true)]).state;
+};
+
+describe('first-run-fixes: per-item required parts in the gate', () => {
+  // repro of first-run-fixes 1.5 (flipped by task 4.1)
+  it.fails('setRequired replaces the required parts and keeps the phase', () => {
+    const s = activeWith(['rightHand']);
+    expect(s.phase).toBe('Active');
+    const r = gateStep(s, setRequired(['leftHand', 'rightHand']));
+    expect(r.state.required).toEqual(['leftHand', 'rightHand']);
+    expect(r.state.phase).toBe('Active');
+    expect(r.effects).toEqual([]);
+  });
+
+  // repro of first-run-fixes 1.5, 1.6 (P-F7, flipped by task 4.1): a hand the item does not need never pauses, however long it is lost.
+  // The gate ignores setRequired today, so the old list (right hand) still pauses when that hand is lost for longer than the debounce.
+  it.fails('P-F7: after setRequired to the left hand only, any loss of the right hand never pauses', () => {
+    const run1 = fc.record({ rightDetected: fc.boolean(), frames: fc.integer({ min: 1, max: 30 }), dt: fc.integer({ min: 20, max: 60 }) });
+    fc.assert(
+      fc.property(fc.array(run1, { minLength: 1, maxLength: 12 }), (runs) => {
+        let s = gateStep(activeWith(['rightHand']), setRequired(['leftHand'])).state;
+        let t = CALIBRATION_HOLD_DURATION_MS + 1000;
+        for (const r of runs) {
+          for (let i = 0; i < r.frames; i++) {
+            t += r.dt;
+            const step = gateStep(s, handsFrame(t, true, r.rightDetected));
+            s = step.state;
+            expect(step.effects.some((e) => e.type === 'pause')).toBe(false);
+            expect(s.phase).toBe('Active');
+          }
+        }
+      }),
+    );
+  });
+});
+
+// ---- first-run-fixes, task 2.2: preservation. These pass today and must pass after every fix. ----
+describe('first-run-fixes preservation: the gate and the required parts (clauses 3.2, 3.3)', () => {
+  it('a required part lost for longer than the debounce pauses, and the lost frames are never delivered', () => {
+    const s0 = activeWith(['rightHand']);
+    const t0 = CALIBRATION_HOLD_DURATION_MS + 100;
+    const r = run(s0, [handsFrame(t0, true, false), handsFrame(t0 + LOSS_DEBOUNCE_WINDOW_MS, true, false), handsFrame(t0 + LOSS_DEBOUNCE_WINDOW_MS + 1, true, false)]);
+    expect(r.state.phase).toBe('Paused');
+    expect(r.effects.flat().filter((e) => e.type === 'deliver')).toEqual([]);
+    expect(r.effects.flat().filter((e) => e.type === 'pause')).toHaveLength(1);
+  });
+
+  it('resume needs RESUME_HOLD_DURATION_MS of real detections, and a held part does not count', () => {
+    const p = run(activeWith(['rightHand']), [handsFrame(5000, true, false), handsFrame(5000 + LOSS_DEBOUNCE_WINDOW_MS + 1, true, false)]).state;
+    expect(p.phase).toBe('Paused');
+    const held: GateInput = { kind: 'frame', t: 6000, parts: { ...partsOf(true), rightHand: { detected: true, confidence: 1, held: true } }, confidence: 1, normalisable: true };
+    expect(gateStep(p, held).state.phase).toBe('Paused');
+    const early = run(p, [handsFrame(6000, true, true), handsFrame(6000 + RESUME_HOLD_DURATION_MS - 1, true, true)]);
+    expect(early.state.phase).toBe('Paused');
+    const done = run(p, [handsFrame(6000, true, true), handsFrame(6000 + RESUME_HOLD_DURATION_MS, true, true)]);
+    expect(done.state.phase).toBe('Active');
+    expect(done.effects.flat().some((e) => e.type === 'resume')).toBe(true);
+  });
+
+  it('calibration needs real detections of the required parts for CALIBRATION_HOLD_DURATION_MS', () => {
+    const launched = run(initialGate(), [{ kind: 'launch', needsTracking: true, required: ['rightHand'], nonCameraPath: false }, { kind: 'confirmCamera' }, { kind: 'cameraGranted' }]).state;
+    expect(run(launched, [handsFrame(0, true, true), handsFrame(CALIBRATION_HOLD_DURATION_MS - 1, true, true)]).state.phase).toBe('Calibrating');
+    expect(run(launched, [handsFrame(0, true, false), handsFrame(CALIBRATION_HOLD_DURATION_MS + 10, true, false)]).state.phase).toBe('Calibrating');
+    expect(run(launched, [handsFrame(0, true, true), handsFrame(CALIBRATION_HOLD_DURATION_MS, true, true)]).state.phase).toBe('Active');
+  });
+
+  it('requiredParts keeps its current rule for any landmarkers, hands, mode and pen hand', () => {
+    const landmarkers = fc.subarray(['pose', 'hands', 'face'] as const);
+    const hands = fc.option(fc.subarray(['left', 'right'] as const), { nil: undefined });
+    fc.assert(
+      fc.property(landmarkers, hands, fc.constantFrom('body', 'hand') as fc.Arbitrary<'body' | 'hand'>, fc.option(fc.constantFrom('left', 'right') as fc.Arbitrary<'left' | 'right'>, { nil: undefined }), (lm, rh, mode, pen) => {
+        const expected: RequiredPartName[] = [];
+        if (lm.includes('pose') && mode === 'body') expected.push('leftShoulder', 'rightShoulder');
+        if (lm.includes('face')) expected.push('head');
+        if (lm.includes('hands')) {
+          const hs = rh ?? ['left', 'right'];
+          if (hs.includes('left') || pen === 'left') expected.push('leftHand');
+          if (hs.includes('right') || pen === 'right') expected.push('rightHand');
+        }
+        expect(requiredParts(lm, rh, mode, pen)).toEqual(expected);
+      }),
+    );
+  });
+});

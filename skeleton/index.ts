@@ -86,3 +86,6 @@ export {
 export type * from './types';
 // The icon ids an App may name in its manifest (`icon`). The drawings stay inside the Skeleton.
 export type { IconId } from './ui/icons';
+// The demonstration model: what the "Bones shows you" panel shows for an item (first-run-fixes).
+export { demonstrationFor } from './demo/model';
+export type { DemoStep, DemoVisual, Demonstration, DemonstrationInput } from './demo/model';

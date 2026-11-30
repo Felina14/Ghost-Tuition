@@ -226,7 +226,7 @@ describe('the App\'s own lines in the lesson (G6)', () => {
         for (const o of outcomes.slice(1)) expect(o).toEqual(outcomes[0]);
       }),
     );
-  });
+  }, 30_000); // 100 runs mount four lessons each: about 3 s alone, over the 5 s default when the whole suite runs in parallel
 });
 
 describe('what the camera lost, and hands too close together (G7)', () => {

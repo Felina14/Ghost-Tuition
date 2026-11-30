@@ -80,3 +80,10 @@ describe('holdStep', () => {
     );
   });
 });
+
+// first-run-fixes task 2.3 (clause 3.4): the first-run fixes do not change the hand hold. The value is pinned so a change is a decision, not an accident.
+describe('first-run-fixes preservation: the hand hold is unchanged', () => {
+  it('HAND_HOLD_MS is 250 ms', () => {
+    expect(HAND_HOLD_MS).toBe(250);
+  });
+});

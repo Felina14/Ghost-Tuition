@@ -35,6 +35,12 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
 
   it.todo('parses as it is, with `demo` and no recording (Skeleton addition S5)');
 
+  // repro of first-run-fixes 1.1, 1.2, 1.4: the real file, as it is, with no workaround. Flipped by task 3.5; the workaround above and the todo go in task 3.6.
+  it.fails('parses as it is, with demo and no recording (first-run-fixes)', () => {
+    const r = parseManifest(text, { recordingPaths: new Set() });
+    expect(r.ok, r.ok ? '' : JSON.stringify(r.errors.slice(0, 3))).toBe(true);
+  });
+
   it('parses once the pending part is set aside, and keeps every field it reads', () => {
     const { json, paths } = parseable();
     const r = parseManifest(json, { recordingPaths: paths });
