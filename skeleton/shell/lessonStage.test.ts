@@ -205,8 +205,10 @@ describe('paused overlay wiring (5.5)', () => {
     const pause = t.control('pause');
     pause.focus();
     pause.click();
-    const dialog = t.container.ownerDocument.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]') as HTMLElement;
+    // camera-mirror-fix 5.3: the manual pause is a compact labelled region in the status dock below the work area (it covers nothing, so it is not a modal dialog).
+    const dialog = t.container.ownerDocument.querySelector<HTMLElement>('.bones-status-dock [role="region"][data-cause="manual"]') as HTMLElement;
     expect(dialog).not.toBeNull();
+    expect(dialog.hasAttribute('aria-modal')).toBe(false);
     expect(dialog.dataset['cause']).toBe('manual');
     expect(accessibleName(dialog)).toBe('Paused');
     expect(document.activeElement?.textContent).toBe('Resume');
@@ -304,11 +306,11 @@ describe('first-run-fixes: the tracking-loss pause', () => {
     expect((document.querySelector('.bones-overlay') as HTMLElement | null)?.hidden ?? true).toBe(true);
   });
 
-  // Preservation (clause 3.7, task 2.5): the manual pause keeps its dialog.
-  it('a manual pause is still a modal dialog named "Paused" with an enabled Resume button and no danger styling', () => {
+  // Preservation (clause 3.7, task 2.5), adjusted by camera-mirror-fix 5.3 for role and place: the manual pause is a labelled region named "Paused" in the dock.
+  it('a manual pause is a region named "Paused" with an enabled Resume button and no danger styling', () => {
     const t = mount();
     t.control('pause').click();
-    const dialog = document.querySelector('[role="dialog"][aria-modal="true"]') as HTMLElement;
+    const dialog = document.querySelector('.bones-status-dock [role="region"][data-cause="manual"]') as HTMLElement;
     expect(dialog).not.toBeNull();
     const resume = [...dialog.querySelectorAll('button')].find((b) => b.textContent?.includes('Resume')) as HTMLButtonElement;
     expect(resume.disabled).toBe(false);

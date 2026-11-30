@@ -21,6 +21,12 @@ export interface PausedOverlayOptions {
   readonly reducedMotion: () => boolean;
   /** `inline` builds the card only, with no backdrop, no modal flag and no focus trap (the styleguide sample, Req 19.6). */
   readonly inline?: boolean;
+  /**
+   * `dock` builds the compact card that sits in the status dock below the work area (camera-mirror-fix 2.14): no backdrop, no modal flag and no focus
+   * trap, because it covers nothing and the page behind it is not blocked. It is a labelled region, focus moves to Resume, Esc resumes, and focus returns
+   * to the Pause control on close. The gate still stops all judging while it is open.
+   */
+  readonly dock?: boolean;
 }
 
 export interface PausedOverlay {
@@ -43,9 +49,11 @@ let counter = 0;
  */
 export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): PausedOverlay {
   const id = `bones-pause-${++counter}`;
-  const backdrop = h(doc, 'div', opts.inline ? 'bones-overlay bones-overlay--inline' : 'bones-overlay');
+  const backdrop = h(doc, 'div', opts.inline ? 'bones-overlay bones-overlay--inline' : opts.dock ? 'bones-overlay bones-overlay--dock' : 'bones-overlay');
   const card = h(doc, 'section', 'bones-overlay-card');
-  if (!opts.inline) {
+  if (opts.dock) {
+    card.setAttribute('role', 'region'); // it blocks nothing, so it is a labelled region and not a modal dialog
+  } else if (!opts.inline) {
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
   }
@@ -72,7 +80,7 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
     title.textContent = copy.title;
     reason.textContent = copy.reason;
     card.dataset['cause'] = cause;
-    peek.replaceChildren(ghostSvg(doc, { expression: 'happy', size: 88, reducedMotion: opts.reducedMotion() }));
+    peek.replaceChildren(ghostSvg(doc, { expression: 'happy', size: opts.dock ? 40 : 88, reducedMotion: opts.reducedMotion() }));
     resume = button(doc, { label: RESUME_LABEL, variant: 'primary', icon: 'play', onClick: () => opts.onResume() });
     actions.replaceChildren(resume);
   };
@@ -91,7 +99,7 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
       opts.onResume();
       return;
     }
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab' || opts.dock) return; // the dock card traps nothing
     const list = focusables();
     if (list.length === 0) {
       e.preventDefault();
@@ -114,7 +122,7 @@ export function pausedOverlay(doc: Document, opts: PausedOverlayOptions): Paused
   };
   // Focus that escapes the card (a click outside, a script) is brought back while the overlay is open.
   const onFocusIn = (e: FocusEvent): void => {
-    if (current === null || card.contains(e.target as Node)) return;
+    if (opts.dock || current === null || card.contains(e.target as Node)) return;
     focusIn();
   };
 

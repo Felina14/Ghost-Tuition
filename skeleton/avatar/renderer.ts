@@ -14,7 +14,7 @@ import { backingSize, fitView, skeletonGeometry, viewFor, type Geometry, type Ha
 import { glowAlpha, selectOverlay, type Overlay } from './overlay';
 import { drawAirTrail, hasTrail, type AirTrail } from './trail';
 import { drawGeometry, roundRect } from './draw';
-import { outlineBounds, type Bounds } from './regions';
+import { isDrawablePart, outlineBounds, type Bounds } from './regions';
 
 export interface AvatarColors {
   readonly bone: string;
@@ -302,7 +302,8 @@ export function createAvatar(opts: AvatarOptions): Avatar {
         const pad = 14;
         return { x: a.x - pad, y: a.y - pad, w: c.x - a.x + pad * 2, h: c.y - a.y + pad * 2 };
       };
-      if (overlay.kind === 'mistake' || overlay.kind === 'uncertain') {
+      // A mistake with no body part to point at (a column, a zone) is told in the status dock below the work area, not drawn over the camera picture.
+      if ((overlay.kind === 'mistake' && isDrawablePart(overlay.target ?? '')) || overlay.kind === 'uncertain') {
         const r = box(outlineBounds(learner, overlay.target));
         if (r) {
           lc.save();

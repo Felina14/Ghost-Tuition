@@ -140,19 +140,22 @@
     - _Requirements: 2.2, 2.7, 2.8, 2.11_
 
 - [ ] 5. The dock: messages below the work area (fixes bug 5)
-  - [ ] 5.1 Dock element and tracking banner
+  - [x] 5.1 Dock element and tracking banner
     - In `lessonScreen.ts` add a `statusDock` after `youStack` in the "You" panel body (flow layout, no `position: absolute`). `pauseBanner` keeps its API and is appended to the dock. In `components.css` remove `position: absolute`, `inset-inline` and `bottom` from `.bones-pause-banner`; keep `max-height` at `PAUSE_BANNER_MAX_HEIGHT_RATIO` of the work area, the Ghost and the text.
     - Flip the task 1.6 banner test. Add **P-M12** (rendered placement, CSS rule test) and the banner part of **P-M13**. The first-run-fixes P-F11 tests still pass.
     - _Requirements: 1.12, 2.14, 3.2_
-  - [ ] 5.2 Wrong-rod status card
+    - **Result (5.1).** `lessonScreen.ts` builds `.bones-status-dock` right after the camera box in the "You" panel and puts the banner, the pause card and the hint card in it. `.bones-pause-banner` lost `position`, `inset-inline`, `bottom` and `z-index` and is capped at `PAUSE_BANNER_MAX_HEIGHT_RATIO` of the viewport height (`100dvh`, since a percentage of an auto-height dock means nothing). The 1.6 banner test is flipped; P-M12 (rendered and CSS) and the banner part of P-M13 are in `skeleton/shell/dockMessages.test.ts`. `banner.test.ts` was updated for the new place. The first-run-fixes P-F11 tests pass unchanged.
+  - [x] 5.2 Wrong-rod status card
     - New `skeleton/ui/components/statusCard.ts`: `role="status"`, `aria-live="polite"`, text at least 16 px, `max-height` `STATUS_CARD_MAX_HEIGHT_RATIO`, one or two lines, tokens only. First confirm which structured mistake events reach the learner today (read the feedback path in `lessonScreen.ts`); route events with no drawable body part (rod, column, zone) to the card. Events with a body part keep the outline and label and the bubble. If the rule needs a small change, note it in the task result.
     - Flip the task 1.6 hint test. Add the card part of **P-M13**.
     - _Requirements: 1.11, 2.13_
-  - [ ] 5.3 Smaller manual pause card
+    - **Result (5.2).** Read the feedback path: every check result goes through `sessionAvatar.showResult` in `lessonScreen.ts`; the avatar drew an outline and a label chip (`bodyPart: hint`) over the camera picture for every mistake, and the abacus wrong-rod mistake named `bodyPart: 'right hand'`. Two small changes follow from that. (1) The avatar draws the outline and chip only when the part is drawable (`isDrawablePart` in `avatar/regions.ts`), and a mistake with no drawable part goes to the new `statusCard` in the dock; the hint clears on the next result and when the item changes. (2) The abacus `wrong-rod` mistake now names `bodyPart: 'rods'`, like `wrong-value`, so it is told in the card and not as a label over the video. The 1.6 hint test is flipped and the card part of P-M13 added.
+  - [x] 5.3 Smaller manual pause card
     - Replace the stage modal with a compact card in the dock: small Ghost, "Paused", one sentence, a 48 px Resume button, no backdrop, `role="region"` with an `aria-label`. Focus moves to Resume, Esc resumes, focus returns to the Pause control. The gate still stops all judging. Reduced motion: no slide. No `--danger`, no outline on body parts.
     - Add `dockPriority` (pure; pause card over tracking banner over wrong-rod card) with a unit test. Flip the manual-pause test (task 1.6). Update the one `theme.md` "Paused state" paragraph to say the manual pause and tracking-loss messages sit below the work area (an intended change of clause 2.14, recorded in the task result).
     - Check P-M13 (card part) and the preservation tests from task 2.5 that cover focus and Esc (adjusted only for role and place).
     - _Requirements: 1.12, 2.14, 3.2, 3.10_
+    - **Result (5.3).** `pausedOverlay` has a `dock` option: a compact card (40 px Ghost, "Paused", one sentence, 48 px Resume), `role="region"`, no backdrop, no Tab trap; Esc resumes, focus goes to Resume and back to the Pause control. `dockPriority` (pure) is in `skeleton/ui/components/dock.ts` with a unit test and a property against a reference. The 1.6 pause-card test is flipped. The two `lessonStage.test.ts` tests that named the dialog were adjusted for role and place only (their focus, Esc and Resume checks are unchanged), and `tests/docsConsistency.test.ts` follows the new `theme.md` "Paused state" wording (an intended change of clause 2.14).
   - [ ] 5.4 **(needs human)** Check the dock on screen
     - Look at 320, 600 and 1280 px: no message over the video or board, nothing over the face, one message at a time, the pause card and banners readable, Resume reachable by keyboard. Check with a screen reader that a message announces once.
     - Code part: none.

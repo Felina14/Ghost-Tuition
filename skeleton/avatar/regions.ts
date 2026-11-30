@@ -32,6 +32,11 @@ const TABLE: readonly (readonly [RegExp, readonly Region[]])[] = [
   [/\b(head|face)\b/, [{ source: 'pose', indices: HEAD_POSE }]],
 ];
 
+/** True when the name is a part of the body the avatar can outline. A column, a zone or an answer is not, so a mistake about it is shown in the status dock instead. */
+export function isDrawablePart(bodyPart: string): boolean {
+  return regionsFor(bodyPart).length > 0;
+}
+
 export function regionsFor(bodyPart: string): readonly Region[] {
   const name = bodyPart.trim().toLowerCase();
   for (const [re, regions] of TABLE) if (re.test(name)) return regions;

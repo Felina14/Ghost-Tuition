@@ -8,7 +8,7 @@ import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
 // camera-mirror-fix, task 1.6 (bug 5): the tracking banner, the manual pause card and the wrong-rod message are drawn over the work area (the video and the
-// board). Expected failures until tasks 5.1 to 5.3: they move into a dock below the work area (`.bones-status-dock`, after `.bones-you-stack`).
+// board). Were expected failures until tasks 5.1 to 5.3 and are normal tests since: they moved into a dock below the work area (`.bones-status-dock`, after `.bones-you-stack`).
 // Fixture manifests with made-up ids; no App, camera, microphone or network.
 
 const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
@@ -46,8 +46,8 @@ function mount(gate: () => GateState) {
 }
 
 describe('camera-mirror-fix: status messages sit below the work area', () => {
-  // repro of camera-mirror-fix 1.12 (P-M12): the tracking-loss banner is a child of the video box today.
-  it.fails('the tracking-loss banner is in the dock, after the video box, not inside it', () => {
+  // repro of (fixed by task 5.1) camera-mirror-fix 1.12 (P-M12): the tracking-loss banner used to be a child of the video box.
+  it('the tracking-loss banner is in the dock, after the video box, not inside it', () => {
     let gate = ACTIVE;
     const t = mount(() => gate);
     gate = PAUSED;
@@ -59,8 +59,8 @@ describe('camera-mirror-fix: status messages sit below the work area', () => {
     expect(t.q<HTMLElement>('.bones-you-stack').compareDocumentPosition(dock as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  // repro of camera-mirror-fix 1.12 (P-M12): the manual pause card is a stage dialog today.
-  it.fails('the manual pause card is in the dock, not a dialog over the stage', () => {
+  // repro of (fixed by task 5.3) camera-mirror-fix 1.12 (P-M12): the manual pause card used to be a stage dialog.
+  it('the manual pause card is in the dock, not a dialog over the stage', () => {
     const t = mount(() => ACTIVE);
     (t.container.querySelector('header [data-control="pause"]') as HTMLButtonElement).click();
     const card = t.q<HTMLElement>('.bones-overlay');
@@ -68,14 +68,15 @@ describe('camera-mirror-fix: status messages sit below the work area', () => {
     expect(card.closest('.bones-status-dock')).not.toBeNull();
   });
 
-  // repro of camera-mirror-fix 1.11 (P-M12, P-M13): a wrong-rod message has no card of its own below the work area today.
-  it.fails('a mistake that names no body part of the skeleton shows its hint in a status card in the dock', () => {
+  // repro of (fixed by task 5.2) camera-mirror-fix 1.11 (P-M12, P-M13): a wrong-rod message had no card of its own below the work area.
+  it('a mistake that names no body part of the skeleton shows its hint in a status card in the dock', () => {
     const t = mount(() => ACTIVE);
     const input = t.q<HTMLInputElement>('form[aria-label="Type your answer"] input');
     input.value = 'x';
     (input.closest('form') as HTMLFormElement).requestSubmit();
-    const card = t.q<HTMLElement>('.bones-status-dock [role="status"]');
+    const card = t.q<HTMLElement>('.bones-status-dock .bones-status-card');
     expect(card).not.toBeNull();
+    expect(card.getAttribute('role')).toBe('status');
     expect(card.textContent).toContain(HINT);
     expect(card.closest('.bones-you-stack')).toBeNull();
   });

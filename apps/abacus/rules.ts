@@ -63,7 +63,7 @@ export function onAppEvent(event: AppEvent, item: Item | null, report: Report = 
         // The rod to use is the nearest one the Item uses: the highest rod in use, since a wrong rod is always above it.
         const expected = (target.rods - 1) as RodIndex;
         if (used <= expected) return UNCERTAIN;
-        return mistake({ code: 'wrong-rod', bodyPart: 'right hand', expected: rodLabel(expected), actual: rodLabel(used), hint: wrongRodHint(expected, used, displayIsMirrored()) ?? 'Move your hand over the right rod.' });
+        return mistake({ code: 'wrong-rod', bodyPart: 'rods', expected: rodLabel(expected), actual: rodLabel(used), hint: wrongRodHint(expected, used, displayIsMirrored()) ?? 'Move your hand over the right rod.' });
       }
       // 'out-of-range' ("That bead is already there"), 'ambiguous' ("I could not tell which finger moved") and anything unknown.
       return UNCERTAIN;

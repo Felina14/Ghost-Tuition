@@ -9,10 +9,12 @@ const read = (p: string): string => readFileSync(join(root, p), 'utf8');
 const theme = read('.kiro/steering/theme.md');
 const paused = theme.slice(theme.indexOf('## Paused state'), theme.indexOf('## Buttons and focus'));
 
-describe('theme.md "Paused state" matches the banner and the dialog', () => {
-  it('describes the dialog for a manual pause only, and the banner for a tracking loss', () => {
-    expect(paused).toMatch(/manual pause[\s\S]*role="dialog"[\s\S]*aria-modal="true"/i);
-    expect(paused).toMatch(/tracking loss[\s\S]*compact, non-modal banner at the bottom edge of the stage's work area/i);
+// camera-mirror-fix 5.3: both messages moved into the status dock below the work area; the manual pause card is a labelled region, not a modal dialog.
+describe('theme.md "Paused state" matches the dock, the pause card and the banner', () => {
+  it('describes the compact region card for a manual pause only, and the banner for a tracking loss, both in the dock below the work area', () => {
+    expect(paused).toMatch(/status dock[\s\S]*below the work area/i);
+    expect(paused).toMatch(/manual pause[\s\S]*role="region"[\s\S]*not a modal dialog/i);
+    expect(paused).toMatch(/tracking loss[\s\S]*compact, non-modal banner in the dock/i);
     expect(paused).toMatch(/role="status"[\s\S]*aria-live="polite"[\s\S]*takes no focus/);
     expect(paused).toMatch(/no `--danger` colour/);
   });

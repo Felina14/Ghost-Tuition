@@ -1072,6 +1072,52 @@
   text-align: center;
 }
 
+/* The dock variant: a compact card in the status dock, in the flow, with no backdrop. The ghost sits beside the words and the Resume button is 48 px tall. */
+.bones-overlay--dock {
+  position: static;
+  z-index: auto;
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+
+.bones-overlay--dock[hidden] {
+  display: none;
+}
+
+.bones-overlay--dock .bones-overlay-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2) var(--bones-space-3);
+  max-width: none;
+  padding: var(--bones-space-2) var(--bones-space-3);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  text-align: start;
+}
+
+.bones-overlay--dock .bones-overlay-peek {
+  position: static;
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.bones-overlay--dock .bones-overlay-title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.bones-overlay--dock .bones-overlay-reason {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.bones-overlay--dock .bones-overlay-actions {
+  margin-inline-start: auto;
+}
+
 /* The ghost peeks in over the top edge of the card. */
 .bones-overlay-peek {
   position: absolute;
@@ -1178,13 +1224,54 @@
 /* ---- Tracking-loss banner ---------------------------------------------------------------------------------- */
 
 /* A compact status at the bottom edge of the camera and skeleton box. Not a dialog: no backdrop, no focus, and it never takes the pointer. */
+/* The status dock: a strip in the flow directly below the camera and skeleton box. Messages live here and never over the picture, the board or the face. */
+.bones-status-dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  margin-top: var(--bones-space-2);
+}
+
+.bones-status-dock:empty {
+  display: none;
+}
+
+/* In the dock the banner is an ordinary block: it is not drawn over anything. Its height is capped at a share of the viewport height. */
 .bones-pause-banner {
-  position: absolute;
-  inset-inline: var(--bones-space-2);
-  bottom: var(--bones-space-2);
-  max-height: calc(var(--bones-pause-banner-max-ratio, 0.2) * 100%);
-  z-index: 3;
+  max-height: calc(var(--bones-pause-banner-max-ratio, 0.2) * 100dvh);
   pointer-events: none;
+}
+
+.bones-pause-banner[data-open='false'] {
+  display: none;
+}
+
+/* The hint card for a mistake that names no body part: one or two lines of body text, tokens only. */
+.bones-status-card {
+  box-sizing: border-box;
+  max-height: calc(var(--bones-status-card-max-ratio, 0.15) * 100dvh);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bones-status-card[data-open='false'] {
+  display: none;
+}
+
+.bones-status-card-text {
+  margin: 0;
+  padding: var(--bones-space-2) var(--bones-space-3);
+  background: var(--bones-surface);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  color: var(--bones-text);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bones-status-card-text[hidden] {
+  display: none;
 }
 
 .bones-pause-banner-card {

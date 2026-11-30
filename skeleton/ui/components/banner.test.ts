@@ -119,10 +119,11 @@ describe('the banner CSS', () => {
   const css = readFileSync(join(import.meta.dirname, '../components.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = (selector: string): string => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => (m[1] as string).split(',').some((x) => x.trim() === selector)).map((m) => m[2]).join('\n');
 
-  it('sits at the bottom edge of the stack, never takes the pointer, and is capped by the ratio', () => {
+  // camera-mirror-fix 5.1: the banner moved from the bottom edge of the camera box into the status dock below it, so it is an ordinary block in the flow.
+  it('sits in the flow of the dock (never positioned over anything), never takes the pointer, and is capped by the ratio', () => {
     const r = rule('.bones-pause-banner');
-    expect(r).toMatch(/position:\s*absolute/);
-    expect(r).toMatch(/bottom:\s*var\(--bones-space-/);
+    expect(r).not.toMatch(/position:\s*(absolute|fixed)/);
+    expect(r).not.toMatch(/\b(bottom|inset-inline|z-index):/);
     expect(r).toMatch(/pointer-events:\s*none/);
     expect(r).toMatch(/max-height:\s*calc\(var\(--bones-pause-banner-max-ratio/);
     expect(PAUSE_BANNER_MAX_HEIGHT_RATIO).toBeGreaterThan(0);

@@ -61,6 +61,9 @@ import type { SessionView } from '../session/controller';
 import { coachCharacter, demoPanelTitle } from '../ui/characters/coach';
 import { speechBubble } from '../ui/components/bubble';
 import { pauseBanner } from '../ui/components/banner';
+import { dockPriority } from '../ui/components/dock';
+import { statusCard } from '../ui/components/statusCard';
+import { isDrawablePart } from '../avatar/regions';
 import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
 import { cameraPlaceholder, cameraPreview } from '../ui/components/preview';
@@ -264,9 +267,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     };
     preview?.element.addEventListener('loadedmetadata', sizeBox);
     preview?.element.addEventListener('resize', sizeBox);
-    // The tracking-loss banner sits at the bottom edge of the camera and skeleton box (first-run-fixes). It is not a dialog and never takes focus.
+    // The status dock sits in the flow directly below the camera and skeleton box, so a message never covers the picture, the board or the face
+    // (camera-mirror-fix 2.13, 2.14). One message at a time: the manual pause card, the tracking-loss banner (not a dialog, never takes focus) or a hint card.
+    const statusDock = doc.createElement('div');
+    statusDock.className = 'bones-status-dock';
     const banner = pauseBanner(doc, { reducedMotion: reduced.current });
-    youStack.append(banner.element);
+    const hintCard = statusCard(doc);
     // The stroke guide (G2): a canvas over the writing area that never takes the pointer. The air-pen view gets one over the learner canvas.
     const hasGuides = m.items.some((it) => it.steps?.some((st) => st.guide !== undefined) === true);
     const guideTargets: GuideTarget[] = [];
@@ -295,7 +301,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const stepNotice = doc.createElement('p');
     stepNotice.className = 'bones-step-notice';
     stepNotice.setAttribute('role', 'status');
-    you.body.append(youStack, calibrationHost, heard, stepLine, stepNotice, inputHost);
+    you.body.append(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost);
     chrome.main.append(demo.element, you.element);
 
     // Bottom_Bar: the coach's speech bubble with the active prompt, the primary action, the transcript and End.
@@ -411,14 +417,23 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // here reaches a judgement. A result belongs to the Item it was for, and is forgotten when the Item changes.
     let lastResult: CheckResult | null = null;
     let lastResultItem: string | null = null;
+    // The hint of a mistake that names no part of the body (a column, a zone): it is told in the dock card, not drawn on the picture.
+    let dockHint: string | null = null;
+    let syncDock: () => void = () => undefined; // set where the dock is built, below
+    const setDockHint = (text: string | null): void => {
+      dockHint = text;
+      syncDock();
+    };
     const sessionAvatar: AvatarLike = {
       showResult: (r) => {
         avatar.showResult(r);
+        setDockHint(r.status === 'mistake' && !isDrawablePart(r.mistake.bodyPart) ? r.mistake.hint : null);
         lastResult = r.status === 'uncertain' ? null : r;
         lastResultItem = r.status === 'uncertain' ? null : controller.view().currentItem?.id ?? null;
       },
       clearResult: () => {
         avatar.clearResult();
+        setDockHint(null);
         lastResult = null;
         lastResultItem = null;
       },
@@ -834,21 +849,21 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       bubble.setLive(on ? 'off' : 'polite');
       chrome.topBar.setPressed('captions', on);
     };
-    const overlay = pausedOverlay(doc, { reducedMotion: reduced.current, onResume: () => resumeManual() });
-    chrome.main.parentElement?.append(overlay.element);
+    const overlay = pausedOverlay(doc, { reducedMotion: reduced.current, dock: true, onResume: () => resumeManual() });
+    statusDock.append(overlay.element, banner.element, hintCard.element);
     let lostText: string | null = null; // what the camera lost, in words; the banner shows it
-    const syncOverlay = (): void => {
+    // Shows the one message the dock has room for (`dockPriority`): the pause card, else the tracking-loss banner, else the hint card.
+    syncDock = (): void => {
       const realPaused = pauseStatus(ctx.gateState()) === 'Paused';
-      if (manualPause) {
-        // A pause the learner asked for is the dialog; it wins over the banner.
-        overlay.open('manual');
-        banner.hide();
-      } else {
-        overlay.close();
-        if (realPaused) banner.show(lostText);
-        else banner.hide();
-      }
+      const which = dockPriority({ manualPause, trackingLoss: realPaused, hint: dockHint });
+      if (which === 'pause-card') overlay.open('manual');
+      else overlay.close();
+      if (which === 'tracking-banner') banner.show(lostText);
+      else banner.hide();
+      if (which === 'status-card' && dockHint !== null) hintCard.show(dockHint);
+      else hintCard.hide();
     };
+    const syncOverlay = syncDock;
     const pauseManual = (): void => {
       if (manualPause || pauseStatus(ctx.gateState()) === 'Paused') return;
       manualPause = true;
@@ -894,6 +909,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       itemLine.textContent = v.currentItem ? `Now practising: ${v.currentItem.label}` : v.lesson.complete ? 'All done. Well played!' : '';
       if ((v.currentItem?.id ?? null) !== playerItem) {
         avatar.clearResult();
+        setDockHint(null); // a hint belongs to the item it was for
         store.clear(); // writing for the last item is not the answer to the next one
         loadPlayer(v.currentItem);
         showItemNotes(v.currentItem);
@@ -999,6 +1015,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         offBar();
         overlay.destroy();
         banner.destroy();
+        hintCard.destroy();
         preview?.destroy();
         zoneGuide?.destroy();
         ownStage?.remove();
