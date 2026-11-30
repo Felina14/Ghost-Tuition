@@ -245,17 +245,22 @@
       - 6.4: `tests/homeCards.test.ts` flipped P-F17 and P-F18 and added: one disclaimer per card, as the first note and never in the description or audience; Sign's "Deaf teachers" and "single signs"; one page notice; abacus first (card and hero action); the full audience in the accessible name; the other notes still in the lesson notes; and the CSS rules (clamp, one-line audience, token-only padding, grid and focus kept).
       - Existing tests that quoted the old wording were updated: `apps/sign/tests/manifest.test.ts` (P27: the practice-companion line is now `lessonNotes[0]` and must not be repeated in the description) and `theme.test.ts`; `apps/abacus/tests/lesson.test.ts` and `theme.test.ts`; `apps/ghostwriter/tests/lesson.test.ts`; `apps/braille/tests/lesson.test.ts` and `readme.test.ts`; `tests/ghostwriter-final.test.ts`. README stats table refreshed.
 
-- [ ] 7. The regression test: every real lesson loads through the real registry
-  - [ ] 7.1 Finish `tests/lessonsLoad.test.ts` (P-F1)
+- [x] 7. The regression test: every real lesson loads through the real registry
+  - [x] 7.1 Finish `tests/lessonsLoad.test.ts` (P-F1)
     - Lists `apps/*/lesson.json` from disk (no fixed list), calls `discoverRegistry()`, asserts `failures` is `[]`, the set of `registry.apps` ids equals the set of app folders, and the first app is the featured one. The failure message prints each app id, path and `errors[].path: message`. Add the negative control: `buildRegistry` fed a copy of the abacus text with one item's `demo` set to `42` returns a failure naming `items[0].demo`, so the test is shown able to fail. Comment in the file why it must not be removed (the home page's "Apps that could not be loaded" panel).
     - Remove the `it.fails` marker if any remains and make sure no workaround filter is present anywhere (`grep` for `PENDING` in `tests/`).
     - _Requirements: 2.4, 2.5, 2.6, 2.19_
-  - [ ] 7.2 Same check through the home model
+  - [x] 7.2 Same check through the home model
     - Example: `homeModel(registry)` has `failures: []` for the real registry and four cards, and renders without the "Apps that could not be loaded" panel (fake document). This is the page the first run showed.
     - _Requirements: 1.1, 2.4_
-  - [ ] 7.3 Make the check part of the build
+  - [x] 7.3 Make the check part of the build
     - Confirm `npm test` (and so any CI that runs it) includes `tests/lessonsLoad.test.ts`; confirm `vitest.config.ts` includes `tests/`. No new script is needed. If a built-in check script exists for lesson files (`scripts/`), have it call the same function rather than a second parser.
     - _Requirements: 2.4_
+    - **Completion comment (task 7).** `npm test`: 3599 passed, 2 todo, no expected failures. `npm run build` passes.
+      - 7.1: `tests/lessonsLoad.test.ts` finished. It lists `apps/*/lesson.json` from disk, calls `discoverRegistry()` (the page's own function), and asserts no failures, the registered app ids equal the folders, abacus is first and featured; failures print as `app (path): error path: message`. A negative control feeds `buildRegistry` the abacus text with `items[0].demo` set to 42 and expects a failure naming `items[0].demo` (and the unbroken text loading); a second control covers an unknown field and malformed JSON. The header comment says why the file must not be removed. No `it.fails` and no `PENDING` filter is left anywhere (searched `tests/`, `skeleton/`, `apps/`, `scripts/`).
+      - 7.2: in the same file (jsdom): the home model for the real registry has `failures: []` and four apps, abacus first and featured; the rendered page has four app cards and no "Apps that could not be loaded" panel; and a broken abacus does show that panel naming `items[0].demo`, so the check is about that panel.
+      - 7.3: `vitest.config.ts` includes `tests/` and `npm test` is `vitest run`; a test in the file checks both. No `scripts/` file loads lesson files with a parser of its own (`check-sign-lessons.mjs` checks citations and recordings of Sign on parsed JSON, and `sign-files.ts` already calls the real `parseManifest`), so no script changed and no new script was added.
+      - README stats table refreshed.
 
 - [ ] 8. Final checks
   - [ ] 8.1 Re-run every test from task 1: all must now pass
