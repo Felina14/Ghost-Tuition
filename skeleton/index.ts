@@ -89,3 +89,5 @@ export type { IconId } from './ui/icons';
 // The demonstration model: what the "Bones shows you" panel shows for an item (first-run-fixes).
 export { demonstrationFor } from './demo/model';
 export type { DemoStep, DemoVisual, Demonstration, DemonstrationInput } from './demo/model';
+// Stage art (immersive-ui): the optional drawing hooks an App may register. Types only; the drawing surface holds no canvas, camera or state handle.
+export type { DemoSurface, StageArt, UnitRect } from './stage/art';

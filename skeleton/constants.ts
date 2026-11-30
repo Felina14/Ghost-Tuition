@@ -347,3 +347,116 @@ export const CARD_DESCRIPTION_MAX_CHARS = 110;
 export const CARD_DESCRIPTION_MAX_LINES = 2;
 /** Most `lessonNotes` a home card shows: one, the practice-companion line. The other notes (what the App checks, which keys to press) stay on the lesson screen, where they help while practising. */
 export const CARD_NOTES_MAX = 1;
+
+// Immersive UI (.kiro/specs/immersive-ui, design.md "Named constants"). Starting values to tune on real devices.
+
+// Routing.
+
+/** Every document title starts with this, so a learner and a screen reader always know which product they are in (Req 1.8). */
+export const ROUTE_TITLE_PREFIX = 'Ghost Tuition';
+/** The one polite line the Hub shows when the hash names no known route (Req 1.6). Friendly and blame-free: the learner did nothing wrong. */
+export const UNKNOWN_ROUTE_MESSAGE = 'That door is locked. Pick another one.';
+/** Reserved route id of Author Mode. An App may not use it. */
+export const AUTHOR_ROUTE_ID = 'author';
+/** Reserved route id of the styleguide. An App may not use it. */
+export const STYLEGUIDE_ROUTE_ID = 'styleguide';
+/** What a manifest `route` may look like: lower case letters, digits and hyphens, starting with a letter. 24 characters is long enough for any app name and short enough for a tidy URL. */
+export const ROUTE_ID_PATTERN = /^[a-z][a-z0-9-]{0,23}$/;
+/** Longest `infoSheet` text, in characters. About 600 characters is four or five short sentences: enough for the limits, the variant and the disclaimer, short enough to read in a dialog on a phone without scrolling much. */
+export const MAX_INFO_CHARS = 600;
+
+// Ambient motion.
+
+/** Ghosts on the Hub. Req 4.1 allows 2 to 4; the Hub is a scene, so it gets the middle value. */
+export const AMBIENT_HUB_GHOSTS = 3;
+/** Ghosts on the lesson stage. The stage has little free space, so it gets the lowest allowed count to stay calm. */
+export const AMBIENT_STAGE_GHOSTS = 2;
+/** Hard cap on ambient sprites at once: 4 ghosts, 1 bat and 1 spare. A small budget keeps the camera loop at its target rate. */
+export const AMBIENT_MAX_SPRITES = 6;
+/** Ghost drift speed in px per second. Slow enough to read as floating and never feel sudden: a 1280 px stage takes about 70 s to cross. */
+export const AMBIENT_GHOST_SPEED_PX_S = 18;
+/** Bat speed in px per second. A flit is quick, but a crossing still takes several seconds, so it is never a jump scare. */
+export const AMBIENT_BAT_SPEED_PX_S = 140;
+/** Hard cap on any sprite speed in px per second. A test asserts no sprite exceeds it (child-friendly, Req 4.6). */
+export const AMBIENT_MAX_SPEED_PX_S = 160;
+/** Shortest time between two bats, in ms. 20 s makes a bat a small treat and not a pattern (Req 4.2). */
+export const AMBIENT_BAT_MIN_GAP_MS = 20_000;
+/** Most bats on screen at once (Req 4.2). */
+export const AMBIENT_BAT_MAX_CONCURRENT = 1;
+/** Ghost bob period in ms. Over 3 s, as theme.md requires for character motion; a slow sine looks calm. */
+export const AMBIENT_BOB_PERIOD_MS = 4000;
+/** Candle and pumpkin glow period in ms: 0.31 Hz, far below the 3 flashes per second limit (Req 7.7). */
+export const AMBIENT_GLOW_PERIOD_MS = 3200;
+/** Fog drift period in ms. One slow crossing a minute, a CSS transform only. */
+export const AMBIENT_FOG_PERIOD_MS = 60_000;
+/** Smallest ambient sprite side in px. Small and cute, and it bounds the keep-out maths (a sprite is a square of this size or more). */
+export const AMBIENT_SPRITE_MIN_PX = 40;
+/** Largest ambient sprite side in px (see `AMBIENT_SPRITE_MIN_PX`). */
+export const AMBIENT_SPRITE_MAX_PX = 56;
+/** Margin in px added around every keep-out rectangle before a sprite is clamped, so a ghost's glow and bob never touch the work. About one third of a sprite. */
+export const AMBIENT_KEEP_OUT_MARGIN_PX = 16;
+/** Shortest time between two ambient updates, in ms. 33 ms is about 30 updates a second, which is smooth for slow decoration and leaves the rest of the frame to the camera loop. */
+export const AMBIENT_FRAME_MS = 33;
+/** Width in px of the free band along each stage side where sprites may drift when the work fills the middle. About two sprites wide. */
+export const AMBIENT_EDGE_BAND_PX = 96;
+
+// FPS governor (ambient decoration only; the camera-resolution degrade logic keeps FPS_DEGRADE_*).
+
+/** Target camera-loop rate in frames per second (tech.md: at least 20). Ambient motion turns itself off when the loop stays below it. */
+export const AMBIENT_FPS_TARGET = 20;
+/** A gap between frames longer than this is "slow": one frame at the target rate is 1000 / 20 = 50 ms. */
+export const GOVERNOR_SLOW_GAP_MS = 1000 / AMBIENT_FPS_TARGET;
+/** A gap longer than this is a pause (hidden tab, model load, camera restart), not slowness. It resets both streaks and counts as neither. */
+export const GOVERNOR_IGNORE_GAP_MS = 1000;
+/** Consecutive slow frames that turn ambient motion off: about 1.5 s at 20 fps. One hitch, such as a garbage collection, must not flip the state. */
+export const GOVERNOR_OFF_STREAK = 30;
+/** Consecutive fast frames that turn ambient motion back on: about 5 s at 30 fps. Longer than the off streak on purpose, so the state does not flicker (hysteresis). */
+export const GOVERNOR_ON_STREAK = 150;
+/** The governor makes no decision until this much time has passed since the first frame, so model loading never switches motion. The same 5 s window the camera FPS meter uses. */
+export const GOVERNOR_START_GRACE_MS = FPS_WINDOW_MS;
+
+// Lesson stage layout.
+
+/** Stage width in px from which the teacher stands beside the work (Req 5.2). Below it the teacher shrinks into a corner. 900 is the breakpoint in theme.md. */
+export const STAGE_WIDE_MIN_PX = 900;
+/** Widest the stage grows, in px (theme.md: about 1280). */
+export const STAGE_MAX_WIDTH_PX = 1280;
+/** Share of the stage width taken by the teacher column at wide widths. About a fifth leaves the work the rest. */
+export const TEACHER_WIDE_FRACTION = 0.22;
+/** Side in px of the teacher in the stage corner below `STAGE_WIDE_MIN_PX`. Small enough never to cover the work at 320 px wide. */
+export const TEACHER_NARROW_SIZE_PX = 88;
+/** Smallest font size of the coach bubble, in px (Req 5.8). */
+export const BUBBLE_MIN_FONT_PX = 20;
+
+// Reward and feedback.
+
+/** Longest a Reward animation runs, in ms (Req 7.1). Two seconds is a celebration, not an interruption. */
+export const REWARD_MAX_MS = 2000;
+/** Ghosts in the Reward swirl. A small group; they are temporary and outside the ambient budget. */
+export const REWARD_GHOSTS = 3;
+/** Gap in px between the Work_Area and the ring the Reward ghosts orbit on, so they stay outside the work. */
+export const REWARD_RING_GAP_PX = 12;
+/** Frequencies in Hz of the two Reward chime notes: E5 then A5, a soft rising "ding-ding". */
+export const REWARD_CHIME_HZ: readonly [number, number] = [659, 880];
+/** Chime gain, 0 to 1. Quiet, so it never startles a child. */
+export const REWARD_CHIME_GAIN = 0.06;
+/** Length of the chime in ms. Short: a pat on the back. */
+export const REWARD_CHIME_MS = 350;
+/** Width in px of the `--bones-danger` outline on the part to fix. Same as the focus ring, so it reads on the dark background. */
+export const POINTER_OUTLINE_PX = 3;
+
+// Stars (spell book).
+
+/** Most stars one item earns. */
+export const MAX_STARS_PER_ITEM = 3;
+/** Stars for an item passed with no mistakes. */
+export const STARS_FOR_CLEAN_PASS = 3;
+/** Most mistakes an item may have and still earn 2 stars. Two slips is generous for children. */
+export const STARS_FOR_SMALL_SLIP_MAX_MISTAKES = 2;
+/** Stars for a pass after more mistakes than `STARS_FOR_SMALL_SLIP_MAX_MISTAKES`. Passing always earns at least one. */
+export const STARS_FOR_PASS_AFTER_MANY = 1;
+
+// Progress row.
+
+/** Smallest side in px of a candle or pumpkin icon, so the lit and plain shapes can be told apart. */
+export const PROGRESS_ICON_MIN_PX = 28;

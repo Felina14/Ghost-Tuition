@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { printManifest } from '../manifest/print';
 import type { LessonManifest } from '../types/lesson';
 import { bundledManifests, discoverRegistry } from './discovery';
-import { buildRegistry } from './registry';
+import { buildRegistry, knownRouteIds } from './registry';
 
 function manifest(id: string, order: number, title = `Title ${id}`): LessonManifest {
   return {
@@ -102,5 +102,46 @@ describe('build-time discovery', () => {
     expect(code).not.toMatch(/import\s[^;]*from\s+['"]\/?apps\//);
     expect(code).toMatch(/query:\s*'\?raw'/);
     expect(code.match(/import\.meta\.glob/g)).toHaveLength(2);
+  });
+});
+
+describe('route ids (immersive-ui task 1.4)', () => {
+  it('defaults to the folder name in lower case, and a manifest route wins', () => {
+    const texts = { [dirOf('Alpha')]: printManifest(manifest('a1', 1)), [dirOf('b')]: printManifest({ ...manifest('b1', 2), route: 'bee' }) };
+    const r = buildRegistry(texts, ctxFor(['Alpha', 'b']));
+    expect(r.failures).toEqual([]);
+    expect(r.apps.map((a) => a.routeId)).toEqual(['alpha', 'bee']);
+    expect([...knownRouteIds(r)].sort()).toEqual(['alpha', 'bee']);
+  });
+
+  it('refuses a folder name that is a reserved route id, naming it', () => {
+    const r = buildRegistry({ [dirOf('author')]: printManifest(manifest('x', 1)) }, ctxFor(['author']));
+    expect(r.apps).toEqual([]);
+    expect(r.failures[0]?.errors[0]).toMatchObject({ path: 'route' });
+    expect(r.failures[0]?.errors[0]?.message).toContain('"author"');
+  });
+
+  it('removes the later App of two that share a route id, and the error names both Apps', () => {
+    const texts = { [dirOf('one')]: printManifest({ ...manifest('first', 1), route: 'same' }), [dirOf('two')]: printManifest({ ...manifest('second', 2), route: 'same' }) };
+    const r = buildRegistry(texts, ctxFor(['one', 'two']));
+    expect(r.apps.map((a) => a.id)).toEqual(['first']);
+    expect(r.failures).toHaveLength(1);
+    const msg = r.failures[0]?.errors[0]?.message ?? '';
+    expect(msg).toContain('"same"');
+    expect(msg).toContain('first');
+    expect(msg).toContain('second');
+  });
+
+  it('does not depend on the order the texts are given', () => {
+    fc.assert(
+      fc.property(fc.shuffledSubarray(['a', 'b', 'c'], { minLength: 3, maxLength: 3 }), (dirs) => {
+        const texts: Record<string, string> = {};
+        for (const d of dirs) texts[dirOf(d)] = printManifest({ ...manifest(`id-${d}`, d.charCodeAt(0)), route: 'shared' });
+        const r = buildRegistry(texts, ctxFor(dirs));
+        expect(r.apps.map((a) => a.id)).toEqual(['id-a']);
+        expect(r.failures).toHaveLength(2);
+      }),
+      { numRuns: 100 },
+    );
   });
 });

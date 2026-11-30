@@ -1,5 +1,5 @@
 import type { Side } from '../types/frame';
-import { MAX_AUDIENCE_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS } from '../constants';
+import { AUTHOR_ROUTE_ID, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN, STYLEGUIDE_ROUTE_ID, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS } from '../constants';
 import { ICON_IDS, UI_ICON_IDS } from '../ui/icons';
 
 export interface ManifestError {
@@ -142,6 +142,31 @@ export function validateCardFields(doc: Readonly<Record<string, unknown>>): Mani
     if (typeof audience !== 'string' || audience.trim().length === 0) errors.push({ path: 'audience', message: 'audience must be a non-empty string' });
     else if (audience.trim().length > MAX_AUDIENCE_CHARS) errors.push({ path: 'audience', message: `audience must be at most ${MAX_AUDIENCE_CHARS} characters, not ${audience.trim().length}` });
   }
+  return errors;
+}
+
+/**
+ * Validates the optional immersive-ui fields (immersive-ui Req 11.3). `route` must match ROUTE_ID_PATTERN and may not be
+ * a reserved id (`author`, `styleguide`). `infoSheet` must be a non-empty string of at most MAX_INFO_CHARS characters after
+ * trimming. `cameraFreePath` must be a boolean. All three may be absent.
+ */
+export function validateImmersiveFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
+  const errors: ManifestError[] = [];
+  const route = doc['route'];
+  if (route !== undefined) {
+    if (typeof route !== 'string' || !ROUTE_ID_PATTERN.test(route)) {
+      errors.push({ path: 'route', message: `Invalid route ${show(route)}. Use lower case letters, digits and hyphens, starting with a letter, at most 24 characters` });
+    } else if (route === AUTHOR_ROUTE_ID || route === STYLEGUIDE_ROUTE_ID) {
+      errors.push({ path: 'route', message: `The route id "${route}" is reserved. Choose another` });
+    }
+  }
+  const info = doc['infoSheet'];
+  if (info !== undefined) {
+    if (typeof info !== 'string' || info.trim().length === 0) errors.push({ path: 'infoSheet', message: 'infoSheet must be a non-empty string' });
+    else if (info.trim().length > MAX_INFO_CHARS) errors.push({ path: 'infoSheet', message: `infoSheet must be at most ${MAX_INFO_CHARS} characters, not ${info.trim().length}` });
+  }
+  const free = doc['cameraFreePath'];
+  if (free !== undefined && typeof free !== 'boolean') errors.push({ path: 'cameraFreePath', message: 'cameraFreePath must be true or false' });
   return errors;
 }
 

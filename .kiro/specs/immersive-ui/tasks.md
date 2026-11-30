@@ -16,24 +16,24 @@
 
 ## Tasks
 
-- [ ] 1. Constants, tokens and manifest fields
-  - [ ] 1.1 Named constants
+- [x] 1. Constants, tokens and manifest fields
+  - [x] 1.1 Named constants
     - Add to `skeleton/constants.ts` every constant in `design.md` ("Named constants"): routing, ambient motion, FPS governor, stage layout, reward, stars and progress. Each has a comment on how the value was chosen. Export none of them from `skeleton/index.ts` except what an App may read.
     - Test: a constants test checks `AMBIENT_MAX_SPEED_PX_S >= AMBIENT_BAT_SPEED_PX_S`, `GOVERNOR_ON_STREAK > GOVERNOR_OFF_STREAK`, `AMBIENT_HUB_GHOSTS` and `AMBIENT_STAGE_GHOSTS` are within 2 to 4, `AMBIENT_GLOW_PERIOD_MS >= 3000`, `AMBIENT_BOB_PERIOD_MS >= 3000`, `REWARD_MAX_MS <= 2000`.
     - _Req 4.1, 4.2, 4.6, 4.9, 7.1, 7.7_
-  - [ ] 1.2 Decoration tokens
+  - [x] 1.2 Decoration tokens
     - Add only the tokens in `design.md` ("Token additions") to `skeleton/ui/tokens.css`, as aliases or `color-mix` of existing Tokens where possible. Add `--bones-scrim`. Do not change any existing Token value or font.
     - Update the Token contrast test to cover every new text pair (scrim text, door text, bubble, tray, star labels).
     - _Req 12.2, 12.3, 10.5_
-  - [ ] 1.3 Manifest fields `route`, `infoSheet`, `cameraFreePath`
+  - [x] 1.3 Manifest fields `route`, `infoSheet`, `cameraFreePath`
     - Add the three optional fields to `LessonManifest`, `ROOT_KEYS`, `manifest/validate.ts`, `manifest/parse.ts` and `manifest/print.ts`. `route`: `^[a-z][a-z0-9-]{0,23}$`, not `author` or `styleguide`. `infoSheet`: non-empty string at most `MAX_INFO_CHARS` (600) after trimming. `cameraFreePath`: boolean. Duplicate route ids across Apps are a registry error naming both Apps.
     - Tests (fast-check, P33): `parse(print(m))` equals `m` for random valid manifests with and without the new fields; an invalid, reserved or over-long value is rejected with its path; all existing `apps/*/lesson.json` still parse.
     - _Req 11.3, 1.2_
-  - [ ] 1.4 Registry route ids and `StageArt` types
+  - [x] 1.4 Registry route ids and `StageArt` types
     - Registry exposes `routeId` per App (manifest `route`, else folder name) and `knownRouteIds()`. Add `StageArt`, `DemoSurface` types and the optional `stageArt` field to `AppRegistration`. Export the two types from `skeleton/index.ts`. Nothing else new is exported.
     - Tests: route id defaults to the folder name; duplicate and reserved ids are errors; the public API test lists the new exports and no camera, audio or socket handle.
     - _Req 1.2, 5.5, 11.1, 11.2_
-  - [ ] 1.5 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 1.5 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 2. Pure logic: router and routes
   - [ ] 2.1 `parseRoute` and `routeHash`

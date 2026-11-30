@@ -1,3 +1,4 @@
+import { AUTHOR_ROUTE_ID, STYLEGUIDE_ROUTE_ID } from '../constants';
 import { parseManifest } from '../manifest/parse';
 import type { ManifestError } from '../manifest/validate';
 import type { LessonManifest } from '../types/lesson';
@@ -7,6 +8,8 @@ export interface AppEntry {
   readonly title: string;
   readonly description: string;
   readonly manifest: LessonManifest;
+  /** The route id: the manifest `route`, else the App's folder name in lower case. The App opens at `#/<routeId>` (immersive-ui Req 1.2). `buildRegistry` always sets it; it is optional in the type only so hand-built entries in tests stay valid. */
+  readonly routeId?: string;
   /** Path of the bundled lesson.json, for example `/apps/demo/lesson.json`. */
   readonly path: string;
 }
@@ -35,6 +38,10 @@ export interface RegistryContext {
 }
 
 const FOLDER = /^(\/apps\/[^/]+)\/lesson\.json$/;
+/** The route id of an entry: its `routeId`, else its manifest `route`, else the folder name (lower case). */
+function routeIdOf(app: AppEntry): string {
+  return (app.routeId ?? app.manifest.route ?? appIdOf(app.path)).toLowerCase();
+}
 const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 function appIdOf(path: string): string {
@@ -65,7 +72,7 @@ export function buildRegistry(manifestTexts: Readonly<Record<string, string>>, c
     const result = parseManifest(manifestTexts[path] as string, { recordingPaths: recordingsOf(path, ctx.recordingPaths) });
     if (result.ok) {
       const m = result.manifest;
-      valid.push({ id: m.id, title: m.title, description: m.description, manifest: m, path });
+      valid.push({ id: m.id, title: m.title, description: m.description, manifest: m, routeId: (m.route ?? appIdOf(path)).toLowerCase(), path });
     } else {
       failures.push({ appId: appIdOf(path), path, errors: result.errors });
     }
@@ -88,6 +95,24 @@ export function buildRegistry(manifestTexts: Readonly<Record<string, string>>, c
       apps.push(app);
     }
   }
+  // Route ids: a reserved id (only reachable through the folder-name default) or a repeated one removes the App that sorts later.
+  const routed: AppEntry[] = [];
+  const firstByRoute = new Map<string, AppEntry>();
+  for (const app of apps) {
+    const routeId = routeIdOf(app);
+    const reserved = routeId === AUTHOR_ROUTE_ID || routeId === STYLEGUIDE_ROUTE_ID;
+    const first = firstByRoute.get(routeId);
+    if (reserved) {
+      failures.push({ appId: appIdOf(app.path), path: app.path, errors: [{ path: 'route', message: `The route id "${routeId}" is reserved. Set a "route" in the manifest` }] });
+    } else if (first) {
+      failures.push({ appId: appIdOf(app.path), path: app.path, errors: [{ path: 'route', message: `Duplicate route id "${routeId}": already used by app "${first.id}" (${first.path}). Set a different "route" for "${app.id}"` }] });
+    } else {
+      firstByRoute.set(routeId, app);
+      routed.push(app);
+    }
+  }
+  apps.length = 0;
+  apps.push(...routed);
   failures.sort((a, b) => byCodePoint(a.path, b.path));
   const featured = apps.filter((a) => a.manifest.featured === true);
   const chosen = featured[0];
@@ -99,4 +124,9 @@ export function buildRegistry(manifestTexts: Readonly<Record<string, string>>, c
     featuredId: chosen.id,
     ...(diagnostics.length > 0 ? { diagnostics } : {}),
   };
+}
+
+/** The route ids of the valid Apps. The router treats a hash that names one of them as an App route (immersive-ui Req 1.2). */
+export function knownRouteIds(registry: Registry): ReadonlySet<string> {
+  return new Set(registry.apps.map(routeIdOf));
 }

@@ -6,6 +6,7 @@ import type { Item, Recording, StepContext } from '../types/lesson';
 import type { FeatureSpec } from '../checker/features';
 import type { DemoStep } from '../demo/model';
 import type { ConfusionConfig } from '../author/confusionView';
+import type { StageArt } from '../stage/art';
 
 /**
  * What an App registers (Req 25.1). An App is its lesson.json plus this: a Checker or an
@@ -58,6 +59,8 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
   readonly confusion?: ConfusionConfig;
   /** True when the App can be used without the camera, for example with the keyboard (Req 2.3, 23.4). */
   readonly nonCameraPath?: boolean;
+  /** Optional. App-specific art for the lesson stage: a demonstration overlay and where mistake targets are. Output only; it never decides a result. */
+  readonly stageArt?: StageArt;
 }
 
 const registrations = new Map<string, AppRegistration<never, never>>();

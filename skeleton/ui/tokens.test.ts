@@ -130,3 +130,40 @@ describe('base styles (14.4)', () => {
     expect(contrast(t.get('--bones-text-muted') as string, t.get('--bones-surface') as string)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('immersive-ui decoration tokens (task 1.2)', () => {
+  it('defines only the decoration tokens of the design, as aliases or mixes of existing tokens', () => {
+    for (const name of ['--bones-moon', '--bones-flame', '--bones-hill-1', '--bones-hill-2', '--bones-scrim']) expect(t.has(name) || tokensCss.includes(`${name}:`), name).toBe(true);
+    expect(t.get('--bones-moon')).toBe(t.get('--bones-bone'));
+    expect(t.get('--bones-flame')).toBe(t.get('--bones-accent-warm'));
+    expect(tokensCss).toMatch(/--bones-hill-1:\s*color-mix\(in srgb, var\(--bones-bg-2\)[^;]*var\(--bones-bg\)\)/);
+    expect(tokensCss).toMatch(/--bones-hill-2:\s*color-mix\(in srgb, var\(--bones-bg-2\)[^;]*var\(--bones-bg\)\)/);
+  });
+
+  it('leaves the existing token values and fonts unchanged', () => {
+    expect(t.get('--bones-bg')).toBe('#0d0b1e');
+    expect(t.get('--bones-surface')).toBe('#1a1633');
+    expect(t.get('--bones-bone')).toBe('#f4efe4');
+    expect(t.get('--bones-accent')).toBe('#5eead4');
+    expect(t.get('--bones-accent-warm')).toBe('#ffa94d');
+    expect(tokensCss).toContain("--bones-font-display: 'Baloo Thambi 2', 'Noto Sans Tamil', system-ui, sans-serif;");
+    expect(tokensCss).toContain("--bones-font-body: 'Noto Sans', 'Noto Sans Tamil', system-ui, sans-serif;");
+  });
+
+  it('the scrim is the page background colour at 78%, and text on it is at least 4.5:1 even over the brightest scene colour (the moon)', () => {
+    const m = /--bones-scrim:\s*rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/.exec(tokensCss);
+    expect(m).not.toBeNull();
+    const [r, g, b] = [Number(m![1]), Number(m![2]), Number(m![3])];
+    const alpha = Number(m![4]);
+    const hex = (n: number): string => Math.round(n).toString(16).padStart(2, '0');
+    const bg = t.get('--bones-bg') as string;
+    expect(`#${hex(r)}${hex(g)}${hex(b)}`).toBe(bg);
+    const moon = t.get('--bones-moon') as string;
+    const over = (c: number, i: number): number => alpha * c + (1 - alpha) * parseInt(moon.slice(1 + i * 2, 3 + i * 2), 16);
+    const composite = `#${hex(over(r, 0))}${hex(over(g, 1))}${hex(over(b, 2))}`;
+    for (const name of ['--bones-bone', '--bones-text', '--bones-text-muted', '--bones-accent', '--bones-accent-warm']) {
+      const ratio = contrast(t.get(name) as string, composite);
+      expect(ratio, `${name} on the scrim over the moon is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

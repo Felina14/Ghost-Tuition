@@ -101,6 +101,13 @@
     radial-gradient(ellipse 50% 25% at 85% 95%, rgb(94 234 212 / 0.08), transparent);
   --bones-backdrop: var(--bones-stars), var(--bones-fog), linear-gradient(180deg, var(--bones-bg-2), var(--bones-bg));
 
+  /* Immersive UI decoration (immersive-ui design.md, "Token additions"). Aliases or mixes of the tokens above, plus one scrim. */
+  --bones-moon: var(--bones-bone); /* moon fill, same hue as the bones */
+  --bones-flame: var(--bones-accent-warm); /* candle flame and lit pumpkin glow */
+  --bones-hill-1: color-mix(in srgb, var(--bones-bg-2) 55%, var(--bones-bg)); /* far hill silhouette, decorative, no text on it */
+  --bones-hill-2: color-mix(in srgb, var(--bones-bg-2) 20%, var(--bones-bg)); /* near hill silhouette, decorative, no text on it */
+  --bones-scrim: rgb(13 11 30 / 0.78); /* the page background at 78% behind text near the scene; text on it is checked in tokens.test.ts */
+
   /* Motion switch: 1 by default, 0 when the person asks for less motion (design.md, "Motion token") */
   --bones-motion-ok: 1;
 }

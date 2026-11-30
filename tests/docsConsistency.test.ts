@@ -12,7 +12,7 @@ const paused = theme.slice(theme.indexOf('## Paused state'), theme.indexOf('## B
 describe('theme.md "Paused state" matches the banner and the dialog', () => {
   it('describes the dialog for a manual pause only, and the banner for a tracking loss', () => {
     expect(paused).toMatch(/manual pause[\s\S]*role="dialog"[\s\S]*aria-modal="true"/i);
-    expect(paused).toMatch(/tracking loss[\s\S]*compact, non-modal banner at the bottom edge of the "You" panel/i);
+    expect(paused).toMatch(/tracking loss[\s\S]*compact, non-modal banner at the bottom edge of the stage's work area/i);
     expect(paused).toMatch(/role="status"[\s\S]*aria-live="polite"[\s\S]*takes no focus/);
     expect(paused).toMatch(/no `--danger` colour/);
   });

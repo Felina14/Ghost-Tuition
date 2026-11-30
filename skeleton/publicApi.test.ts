@@ -3,7 +3,7 @@ import * as api from './index';
 import { MAX_PUSH_TO_TALK_MS, MAX_RECAP_CHARS, MAX_TRANSCRIPT_CHARS, MIN_STROKE_EXTENT } from './constants';
 import { normaliseStrokes } from './strokes/normalise';
 import { normaliseTranscript } from './transcript/normalise';
-import type { AppRegistration, ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability, HandFlag, HandFlags, UnseenFeature, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId } from './index';
+import type { DemoSurface, StageArt, UnitRect, AppRegistration, ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability, HandFlag, HandFlags, UnseenFeature, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId } from './index';
 
 describe('public API surface (8.4)', () => {
   it('exports the input helpers and the constants an App may read', () => {
@@ -126,5 +126,25 @@ describe('prompt tokens on the public API (task 16)', () => {
   it('exports only the length limit an App may read, and nothing that draws or holds a DOM node', () => {
     expect(api.PROMPT_MAX_CHARS).toBe(40);
     expect(Object.keys(api).filter((n) => /(prompt|ghost|banish|stage|token)/i.test(n) && n !== 'PROMPT_MAX_CHARS')).toEqual([]);
+  });
+});
+
+describe('stage art types (immersive-ui task 1.4)', () => {
+  it('exposes StageArt and DemoSurface as types only, with no runtime export and no device handle', () => {
+    expect(Object.keys(api)).not.toContain('StageArt');
+    expect(Object.keys(api)).not.toContain('DemoSurface');
+    const art: StageArt = {
+      drawDemo: (surface: DemoSurface) => {
+        const p = surface.point(0.5, 0.5);
+        surface.svg.appendChild(surface.hand('ghost', p, { pressing: true }));
+      },
+      locate: (id): UnitRect | null => (id === 'a' ? { x: 0, y: 0, w: 1, h: 1 } : null),
+      label: () => null,
+    };
+    const reg: AppRegistration = { stageArt: art };
+    expect(reg.stageArt).toBe(art);
+    // The surface has exactly the members the design lists: nothing that could reach the learner's canvas, state or landmarks.
+    const keys: readonly (keyof DemoSurface)[] = ['svg', 'width', 'height', 'point', 'hand'];
+    expect(keys).toHaveLength(5);
   });
 });

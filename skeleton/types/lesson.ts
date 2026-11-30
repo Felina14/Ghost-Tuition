@@ -224,6 +224,12 @@ export interface LessonManifest {
   readonly icon?: IconId;
   /** Who the App is for, one short line on its home card (at most MAX_AUDIENCE_CHARS characters). Absent: no line. */
   readonly audience?: string;
+  /** The route id of the App: it opens at `#/<route>`. Lower case letters, digits and hyphens; not `author` or `styleguide`. Absent: the App's folder name. */
+  readonly route?: string;
+  /** Extra text for the App's info sheet: its limits and variants (at most MAX_INFO_CHARS characters). Absent: the Skeleton's generic text. */
+  readonly infoSheet?: string;
+  /** True shows the "Practise without the camera" switch on the App's intro. Absent: it follows whether the App registered a non-camera path. */
+  readonly cameraFreePath?: boolean;
   readonly order: number;
   /** Makes this App the first card and the hero action of the home screen. Defaults to false. If several Apps set it, the first by `(order, id)` is the featured one. */
   readonly featured?: boolean;
