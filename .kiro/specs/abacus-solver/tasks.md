@@ -137,17 +137,17 @@
     - Needs a real camera and microphone. Ask a sum by typing and by speaking; repeat it with air gestures, touch and keys; try a different legal path; trigger tracking loss; check the bubble, captions and banner on screen. Record any gaps found.
     - _Requirements: 5.3, 5.4, 5.10, 6.3, 6.8, 6.9_
 
-- [ ] 9. Skeleton: generic `sources` manifest field and info sheet line
-  - [ ] 9.1 Add `SourceEntry` and `sources` to the manifest types, and `sources` to the parser's root keys
+- [x] 9. Skeleton: generic `sources` manifest field and info sheet line
+  - [x] 9.1 Add `SourceEntry` and `sources` to the manifest types, and `sources` to the parser's root keys
     - Validate as in the design: a list of at most `MAX_SOURCES` objects, unknown keys rejected, `title` required and non-empty after trim, every field a string of at most `MAX_SOURCE_FIELD_CHARS`, `url` parsed with `new URL` and `https:` only. Every error names the path, for example `sources[2].url`.
     - _Requirements: 7.1, 7.2, 7.3, 7.5_
-  - [ ] 9.2 Print `sources` in the Manifest_Printer
+  - [x] 9.2 Print `sources` in the Manifest_Printer
     - After `lessonNotes`, with entry keys in the fixed order `title, author, publisher, year, url, note`, absent fields omitted, list order preserved.
     - _Requirements: 7.4_
-  - [ ] 9.3 Render the "How Bones knows this" line in the info sheet
+  - [x] 9.3 Render the "How Bones knows this" line in the info sheet
     - Find the existing info sheet renderer in `skeleton/shell/`. One line per sheet: "How Bones knows this: " then each source as "Author, Title (Publisher, Year)" using only the fields given, separated by semicolons, with the title as a link (`rel="noopener noreferrer"`, `target="_blank"`) only when `url` exists. Text nodes only. No line when `sources` is absent or empty. The line says nothing about review.
     - _Requirements: 7.5, 7.6, 7.7, 8.7, 9.12_
-  - [ ] 9.4 Write S16 and S17
+  - [x] 9.4 Write S16 and S17
     - S16: valid manifests with 0 to 20 sources round trip with order kept; a table of invalid manifests (not a list, entry not an object, missing or empty title, non-string field, `http:`, `javascript:` and malformed URLs, more than `MAX_SOURCES`, an unknown key) is rejected with the expected path.
     - S17: the line appears for any manifest with `sources` and not otherwise, has a link only where `url` exists, and shows a title such as `<img onerror=x>` as text. A source scan finds no app name or id in the changed skeleton files.
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.10, 9.3, 9.12_

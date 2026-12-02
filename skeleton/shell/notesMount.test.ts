@@ -138,6 +138,15 @@ describe('SP6: notes, notices, citation and unavailable levels are icon plus tex
     const t = mount({ lessonNotes: undefined, items: [{ id: 'i0', label: 'one', recording: 'recordings/t1.json', pass: { consecutiveCorrect: 9 } }, items[1]!], levels: [{ id: 'L1', items: ['i0', 'i1'] }] } as Partial<LessonManifest>);
     expect(t.container.querySelectorAll('.bones-note-row')).toHaveLength(0);
     expect(t.container.querySelector('.bones-citation')).toBeNull();
+    expect(t.container.querySelector('.bones-sources')).toBeNull(); // no sources, no "How ... knows this" line
+  });
+
+  it('shows the manifest sources as one "How Bones knows this" line with the lesson notes, a link only where there is an https address', () => {
+    const t = mount({ sources: [{ title: 'A book', author: 'An author', url: 'https://example.org/a' }, { title: 'An entry' }] });
+    const line = t.container.querySelector('.bones-lesson-notes .bones-sources');
+    expect(line?.textContent).toBe('How Bones knows this: An author, A book (opens in a new tab); An entry.');
+    expect(line?.querySelectorAll('a')).toHaveLength(1);
+    expect(t.container.querySelectorAll('.bones-sources')).toHaveLength(1);
   });
 });
 

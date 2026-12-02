@@ -1477,6 +1477,17 @@
   font-weight: 700;
 }
 
+/* The "How <coach> knows this" line: the same link colour as a citation, with the underline kept, so a link is not told by colour alone. */
+.bones-sources {
+  overflow-wrap: anywhere;
+}
+
+.bones-sources-link {
+  color: var(--bones-accent-warm);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .bones-take-picker {
   display: block;
   margin-top: var(--bones-space-2);

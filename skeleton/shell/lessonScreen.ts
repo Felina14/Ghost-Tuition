@@ -60,6 +60,7 @@ import type { LessonChrome, LessonMount, LessonMountContext } from './shell';
 import type { GateState } from '../gate/gate';
 import type { SessionView } from '../session/controller';
 import { mistakeColumnFor } from '../board/render';
+import { renderSourcesLine } from './sources';
 import { coachCharacter, demoPanelTitle } from '../ui/characters/coach';
 import { speechBubble } from '../ui/components/bubble';
 import { pauseBanner } from '../ui/components/banner';
@@ -226,6 +227,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     itemNotesHost.setAttribute('role', 'status'); // announced politely when the item (and so its notices) changes
     notesHost.append(lessonNotesHost, itemNotesHost);
     for (const list of [noteList(doc, lessonNoteRows(m), 'bones-lesson-note-list'), noteList(doc, unavailableRows(m), 'bones-unavailable-list')]) if (list) lessonNotesHost.append(list);
+    // Where the lesson's method comes from (manifest `sources`): one "How <coach> knows this" line, with the lesson's notes until the info sheet exists.
+    const sourcesPara = renderSourcesLine(doc, m, coachName);
+    if (sourcesPara) lessonNotesHost.append(sourcesPara);
     // A generated demonstration or the placeholder takes the place of the replayed skeleton when the item has no recording (first-run-fixes).
     const drawColors = (): GuideColors => {
       const style = win.getComputedStyle ? win.getComputedStyle(canvas) : { getPropertyValue: () => '' };

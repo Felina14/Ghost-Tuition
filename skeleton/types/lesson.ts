@@ -283,6 +283,11 @@ export interface LessonManifest {
   readonly readout?: ReadoutSpec;
   /** Short notes shown on the lesson screen, for example what the App is and what it checks. */
   readonly lessonNotes?: readonly string[];
+  /**
+   * Optional. Where the lesson's method comes from, in the order the App gives them. The Skeleton shows them as one "How <coach> knows this" line. Each entry has a
+   * title and, only where known, its author, publisher, year, `https:` address and a note. Absent: no line.
+   */
+  readonly sources?: readonly SourceEntry[];
   /** What the coach panel says when an item has no demonstration at all. Absent: a generic line that names the coach. */
   readonly noDemoText?: string;
   readonly items: readonly Item[];
@@ -316,3 +321,15 @@ export type Action =
   | { readonly type: 'select-next' }
   | { readonly type: 'undo' }
   | { readonly type: 'redo' };
+
+/** One source the lesson's method comes from. Only `title` is required; every other field is given only where it is known. */
+export interface SourceEntry {
+  readonly title: string;
+  readonly author?: string;
+  readonly publisher?: string;
+  /** Text, not a number, so a value such as "1954" or "n.d." is kept exactly as written. */
+  readonly year?: string;
+  /** An `https:` address only. */
+  readonly url?: string;
+  readonly note?: string;
+}

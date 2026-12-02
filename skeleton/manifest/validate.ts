@@ -1,5 +1,5 @@
 import type { Side } from '../types/frame';
-import { AUTHOR_ROUTE_ID, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN, STYLEGUIDE_ROUTE_ID, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS, ZONE_RANGE_MIN_HEIGHT } from '../constants';
+import { AUTHOR_ROUTE_ID, MAX_SOURCES, MAX_SOURCE_FIELD_CHARS, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN, STYLEGUIDE_ROUTE_ID, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS, ZONE_RANGE_MIN_HEIGHT } from '../constants';
 import { ICON_IDS, UI_ICON_IDS } from '../ui/icons';
 
 export interface ManifestError {
@@ -335,4 +335,53 @@ export function validateRequiredHands(value: unknown, path: string, opts: { read
   });
   if (opts.strict && value.length === 0) errors.push({ path, message: 'requiredHands must name at least one hand, "left" or "right"' });
   return { errors, hands: errors.length === 0 ? [...(value as Side[])] : undefined };
+}
+
+/** The fields of a source entry, in the order the printer writes them. */
+export const SOURCE_KEYS = ['title', 'author', 'publisher', 'year', 'url', 'note'] as const;
+
+/**
+ * Validates the optional root field `sources`: a list of at most MAX_SOURCES objects. Each has a non-empty `title`, may have `author`, `publisher`, `year`, `url`
+ * and `note`, and has no other key. Every field is a string of at most MAX_SOURCE_FIELD_CHARS characters; `url` must be an `https:` address. Every error names its
+ * field path, for example `sources[2].url`.
+ */
+export function validateSources(doc: Readonly<Record<string, unknown>>): ManifestError[] {
+  const list = doc['sources'];
+  if (list === undefined) return [];
+  if (!Array.isArray(list)) return [{ path: 'sources', message: 'sources must be a list of sources, each with a title' }];
+  const errors: ManifestError[] = [];
+  if (list.length > MAX_SOURCES) errors.push({ path: 'sources', message: `sources must list at most ${MAX_SOURCES} sources, not ${list.length}` });
+  list.forEach((entry: unknown, i) => {
+    const path = `sources[${i}]`;
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      errors.push({ path, message: 'A source must be an object with a title' });
+      return;
+    }
+    const e = entry as Record<string, unknown>;
+    for (const key of Object.keys(e)) if (!(SOURCE_KEYS as readonly string[]).includes(key)) errors.push({ path: `${path}.${key}`, message: `Unknown field "${key}". Use ${SOURCE_KEYS.join(', ')}` });
+    if (typeof e['title'] !== 'string' || e['title'].trim().length === 0) errors.push({ path: `${path}.title`, message: 'A source needs a non-empty title' });
+    for (const key of SOURCE_KEYS) {
+      const v = e[key];
+      if (v === undefined) continue;
+      if (typeof v !== 'string') {
+        if (key !== 'title') errors.push({ path: `${path}.${key}`, message: `${key} must be text, not ${show(v)}` });
+        continue;
+      }
+      if (key !== 'title' && v.trim().length === 0) errors.push({ path: `${path}.${key}`, message: `${key} must not be empty; leave it out when it is not known` });
+      if (Array.from(v).length > MAX_SOURCE_FIELD_CHARS) errors.push({ path: `${path}.${key}`, message: `${key} must be at most ${MAX_SOURCE_FIELD_CHARS} characters, not ${Array.from(v).length}` });
+    }
+    const url = e['url'];
+    if (typeof url === 'string' && url.trim().length > 0 && !isHttpsUrl(url)) errors.push({ path: `${path}.url`, message: 'url must be an https address' });
+  });
+  return errors;
+}
+
+/** True for a well-formed `https:` address with a host. */
+function isHttpsUrl(v: string): boolean {
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && u.hostname.length > 0;
+  } catch {
+    return false;
+  }
 }

@@ -1,6 +1,7 @@
 import { printIllustration, printPad, printReadout } from './keysPad';
 import { printStep } from './steps';
-import type { Citation, Item, ItemNotice, LessonManifest, Level, PassCriteria } from '../types/lesson';
+import type { Citation, Item, ItemNotice, LessonManifest, Level, PassCriteria, SourceEntry } from '../types/lesson';
+import { SOURCE_KEYS } from './validate';
 
 function pass(p: PassCriteria): unknown {
   return 'consecutiveCorrect' in p
@@ -70,9 +71,17 @@ export function printManifest(m: LessonManifest): string {
     ...(m.initialSupport !== undefined ? { initialSupport: m.initialSupport } : {}),
     ...(m.demoSpeeds ? { demoSpeeds: { ...m.demoSpeeds } } : {}),
     ...(m.lessonNotes ? { lessonNotes: [...m.lessonNotes] } : {}),
+    ...(m.sources ? { sources: m.sources.map(printSource) } : {}),
     ...(m.noDemoText !== undefined ? { noDemoText: m.noDemoText } : {}),
     items: m.items.map(item),
     levels: m.levels.map(level),
   };
   return `${JSON.stringify(doc, null, 2)}\n`;
+}
+
+/** One source entry with its keys in the fixed order (title, author, publisher, year, url, note), absent fields left out, so print then parse is equal. */
+function printSource(e: SourceEntry): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of SOURCE_KEYS) if (e[key] !== undefined) out[key] = e[key] as string;
+  return out;
 }

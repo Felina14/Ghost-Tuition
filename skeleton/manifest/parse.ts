@@ -1,6 +1,6 @@
 import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
 import type { JsonObject } from '../types/judging';
-import type { Citation, GuideMode, Item, ItemNotice, LessonManifest, Level, PassCriteria, ZoneGuideSpec } from '../types/lesson';
+import type { Citation, GuideMode, Item, ItemNotice, LessonManifest, Level, PassCriteria, SourceEntry, ZoneGuideSpec } from '../types/lesson';
 import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
 import type { SpeechLanguage } from '../types/transcript';
@@ -9,7 +9,7 @@ import { MAX_DEMO_STEPS, MAX_KEY_HINTS, MAX_TAKES_PER_ITEM } from '../constants'
 import type { AnyIconId } from '../ui/icons';
 import { parseIllustration, validateKeys, validatePad, validateReadout } from './keysPad';
 import { checkSteps, parseSteps, stepNounProblem } from './steps';
-import { allowsNoLandmarkers, validateGuideModes, noteProblem, validateCardFields, validateImmersiveFields, validateInputFields, validateLandmarkerMode, validateNoteFields, validateNotices, validateRequiredHands, validateZoneFields, type ManifestError } from './validate';
+import { allowsNoLandmarkers, validateGuideModes, noteProblem, validateCardFields, validateImmersiveFields, validateInputFields, validateLandmarkerMode, validateNoteFields, validateNotices, validateSources, SOURCE_KEYS, validateRequiredHands, validateZoneFields, type ManifestError } from './validate';
 
 export interface ManifestContext {
   /** Recording paths found at build time, written as they appear in `item.recording`. */
@@ -27,7 +27,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'noDemoText', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps', 'illustration', 'demo', 'requiredHands'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -276,6 +276,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   errors.push(...validateImmersiveFields(doc));
   errors.push(...validateZoneFields(doc));
   errors.push(...validateNoteFields(doc));
+  errors.push(...validateSources(doc));
   errors.push(...validateGuideModes(doc));
   errors.push(...validateKeys(doc));
   const padResult = validatePad(doc);
@@ -362,9 +363,19 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['initialSupport'] !== undefined ? { initialSupport: doc['initialSupport'] as string } : {}),
     ...(doc['demoSpeeds'] !== undefined ? { demoSpeeds: { ...(doc['demoSpeeds'] as Record<string, number>) } } : {}),
     ...(doc['lessonNotes'] !== undefined ? { lessonNotes: [...(doc['lessonNotes'] as string[])] } : {}),
+    ...(doc['sources'] !== undefined ? { sources: copySources(doc['sources'] as readonly Record<string, string>[]) } : {}),
     ...(doc['noDemoText'] !== undefined ? { noDemoText: (doc['noDemoText'] as string).trim() } : {}),
     items: items.map((x) => x.item),
     levels: levels.map((x) => x.level),
   };
   return { ok: true, manifest };
+}
+
+/** A validated `sources` list, with only the known fields of each entry, in the fixed order. The text is kept exactly as written. */
+function copySources(list: readonly Record<string, string>[]): SourceEntry[] {
+  return list.map((e) => {
+    const out: Record<string, string> = {};
+    for (const key of SOURCE_KEYS) if (e[key] !== undefined) out[key] = e[key] as string;
+    return out as unknown as SourceEntry;
+  });
 }
