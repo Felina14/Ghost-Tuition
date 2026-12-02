@@ -85,11 +85,11 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 68471 |
+| `skeleton` | 68568 |
 | `apps/abacus` | 7195 |
 | `apps/braille` | 5425 |
 | `apps/ghostwriter` | 5279 |
-| `apps/run` | 5077 |
+| `apps/run` | 5247 |
 | `apps/sign` | 5529 |
 <!-- stats:end -->
 

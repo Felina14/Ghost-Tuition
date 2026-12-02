@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
+import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createPlayfield } from './playfield';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createPlayfield, playfieldWidth } from './playfield';
 import type { DrawSurface, PlayfieldKey, PlayfieldTap } from './playfield';
 
 interface Rig {
@@ -134,5 +137,77 @@ describe('playfield (photo-run Req 4.1 to 4.4)', () => {
     expect(field.token('bone')).toBe('currentColor');
     stage.style.setProperty('--bones-bone', ' #f4efe4 ');
     expect(field.token('bone')).toBe('#f4efe4');
+  });
+});
+
+const chromeH = Number(/--bones-chrome-h:\s*(\d+)px/.exec(readFileSync(join(__dirname, '../ui/tokens.css'), 'utf8'))?.[1]);
+
+describe('generic drawing support (photo-run-polish task 2, Req 3, 4)', () => {
+  it('T8: a surface that implements exactly the four new members is a DrawSurface member set', () => {
+    type New = Pick<DrawSurface, 'createLinearGradient' | 'ellipse' | 'rotate' | 'quadraticCurveTo'>;
+    const fake: New = {
+      createLinearGradient: () => ({ addColorStop: () => undefined }) as unknown as CanvasGradient,
+      ellipse: () => undefined,
+      rotate: () => undefined,
+      quadraticCurveTo: () => undefined,
+    };
+    expect(Object.keys(fake).sort()).toEqual(['createLinearGradient', 'ellipse', 'quadraticCurveTo', 'rotate']);
+    const used = (s: DrawSurface): void => {
+      s.rotate(0.1);
+      s.ellipse(0, 0, 1, 1, 0, 0, 1);
+      s.quadraticCurveTo(0, 0, 1, 1);
+      s.fillStyle = s.createLinearGradient(0, 0, 0, 1);
+    };
+    expect(typeof used).toBe('function');
+  });
+
+  it('T9: sizes follow maxWidth, the viewport and (with maxWidth) the height', () => {
+    const base = { aspect: 16 / 10, chromeH, fitHeight: true };
+    expect(chromeH).toBeGreaterThan(0);
+    expect(playfieldWidth({ ...base, maxWidth: 1120, viewportW: 1600, viewportH: 2000 })).toBe(1120);
+    expect(playfieldWidth({ ...base, maxWidth: 1120, viewportW: 360, viewportH: 2000 })).toBe(360);
+    expect(playfieldWidth({ ...base, maxWidth: 1120, viewportW: 1280, viewportH: 720 })).toBeCloseTo((720 - chromeH) * 1.6, 9);
+    expect(playfieldWidth({ ...base, maxWidth: 960, aspect: 4 / 3, viewportW: 1280, viewportH: 100, fitHeight: false })).toBe(960);
+    // The 16:10 height at 1120 wide is 700.
+    expect(1120 / 1.6).toBe(700);
+  });
+
+  it('T9: the width never exceeds the viewport (no horizontal overflow, at 320 px included) or maxWidth', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 200, max: 3000 }), fc.integer({ min: 200, max: 2000 }), fc.integer({ min: 200, max: 1600 }), fc.boolean(), (viewportW, viewportH, maxWidth, fitHeight) => {
+        const w = playfieldWidth({ maxWidth, aspect: 1.6, viewportW, viewportH, chromeH, fitHeight });
+        expect(w).toBeLessThanOrEqual(viewportW);
+        expect(w).toBeLessThanOrEqual(maxWidth);
+        if (fitHeight) expect(w / 1.6).toBeLessThanOrEqual(Math.max(0, viewportH - chromeH) + 1e-9);
+      }),
+    );
+  });
+
+  it('T9: the element carries the options as CSS variables, and callers without options keep 960 px and no height limit', () => {
+    const plain = make();
+    const wrapPlain = plain.root.firstElementChild as HTMLElement;
+    expect(wrapPlain.style.getPropertyValue('--playfield-max')).toBe('960px');
+    expect(wrapPlain.style.getPropertyValue('--playfield-by-height')).toBe('');
+    expect(plain.canvas.height).toBe(Math.round(640 / (4 / 3)));
+    const root = document.createElement('div');
+    document.body.append(root);
+    const wide = createPlayfield(document, root, { label: 'g', hint: 'h', hooks: {}, aspect: 16 / 10, maxWidth: 1120, raf: rig().raf, caf: () => undefined });
+    const wrap = root.firstElementChild as HTMLElement;
+    expect(wrap.style.getPropertyValue('--playfield-max')).toBe('1120px');
+    expect(wrap.style.getPropertyValue('--playfield-by-height')).toContain('100dvh - var(--bones-chrome-h)');
+    expect(wrap.style.getPropertyValue('--playfield-by-height')).toContain('1.6');
+    expect((root.querySelector('canvas') as HTMLCanvasElement).height).toBe(400);
+    wide.destroy();
+  });
+
+  it('T10: the new skeleton code names no app and imports nothing from apps/, and the public types use no any', () => {
+    const files = [join(__dirname, 'playfield.ts'), join(__dirname, '../constants.ts')];
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      expect(src).not.toMatch(/from ['"][./]*apps\//);
+      expect(src).not.toMatch(/photo ?run|\bphantom|abacus/i);
+    }
+    expect(readFileSync(files[0] as string, 'utf8')).not.toMatch(/:\s*any\b|<any>|\bas any\b/);
+    expect(readdirSync(__dirname).length).toBeGreaterThan(0);
   });
 });

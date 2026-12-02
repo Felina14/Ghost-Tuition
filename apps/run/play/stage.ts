@@ -57,6 +57,8 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
   const field = createPlayfield(doc, wrap, {
     label: 'Photo Run. Dodge the monsters and grab the treasure.',
     hint: RUN_HINT,
+    aspect: 16 / 10,
+    maxWidth: 1120,
     raf: deps.raf,
     caf: deps.caf,
     hooks: { ...(deps.onTap ? { onTap: deps.onTap } : {}) },

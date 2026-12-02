@@ -1,4 +1,4 @@
-import { RENDER_MAX_DPR, STREAM_ASPECT_FALLBACK } from '../constants';
+import { PLAYFIELD_DEFAULT_MAX_WIDTH_PX, RENDER_MAX_DPR, STREAM_ASPECT_FALLBACK } from '../constants';
 
 /**
  * The drawing calls an App may use on a playfield. It is a narrow slice of the 2D drawing context: output only, with no
@@ -6,6 +6,7 @@ import { RENDER_MAX_DPR, STREAM_ASPECT_FALLBACK } from '../constants';
  */
 export type DrawSurface = Pick<
   CanvasRenderingContext2D,
+  | 'createLinearGradient' | 'ellipse' | 'rotate' | 'quadraticCurveTo'
   | 'save' | 'restore' | 'beginPath' | 'closePath' | 'moveTo' | 'lineTo' | 'arc' | 'rect' | 'fill' | 'stroke' | 'clip'
   | 'fillRect' | 'strokeRect' | 'clearRect' | 'fillText' | 'strokeText' | 'drawImage' | 'translate' | 'scale' | 'setLineDash'
   | 'fillStyle' | 'strokeStyle' | 'lineWidth' | 'lineCap' | 'lineJoin' | 'globalAlpha' | 'font' | 'textAlign' | 'textBaseline' | 'shadowBlur' | 'shadowColor'
@@ -38,6 +39,11 @@ export interface PlayfieldOptions {
   readonly hooks: PlayfieldHooks;
   /** Width over height. Defaults to the camera-box fallback of 4:3. */
   readonly aspect?: number;
+  /**
+   * Widest the playfield may be, in CSS pixels. Setting it also keeps the playfield within one screen: its width is then limited so
+   * that its height fits under the page chrome (`--bones-chrome-h`). Absent: 960 px wide and no height limit.
+   */
+  readonly maxWidth?: number;
   /** Replaced in tests. Default: the browser's frame scheduler. */
   readonly raf?: (cb: (nowMs: number) => void) => number;
   readonly caf?: (handle: number) => void;
@@ -56,11 +62,20 @@ export interface Playfield {
   destroy(): void;
 }
 
+/**
+ * The width the playfield gets, in CSS pixels: the smaller of its maximum, the viewport width and (only when `fitHeight`) the width whose
+ * height fits under the chrome. This is the same rule as the CSS in `STYLE`, written as a pure function so it can be tested without layout.
+ */
+export function playfieldWidth(o: { readonly maxWidth: number; readonly aspect: number; readonly viewportW: number; readonly viewportH: number; readonly chromeH: number; readonly fitHeight: boolean }): number {
+  const byHeight = o.fitHeight ? Math.max(0, o.viewportH - o.chromeH) * o.aspect : Infinity;
+  return Math.max(0, Math.min(o.maxWidth, o.viewportW, byHeight));
+}
+
 const STYLE = `
-.playfield{position:relative;display:block;width:100%;max-width:960px;margin:0 auto;border-radius:var(--bones-radius-lg);background:var(--bones-surface);box-shadow:var(--bones-shadow-soft);overflow:hidden;color:var(--bones-bone);cursor:pointer}
+.playfield{position:relative;display:block;width:min(var(--playfield-max),100%,var(--playfield-by-height,100%));margin:0 auto;border-radius:var(--bones-radius-lg);background:var(--bones-surface);box-shadow:var(--bones-shadow-soft);overflow:hidden;color:var(--bones-bone);cursor:pointer}
 .playfield canvas{display:block;width:100%;height:auto}
 .playfield:focus-visible{outline:var(--bones-focus-width) solid var(--bones-focus-color);outline-offset:var(--bones-focus-offset)}
-.playfield-hint{max-width:960px;margin:var(--bones-space-2) auto 0;color:var(--bones-text-muted);font-size:1rem}
+.playfield-hint{max-width:var(--playfield-max);margin:var(--bones-space-2) auto 0;color:var(--bones-text-muted);font-size:1rem}
 `;
 
 let nextId = 0;
@@ -76,6 +91,10 @@ export function createPlayfield(doc: Document, root: HTMLElement, options: Playf
   const aspect = options.aspect ?? STREAM_ASPECT_FALLBACK;
 
   const wrap = doc.createElement('div');
+  const maxWidth = options.maxWidth !== undefined && options.maxWidth > 0 ? options.maxWidth : PLAYFIELD_DEFAULT_MAX_WIDTH_PX;
+  wrap.style.setProperty('--playfield-max', `${maxWidth}px`);
+  // The height limit is opt-in with `maxWidth`, so callers that pass neither keep their old size.
+  if (options.maxWidth !== undefined) wrap.style.setProperty('--playfield-by-height', `calc((100dvh - var(--bones-chrome-h)) * ${aspect})`);
   const style = doc.createElement('style');
   style.textContent = STYLE;
   const stage = doc.createElement('div');

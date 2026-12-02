@@ -535,6 +535,8 @@ export const ZONE_RANGE_MIN_HEIGHT = 0.2;
 export const ZONE_FACE_SAFE_TOP = 0.3;
 /** How far from the edge of the learner view a hand overlay is anchored, in wrist-to-knuckle units. A spread hand is about 3.2 units wide, so half of it keeps the whole hand inside the box when the wrist is at the edge of the frame. */
 export const HAND_ANCHOR_MARGIN_UNITS = 1.6;
+/** Widest a playfield is when its caller sets no `maxWidth`, in CSS pixels. 960 is the value the playfield always had, so existing callers do not change size. */
+export const PLAYFIELD_DEFAULT_MAX_WIDTH_PX = 960;
 /** Aspect ratio (width over height) the preview box assumes until the video reports its size. 4:3 is the most common webcam shape, and a box that is a little wrong for a moment is better than one that jumps. */
 export const STREAM_ASPECT_FALLBACK = 4 / 3;
 /** Narrowest camera frame the preview box follows (width over height). A portrait phone camera is about 0.56, so 0.5 includes it without letting a bad report make the box absurdly tall. */

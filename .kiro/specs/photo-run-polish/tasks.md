@@ -39,14 +39,14 @@
     - A first-time player on a keyboard and on a phone survives 30 seconds and is not bored. Report the result to the user; do not change the speeds without telling them.
     - _Requirements: 1.2_
 
-- [ ] 2. Skeleton: generic drawing support
-  - [ ] 2.1 Extend `DrawSurface` in `skeleton/stage/playfield.ts`
+- [x] 2. Skeleton: generic drawing support
+  - [x] 2.1 Extend `DrawSurface` in `skeleton/stage/playfield.ts`
     - Add `createLinearGradient`, `ellipse`, `rotate` and `quadraticCurveTo` to the Pick. No other member changes.
     - _Requirements: 3.1, 3.6_
-  - [ ] 2.2 Add the `maxWidth` option and the height-limited width to `createPlayfield`
+  - [x] 2.2 Add the `maxWidth` option and the height-limited width to `createPlayfield`
     - `PLAYFIELD_DEFAULT_MAX_WIDTH_PX` 960 in `skeleton/constants.ts` with its comment. The element width is `min(var(--playfield-max), 100%, calc((100dvh - var(--bones-chrome-h)) * aspect))`; add the `--bones-chrome-h` token (start 120px) to `skeleton/ui/tokens.css` and its entry in the token table test. `aspect` already exists. Callers without options keep today's size.
     - _Requirements: 3.2, 3.3, 3.4, 3.5_
-  - [ ] 2.3 Export the new types through `skeleton/index.ts` and add the tests T8, T9, T10
+  - [x] 2.3 Export the new types through `skeleton/index.ts` and add the tests T8, T9, T10
     - T8 a fake object that implements exactly the Pick compiles and has the four members; T9 sizes (1120 by 700 when nothing limits, 360 by 225 at 360 px, height-limited width, no-option callers unchanged); T10 source scan: no app name, id or `apps/` import in the new skeleton code, no `any` in the new public types.
     - _Requirements: 3.6, 3.7, 4.4_
 
