@@ -87,6 +87,8 @@ export {
 export type * from './types';
 // The icon ids an App may name in its manifest (`icon`). The drawings stay inside the Skeleton.
 export type { IconId } from './ui/icons';
+// The picture an App may ask for on its Hub door (`doorArt`). The drawings stay inside the Skeleton.
+export type { DoorArt } from './types/lesson';
 // The one coordinate convention for the camera: which side, zone and place a raw x belongs to (camera-mirror-fix). Pure.
 export { displayBand, displayIsMirrored, frameRect, rawXToBoxX, sideOfDisplayX, sideOfRawX, toDisplayX, zoneAt, zoneIndexAtRawX } from './tracker/convention';
 export type { FrameRect, ZoneRange } from './tracker/convention';

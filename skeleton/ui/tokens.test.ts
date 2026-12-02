@@ -11,7 +11,7 @@ const t = parseTokens(tokensCss);
 
 describe('design tokens', () => {
   it('defines the required tokens', () => {
-    const required = ['--bones-bg', '--bones-bg-2', '--bones-surface', '--bones-bone', '--bones-text', '--bones-text-muted', '--bones-accent', '--bones-accent-warm', '--bones-on-warm', '--bones-on-learner', '--bones-danger', '--bones-glow', '--bones-glow-success', '--bones-glow-bone', '--bones-focus-color', '--bones-focus-width', '--bones-focus-offset', '--bones-radius-sm', '--bones-radius-md', '--bones-radius-lg', '--bones-radius-pill', '--bones-shadow-soft', '--bones-border-control', '--bones-font-display', '--bones-font-body', '--bones-motion-ok', '--bones-backdrop'];
+    const required = ['--bones-bg', '--bones-bg-2', '--bones-surface', '--bones-bone', '--bones-text', '--bones-text-muted', '--bones-accent', '--bones-accent-warm', '--bones-on-warm', '--bones-on-learner', '--bones-danger', '--bones-glow', '--bones-glow-success', '--bones-glow-bone', '--bones-focus-color', '--bones-focus-width', '--bones-focus-offset', '--bones-radius-sm', '--bones-radius-md', '--bones-radius-lg', '--bones-radius-pill', '--bones-shadow-soft', '--bones-border-control', '--bones-font-display', '--bones-font-body', '--bones-motion-ok', '--bones-backdrop', '--bones-wood-light', '--bones-wood-dark', '--bones-board-dark', '--bones-brass', '--bones-pumpkin', '--bones-counter-hi'];
     for (let i = 1; i <= 6; i++) required.push(`--bones-space-${i}`);
     for (const name of required) {
       expect(t.has(name), name).toBe(true);

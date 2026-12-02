@@ -580,3 +580,84 @@ export const PHOTO_MAX_SIDE_PX = 1280;
 
 /** Loudness of every sound cue, from 0 to 1. 0.15 keeps the beeps soft and never harsh, which matters for children and for headphones. */
 export const CUE_GAIN = 0.15;
+
+// Look bar screens (screens-look spec). The first group is Felina's brief word for word; the rest are starting values to confirm by eye (needs human).
+
+/** Height in px of the top bar on a Look bar screen. The brief says 56 px; it is the lean bar, so the two screens share one bar. */
+export const LOOK_BAR_PX = LEAN_BAR_PX;
+/** Side in px of a top-bar icon button's hit area: the 44 px minimum (accessibility.md), which leaves 6 px above and below in the bar. */
+export const LOOK_BAR_ICON_PX = 44;
+/** Share of the viewport width the counter board frame takes on a wide screen. The brief: about 60% of the width. */
+export const LOOK_BOARD_WIDTH_FRACTION = 0.6;
+/** Share of the viewport height the counter board frame takes on a wide screen. The brief: about 70% of the height (504 px at 720). */
+export const LOOK_BOARD_HEIGHT_FRACTION = 0.7;
+/** Frame height in px at 1280x720. Every pixel size of the board scales by `frameHeight / LOOK_REF_FRAME_H_PX`, so the brief's numbers are exact at that size. */
+export const LOOK_REF_FRAME_H_PX = 504;
+/** Thickness in px of the wooden frame at the reference size. The brief: 14 px. */
+export const LOOK_FRAME_THICK_PX = 14;
+/** Corner radius in px of the wooden frame at the reference size. The brief: 18 px. */
+export const LOOK_FRAME_RADIUS_PX = 18;
+/** Thickness in px of the beam at the reference size. The brief asks for a thick bar; the same as the frame, so the board reads as one made thing. */
+export const LOOK_BEAM_THICK_PX = 14;
+/** Diameter in px of the dot on the ones column line, at the reference size. Small enough to be a mark, large enough to see at 1280 wide. */
+export const LOOK_BEAM_DOT_PX = 8;
+/** Width in px of a column line (a thin brass line) at the reference size. */
+export const LOOK_ROD_PX = 3;
+/** Counter width in px at the reference size. The brief: about 64 by 40. */
+export const LOOK_BEAD_W_PX = 64;
+/** Counter height in px at the reference size. The brief: about 64 by 40. */
+export const LOOK_BEAD_H_PX = 40;
+/** How far in from the left and right, as a share of the counter width, the top and bottom edges of the lozenge start. A quarter makes a flattened hexagon with a clear flat top and bottom. */
+export const LOOK_LOZENGE_INSET = 0.25;
+/** Clear gap in px between a counter and the beam (and between a resting counter and the frame edge), at the reference size. The brief: always a clear 6 px. */
+export const LOOK_BEAD_BEAM_GAP_PX = 6;
+/** Brightness of a resting counter compared with an active one. The brief: about 55%. Applied to each colour channel, so the hue stays and the counter is never grey. */
+export const LOOK_REST_BRIGHTNESS = 0.55;
+/** How long a counter takes to slide, in ms. The brief: 150 ms. (`BOARD_MOVE_MS` stays for demonstration pacing.) */
+export const LOOK_BEAD_SLIDE_MS = 150;
+/** Longest a touch may wait for its visible and audible response, in ms (Look bar). The visible part is set in the same event turn. */
+export const LOOK_RESPONSE_MS = 100;
+/** How long the "Correct!" banner shows, in ms. The brief: 1.2 s. */
+export const LOOK_BANNER_MS = 1200;
+/** Sparks around a correct answer. The brief says "a few"; six is visible and cheap. */
+export const LOOK_SPARK_COUNT = 6;
+/** Length in ms of the one shake of a wrong column line. Long enough to read, short enough to be one beat, and well under three flashes a second (theme.md). */
+export const LOOK_SHAKE_MS = 400;
+/** Height in px of Bones beside the board. The brief: about 220 px. */
+export const LOOK_TEACHER_PX = 220;
+/** Height in px of Bones on the Home screen. The brief: about 260 px. */
+export const LOOK_HOME_TEACHER_PX = 260;
+/** Font size in px of the speech bubble. The brief: 22 px. */
+export const LOOK_BUBBLE_FONT_PX = 22;
+/** Most lines the speech bubble shows. The brief: at most two. */
+export const LOOK_BUBBLE_LINES = 2;
+/** Height in px of the bubble on a wide screen: two lines of 22 px at line-height 1.4 (about 62 px) plus 16 px padding above and below, rounded up to the lean minimum. */
+export const LOOK_BUBBLE_H_PX = LEAN_BUBBLE_MIN_PX;
+/** Height in px of the Check button. The brief: 64 px, above the 56 px minimum for a primary button. */
+export const LOOK_CHECK_PX = 64;
+/** Height in px of the bottom row: the Check button plus 12 px above and below. */
+export const LOOK_ACTION_ROW_PX = 88;
+/** Height in px of the strip above the frame that holds the value. */
+export const LOOK_READOUT_STRIP_PX = 40;
+/** Width in px of the value readout box, right-aligned above the frame. Room for a five-digit number at 56 px. */
+export const LOOK_READOUT_W_PX = 240;
+/** Height in px of the strip under the frame that holds the column line labels: 16 px text plus padding. */
+export const LOOK_LABEL_STRIP_PX = 24;
+/** Margin in px at the left and right of a wide Look bar screen: three lean gaps (48 px). */
+export const LOOK_MARGIN_PX = LEAN_PAD_PX * 3;
+/** Smallest share of the work zone the frame fills on a narrow screen of 600 px height or more (Look bar: at least 55%). On a wide 16:9 screen the brief's 60% by 70% gives about 52% of the middle strip, so only the brief's numbers are tested there. */
+export const LOOK_WORK_MIN_FRACTION = 0.55;
+/** Most words a screen shows at rest outside the speech bubble (Look bar). */
+export const LOOK_WORD_LIMIT = 25;
+/** Width in px of a Home door. The brief: about 360. */
+export const LOOK_DOOR_W_PX = 360;
+/** Height in px of a Home door. The brief: about 300. */
+export const LOOK_DOOR_H_PX = 300;
+/** Gap in px between the two doors. Two doors and the gap are 768 px, which fits under 1280 with room for the scene. */
+export const LOOK_DOOR_GAP_PX = 48;
+/** Ghosts on the Home screen. The brief: two or three; the top of that range, equal to `AMBIENT_HUB_GHOSTS`. */
+export const LOOK_HOME_GHOSTS = AMBIENT_HUB_GHOSTS;
+/** Width in px of the phone viewport the look tests use. A common small phone. */
+export const LOOK_PHONE_W_PX = 360;
+/** Height in px of the phone viewport the look tests use. A common small phone. */
+export const LOOK_PHONE_H_PX = 640;

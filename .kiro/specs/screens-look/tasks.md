@@ -27,40 +27,40 @@
     - Reads `theme.md` and asserts the section title, each of the seven rules, the numbers 55, 25, 100 ms and 1280x720, and the names of the overridden lines.
     - _Requirements: 1.1 to 1.10_
 
-- [ ] 2. Constants and pure logic
-  - [ ] 2.1 Add the `LOOK_*` constants to `skeleton/constants.ts`
+- [x] 2. Constants and pure logic
+  - [x] 2.1 Add the `LOOK_*` constants to `skeleton/constants.ts`
     - All constants in the design's table, each with its rationale comment. `LOOK_BAR_PX` equals `LEAN_BAR_PX`; `LOOK_HOME_GHOSTS` equals `AMBIENT_HUB_GHOSTS`. Extend `skeleton/constants.test.ts` so every new constant has a comment and the brief's value (56, 14, 18, 64 by 40, 6, 150, 1200, 220, 260, 22, 64, 360 by 300).
     - _Requirements: 4.5, 2.2, 2.3, 2.4, 2.5, 2.6, 2.9, 2.11, 3.5_
-  - [ ] 2.2 Add the decorative tokens to `skeleton/ui/tokens.css`
+  - [x] 2.2 Add the decorative tokens to `skeleton/ui/tokens.css`
     - `--bones-wood-light`, `--bones-wood-dark`, `--bones-board-dark`, `--bones-brass`, `--bones-pumpkin`, `--bones-bead-hi`. Extend the token test so they exist and the contrast test is unchanged (they carry no text).
     - _Requirements: 2.3, 2.4_
-  - [ ] 2.3 Write `stage/lookLayout.ts` (pure) and its tests
+  - [x] 2.3 Write `stage/lookLayout.ts` (pure) and its tests
     - `lookLayout(vw, vh)` returns bar, readout, frame, labels, teacher, bubble, action and `scrolls`, all inside the viewport, positive, with the frame disjoint from every other rectangle.
     - P3: at 1280x720 the bar is 56 high, the frame is within 2 px of 768 by 504, the readout is above and right-aligned to the frame, the labels are under it, the teacher is 220 tall, nothing scrolls.
     - P4 (fast-check): vw 320 to 1920 and vh 480 to 1080 give positive, in-viewport, disjoint rectangles, content height at most `vh`, and the frame at least 55% of the middle zone.
     - P5: at 360x640 the same properties hold, the Check button is `LOOK_CHECK_PX` tall and Bones is in the corner.
     - _Requirements: 2.1, 2.2, 2.3, 2.9, 2.11, 2.21, 2.22, 3.8_
-  - [ ] 2.4 Write `board/lozenge.ts`, `board/shade.ts`, `board/slide.ts` and their tests
+  - [x] 2.4 Write `board/lozenge.ts`, `board/shade.ts`, `board/slide.ts` and their tests
     - P7: `lozengePath(64, 40)` has six points, is symmetric, lies inside its box, and has its left and right points at mid height.
     - P8 (fast-check): `shade(rgb, 0.55)` scales brightness by 0.55 within 1 per channel, keeps the channel ratios (hue), and never gives equal r, g and b for the amber token; a resting bead has at least 3:1 contrast against `--board-dark`.
     - P12 (fast-check): `beadSlide` is `from` at 0, `to` at `LOOK_BEAD_SLIDE_MS` and after, monotonic between; with reduced motion it returns `to` at once.
     - _Requirements: 2.4, 2.6, 2.18, 2.26_
-  - [ ] 2.5 Write `board/look.ts` (`lookGeometry`) and its tests
+  - [x] 2.5 Write `board/look.ts` (`lookGeometry`) and its tests
     - P6 (fast-check, random board states): every active bead is exactly `LOOK_BEAD_BEAM_GAP_PX * scale` from the beam edge, no bead rectangle intersects the beam, and at the reference size the gap is 6 px. The reference computes positions from raw rectangles in the test.
     - P10: rod labels read 100s, 10s, 1s left to right, column 0 (ones) is the rightmost rod through the `convention.ts` helpers (no new `x` flip), and the beam dot is on the ones rod.
     - P9 helper: a pure `isActive(bead)` that matches the counter model, used by the drawing test in task 3.
     - _Requirements: 2.3, 2.4, 2.5, 2.7_
-  - [ ] 2.6 Write the small pure helpers and their tests
+  - [x] 2.6 Write the small pure helpers and their tests
     - `fx/sparks.ts` `sparkPositions(seed, rect)`: `LOOK_SPARK_COUNT` positions inside the rect, deterministic for a seed (fast-check).
     - `ui/characters` `poseFor(eventType)`: `correct` gives `nod`, `mistake` gives `tilt`, `uncertain` and tracking loss give none (exhaustive over the event types).
     - `a11y/wordCount.ts` `visibleWords(root, excludeSelector)` and P20's table test: hidden nodes, `aria-hidden` decoration, a closed tray, a closed sheet and the bubble are not counted; `aria-label`, `placeholder` and `alt` of rendered elements are.
     - Value sum: a pure `boardValue(board)` summing in-use column values, with P11's fast-check against an independent sum in the test.
     - _Requirements: 2.8, 2.10, 2.15, 2.19, 3.9, 4.4_
-  - [ ] 2.7 Add the `doorArt` manifest field (pure parser change) and its tests
+  - [x] 2.7 Add the `doorArt` manifest field (pure parser change) and its tests
     - Optional `doorArt` in `lesson.json`: `board` or `road`. An unknown value is an error naming the field path and value. The printer keeps the round trip (fixed key order). Export the type through `skeleton/index.ts` only.
     - P26 (fast-check, manifest part): random manifest sets give doors for exactly the non-hidden apps (featured first, then `(order, id)`), `doorArt` passes through, and a hidden app has no door while its direct route still resolves.
     - _Requirements: 3.5, 3.10, 3.17_
-  - [ ] 2.8 Add the generic `click` sound cue and its test
+  - [x] 2.8 Add the generic `click` sound cue and its test
     - Add `click` to `SoundCueName`, `SOUND_CUE_NAMES`, `CUE_TONES` (1200 Hz, 25 ms) and its caption. Extend `sound/sound.test.ts`. No audio file.
     - _Requirements: 2.6, 2.25_
 

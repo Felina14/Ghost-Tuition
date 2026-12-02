@@ -43,6 +43,7 @@ export function printManifest(m: LessonManifest): string {
     title: m.title,
     description: m.description,
     ...(m.icon !== undefined ? { icon: m.icon } : {}),
+    ...(m.doorArt !== undefined ? { doorArt: m.doorArt } : {}),
     ...(m.audience !== undefined ? { audience: m.audience } : {}),
     ...(m.route !== undefined ? { route: m.route } : {}),
     ...(m.infoSheet !== undefined ? { infoSheet: m.infoSheet } : {}),

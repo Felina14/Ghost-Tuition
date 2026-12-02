@@ -222,12 +222,18 @@ export interface ReadoutSpec {
   readonly rows: readonly ReadoutRow[];
 }
 
+/** The small live picture on an App's Hub door: a counter board with ticking counters, or a road with a running sticker. The drawings stay inside the Skeleton. */
+export const DOOR_ART_IDS = ['board', 'road'] as const;
+export type DoorArt = (typeof DOOR_ART_IDS)[number];
+
 export interface LessonManifest {
   readonly id: string;
   readonly title: string;
   readonly description: string;
   /** The icon on the App's home card, from the Skeleton's fixed set. Defaults to the default icon. */
   readonly icon?: IconId;
+  /** The picture on the App's Hub door (`board` or `road`). Absent: the plain icon. */
+  readonly doorArt?: DoorArt;
   /** Who the App is for, one short line on its home card (at most MAX_AUDIENCE_CHARS characters). Absent: no line. */
   readonly audience?: string;
   /** The route id of the App: it opens at `#/<route>`. Lower case letters, digits and hyphens; not `author` or `styleguide`. Absent: the App's folder name. */

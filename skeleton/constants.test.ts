@@ -367,4 +367,33 @@ describe('constants', () => {
     const i = lines.findIndex((l) => l.startsWith('export const CUE_GAIN'));
     expect((lines[i - 1] ?? '').startsWith('/**') && (lines[i - 1] ?? '').length > 60).toBe(true);
   });
+  it('has the Look bar constants with the brief\'s values and a rationale comment each (screens-look P2)', () => {
+    // Felina's brief, word for word.
+    expect([c.LOOK_BAR_PX, c.LOOK_FRAME_THICK_PX, c.LOOK_FRAME_RADIUS_PX, c.LOOK_BEAD_W_PX, c.LOOK_BEAD_H_PX, c.LOOK_BEAD_BEAM_GAP_PX]).toEqual([56, 14, 18, 64, 40, 6]);
+    expect([c.LOOK_BEAD_SLIDE_MS, c.LOOK_BANNER_MS, c.LOOK_TEACHER_PX, c.LOOK_HOME_TEACHER_PX, c.LOOK_BUBBLE_FONT_PX, c.LOOK_BUBBLE_LINES, c.LOOK_CHECK_PX]).toEqual([150, 1200, 220, 260, 22, 2, 64]);
+    expect([c.LOOK_DOOR_W_PX, c.LOOK_DOOR_H_PX, c.LOOK_BOARD_WIDTH_FRACTION, c.LOOK_BOARD_HEIGHT_FRACTION, c.LOOK_REST_BRIGHTNESS]).toEqual([360, 300, 0.6, 0.7, 0.55]);
+    expect([c.LOOK_RESPONSE_MS, c.LOOK_WORD_LIMIT, c.LOOK_REF_FRAME_H_PX]).toEqual([100, 25, 504]);
+    // Relations.
+    expect(c.LOOK_BAR_PX).toBe(c.LEAN_BAR_PX);
+    expect(c.LOOK_HOME_GHOSTS).toBe(c.AMBIENT_HUB_GHOSTS);
+    expect(c.LOOK_HOME_GHOSTS).toBeGreaterThanOrEqual(2);
+    expect(c.LOOK_HOME_GHOSTS).toBeLessThanOrEqual(3);
+    expect(c.LOOK_BAR_ICON_PX).toBeGreaterThanOrEqual(44);
+    expect(c.LOOK_CHECK_PX).toBeGreaterThanOrEqual(56);
+    expect(c.LOOK_REST_BRIGHTNESS).toBeGreaterThan(0);
+    expect(c.LOOK_REST_BRIGHTNESS).toBeLessThan(1);
+    // The one wide screen budget at 720 px: bar + readout + frame + labels + action row fits.
+    expect(c.LOOK_BAR_PX + c.LOOK_READOUT_STRIP_PX + c.LOOK_REF_FRAME_H_PX + c.LOOK_LABEL_STRIP_PX + c.LOOK_ACTION_ROW_PX).toBeLessThanOrEqual(720);
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const start = lines.findIndex((l) => l.startsWith('// Look bar screens'));
+    expect(start).toBeGreaterThan(0);
+    let count = 0;
+    lines.slice(start).forEach((line, i) => {
+      if (!line.startsWith('export const ')) return;
+      count += 1;
+      const doc = lines[start + i - 1] ?? '';
+      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
+    });
+    expect(count).toBe(39);
+  });
 });

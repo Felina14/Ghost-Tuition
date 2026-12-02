@@ -1,5 +1,6 @@
 import type { Side } from '../types/frame';
 import { AUTHOR_ROUTE_ID, MAX_SOURCES, MAX_SOURCE_FIELD_CHARS, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN, STYLEGUIDE_ROUTE_ID, ZONE_LABEL_MAX_CHARS, ZONE_MAX_BANDS, ZONE_RANGE_MIN_HEIGHT } from '../constants';
+import { DOOR_ART_IDS } from '../types/lesson';
 import { ICON_IDS, UI_ICON_IDS } from '../ui/icons';
 
 export interface ManifestError {
@@ -136,6 +137,10 @@ export function validateCardFields(doc: Readonly<Record<string, unknown>>): Mani
   const icon = doc['icon'];
   if (icon !== undefined && !(typeof icon === 'string' && (ICON_IDS as readonly string[]).includes(icon))) {
     errors.push({ path: 'icon', message: `Invalid icon ${show(icon)}. Use one of: ${ICON_IDS.join(', ')}` });
+  }
+  const doorArt = doc['doorArt'];
+  if (doorArt !== undefined && !(typeof doorArt === 'string' && (DOOR_ART_IDS as readonly string[]).includes(doorArt))) {
+    errors.push({ path: 'doorArt', message: `Invalid doorArt ${show(doorArt)}. Use one of: ${DOOR_ART_IDS.join(', ')}` });
   }
   const audience = doc['audience'];
   if (audience !== undefined) {

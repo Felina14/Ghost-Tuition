@@ -49,7 +49,7 @@ const cueArb = fc.constantFrom(...SOUND_CUE_NAMES);
 
 describe('cue captions (R19, Req 4.9)', () => {
   it('gives every cue a non-empty caption, each different, and nothing else', () => {
-    expect([...SOUND_CUE_NAMES].sort()).toEqual(['end', 'grab', 'hit', 'lane']);
+    expect([...SOUND_CUE_NAMES].sort()).toEqual(['click', 'end', 'grab', 'hit', 'lane']);
     const captions = SOUND_CUE_NAMES.map(cueCaption);
     for (const c of captions) expect(c.trim().length).toBeGreaterThan(0);
     expect(new Set(captions).size).toBe(SOUND_CUE_NAMES.length);
@@ -61,10 +61,11 @@ describe('cue captions (R19, Req 4.9)', () => {
       const t = CUE_TONES[n];
       expect(t.freqHz).toBeGreaterThanOrEqual(100);
       expect(t.freqHz).toBeLessThanOrEqual(2000);
-      expect(t.durMs).toBeGreaterThanOrEqual(30);
+      expect(t.durMs).toBeGreaterThanOrEqual(20); // the bead click (screens-look) is 25 ms
       expect(t.durMs).toBeLessThanOrEqual(400);
     }
-    expect(CUE_TONES).toEqual({ grab: { freqHz: 880, durMs: 90 }, hit: { freqHz: 160, durMs: 160 }, lane: { freqHz: 440, durMs: 40 }, end: { freqHz: 260, durMs: 300 } });
+    expect(CUE_TONES).toEqual({ grab: { freqHz: 880, durMs: 90 }, hit: { freqHz: 160, durMs: 160 }, lane: { freqHz: 440, durMs: 40 }, end: { freqHz: 260, durMs: 300 }, click: { freqHz: 1200, durMs: 25 } });
+    expect(cueCaption('click')).toBe('Click');
     expect(CUE_GAIN).toBe(0.15);
   });
 });

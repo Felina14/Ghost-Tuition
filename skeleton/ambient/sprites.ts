@@ -85,7 +85,7 @@ export function staticSpots(count: number, bounds: Rect, keepOut: readonly Rect[
 }
 
 /** A small seeded generator (mulberry32). No `Math.random`, so the same seed gives the same ghosts. */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

@@ -4,6 +4,7 @@ import type { MotionStore } from '../ambient/motion';
 import { AMBIENT_HUB_GHOSTS, CARD_NOTES_MAX } from '../constants';
 import { diagnostic } from '../diagnostic';
 import type { Rect } from '../stage/rect';
+import type { DoorArt } from '../types/lesson';
 import { bonesSvg } from '../ui/characters/bones';
 import { appCard, authorCard } from '../ui/components/card';
 import { panel } from '../ui/components/panel';
@@ -25,6 +26,8 @@ export interface HomeApp {
   readonly description: string;
   /** The card icon: the manifest's, or the default (visual-design Req 12.5). */
   readonly icon: IconId;
+  /** The picture on the door, from the manifest's `doorArt`. Absent: the plain icon. */
+  readonly doorArt?: DoorArt;
   /** Who it is for, exactly as the manifest says, or null for no audience line. */
   readonly audience: string | null;
   /** The App offers a way to practise without the camera (Req 23.4). */
@@ -56,7 +59,7 @@ export interface HomeModel {
 
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
 export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean, subline?: string): HomeModel {
-  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 || a.manifest.airOptIn === true, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
+  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, ...(a.manifest.doorArt !== undefined ? { doorArt: a.manifest.doorArt } : {}), audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 || a.manifest.airOptIn === true, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
   const lead = registry.featuredId === undefined ? undefined : apps.find((a) => a.id === registry.featuredId);
   const featured = lead ? { id: lead.id, title: lead.title, cameraless: lead.cameraless } : null;
   return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, ...(subline !== undefined ? { subline } : {}), emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };

@@ -1,6 +1,6 @@
 import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
 import type { JsonObject } from '../types/judging';
-import type { Citation, GuideMode, Item, ItemNotice, LessonManifest, Level, PassCriteria, SourceEntry, ZoneGuideSpec } from '../types/lesson';
+import type { Citation, DoorArt, GuideMode, Item, ItemNotice, LessonManifest, Level, PassCriteria, SourceEntry, ZoneGuideSpec } from '../types/lesson';
 import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
 import type { SpeechLanguage } from '../types/transcript';
@@ -27,7 +27,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps', 'illustration', 'demo', 'requiredHands'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -335,6 +335,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     title: doc['title'] as string,
     description: doc['description'] as string,
     ...(doc['icon'] !== undefined ? { icon: doc['icon'] as IconId } : {}),
+    ...(doc['doorArt'] !== undefined ? { doorArt: doc['doorArt'] as DoorArt } : {}),
     ...(doc['audience'] !== undefined ? { audience: doc['audience'] as string } : {}),
     ...(doc['route'] !== undefined ? { route: doc['route'] as string } : {}),
     ...(doc['infoSheet'] !== undefined ? { infoSheet: doc['infoSheet'] as string } : {}),
