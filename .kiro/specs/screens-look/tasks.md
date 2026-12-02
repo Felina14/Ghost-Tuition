@@ -15,15 +15,15 @@
 
 ## Tasks
 
-- [ ] 1. Steering: the Look bar
-  - [ ] 1.1 Add a section "Look bar" to `.kiro/steering/theme.md`
+- [x] 1. Steering: the Look bar
+  - [x] 1.1 Add a section "Look bar" to `.kiro/steering/theme.md`
     - Seven rules, each as one line: the thing you play with fills at least 55% of the screen; at rest a screen shows at most 25 words outside Bones's speech bubble; no bordered grey panel around the work object; every touch gets a visible and audible response within 100 ms; an inactive part is a dimmer shade of its colour, never grey; disclaimers, key lists and sources live in the info sheet, not on the screen; nothing scrolls at 1280x720 or on a phone.
     - State that the section wins over older lines that conflict.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8_
-  - [ ] 1.2 Edit only the conflicting older lines in `theme.md`
+  - [x] 1.2 Edit only the conflicting older lines in `theme.md`
     - Name and adjust: the four-door Hub and the "Make your own lesson" door, the Hub hero paragraph, the "at most two large buttons" stage rule for board apps, the per-stage "You" and "Bones shows you" labels, and the one-footer-disclaimer line (it moves to the info sheet). Change no other steering file unless a cross reference becomes wrong.
     - _Requirements: 1.9, 1.10_
-  - [ ] 1.3 Add `tests/lookSteering.test.ts` (P1)
+  - [x] 1.3 Add `tests/lookSteering.test.ts` (P1)
     - Reads `theme.md` and asserts the section title, each of the seven rules, the numbers 55, 25, 100 ms and 1280x720, and the names of the overridden lines.
     - _Requirements: 1.1 to 1.10_
 
