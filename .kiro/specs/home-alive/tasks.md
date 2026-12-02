@@ -161,14 +161,15 @@
     - _Requirements: 6.1, 7.1, 9.1, 10.1, 11.1_
 
 - [ ] 6. Content and docs
-  - [ ] 6.1 Hub copy and the About sheet
-    - The visible text is only the title, the tagline, the two door names, the control labels, the speech bubble, "boo" and "Ding". The practice-companion line lives only in the info sheet opened by About. Add the new Hub strings in one place (the existing root `brand.ts`), not inline.
+  - [x] 6.1 Hub copy and the About sheet
+    - The visible text is only the title, the tagline, the two door names, the control labels, the speech bubble, "boo" and "Ding". The practice-companion line lives only in the info sheet opened by About. Add the new Hub strings in one place, not inline: `skeleton/home/copy.ts` (they name no App; the Skeleton does not import the root `brand.ts`, which keeps the copy that names Apps).
     - **P39:** the mounted Home has no `<p>`, no card, panel or disclaimer class, no `--bg-panel` background except the speech bubble and the open About sheet, and its visible words (via `visibleWords`) are within the list and at most `LOOK_WORD_LIMIT` outside the bubble.
     - _Requirements: 12.2, 12.5, 12.6_
-  - [ ] 6.2 Update existing Hub tests named in P43
+  - [x] 6.2 Update existing Hub tests named in P43
     - Edit only the Hub expectations that the new scene, door markup and Tab order change (`shell/lookHome.test.ts`, `shell/home.test.ts`, `ui/scene.test.ts`, `ambient/sprites.test.ts` where it counts ghosts). List each edited test in the task notes. Nothing else changes.
+    - Edited so far, by the tasks that made the change (all Hub expectations, nothing else): `skeleton/shell/leanHub.test.ts` (the scene root is `.bones-home-scene`), `tests/lookHome.test.ts` (the scene, Bones' button, the Hub's own ghosts, the bubble in the keep-out list, a door click now waits for the walk-in), `skeleton/shell/home.test.ts` and `skeleton/shell/shell.test.ts` (the Tab order: Bones, doors, bell, sound, About), `skeleton/shell/featured.test.ts` (Bones' button comes before the doors), `tests/abacus-final.test.ts` (the door words come through `createDoor`), and `skeleton/constants.test.ts` (the look-bar scan stops where the home-alive constants begin). `ui/scene.test.ts` and `ambient/sprites.test.ts` needed no change: the old scene and the ambient layer are untouched for the other screens.
     - _Requirements: 12.5_
-  - [ ] 6.3 Docs: one README paragraph and the door-preview note
+  - [x] 6.3 Docs: one README paragraph and the door-preview note
     - Add to the README a short "Home" note: what the home does, the keyboard and Motion off behaviour, that sounds are synthesised with no audio files, and the limits (not measured at 60 fps on real hardware; sounds not reviewed by ear). Add a short section on the optional `doorPreview` factory and its limits (no camera, audio or deep imports) to the README's app-authoring notes; if the `create-bones-app` skill exists under `power/` by then, add the same note there, and do not create `power/` for this. No other doc changes. Keep the practice-companion wording.
     - _Requirements: 5.4, 5.7_
   - [ ] 6.4 Read the README and the skill note as a new contributor **(needs human)**

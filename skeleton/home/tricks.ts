@@ -1,17 +1,13 @@
 import { HOME_TRICK_LINE_MAX_WORDS } from '../constants';
+import { TRICK_LINES as HOME_TRICK_LINES } from './copy';
 
 export type Trick = 'spin' | 'collapse' | 'juggle' | 'hat';
 
 /** The four tricks of Bones (the brief): head spins round, falls into a pile and rebuilds, juggles his skull, tips a hat. */
 export const TRICKS: readonly Trick[] = ['spin', 'collapse', 'juggle', 'hat'];
 
-/** Short, friendly lines, one set per trick. Each is at most `HOME_TRICK_LINE_MAX_WORDS` words (tested). Decoration only. */
-export const TRICK_LINES: Readonly<Record<Trick, readonly string[]>> = {
-  spin: ['Whee! Head over heels!', 'Dizzy bones, happy bones!', 'Round and round I go!'],
-  collapse: ['Oops, I fell apart!', 'Give me a moment to rebuild.', 'Bones everywhere! Ta-da, fixed!'],
-  juggle: ['Catch my skull if you can!', 'Watch me juggle my head!', 'Do not drop it!'],
-  hat: ['Good evening, friend!', 'A tip of the hat to you!', 'Nice night for learning!'],
-};
+/** Short, friendly lines, one set per trick: they are kept with the other Home copy. */
+export const TRICK_LINES: Readonly<Record<Trick, readonly string[]>> = HOME_TRICK_LINES;
 
 /** A random value as an index below `n`. A bad or out-of-range value falls back to 0 or the last index. */
 function indexOf(random: () => number, n: number): number {

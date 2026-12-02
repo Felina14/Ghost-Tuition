@@ -4,6 +4,7 @@ import { bonesSvg } from '../ui/characters/bones';
 import { svgEl } from '../ui/dom';
 import type { MotionGate } from './motionGate';
 import type { Point } from './parallax';
+import { HOME_CONTROL_NAMES } from './copy';
 import { pickTrick, trickLine, type Trick } from './tricks';
 
 function finite(p: Point, c: Point): boolean {
@@ -37,7 +38,7 @@ export function isNear(pointer: Point, bonesCentre: Point): boolean {
 // ---- The DOM part: Bones as one control, his tricks, and the speech bubble (home-alive Req 3) ----
 
 /** The accessible name of Bones on the Home (Req 3.8). */
-export const BONES_BUTTON_NAME = 'Bones, activate for a trick';
+export const BONES_BUTTON_NAME: string = HOME_CONTROL_NAMES.bones;
 
 /** Where Bones' head is inside his own box, as shares of its width and height: the skull centre of the 120 by 120 drawing is at (60, 44). */
 const HEAD_SHARE = { x: 0.5, y: 44 / 120 };

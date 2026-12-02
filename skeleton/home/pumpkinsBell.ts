@@ -1,9 +1,10 @@
 import { HOME_BELL_RING_MS, HOME_DING_TEXT, HOME_DING_TEXT_MS, HOME_HIT_MIN_PX } from '../constants';
 import type { Rect } from '../stage/rect';
+import { HOME_CONTROL_NAMES } from './copy';
 import type { MotionGate } from './motionGate';
 
 /** The accessible name of the bell (Req 8.4). */
-export const BELL_BUTTON_NAME = 'Ring the bell';
+export const BELL_BUTTON_NAME: string = HOME_CONTROL_NAMES.bell;
 
 export interface BellDeps {
   readonly doc: Document;

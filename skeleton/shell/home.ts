@@ -24,6 +24,7 @@ import { applyParallax, easeOffsets, layerOffsets } from '../home/layers';
 import { createHomeLoop } from '../home/homeLoop';
 import { applyGate, createMotionGate } from '../home/motionGate';
 import { ARRIVAL_STEPS, arrivalEndMs, shouldArrive, type ArrivalStorage } from '../home/arrival';
+import { HOME_CONTROL_NAMES } from '../home/copy';
 import { createHomeSound, type HomeSound } from '../home/homeSound';
 import type { Point } from '../home/parallax';
 import type { AppFailure, Registry } from './registry';
@@ -139,7 +140,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   // The Hub's sounds (home-alive Req 7): nothing plays until the first click or key, and then only with the sound toggle on. Off by default.
   const sound = opts.sound ?? createHomeSound();
   // The sound toggle changes in place (`setPressed`), so keyboard focus stays on it: `aria-pressed` and the icon change together, not colour alone.
-  const soundControl = (): BarControl => ({ id: 'ambience', label: 'Sound', icon: 'voice-on', offIcon: 'voice-off', pressed: sound.isOn(), onClick: () => { sound.setOn(!sound.isOn()); bar.setPressed('ambience', sound.isOn()); } });
+  const soundControl = (): BarControl => ({ id: 'ambience', label: HOME_CONTROL_NAMES.sound, icon: 'voice-on', offIcon: 'voice-off', pressed: sound.isOn(), onClick: () => { sound.setOn(!sound.isOn()); bar.setPressed('ambience', sound.isOn()); } });
   const bar = topBar(doc, { appName: PRODUCT_NAME, controls: [...(opts.motion ? [motionBarControl(opts.motion)] : []), soundControl()] });
   bar.setIconOnly(true);
   header.append(bar.element);
