@@ -1,3 +1,5 @@
+import { ROAD_DEPTH } from '../game/constants';
+
 // Drawing the run (photo-run Req 4). Starting values from design.md; tuning points, to be set by looking at the road on a real screen.
 
 /** Height of the horizon as a share of the stage height. 38% gives a pleasant road angle with room for the sky above. */
@@ -6,12 +8,16 @@ export const VANISH_Y_FRACTION = 0.38;
 export const PERSPECTIVE_K = 0.35;
 /** Distance between lane centres at the near end, as a share of the stage width. 28% puts three lanes comfortably inside the stage. */
 export const LANE_SPREAD = 0.28;
-/** Opacity of the photo behind the road. The photo must stay recognisable but dim enough for the stickers and the road to read (theme.md dims the stage). */
-export const BACKDROP_ALPHA = 0.6;
+/** Opacity of the photo behind the road. Full: the photo is the place the player runs in, and the melt, the ground and the road do the dimming (photo-run-polish Req 5). */
+export const BACKDROP_ALPHA = 1;
 /** Height of the line the player stands on, as a share of the stage height. Near the bottom, with a little room under the feet. */
 export const PLAYER_Y_FRACTION = 0.88;
-/** Height of a sticker at the player's line, as a share of the stage height. 26% is big enough to read and small enough that three lanes of stickers do not crowd. */
-export const STICKER_HEIGHT_FRACTION = 0.26;
+/** Height of a monster at the player's line, as a share of the stage height. From the brief: monsters are the biggest thing on the road so they are easy to see and to avoid. */
+export const MONSTER_HEIGHT_FRACTION = 0.42;
+/** Height of the hero at the player's line, as a share of the stage height. From the brief: a little smaller than a monster, so the hero reads as the one being chased. */
+export const HERO_HEIGHT_FRACTION = 0.38;
+/** Height of a treasure at the player's line, as a share of the stage height. From the brief: small, so it reads as a thing to grab and not as an obstacle. */
+export const TREASURE_HEIGHT_FRACTION = 0.2;
 /** Shortest time between two spoken announcements, in milliseconds. A screen reader cannot follow faster updates, so messages that arrive sooner are joined and held. */
 export const LIVE_ANNOUNCE_MIN_MS = 1500;
 /** Most messages joined into one announcement. Keeps a held-back announcement short enough to follow. */
@@ -36,7 +42,76 @@ export const ARROW_Z = 2.4;
 export const ARROW_GLOW_BLUR = 10;
 /** Opacity of the faint arrow at the second level. 0.4 is still easy to find for someone who looks for it, but clearly less help than the glowing one. */
 export const ARROW_FAINT_ALPHA = 0.4;
-/** Height of the arrow as a share of the stage height. */
-export const ARROW_HEIGHT_FRACTION = 0.16;
+/** Height of the arrow as a share of the stage height. 0.24 (it was 0.16): the brief asks for a larger arrow, still under the monster's 0.42 so it never looks like an obstacle. */
+export const ARROW_HEIGHT_FRACTION = 0.24;
 /** The words that go with the arrow, so it is never colour alone. */
 export const ARROW_LABEL = 'Safe lane';
+
+// The scene layers (photo-run-polish Req 5). Starting values from design.md; tuning points, to be judged by eye on a real screen.
+
+/** How far below the horizon the photo band reaches, as a share of the stage height. From the brief: the band is hidden by the ground from the horizon down, so only the sky part shows, and the extra keeps the melt from showing a seam. */
+export const PHOTO_BAND_BELOW_HORIZON = 0.2;
+/** Where the melt gradient starts, as a share of the stage height from the horizon (negative is above it). From the brief: 12% above the horizon, so the photo fades out before it meets the ground. */
+export const MELT_START = -0.12;
+/** Where the melt gradient ends and the background is solid, as a share of the stage height from the horizon. From the brief: 8% below the horizon. */
+export const MELT_END = 0.08;
+/** Sideways shift of the photo for a lane of 1, in pixels. From the brief: a small shift that gives depth. The photo is drawn this much wider on each side, so its edge never shows. */
+export const PARALLAX_PX = 14;
+/** Lane units per second the eased lane moves towards the real lane. From the brief: about 16, so a lane change eases in 0.06 to 0.12 s. */
+export const VISUAL_LANE_RATE = 16;
+/** How far the road shape reaches below the stage, as a multiple of the stage height. 1.1 so no gap shows at the bottom edge, whatever the shake. */
+export const ROAD_BELOW_BOTTOM = 1.1;
+/** Depth, in road units, at which the road shape ends in the distance. 40 is far enough that the road meets the horizon with no visible flat end, since stickers appear at ROAD_DEPTH and the road must outlast them. */
+export const ROAD_FAR_Z = 40;
+/** Number of speed bands across the road. From the brief. */
+export const SPEED_BAND_COUNT = 14;
+/** Opacity of a speed band. From the brief: enough to read as motion, too little to read as a stripe. */
+export const BAND_ALPHA = 0.045;
+/** Depth between two speed bands, in road units: the bands are spaced evenly across ROAD_DEPTH, so the pattern repeats exactly after this distance. */
+export const BAND_PERIOD_UNITS = ROAD_DEPTH / SPEED_BAND_COUNT;
+/** Depth of one speed band, in road units. Half the spacing, so bands and gaps are about as wide. */
+export const BAND_DEPTH_UNITS = BAND_PERIOD_UNITS / 2;
+/** Width of a road edge line, in pixels. From the brief. */
+export const ROAD_EDGE_PX = 6;
+/** Opacity of the lane divider dashes. From the brief. */
+export const DIVIDER_ALPHA = 0.55;
+/** Width of a divider dash at the far end, in pixels. A thin line at the horizon, so the road keeps its depth. */
+export const DIVIDER_FAR_PX = 1.5;
+/** Width of a divider dash at the player's line, in pixels. Thicker near the player (brief), under the 6 px of the edge line so the edges stay the strongest lines. */
+export const DIVIDER_NEAR_PX = 5;
+/** Depth between two dashes of a divider, in road units. 1.5 gives about nine dashes in view, a rhythm the eye can follow at slow speed. */
+export const DASH_PERIOD_UNITS = 1.5;
+/** Length of one dash, in road units. Half the spacing. */
+export const DASH_LENGTH_UNITS = DASH_PERIOD_UNITS / 2;
+/** Depth where the dashes start, in road units. Negative: they run past the player's line to the bottom edge, so the dividers reach the bottom of the stage. */
+export const DASH_NEAR_Z = -1.5;
+/** Opacity of the ground shadow under every sticker. From the brief. */
+export const SHADOW_ALPHA = 0.45;
+/** Half the width of the shadow, as a share of the sticker's width. 0.45 makes it a little narrower than the sticker, so it reads as a shadow under it. */
+export const SHADOW_RX_FRACTION = 0.45;
+/** Height of the shadow over its width. 0.25 is a flat ellipse, as seen from a low angle. */
+export const SHADOW_RY_RATIO = 0.25;
+/** Blur of the amber glow around a treasure, in pixels. From the brief. Above the theme's 12 px note, but one sprite at a time; the FPS governor protects the frame rate. */
+export const TREASURE_GLOW_BLUR = 24;
+/** Height of the treasure's bob at the player's line, in pixels. A gentle 6 px. */
+export const TREASURE_BOB_PX = 6;
+/** Bob cycles per second of a treasure. 0.8 is slow and far under 3 flashes a second. */
+export const TREASURE_BOB_HZ = 0.8;
+/** Largest tilt of a swaying monster, in degrees. From the brief: a few degrees. */
+export const MONSTER_SWAY_DEG = 4;
+/** Sway cycles per second of a monster. 0.6 is slow and friendly. */
+export const MONSTER_SWAY_HZ = 0.6;
+/** Height of the hero's running bob at the player's line, in pixels. */
+export const HERO_BOB_PX = 5;
+/** Bob cycles per second of the hero. 2 reads as a run and stays under 3 per second. */
+export const HERO_BOB_HZ = 2;
+/** Largest lean of the hero towards the lane it moves to, in degrees. 10 is clear without looking like falling over. */
+export const HERO_LEAN_DEG = 10;
+/** Share of the road over which a sticker fades in at the far end. From the brief: the first tenth, so stickers never pop in. */
+export const FADE_IN_FRACTION = 0.1;
+/** Blink cycles per second of the hero while it cannot lose a life. 2 stays under 3 flashes a second. */
+export const INVULN_BLINK_HZ = 2;
+/** Opacity of the hero in the dim half of its blink. Half: clearly different, never invisible. */
+export const INVULN_BLINK_ALPHA = 0.5;
+/** Opacity of the hero while it cannot lose a life and motion is reduced: steady instead of blinking. */
+export const INVULN_STEADY_ALPHA = 0.6;

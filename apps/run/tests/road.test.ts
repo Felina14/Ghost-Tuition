@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { LANE_SPREAD, PERSPECTIVE_K, PLAYER_Y_FRACTION, VANISH_Y_FRACTION } from '../draw/constants';
+import { HERO_HEIGHT_FRACTION, LANE_SPREAD, PERSPECTIVE_K, PLAYER_Y_FRACTION, ROAD_BELOW_BOTTOM, VANISH_Y_FRACTION } from '../draw/constants';
 import { coverRect } from '../draw/cover';
-import { horizonY, laneX, playerY, projectScale, projectY, roadEdges, stickerHeight } from '../draw/road';
+import { depthAtY, edgesAhead, horizonY, laneX, playerY, projectScale, projectY, roadEdges, scaleAhead, stickerHeight, yAhead } from '../draw/road';
 import { ROAD_DEPTH } from '../game/constants';
 
 const depth = fc.double({ min: 0, max: 100, noNaN: true });
@@ -30,9 +30,27 @@ describe('road projection at known values (Req 4.4)', () => {
     expect(e.left).toBeCloseTo(320 - 1.5 * LANE_SPREAD * 640, 9);
   });
 
-  it('draws a sticker at the full sticker height at the player', () => {
-    expect(stickerHeight(0, 480)).toBeCloseTo(0.26 * 480, 9);
-    expect(stickerHeight(ROAD_DEPTH, 480)).toBeLessThan(stickerHeight(0, 480) / 4);
+  it('draws a sticker at its full height share at the player and much smaller at the far end', () => {
+    expect(stickerHeight(0, 400, HERO_HEIGHT_FRACTION)).toBeCloseTo(0.38 * 400, 9);
+    expect(stickerHeight(ROAD_DEPTH, 400, HERO_HEIGHT_FRACTION)).toBeLessThan(stickerHeight(0, 400, HERO_HEIGHT_FRACTION) / 4);
+  });
+
+  it('T16: at 1120 by 700 the road is wider near the player than at the far end, and its near edge lies outside the bottom corners', () => {
+    const W = 1120;
+    const H = 700;
+    const near = roadEdges(0, W);
+    const far = roadEdges(ROAD_DEPTH, W);
+    expect(near.right - near.left).toBeGreaterThan(far.right - far.left);
+    // At the bottom edge of the stage the road is already wider than the stage.
+    const atBottom = edgesAhead(depthAtY(H, H), W);
+    expect(atBottom.left).toBeLessThan(0);
+    expect(atBottom.right).toBeGreaterThan(W);
+    // The road shape ends below the bottom edge.
+    expect(yAhead(depthAtY(ROAD_BELOW_BOTTOM * H, H), H)).toBeCloseTo(ROAD_BELOW_BOTTOM * H, 6);
+    expect(ROAD_BELOW_BOTTOM * H).toBeGreaterThan(H);
+    // Depths in front of the player grow and run down the stage.
+    expect(scaleAhead(-1)).toBeGreaterThan(1);
+    expect(yAhead(-1, H)).toBeGreaterThan(playerY(H));
   });
 });
 

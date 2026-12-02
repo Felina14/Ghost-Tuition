@@ -13,7 +13,7 @@ let calls: Call[] = [];
 const recordingCtx = (): unknown => {
   const t: Record<string, unknown> = { globalAlpha: 1, fillStyle: '' };
   return new Proxy(t, {
-    get: (o, n: string) => (n in o ? o[n] : (...args: unknown[]) => void calls.push({ name: n, args, alpha: o.globalAlpha as number, fill: o.fillStyle })),
+    get: (o, n: string) => (n in o ? o[n] : n === 'createLinearGradient' ? () => ({ addColorStop: () => undefined }) : (...args: unknown[]) => void calls.push({ name: n, args, alpha: o.globalAlpha as number, fill: o.fillStyle })),
     set: (o, n: string, v) => ((o[n] = v), true),
   });
 };

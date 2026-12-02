@@ -50,23 +50,23 @@
     - T8 a fake object that implements exactly the Pick compiles and has the four members; T9 sizes (1120 by 700 when nothing limits, 360 by 225 at 360 px, height-limited width, no-option callers unchanged); T10 source scan: no app name, id or `apps/` import in the new skeleton code, no `any` in the new public types.
     - _Requirements: 3.6, 3.7, 4.4_
 
-- [ ] 3. Run scene layers, road, arrow and tokens (pure painting)
-  - [ ] 3.1 Add the drawing constants to `apps/run/draw/constants.ts`
+- [x] 3. Run scene layers, road, arrow and tokens (pure painting)
+  - [x] 3.1 Add the drawing constants to `apps/run/draw/constants.ts`
     - Every row of the design's "Drawing" constants table (`BACKDROP_ALPHA` becomes 1, `ARROW_HEIGHT_FRACTION` 0.24, the sticker height fractions, bands, parallax, fade-in, bob, sway, lean, shadow), each with its rationale comment. Remove `STICKER_HEIGHT_FRACTION` if nothing uses it afterwards. Update `gameConstants`-style tests for the draw constants.
     - _Requirements: 5, 6.1_
-  - [ ] 3.2 Write `draw/bands.ts` (`bandPositions`) and the property test (P3)
+  - [x] 3.2 Write `draw/bands.ts` (`bandPositions`) and the property test (P3)
     - Pure function of `distance` and `count`. Assert `SPEED_BAND_COUNT` depths in `[0, ROAD_DEPTH)`, period `BAND_PERIOD_UNITS`, and every depth moves towards the player as `distance` grows, wrapping once per period.
     - _Requirements: 5_
-  - [ ] 3.3 Update `road.ts` and its tests for 16:10 and a road that extends below the bottom edge (T16)
+  - [x] 3.3 Update `road.ts` and its tests for 16:10 and a road that extends below the bottom edge (T16)
     - Road wider near than far, near edge outside the bottom corners at 1120 by 700.
     - _Requirements: 6.5_
-  - [ ] 3.4 Write `draw/scene.ts` with layers 1 to 9 and the larger arrow
+  - [x] 3.4 Write `draw/scene.ts` with layers 1 to 9 and the larger arrow
     - `RunView` type, `fillBackground`, `paintPhoto` (clip, cover-fit, parallax clamped to the spare width, alpha `BACKDROP_ALPHA`), `paintMelt`, `paintGround`, `paintRoad` (one opaque path), `paintBands`, `paintLines`, arrow between lines and rows, `paintRows` (shadow ellipse before each sticker, sizes, glow, bob, sway, fade-in), `paintHero` (bob, lean, steady dim while invulnerable). Colours only through the `Palette`. No clock, random, DOM or window access.
     - _Requirements: 5, 6.6, 4.1_
-  - [ ] 3.5 Change `paintRun` in `render.ts` to take `RunView` and compose the layers; update `render.test.ts` and `arrow.test.ts`
+  - [x] 3.5 Change `paintRun` in `render.ts` to take `RunView` and compose the layers; update `render.test.ts` and `arrow.test.ts`
     - Add T11 (identical call logs for equal inputs; source scan for `Date`, `performance`, `Math.random`, `document`, `window`), T12 (layer order on the recording fake), T13 (photo drawn once and never after the melt; road opaque and below the bottom edge), T14 (heights 0.42, 0.38, 0.20), T15 (fade-in), T17 (arrow on the road in the safe lane, larger, absent at L3 and L4, text equivalent in the live region).
     - _Requirements: 4.1, 4.2, 4.3, 5, 6.6_
-  - [ ] 3.6 Add the run tokens to `apps/run/theme.ts` and read them into the `Palette`
+  - [x] 3.6 Add the run tokens to `apps/run/theme.ts` and read them into the `Palette`
     - `--run-ground-far`, `--run-ground-near`, `--run-road-far`, `--run-road-near`, `--run-shadow`, `--run-hud-outline`; existing tokens reused where they exist. Add T18: no hex literal under `apps/run/draw`, the theme overrides only `--accent-warm` and decoration, contrast pairs (bone on ground and both road colours) at least 4.5:1.
     - _Requirements: 6.1, 6.2, 6.3, 6.4_
   - [ ] 3.7 Check the scene on a real screen **(needs human)**

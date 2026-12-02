@@ -1,36 +1,42 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { DrawSurface } from '../../../skeleton/index';
 import { arrowFor } from '../draw/arrow';
-import { ARROW_FAINT_ALPHA, ARROW_GLOW_BLUR, ARROW_LABEL, ARROW_Z } from '../draw/constants';
+import { ARROW_FAINT_ALPHA, ARROW_GLOW_BLUR, ARROW_HEIGHT_FRACTION, ARROW_LABEL, ARROW_Z } from '../draw/constants';
 import { paintRun } from '../draw/render';
-import type { RunAssets } from '../draw/render';
-import { laneX } from '../draw/road';
+import type { RunAssets, RunView } from '../draw/render';
+import { NO_EFFECT } from '../draw/effects';
+import type { GuideKind } from '../game/levels';
+import { bmp, recorder } from './recorder';
+import type { Call } from './recorder';
+import { messagesFor } from '../draw/live';
+import { horizonY, laneX } from '../draw/road';
 import { RUN_LEVELS, guideOf } from '../game/levels';
 import { safeLane } from '../game/spawn';
 import { newRun } from '../game/step';
 import type { Cell, Row, RunLevel, RunState } from '../game/types';
 
-interface Call { name: string; args: unknown[]; alpha: number; blur: number; width: number }
-function recorder(): { surface: DrawSurface; calls: Call[] } {
-  const calls: Call[] = [];
-  const state: Record<string, unknown> = { globalAlpha: 1, shadowBlur: 0, lineWidth: 1 };
-  const surface = new Proxy(state, {
-    get: (t, name: string) => (name in t ? t[name] : (...args: unknown[]) => void calls.push({ name, args, alpha: t.globalAlpha as number, blur: t.shadowBlur as number, width: t.lineWidth as number })),
-    set: (t, name: string, v) => ((t[name] = v), true),
-  }) as unknown as DrawSurface;
-  return { surface, calls };
-}
-const bmp = (w: number, h: number): ImageBitmap => ({ width: w, height: h, close: () => undefined }) as unknown as ImageBitmap;
 const assets: RunAssets = { photo: null, hero: bmp(100, 200), monster: bmp(150, 100), treasure: bmp(60, 60) };
-const palette = { bg: 'BG', road: 'ROAD', line: 'LINE', flash: 'FLASH', arrow: 'ARROW' };
+const palette = { bg: '#0d0b1e', line: 'LINE', flash: 'FLASH', arrow: 'ARROW', edge: 'EDGE', shadow: 'SHADOW', groundFar: 'GF', groundNear: 'GN', roadFar: 'RF', roadNear: 'RN' };
+const view = (guide: GuideKind): RunView => ({ effect: NO_EFFECT, guide, visualLane: 0, timeS: 0, reducedMotion: true });
 const W = 640;
-const H = 480;
+const H = 400;
 const stateWith = (rows: readonly Row[], level: RunLevel): RunState => ({ ...newRun(1, level), rows });
 const cellArb = fc.constantFrom<Cell>('empty', 'monster', 'treasure');
 const rowArb = fc.tuple(cellArb, cellArb, cellArb).filter(([a, b, c]) => !(a === 'monster' && b === 'monster' && c === 'monster')).map(([a, b, c]): Row => ({ id: 0, z: 6, cells: [a, b, c] }));
 
-describe('the arrow cue (R16, Req 5.3, 5.8)', () => {
+describe('the arrow cue (R16, T17, Req 5.3, 5.8, 6.6)', () => {
+  it('T17: is larger than before (0.24 of the height), on the road, and sits under the monster size', () => {
+    expect(ARROW_HEIGHT_FRACTION).toBeGreaterThan(0.16);
+    expect(ARROW_HEIGHT_FRACTION).toBeLessThan(0.42);
+    const r = recorder();
+    paintRun(r.surface, W, H, stateWith([{ id: 0, z: 6, cells: ['monster', 'empty', 'empty'] }], 'L1'), assets, palette, view('glowing'));
+    const text = r.calls.find((c) => c.name === 'fillText') as Call;
+    const lines = r.calls.filter((c) => c.name === 'lineTo');
+    expect(lines.length).toBeGreaterThan(7);
+    expect(text.args[2] as number).toBeLessThan(H);
+    expect(text.args[2] as number).toBeGreaterThan(horizonY(H));
+  });
+
   it('is for the safe lane of the next row, glowing at L1 and faint at L2', () => {
     const row: Row = { id: 3, z: 5, cells: ['monster', 'treasure', 'empty'] };
     const near: Row = { id: 4, z: 9, cells: ['empty', 'empty', 'empty'] };
@@ -48,19 +54,20 @@ describe('the arrow cue (R16, Req 5.3, 5.8)', () => {
       fc.property(rowArb, fc.constantFrom(...RUN_LEVELS), (row, level) => {
         const state = stateWith([row], level);
         const withGuide = recorder();
-        paintRun(withGuide.surface, W, H, state, assets, palette, undefined, guideOf(level));
+        paintRun(withGuide.surface, W, H, state, assets, palette, view(guideOf(level)));
         const without = recorder();
-        paintRun(without.surface, W, H, state, assets, palette, undefined, 'none');
+        paintRun(without.surface, W, H, state, assets, palette, view('none'));
         const words = withGuide.calls.filter((c) => c.name === 'fillText');
         if (level === 'L1' || level === 'L2') {
           expect(words).toHaveLength(1);
           expect(words[0]?.args[0]).toBe(ARROW_LABEL);
           expect(words[0]?.args[1]).toBeCloseTo(laneX(safeLane(row), ARROW_Z, W), 9);
+          expect(messagesFor({ ...state, rows: [] }, [], state, true).join(' ')).toContain('Safe lane');
           expect(withGuide.calls.length).toBeGreaterThan(without.calls.length);
         } else {
           // Not dimmed, not hidden: nothing is drawn at all, so the calls are exactly those of a run with no guide.
           expect(words).toHaveLength(0);
-          expect(withGuide.calls).toEqual(without.calls);
+          expect(JSON.stringify(withGuide.calls)).toBe(JSON.stringify(without.calls));
         }
       }),
     );
@@ -69,10 +76,13 @@ describe('the arrow cue (R16, Req 5.3, 5.8)', () => {
   it('is glowing at L1 (a glow and a thick outline, full opacity) and faint at L2 (no glow, see-through)', () => {
     const state = stateWith([{ id: 0, z: 6, cells: ['monster', 'empty', 'empty'] }], 'L1');
     const l1 = recorder();
-    paintRun(l1.surface, W, H, state, assets, palette, undefined, 'glowing');
+    paintRun(l1.surface, W, H, state, assets, palette, view('glowing'));
     const l2 = recorder();
-    paintRun(l2.surface, W, H, { ...state, level: 'L2' }, assets, palette, undefined, 'faint');
-    const arrowFill = (r: ReturnType<typeof recorder>): Call => r.calls.filter((c) => c.name === 'fill').at(-1) as Call;
+    paintRun(l2.surface, W, H, { ...state, level: 'L2' }, assets, palette, view('faint'));
+    const arrowFill = (r: ReturnType<typeof recorder>): Call => {
+      const text = r.calls.findIndex((c) => c.name === 'fillText');
+      return r.calls.slice(0, text).filter((c) => c.name === 'fill').at(-1) as Call;
+    };
     expect(arrowFill(l1).blur).toBe(ARROW_GLOW_BLUR);
     expect(arrowFill(l1).alpha).toBe(1);
     expect(arrowFill(l2).blur).toBe(0);
@@ -82,7 +92,7 @@ describe('the arrow cue (R16, Req 5.3, 5.8)', () => {
 
   it('is a shape (a closed path) with words, so it never depends on colour alone', () => {
     const r = recorder();
-    paintRun(r.surface, W, H, stateWith([{ id: 0, z: 6, cells: ['empty', 'monster', 'empty'] }], 'L1'), assets, palette, undefined, 'glowing');
+    paintRun(r.surface, W, H, stateWith([{ id: 0, z: 6, cells: ['empty', 'monster', 'empty'] }], 'L1'), assets, palette, view('glowing'));
     const names = r.calls.map((c) => c.name);
     expect(names.lastIndexOf('closePath')).toBeGreaterThan(-1);
     expect(names).toContain('fillText');
@@ -90,7 +100,7 @@ describe('the arrow cue (R16, Req 5.3, 5.8)', () => {
 
   it('keeps the draw state paired (save and restore) with the arrow on', () => {
     const r = recorder();
-    paintRun(r.surface, W, H, stateWith([{ id: 0, z: 6, cells: ['empty', 'monster', 'empty'] }], 'L1'), assets, palette, undefined, 'glowing');
+    paintRun(r.surface, W, H, stateWith([{ id: 0, z: 6, cells: ['empty', 'monster', 'empty'] }], 'L1'), assets, palette, view('glowing'));
     expect(r.calls.filter((c) => c.name === 'save')).toHaveLength(r.calls.filter((c) => c.name === 'restore').length);
   });
 });

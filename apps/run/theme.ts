@@ -14,3 +14,28 @@ export const RUN_THEME_CSS = `
 
 /** The accent this App uses: the Skeleton's amber, unchanged. Named so tests can check no other accent is set. */
 export const RUN_ACCENT_TOKEN = '--bones-accent-warm';
+
+/**
+ * The colours of the Photo Run scene, as decoration tokens (photo-run-polish Req 6). The Skeleton has no token for them: the ground, the
+ * road, the shadow and the outline of the heads-up text. Values are starting values to judge by eye. The scene reads each one through
+ * runToken, and the bone-white text on every one of them is at least 4.5:1 (a test computes it).
+ */
+export const RUN_TOKENS = {
+  '--run-ground-far': '#101a3a',
+  '--run-ground-near': '#0f2a22',
+  '--run-road-far': '#2a1f55',
+  '--run-road-near': '#4a3a8a',
+  '--run-shadow': '#000000',
+  '--run-hud-outline': '#0d0b1e',
+} as const;
+
+export type RunTokenName = keyof typeof RUN_TOKENS;
+
+/** The tokens as one CSS rule scoped to the Photo Run work area. Kept apart from RUN_THEME_CSS, which holds no colour of its own. */
+export const RUN_TOKENS_CSS = `.run-work{${Object.entries(RUN_TOKENS).map(([k, v]) => `${k}:${v}`).join(';')}}`;
+
+/** A run token's value: the computed value where the page sets it, otherwise the starting value above (the dev page has no work area around it). */
+export function runToken(read: (name: string) => string, name: RunTokenName): string {
+  const v = read(name).trim();
+  return v.length > 0 ? v : RUN_TOKENS[name];
+}

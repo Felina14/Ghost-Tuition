@@ -36,7 +36,7 @@ let mounts: LessonMount[] = [];
 let roots: HTMLElement[] = [];
 beforeEach(() => {
   Object.defineProperty(document, 'hidden', { value: false, configurable: true });
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true })) as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : n === 'createLinearGradient' ? () => ({ addColorStop: () => undefined }) : () => undefined), set: () => true })) as never);
 });
 afterEach(() => {
   mounts.forEach((m) => m.unmount());

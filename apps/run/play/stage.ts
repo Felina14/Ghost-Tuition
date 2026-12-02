@@ -6,6 +6,8 @@ import { createAnnouncer, messagesFor } from '../draw/live';
 import { hitEffect, NO_EFFECT } from '../draw/effects';
 import { paintRun } from '../draw/render';
 import type { Palette, RunAssets } from '../draw/render';
+import { VISUAL_LANE_RATE } from '../draw/constants';
+import { runToken } from '../theme';
 import { guideOf } from '../game/levels';
 import type { RunEvent, RunState } from '../game/types';
 
@@ -53,6 +55,9 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
   const reduced = deps.reducedMotion ?? (() => isMotionReduced(doc));
   let hitAt: number | null = null;
   let level: RunState['level'] = 'L1';
+  // The lane as drawn, eased towards the real lane. View-only: the game state never sees it.
+  let visualLane = 0;
+  let lastMs: number | null = null;
 
   const field = createPlayfield(doc, wrap, {
     label: 'Photo Run. Dodge the monsters and grab the treasure.',
@@ -70,7 +75,21 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
 
   const palette = (): Palette => {
     const f = field.token('font-display');
-    return { bg: field.token('bg'), road: field.token('bg-2'), line: field.token('bone'), flash: field.token('danger'), arrow: field.token('accent-warm'), font: f === 'currentColor' ? FONT_FALLBACK : f };
+    const style = doc.defaultView?.getComputedStyle(field.element);
+    const read = (name: string): string => style?.getPropertyValue(name) ?? '';
+    return {
+      bg: field.token('bg'),
+      line: field.token('bone'),
+      flash: field.token('danger'),
+      arrow: field.token('accent-warm'),
+      edge: field.token('accent-warm'),
+      font: f === 'currentColor' ? FONT_FALLBACK : f,
+      groundFar: runToken(read, '--run-ground-far'),
+      groundNear: runToken(read, '--run-ground-near'),
+      roadFar: runToken(read, '--run-road-far'),
+      roadNear: runToken(read, '--run-road-near'),
+      shadow: runToken(read, '--run-shadow'),
+    };
   };
 
   return {
@@ -95,8 +114,14 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
       const assets = deps.assets();
       if (assets) {
         const effect = demo || hitAt === null ? NO_EFFECT : hitEffect(nowMs - hitAt, reduced());
-        field.paint((s, w, h) => paintRun(s, w, h, state, assets, palette(), effect, guide));
+        const still = reduced();
+        const dt = lastMs === null ? 0 : Math.max(0, (nowMs - lastMs) / 1000);
+        // Ease towards the real lane (or snap when motion is reduced), never overshooting it.
+        const gap = state.lane - visualLane;
+        visualLane = still || Math.abs(gap) <= VISUAL_LANE_RATE * dt ? state.lane : visualLane + Math.sign(gap) * VISUAL_LANE_RATE * dt;
+        field.paint((s, w, h) => paintRun(s, w, h, state, assets, palette(), { effect, guide, visualLane, timeS: nowMs / 1000, reducedMotion: still }));
       }
+      lastMs = nowMs;
       header.update(state);
     },
     setLabel(text) {

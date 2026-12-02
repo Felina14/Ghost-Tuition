@@ -9,7 +9,7 @@ import type { WorkControl } from '../play/work';
 
 const bmp = (): ImageBitmap => ({ width: 40, height: 30, close: () => undefined }) as unknown as ImageBitmap;
 const sticker = (): StickerResult => ({ sticker: bmp(), mask: null, record: { usedFallback: false, reason: null, maskCoverage: 0.2 } });
-HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: () => () => undefined, set: () => true })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: (_t, n: string) => (n === 'createLinearGradient' ? () => ({ addColorStop: () => undefined }) : () => undefined), set: () => true })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
 interface Rig {
   host: WorkHost;

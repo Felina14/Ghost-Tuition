@@ -9,7 +9,7 @@ const bmp = (w = 10, h = 10): ImageBitmap => ({ width: w, height: h, close: () =
 const assets: RunAssets = { photo: bmp(), hero: bmp(), monster: bmp(), treasure: bmp() };
 
 /** A drawing context that accepts every call, so the frame loop runs in jsdom. */
-const fakeCtx = new Proxy({} as Record<string, unknown>, { get: (t, n: string) => (n in t ? t[n] : () => undefined), set: (t, n: string, v) => ((t[n] = v), true) });
+const fakeCtx = new Proxy({ createLinearGradient: () => ({ addColorStop: () => undefined }) } as Record<string, unknown>, { get: (t, n: string) => (n in t ? t[n] : () => undefined), set: (t, n: string, v) => ((t[n] = v), true) });
 HTMLCanvasElement.prototype.getContext = (() => fakeCtx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
 interface Rig {
