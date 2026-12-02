@@ -135,10 +135,6 @@ describe('23.3 the README', () => {
     expect(readme).toMatch(/practice companion/i);
     expect(readme).toMatch(/not a replacement for human teachers/i);
   });
-  it('says Bones Sign is a practice companion, not a replacement for Deaf teachers, and checks single isolated signs only', () => {
-    expect(readme).toMatch(/Deaf teachers/);
-    expect(readme).toMatch(/single, isolated signs|single isolated signs/i);
-  });
   it('lists the reference laptop from the design', () => {
     expect(readme).toMatch(/reference laptop/i);
     expect(readme).toMatch(/MacBook Air with M1/);

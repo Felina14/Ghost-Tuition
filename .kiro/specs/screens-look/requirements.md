@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
+
 ## Introduction
 
 Felina: the engines are right, but each screen reads like a form: grey panels, plain beads, long columns of controls and text. This spec changes how two screens look and nothing about how they judge: the Phantom Abacus screen and the Home screen. Photo Run's game canvas is not restyled here; it keeps its own brief in a later spec (`photo-run-polish`). The Home screen only shows a small Photo Run preview on its door.

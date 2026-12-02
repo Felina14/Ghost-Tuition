@@ -61,10 +61,10 @@ describe('rules', () => {
     expect(rules([f('skeleton/lesson/a.ts', 'const x: any = 1;')])).toEqual([]);
   });
   it('App ids found in lesson.json are flagged as string literals in skeleton code, not in tests or comments', () => {
-    expect(rules([f('skeleton/a.ts', "if (id === 'sign') {}")], ['sign'])).toEqual(['skeleton/a.ts:skeleton-app-id']);
-    expect(rules([f('skeleton/a.ts', "const p = '/apps/sign/lesson.json';")], ['sign'])).toEqual(['skeleton/a.ts:skeleton-app-id']);
-    expect(rules([f('skeleton/a.ts', "// the sign item\nconst design = 'signal';")], ['sign'])).toEqual([]);
-    expect(rules([f('skeleton/a.test.ts', "expect(id).toBe('sign');")], ['sign'])).toEqual([]);
+    expect(rules([f('skeleton/a.ts', "if (id === 'abacus') {}")], ['abacus'])).toEqual(['skeleton/a.ts:skeleton-app-id']);
+    expect(rules([f('skeleton/a.ts', "const p = '/apps/abacus/lesson.json';")], ['abacus'])).toEqual(['skeleton/a.ts:skeleton-app-id']);
+    expect(rules([f('skeleton/a.ts', "// the abacus item\nconst design = 'abacusal';")], ['abacus'])).toEqual([]);
+    expect(rules([f('skeleton/a.test.ts', "expect(id).toBe('abacus');")], ['abacus'])).toEqual([]);
   });
   it('AWS_ strings are flagged outside tests', () => {
     expect(rules([f('skeleton/a.ts', "const k = process.env['AWS_REGION'];")])).toEqual(['skeleton/a.ts:skeleton-aws-string']);
@@ -75,7 +75,7 @@ describe('rules', () => {
     expect(rules([f('server/src/a.ts', okImport)])).toEqual([]);
     expect(rules([f('server/src/a.ts', "import { x } from '../../skeleton/voice/events';")])).toEqual(['server/src/a.ts:server-skeleton-import']);
     expect(rules([f('server/src/a.ts', "import type { x } from '../../skeleton/lesson/engine';")])).toEqual(['server/src/a.ts:server-skeleton-import']);
-    expect(rules([f('server/src/a.ts', "import { x } from '../../apps/sign/index';")])).toEqual(['server/src/a.ts:server-apps-import']);
+    expect(rules([f('server/src/a.ts', "import { x } from '../../apps/abacus/index';")])).toEqual(['server/src/a.ts:server-apps-import']);
     expect(rules([f('server/src/a.test.ts', "import { x } from '../../skeleton/lesson/engine';")])).toEqual([]);
   });
   it('reports file, line and the offending import', () => {
@@ -97,7 +97,7 @@ describe('P32 the check flags every forbidden import in a synthetic file set', (
     name.map((n): Case => ({ rule: 'app-audio', path: `apps/${n}/v.ts`, text: 'const c = new AudioContext();' })),
     name.map((n): Case => ({ rule: 'app-websocket', path: `apps/${n}/v.ts`, text: "const s = new WebSocket('wss://x');" })),
     name.map((n): Case => ({ rule: 'app-server-import', path: `apps/${n}/v.ts`, text: "import { limits } from '../../server/src/limits';" })),
-    name.map((n): Case => ({ rule: 'skeleton-apps-import', path: `skeleton/${n}/v.ts`, text: "import x from '../../apps/sign/index';" })),
+    name.map((n): Case => ({ rule: 'skeleton-apps-import', path: `skeleton/${n}/v.ts`, text: "import x from '../../apps/abacus/index';" })),
     name.map((n): Case => ({ rule: 'skeleton-planning-import', path: `skeleton/${n}/v.ts`, text: "import x from '../../_planning/notes';" })),
     name.map((n): Case => ({ rule: 'skeleton-aws-sdk', path: `skeleton/${n}/v.ts`, text: "import { BedrockClient } from '@aws-sdk/client-bedrock-runtime';" })),
     name.map((n): Case => ({ rule: 'skeleton-server-import', path: `skeleton/${n}/v.ts`, text: "import { x } from '../../server/src/relay';" })),

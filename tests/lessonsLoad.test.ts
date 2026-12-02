@@ -26,14 +26,14 @@ describe('every real lesson.json loads through the registry the home page uses (
     const registry = discoverRegistry();
     expect(describeFailures(registry.failures), 'Apps that could not be loaded').toEqual([]);
     expect(registry.apps.map((a) => a.path.split('/')[2]).sort()).toEqual(appFolders());
-    expect(registry.apps.length).toBeGreaterThanOrEqual(4);
+    expect(registry.apps.length).toBe(2);
     expect(registry.apps[0]?.manifest.featured).toBe(true);
     expect(registry.featuredId).toBe(registry.apps[0]?.id);
   });
 
-  it('loads each of the four apps of this project, by name', () => {
+  it('loads each of the two apps of this project, by name', () => {
     const registry = discoverRegistry();
-    for (const id of ['abacus', 'sign', 'ghostwriter', 'braille']) expect(registry.apps.some((a) => a.id === id), id).toBe(true);
+    for (const id of ['abacus', 'run']) expect(registry.apps.some((a) => a.id === id), id).toBe(true);
     expect(registry.apps[0]?.id).toBe('abacus'); // Phantom Abacus is the featured, first app
   });
 
@@ -53,11 +53,11 @@ describe('every real lesson.json loads through the registry the home page uses (
   });
 
   it('reports an unknown field and a file that is not JSON in the same way', () => {
-    const text = readFileSync(`${appsDir}ghostwriter/lesson.json`, 'utf8');
+    const text = readFileSync(`${appsDir}run/lesson.json`, 'utf8');
     const extra = JSON.stringify({ ...JSON.parse(text), requiresCitations: true });
-    const registry = buildRegistry({ '/apps/ghostwriter/lesson.json': extra, '/apps/bad/lesson.json': '{ not json' }, { recordingPaths: new Set() });
+    const registry = buildRegistry({ '/apps/run/lesson.json': extra, '/apps/bad/lesson.json': '{ not json' }, { recordingPaths: new Set() });
     const lines = describeFailures(registry.failures);
-    expect(lines.some((l) => l.startsWith('ghostwriter (/apps/ghostwriter/lesson.json): requiresCitations: Unknown field'))).toBe(true);
+    expect(lines.some((l) => l.startsWith('run (/apps/run/lesson.json): requiresCitations: Unknown field'))).toBe(true);
     expect(lines.some((l) => l.startsWith('bad (/apps/bad/lesson.json): (file): Malformed JSON'))).toBe(true);
   });
 });
@@ -89,15 +89,12 @@ describe('the home page for the real registry (the page the first run showed)', 
     expect(root.querySelector('#bones-problems-title')).toBeNull();
   });
 
-  it('hidden apps are not on the hub but still load through the registry', () => {
+  it('every loaded app is on the hub', () => {
     const registry = discoverRegistry();
-    const hidden = registry.apps.filter((a) => a.manifest.hidden === true).map((a) => a.id);
-    expect(hidden.length).toBeGreaterThan(0);
     const { root, model } = render();
-    for (const id of hidden) {
-      expect(registry.apps.some((a) => a.id === id), `${id} loads`).toBe(true);
-      expect(model.apps.some((a) => a.id === id), `${id} not in home model`).toBe(false);
-      expect(root.querySelector(`[data-app="${id}"]`), `${id} not on the hub`).toBeNull();
+    for (const a of registry.apps) {
+      expect(model.apps.some((m) => m.id === a.id), `${a.id} in home model`).toBe(true);
+      expect(root.querySelector(`[data-app="${a.id}"]`), `${a.id} on the hub`).not.toBeNull();
     }
   });
 

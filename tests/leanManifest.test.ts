@@ -25,30 +25,15 @@ describe('P4: the Apps and their manifests', () => {
   it('every real apps/*/lesson.json loads through discoverRegistry with no failures', () => {
     const reg = discoverRegistry();
     expect(reg.failures.map((f) => `${f.appId}: ${f.errors.map((e) => `${e.path} ${e.message}`).join('; ')}`)).toEqual([]);
-    expect(appFolders.length).toBeGreaterThanOrEqual(5);
+    expect(appFolders).toEqual(['abacus', 'run']);
     expect(reg.apps.map((a) => a.path.split('/')[2]).sort()).toEqual([...appFolders].sort());
     expect(knownRouteIds(reg).has('run')).toBe(true);
   });
 
-  it('sets hidden: true on Bones Sign, Ghost Writer and Air Braille, and on no other App', () => {
-    const hidden = (folder: string): unknown => (JSON.parse(read(`apps/${folder}/lesson.json`)) as { hidden?: unknown }).hidden;
-    for (const f of ['sign', 'ghostwriter', 'braille']) expect(hidden(f), f).toBe(true);
-    for (const f of appFolders.filter((x) => !['sign', 'ghostwriter', 'braille'].includes(x))) expect(hidden(f), f).not.toBe(true);
+  it('shows exactly Phantom Abacus and Photo Run on the hub, and hides no App', () => {
+    for (const f of appFolders) expect((JSON.parse(read(`apps/${f}/lesson.json`)) as { hidden?: unknown }).hidden, f).not.toBe(true);
     const visible = discoverRegistry().apps.filter((a) => a.manifest.hidden !== true).map((a) => a.id);
     expect(visible).toEqual(['abacus', 'run']);
-  });
-
-  it('keeps every hidden App\'s code and tests', () => {
-    for (const f of ['sign', 'ghostwriter', 'braille']) {
-      expect(existsSync(join(root, 'apps', f, 'checker.ts')) || existsSync(join(root, 'apps', f, 'index.ts')), `${f} code`).toBe(true);
-      expect(existsSync(join(root, 'apps', f, 'tests')), `${f} tests`).toBe(true);
-    }
-  });
-
-  it('starts the Bones Sign README with the experimental line, and keeps its practice-companion sentence', () => {
-    const readme = read('apps/sign/README.md');
-    expect(readme.split('\n')[0]).toBe('Experimental: hidden from the hub and not part of the current release.');
-    expect(readme).toMatch(/practice companion, not a replacement for Deaf teachers/);
   });
 });
 

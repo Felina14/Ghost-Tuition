@@ -6,3 +6,4 @@ _planning/
 .DS_Store
 *.log
 coverage/
+.claude/

@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
+
 ## Introduction
 
 Phantom Abacus is the hero app of Ghost Tuition, whose pitch is "a skeleton that teaches from a trusted source". This spec adds three things so that the pitch is true in the app:

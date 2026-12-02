@@ -1,7 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { checkSignManifest } from './check-sign-lessons.mjs';
 import { fileFromEvent, relativeToCwd } from './hook-file.mjs';
 import { collectStats, renderTable, STATS_END, STATS_START, updateReadmeText } from './stats.mjs';
 
@@ -49,44 +48,5 @@ describe('hook-file', () => {
   it('makes absolute paths relative to the working directory', () => {
     expect(relativeToCwd('/w/skeleton/a.ts', '/w')).toBe('skeleton/a.ts');
     expect(relativeToCwd('skeleton/a.ts', '/w')).toBe('skeleton/a.ts');
-  });
-});
-
-describe('sign lesson check', () => {
-  const good = { id: 'hello', recording: 'recordings/hello.json', citation: { source: 'Signing Savvy', url: 'https://example.org/hello', variant: 'standard' } };
-  const exists = (p: string) => p === 'recordings/hello.json';
-  it('accepts a signed-off item', () => {
-    expect(checkSignManifest({ items: [good] }, exists)).toEqual({ errors: [], warnings: [] });
-  });
-  it('reports a missing citation, entry reference and recording', () => {
-    const { errors } = checkSignManifest({ items: [{ id: 'a' }, { id: 'b', recording: 'nope.json', citation: { source: 'D' } }] }, exists);
-    expect(errors).toEqual([
-      'a: no source citation',
-      'a: no reference recording',
-      'b: citation has no entry URL or reference (url)',
-      'b: recording "nope.json" does not exist',
-    ]);
-  });
-  it('warns, without failing, when the variant is not named', () => {
-    const r = checkSignManifest({ items: [{ ...good, citation: { source: 'D', url: 'u' } }] }, exists);
-    expect(r.errors).toEqual([]);
-    expect(r.warnings).toHaveLength(1);
-  });
-  it('reports one error per missing part for any number of bare items', () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 0, max: 20 }), (n) => {
-        const items = Array.from({ length: n }, (_, i) => ({ id: `s${i}` }));
-        expect(checkSignManifest({ items }, exists).errors).toHaveLength(2 * n);
-      }),
-    );
-  });
-  it('accepts a list of takes, and reports an empty list and a missing take', () => {
-    const { recording: _one, ...rest } = good;
-    expect(checkSignManifest({ items: [{ ...rest, recordings: ['recordings/hello.json'] }] }, exists)).toEqual({ errors: [], warnings: [] });
-    expect(checkSignManifest({ items: [{ ...rest, recordings: [] }] }, exists).errors).toEqual(['hello: no reference recording']);
-    expect(checkSignManifest({ items: [{ ...rest, recordings: ['recordings/hello.json', 'recordings/gone.json'] }] }, exists).errors).toEqual(['hello: recording "recordings/gone.json" does not exist']);
-  });
-  it('rejects a manifest with no items array', () => {
-    expect(checkSignManifest({}, exists).errors).toHaveLength(1);
   });
 });

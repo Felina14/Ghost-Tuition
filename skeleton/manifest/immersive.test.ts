@@ -96,7 +96,7 @@ describe('P33: manifest fields route, infoSheet, cameraFreePath', () => {
     expect(registry.failures).toEqual([]);
     expect(Object.keys(bundledManifests).length).toBe(registry.apps.length);
     const ids = [...knownRouteIds(registry)].sort();
-    expect(ids).toEqual(expect.arrayContaining(['abacus', 'braille', 'ghostwriter', 'sign']));
+    expect(ids).toEqual(expect.arrayContaining(['abacus', 'run']));
     for (const app of registry.apps) expect(app.routeId).toBe((app.manifest.route ?? /^\/apps\/([^/]+)\//.exec(app.path)![1]!).toLowerCase());
   });
 });

@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
+
 ## Introduction
 
 Ghost Tuition is two apps on one skeleton: **Phantom Abacus** (learn) and **Photo Run** (play). Bones shows it, you try it, code checks it, the help fades. This spec, `lean-ui`, makes the screens match that: a two-door Hub, one no-scroll screen per app, a small camera window, and a few ghosts that never cover the work.

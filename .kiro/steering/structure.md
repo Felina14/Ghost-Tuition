@@ -6,10 +6,7 @@
 │                        # lesson engine, Bones avatar, voice coach client, app registry + shell
 ├── apps/
 │   ├── abacus/          # Phantom Abacus (hub, learn, hero)
-│   ├── run/             # Photo Run (hub, play)
-│   ├── sign/            # Bones Sign (experimental, hidden from the hub)
-│   ├── ghostwriter/     # Ghost Writer (experimental, hidden from the hub)
-│   └── braille/         # Air Braille (experimental, hidden from the hub)
+│   └── run/             # Photo Run (hub, play)
 ├── server/              # Node WebSocket relay to Amazon Nova Sonic (App Runner)
 ├── power/               # Kiro Power packaging (plugin.json, create-bones-app skill)
 ├── scripts/             # stats, scaffolder

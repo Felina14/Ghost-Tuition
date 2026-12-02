@@ -31,11 +31,7 @@ describe('brand.ts: the line under the title', () => {
     expect(readme.split('\n')[2]).toContain('Abacus and Photo Run, taught by Bones, for anyone your hands can learn.');
   });
 
-  it('keeps the practice-companion statements: the README, and the Bones Sign README says it is experimental first', () => {
+  it('keeps the practice-companion statement in the README', () => {
     expect(readFileSync(join(root, 'README.md'), 'utf8')).toMatch(/not a replacement for human teachers/i);
-    const sign = readFileSync(join(root, 'apps/sign/README.md'), 'utf8');
-    expect(sign.split('\n')[0]).toBe('Experimental: hidden from the hub and not part of the current release.');
-    expect(sign).toMatch(/practice companion, not a replacement for Deaf teachers/);
-    expect(readFileSync(join(root, 'apps/sign/lesson.json'), 'utf8')).toMatch(/"hidden":\s*true/);
   });
 });

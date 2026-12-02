@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
+
 ## Introduction
 
 Felina: the new home page is clean but bland and basic. She wants it alive and interactive. This spec changes only the Hub (`#/`). It adds no app, no route, no judging logic and no server code. All art is original SVG and all code is written fresh.

@@ -47,8 +47,6 @@ The skeleton does the showing, watching, judging, teaching and talking. An app o
 | `npm run dev` | Starts the Vite dev server. |
 | `npm test` | Runs every test: the property tests (at least 100 cases each), unit tests, the jsdom screens and the relay tests. No test needs a camera, microphone or network. |
 | `npm run build` | Typechecks the app and the relay, runs the boundary check, then builds. |
-| `npm run sign:release-check` | Experimental Bones Sign release check. Exits 1 while any sign lacks a citation, takes or a signer's review. |
-| `npm run sign:confusion` | Experimental Bones Sign: compares Bones Sign's recorded signs and warns about pairs that could be mixed up. |
 | `npm run stats` | Prints lines of code in `/skeleton` and in each `/apps/*` as a markdown table. `npm run stats -- --write` also refreshes the table below. |
 
 ### Line counts
@@ -56,12 +54,9 @@ The skeleton does the showing, watching, judging, teaching and talking. An app o
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 75128 |
+| `skeleton` | 75061 |
 | `apps/abacus` | 7523 |
-| `apps/braille` | 5425 |
-| `apps/ghostwriter` | 5279 |
-| `apps/run` | 8080 |
-| `apps/sign` | 5529 |
+| `apps/run` | 8079 |
 <!-- stats:end -->
 
 ### Settings
@@ -118,15 +113,6 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 - **Deployment:** nothing from this spec has been deployed (task 18.9).
 - **Full accessibility pass:** keyboard-only and screen reader use of the new controls, and reduced motion (task 19.4).
 
-**Not yet checked by a person: Air Braille** (spec `app-braille`)
-
-- **Tap thresholds on real hands and cameras**, and the effect of a hand tilted towards the camera (task 13.4).
-- **Use with the screen covered**, by voice and keys, ideally with a blind or low-vision learner and their teacher (task 13.5).
-- **Real accuracy numbers** from practice-test mode, on named devices (task 13.6). None have been measured.
-- **Review of the letter table, the spoken-letter table and the wording** by a Braille teacher or a Braille user (task 13.7).
-- **The on-screen dots on real phones** with a screen reader (task 8.5), **the voice by ear** (task 9.6), the look at 320, 900 and 1280 px (task 13.8) and the full accessibility pass (task 13.9).
-- **Deployment:** nothing from this spec has been deployed (task 13.10).
-
 **Not yet checked by a person: Photo Run** (spec `photo-run`)
 
 - **The segmenter model:** the interactive segmenter's model address follows the pinned pattern of the other models but has not been downloaded yet. The dev-only check page (`npm run dev`, then open `#/dev/cutout`) cuts two or three test pictures at fixed taps and shows the mask, the sticker and whether the fallback was used; the coverage thresholds (1% and 85%) are starting values to be set there (tasks 1.9 and 9.5).
@@ -173,15 +159,9 @@ The look is set by `.kiro/steering/theme.md` and built in `skeleton/ui/` (spec `
 
 Every control is a native element in reading order with a visible focus outline. Every spoken prompt has a caption. Colour is never the only signal: states use an icon, a label or an outline as well. `prefers-reduced-motion` stops every loop and pulse and replaces the success fade with a steady glow plus a check icon and text, and stops demonstrations from playing by themselves. Text colours meet WCAG AA against the dark background (a test computes the contrast). Pause, resume, mistake and success are announced through a polite live region. Every feature has a non-camera or non-voice path where one is feasible.
 
-## Experimental apps
+## Removed apps
 
-These three are hidden from the hub (`"hidden": true` in `lesson.json`). Their code and tests are kept, their direct routes still open for development, and they are not part of the current release.
-
-- **Bones Sign** (`apps/sign`, `#/sign`): ASL signs, copying Bones's skeleton. It checks single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign must come from a recording made against an authoritative ASL dictionary, cited in `lesson.json` with the variant named; until then it does not ship. **Bones Sign is a practice companion, not a replacement for Deaf teachers.**
-- **Ghost Writer** (`apps/ghostwriter`, [README](apps/ghostwriter/README.md), `#/ghostwriter`): children aged 4 to 8 practise single letters and short words in English and Tamil, checked against a small set of authored Templates, never free handwriting or spelling. It is a practice companion, not a replacement for a teacher. The Templates are unreviewed and no accuracy has been measured yet.
-- **Air Braille** (`apps/braille`, [README](apps/braille/README.md), `#/braille`): the 26 uncontracted English Braille letters, chorded in the air or on the keys `F D S J K L`. It teaches the code and writing and does not teach reading by touch. It is a practice companion, not a replacement for a teacher. It has not been reviewed by a Braille teacher and no accuracy has been measured yet.
-
-Each has its own README in its folder.
+Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026 (spec `.kiro/specs/repo-cleanup`). The git history keeps them. Skeleton code and the relay that only they used are still here and are listed in `.kiro/specs/repo-cleanup/candidates.md` for a later decision.
 
 ## Licence
 

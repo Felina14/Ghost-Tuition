@@ -186,17 +186,13 @@ describe('routes (P1)', () => {
 describe('a direct load never opens the camera (Req 4.1)', () => {
   const gum = vi.fn();
   afterEach(() => gum.mockReset());
-  it('asks for nothing on #/abacus and #/run, and not before the camera explanation on a camera App', () => {
+  it('asks for nothing on #/abacus and #/run', () => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: gum } });
     for (const h of ['#/abacus', '#/run']) {
       const { log } = make(h);
       expect(log.trackers, h).toBe(0);
       expect(log.mounts[0]?.camera, h).toBe(false);
     }
-    const sign = make('#/sign'); // a hidden App that does use the camera: its tracker waits at the explanation
-    expect(sign.log.trackers).toBe(1);
-    expect(sign.log.launched).toBe(1);
-    expect(sign.log.confirmed).toBe(0);
     expect(gum).not.toHaveBeenCalled();
   });
 });

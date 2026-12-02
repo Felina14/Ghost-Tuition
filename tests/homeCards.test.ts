@@ -2,17 +2,17 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CARD_AUDIENCE_MAX_CHARS, CARD_DESCRIPTION_MAX_CHARS, CARD_DESCRIPTION_MAX_LINES, CARD_NOTES_MAX } from '../skeleton/constants';
+import { CARD_AUDIENCE_MAX_CHARS, CARD_DESCRIPTION_MAX_CHARS, CARD_DESCRIPTION_MAX_LINES } from '../skeleton/constants';
 import { discoverRegistry } from '../skeleton/shell/discovery';
 import { buildHomeModel, PRACTICE_NOTICE, renderHome } from '../skeleton/shell/home';
 import { lessonNoteRows } from '../skeleton/shell/notes';
 
-// first-run-fixes tasks 1.7, 2.7 and 6.4: the home cards of the four real apps. Example-based, over the real lesson files and the registry the home page uses.
+// first-run-fixes tasks 1.7, 2.7 and 6.4: the home cards of the two real apps. Example-based, over the real lesson files and the registry the home page uses.
 
 
 const appsDir = `${join(import.meta.dirname, '../apps')}/`;
 const allFolders = readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(`${appsDir}${e.name}/lesson.json`)).map((e) => e.name).sort();
-// Apps marked `hidden` in lesson.json are not on the hub (Ghost Writer and Air Braille are experimental).
+// Apps marked `hidden` in lesson.json are not on the hub (none today).
 const folders = allFolders.filter((id) => !(JSON.parse(readFileSync(`${appsDir}${id}/lesson.json`, 'utf8')) as { hidden?: boolean }).hidden);
 const rawOf = (id: string): { title: string; description: string; audience?: string; lessonNotes?: string[]; requiresCitation?: boolean; items: Array<{ id: string; citation?: unknown }> } =>
   JSON.parse(readFileSync(`${appsDir}${id}/lesson.json`, 'utf8'));
@@ -54,14 +54,6 @@ describe('home doors (first-run-fixes 1.11, 1.12, as changed by screens-look)', 
     }
   });
 
-  // Bones Sign is hidden from the hub (photo-run), so it has no door; its own first note keeps the wording for its info sheet and its direct route.
-  it('Bones Sign\'s first lesson note says "Deaf teachers" and "single signs" in that one line, once', () => {
-    const note = rawOf('sign').lessonNotes?.[0] ?? '';
-    expect(note).toContain('Deaf teachers');
-    expect(note).toMatch(/single signs/i);
-    expect(occurrences(note)).toBe(1);
-  });
-
   it('the home page keeps its one page-level notice, in the info sheet, and Phantom Abacus is the first door, with no hero action', () => {
     const root = page();
     expect(root.querySelector('dialog.bones-sheet')?.textContent).toContain(PRACTICE_NOTICE);
@@ -76,8 +68,6 @@ describe('home doors (first-run-fixes 1.11, 1.12, as changed by screens-look)', 
       const manifest = registry.apps.find((a) => a.id === id)?.manifest;
       expect(lessonNoteRows(manifest!).map((r) => r.text), id).toEqual(rawOf(id).lessonNotes ?? []);
     }
-    expect((rawOf('sign').lessonNotes ?? []).length).toBeGreaterThan(CARD_NOTES_MAX);
-    expect((rawOf('braille').lessonNotes ?? []).length).toBeGreaterThan(CARD_NOTES_MAX);
   });
 });
 
@@ -115,17 +105,5 @@ describe('the card CSS (first-run-fixes 2.18, 3.10)', () => {
     // The icon (40px) plus the padding of a card is above the 44px hit area, and a card is one button that fills its grid cell.
     expect(rule('.bones-card')).toMatch(/width:\s*100%/);
     expect(rule('.bones-card')).toMatch(/height:\s*100%/);
-  });
-});
-
-describe('first-run-fixes preservation: Bones Sign wording (clauses 3.8, 3.9)', () => {
-  it('still says practice companion, Deaf teachers and single signs, and every sign has a citation', () => {
-    const sign = rawOf('sign');
-    const words = [sign.description, ...(sign.lessonNotes ?? [])].join(' ');
-    expect(words).toMatch(/practice companion/i);
-    expect(words).toMatch(/Deaf teachers/);
-    expect(words).toMatch(/single signs/i);
-    expect(sign.requiresCitation).toBe(true);
-    for (const item of sign.items) expect(item.citation, item.id).toBeDefined();
   });
 });

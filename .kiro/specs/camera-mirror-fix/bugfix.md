@@ -1,5 +1,7 @@
 # Bugfix Requirements Document
 
+> Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
+
 ## Introduction
 
 Felina's first real camera test of Phantom Abacus (Mon 30 Nov 2026, 23:06 IST) failed. Her screenshots show the tracked-hand overlay on the wrong side, left and right hand labels swapped, and a guide message that told her to move to a rod she was already over. I read the code for each point. The root causes below are what the code shows. Where a cause could only be confirmed on a real camera, it is marked **(needs human)**.

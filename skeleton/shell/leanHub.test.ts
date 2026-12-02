@@ -28,13 +28,8 @@ describe('the Hub with the real manifests (P2)', () => {
     expect(root.textContent).not.toContain('Make your own lesson');
   });
 
-  it('has no door for Bones Sign, Ghost Writer or Air Braille, yet their direct routes still resolve', () => {
-    for (const id of ['sign', 'ghostwriter', 'braille']) {
-      expect(root.querySelector(`[data-app="${id}"]`)).toBeNull();
-      expect(knownRouteIds(reg).has(id), id).toBe(true);
-      expect(parseRoute(`#/${id}`, knownRouteIds(reg))).toEqual({ kind: 'app', id });
-    }
-    expect(parseRoute('#/run', knownRouteIds(reg))).toEqual({ kind: 'app', id: 'run' });
+  it('has a direct route for each door', () => {
+    for (const id of ['abacus', 'run']) expect(parseRoute(`#/${id}`, knownRouteIds(reg))).toEqual({ kind: 'app', id });
   });
 
   it('makes every door one focusable control with an accessible name', () => {
@@ -126,12 +121,11 @@ describe('the hero names only the visible Apps, and no hidden App shows anywhere
   const hidden = reg.apps.filter((a) => a.manifest.hidden === true);
   const sentence = 'Bones shows you. You try. The help fades.';
 
-  it('reads the hidden Apps from the real manifests', () => {
-    expect(hidden.length).toBeGreaterThanOrEqual(3);
-    for (const id of ['sign', 'ghostwriter', 'braille']) expect(hidden.some((a) => a.id === id), id).toBe(true);
+  it('reads the hidden Apps from the real manifests (none today; the rule still holds if one is marked hidden)', () => {
+    expect(hidden).toEqual([]);
   });
 
-  it('puts the one line under the title and says nothing about sign, writing or Braille', () => {
+  it('puts the one line under the title and says nothing about sign, writing or Braille (removed apps)', () => {
     document.body.innerHTML = '<div id="app"></div>';
     const root = document.getElementById('app') as HTMLElement;
     renderHome(document, root, buildHomeModel(reg, () => false, sentence), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });

@@ -65,9 +65,8 @@ describe('Photo Run manifest (task 7.1, Req 5.1, 5.3, 5.9)', () => {
   });
 });
 
-describe('the hidden apps (Req 5.9)', () => {
-  it('keeps Bones Sign, Ghost Writer and Air Braille off the hub, and Phantom Abacus and Photo Run on it', () => {
-    for (const id of ['sign', 'ghostwriter', 'braille']) expect(json(id)['hidden'], id).toBe(true);
+describe('the two apps on the hub (Req 5.9)', () => {
+  it('keeps Phantom Abacus and Photo Run on the hub', () => {
     for (const id of ['abacus', 'run']) expect(json(id)['hidden'], id).toBeUndefined();
   });
 

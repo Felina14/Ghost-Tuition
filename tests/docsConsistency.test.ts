@@ -35,16 +35,12 @@ describe('the READMEs', () => {
     expect(readme).not.toMatch(/lists Phantom Abacus under "Apps that could not be loaded"/);
   });
 
-  it('say "practice companion" in the places they always did, and Bones Sign still says Deaf teachers and that it checks single signs', () => {
-    for (const p of ['README.md', 'apps/abacus/README.md', 'apps/braille/README.md', 'apps/ghostwriter/README.md', 'apps/sign/README.md']) expect(read(p), p).toMatch(/practice companion/i);
-    const sign = read('apps/sign/README.md');
-    expect(sign).toMatch(/practice companion, not a replacement for Deaf teachers/);
-    expect(sign).toMatch(/checks single signs/i);
-    expect(read('README.md')).toMatch(/practice companion, not a replacement for Deaf teachers/);
+  it('say "practice companion" in the places they always did', () => {
+    for (const p of ['README.md', 'apps/abacus/README.md']) expect(read(p), p).toMatch(/practice companion/i);
   });
 
   it('do not quote the old home-card descriptions, which said the disclaimer inside the description', () => {
-    const all = ['README.md', 'apps/abacus/README.md', 'apps/braille/README.md', 'apps/ghostwriter/README.md', 'apps/sign/README.md'].map(read).join('\n');
-    for (const old of ['calculate in your head. A practice companion', 'It checks single signs only.', 'say them back to a friendly ghost. A practice companion', 'not reading by touch. A practice companion']) expect(all).not.toContain(old);
+    const all = ['README.md', 'apps/abacus/README.md'].map(read).join('\n');
+    for (const old of ['calculate in your head. A practice companion']) expect(all).not.toContain(old);
   });
 });

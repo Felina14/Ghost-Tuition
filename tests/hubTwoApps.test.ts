@@ -4,8 +4,8 @@ import { discoverRegistry } from '../skeleton/shell/discovery';
 import { buildHomeModel } from '../skeleton/shell/home';
 import { parseRoute } from '../skeleton/shell/router';
 
-// camera-mirror-fix, task 2.4 (clause 3.5, P-M19): step 0 stays. The hub lists exactly Phantom Abacus (first, featured) and Photo Run (photo-run). Bones Sign and the two experimental apps stay
-// loaded but off the hub, and their direct routes still resolve for development. Uses the real lesson files through the registry the home page uses.
+// camera-mirror-fix, task 2.4 (clause 3.5, P-M19): step 0 stays. The hub lists exactly Phantom Abacus (first, featured) and Photo Run (photo-run). Bones Sign, Ghost Writer and Air Braille were removed (repo-cleanup).
+// Uses the real lesson files through the registry the home page uses.
 
 describe('camera-mirror-fix preservation: the hub and the two apps (now Phantom Abacus and Photo Run)', () => {
   const registry = discoverRegistry();
@@ -17,18 +17,14 @@ describe('camera-mirror-fix preservation: the hub and the two apps (now Phantom 
     expect(model.featured?.id).toBe('abacus');
   });
 
-  it('keeps Bones Sign and the two experimental apps loaded but off the hub', () => {
-    const loaded = registry.apps.map((a) => a.manifest.id);
-    for (const id of ['sign', 'ghostwriter', 'braille']) {
-      expect(loaded, id).toContain(id);
-      expect(model.apps.map((a) => a.id), id).not.toContain(id);
-      expect(registry.apps.find((a) => a.manifest.id === id)?.manifest.hidden, id).toBe(true);
-    }
+  it('loads exactly the two apps, and none is hidden', () => {
+    expect(registry.apps.map((a) => a.manifest.id).sort()).toEqual(['abacus', 'run']);
+    for (const a of registry.apps) expect(a.manifest.hidden, a.manifest.id).toBeUndefined();
   });
 
-  it('every loaded app, hidden or not, still has a direct route', () => {
+  it('every loaded app still has a direct route', () => {
     const known = new Set(registry.apps.map((a) => a.manifest.id));
-    for (const id of ['abacus', 'sign', 'ghostwriter', 'braille']) expect(parseRoute(`#/${id}`, known), id).toEqual({ kind: 'app', id });
+    for (const id of ['abacus', 'run']) expect(parseRoute(`#/${id}`, known), id).toEqual({ kind: 'app', id });
     expect(parseRoute('#/', known)).toEqual({ kind: 'hub' });
   });
 });

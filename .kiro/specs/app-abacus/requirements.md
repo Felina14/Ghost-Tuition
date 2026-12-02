@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
+
 ## Introduction
 
 Phantom Abacus (`/apps/abacus`) teaches soroban mental maths the way an abacus teacher does. Bones demonstrates a move on an on-screen soroban, asks the learner to repeat it, checks, names the mistake, lets the learner retry, and moves on. The soroban has 3 rods. Each rod has 1 upper bead worth 5 and 4 lower beads worth 1 each. The learner moves the beads in mid-air with authentic technique (the thumb pushes lower beads up, the index finger pulls lower beads down, the index finger moves the upper bead), or by touch on a phone, or with the keyboard. Over the levels the abacus fades (visible, 50% faded, ghost outline, invisible) until the learner calculates on an imagined "phantom abacus" (anzan) and gives the answer by voice or keypad. Problems arrive as little ghost numbers, and solving one banishes it.

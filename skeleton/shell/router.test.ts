@@ -4,12 +4,12 @@ import { ROUTE_ERROR_MESSAGE, ROUTE_TITLE_PREFIX, UNKNOWN_ROUTE_MESSAGE as CONST
 import { setDiagnosticSink } from '../diagnostic';
 import { UNKNOWN_ROUTE_MESSAGE, parseRoute, routeHash, routeTitle, startHashRouter, type Route, type RouteViews, type RouterHost } from './router';
 
-const KNOWN: ReadonlySet<string> = new Set(['abacus', 'sign', 'ghostwriter', 'braille']);
+const KNOWN: ReadonlySet<string> = new Set(['abacus', 'run']);
 const knownIds = (): ReadonlySet<string> => KNOWN;
 
 /** Every hash shape the router must handle: valid ones in odd spellings, plus junk. */
 const validHash = fc.oneof(
-  fc.constantFrom('', '#', '#/', '#/author', '#/styleguide', '#styleguide', '#/styleguide/', '#/AUTHOR', '#/Abacus/', '#braille'),
+  fc.constantFrom('', '#', '#/', '#/author', '#/styleguide', '#styleguide', '#/styleguide/', '#/AUTHOR', '#/Abacus/', '#run'),
   fc.constantFrom(...KNOWN).chain((id) => fc.constantFrom(`#/${id}`, `#${id}`, `#/${id}/`, `#/${id.toUpperCase()}`, `#/${id}//`)),
 );
 const anyHash = fc.oneof(validHash, fc.string({ maxLength: 30 }), fc.string({ maxLength: 12 }).map((s) => `#/${s}`), fc.string({ maxLength: 12 }).map((s) => `#${s}`));
@@ -30,7 +30,7 @@ describe('parseRoute (P1)', () => {
     expect(parseRoute('#', KNOWN)).toEqual({ kind: 'hub' });
     expect(parseRoute('#/', KNOWN)).toEqual({ kind: 'hub' });
     expect(parseRoute('#/abacus', KNOWN)).toEqual({ kind: 'app', id: 'abacus' });
-    expect(parseRoute('#/Braille/', KNOWN)).toEqual({ kind: 'app', id: 'braille' });
+    expect(parseRoute('#/Run/', KNOWN)).toEqual({ kind: 'app', id: 'run' });
     expect(parseRoute('#/author', KNOWN)).toEqual({ kind: 'author' });
     expect(parseRoute('#styleguide', KNOWN)).toEqual({ kind: 'styleguide' });
     expect(parseRoute('#/nope', KNOWN)).toEqual({ kind: 'unknown', hash: '#/nope' });
@@ -54,7 +54,7 @@ describe('parseRoute (P1)', () => {
 
   it('an id that is not registered never becomes an app, and an app id is always registered', () => {
     fc.assert(
-      fc.property(anyHash, fc.uniqueArray(fc.constantFrom('abacus', 'sign', 'braille', 'zeta'), { maxLength: 4 }), (h, ids) => {
+      fc.property(anyHash, fc.uniqueArray(fc.constantFrom('abacus', 'run', 'zeta'), { maxLength: 4 }), (h, ids) => {
         const known = new Set<string>(ids);
         const r = parseRoute(h, known);
         if (r.kind === 'app') expect(known.has(r.id)).toBe(true);
@@ -94,9 +94,9 @@ describe('routeTitle (task 2.3)', () => {
   });
 
   it('names the app, the author page and the styleguide, and gives the Hub title for the hub and an unknown route', () => {
-    expect(routeTitle({ kind: 'app', id: 'braille' }, 'Air Braille')).toBe('Ghost Tuition: Air Braille');
-    expect(routeTitle({ kind: 'app', id: 'braille' })).toBe('Ghost Tuition');
-    expect(routeTitle({ kind: 'app', id: 'braille' }, '   ')).toBe('Ghost Tuition');
+    expect(routeTitle({ kind: 'app', id: 'run' }, 'Photo Run')).toBe('Ghost Tuition: Photo Run');
+    expect(routeTitle({ kind: 'app', id: 'run' })).toBe('Ghost Tuition');
+    expect(routeTitle({ kind: 'app', id: 'run' }, '   ')).toBe('Ghost Tuition');
     expect(routeTitle({ kind: 'author' })).toBe('Ghost Tuition: Make your own lesson');
     expect(routeTitle({ kind: 'styleguide' })).toBe('Ghost Tuition: Styleguide');
     expect(routeTitle({ kind: 'hub' })).toBe('Ghost Tuition');
@@ -234,11 +234,11 @@ describe('startHashRouter (P1, P3)', () => {
   it('back and forward: an earlier hash gives its page again', () => {
     const h = harness('');
     startHashRouter(h.host, knownIds, h.views());
-    h.go('#/braille');
-    h.go('#/sign');
-    h.go('#/braille');
+    h.go('#/run');
+    h.go('#/abacus');
+    h.go('#/run');
     h.go('');
-    expect(h.log).toEqual(['up hub::', 'down hub::', 'up app:braille', 'down app:braille', 'up app:sign', 'down app:sign', 'up app:braille', 'down app:braille', 'up hub::']);
+    expect(h.log).toEqual(['up hub::', 'down hub::', 'up app:run', 'down app:run', 'up app:abacus', 'down app:abacus', 'up app:run', 'down app:run', 'up hub::']);
   });
 
   it('reads the known ids on every change, so an App that loads later is found', () => {
@@ -256,17 +256,17 @@ describe('startHashRouter (P1, P3)', () => {
     const prev = setDiagnosticSink((l) => lines.push(l));
     sinks.push(() => setDiagnosticSink(prev));
     const h = harness('');
-    const router = startHashRouter(h.host, knownIds, h.views((k) => k === 'app:sign' || k === 'author'));
-    for (const hash of ['#/sign', '#/author']) {
+    const router = startHashRouter(h.host, knownIds, h.views((k) => k === 'app:abacus' || k === 'author'));
+    for (const hash of ['#/abacus', '#/author']) {
       h.go(hash);
       expect([...h.alive]).toEqual([`hub::${ROUTE_ERROR_MESSAGE}`]);
       expect(router.current()).toEqual({ kind: 'hub' });
     }
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain('[bones] router "app:sign"');
-    expect(lines[0]).toContain('boom app:sign');
-    h.go('#/braille');
-    expect([...h.alive]).toEqual(['app:braille']);
+    expect(lines[0]).toContain('[bones] router "app:abacus"');
+    expect(lines[0]).toContain('boom app:abacus');
+    h.go('#/run');
+    expect([...h.alive]).toEqual(['app:run']);
     router.stop();
   });
 
@@ -274,7 +274,7 @@ describe('startHashRouter (P1, P3)', () => {
     const prev = setDiagnosticSink(() => undefined);
     sinks.push(() => setDiagnosticSink(prev));
     fc.assert(
-      fc.property(fc.array(anyHash, { minLength: 1, maxLength: 20 }), fc.constantFrom('app:abacus', 'app:sign', 'author', 'styleguide'), (hashes, bad) => {
+      fc.property(fc.array(anyHash, { minLength: 1, maxLength: 20 }), fc.constantFrom('app:abacus', 'app:run', 'author', 'styleguide'), (hashes, bad) => {
         const h = harness('');
         const router = startHashRouter(h.host, knownIds, h.views((k) => k === bad));
         for (const hash of hashes) {
@@ -317,11 +317,11 @@ describe('startHashRouter (P1, P3)', () => {
   });
 
   it('stop removes the listener, tears the page down once and ignores later changes', () => {
-    const h = harness('#/sign');
+    const h = harness('#/abacus');
     const router = startHashRouter(h.host, knownIds, h.views());
     router.stop();
     router.stop();
     expect(h.listeners.size).toBe(0);
-    expect(h.log).toEqual(['up app:sign', 'down app:sign']);
+    expect(h.log).toEqual(['up app:abacus', 'down app:abacus']);
   });
 });

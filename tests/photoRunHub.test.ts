@@ -20,8 +20,8 @@ describe('Photo Run on the hub (Req 5.9)', () => {
     expect(model.apps.map((a) => a.title)).toEqual(['Phantom Abacus', 'Photo Run']);
   });
 
-  it('leaves the hidden apps off the hub', () => {
-    for (const id of ['sign', 'ghostwriter', 'braille']) expect(model.apps.map((a) => a.id), id).not.toContain(id);
+  it('lists no app other than the two', () => {
+    expect(model.apps.map((a) => a.id)).toEqual(['abacus', 'run']);
   });
 
   it('renders two doors and no app UI: no game, no setup, no camera, no picture chooser', () => {

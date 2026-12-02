@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
+
 ## Introduction
 
 The Skeleton is the reusable template in `/skeleton` that powers every Ghost Tuition app. It watches the learner through the webcam as a skeleton (body pose, both hands, face), judges movements with deterministic code, teaches through Bones (a friendly skeleton character), and talks through Amazon Nova Sonic. Apps in `/apps/*` supply only a `lesson.json`, a checker module (and, where the App needs one, an interpreter module), a theme and an `index.ts` registration, and use only the single public entry `skeleton/index.ts`.
