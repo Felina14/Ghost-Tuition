@@ -150,13 +150,13 @@
     - _Requirements: 1.7, 4.8_
 
 - [ ] 8. Final checks
-  - [ ] 8.1 Run `npm test`, `tsc --noEmit` and `npm run build`
+  - [x] 8.1 Run `npm test`, `tsc --noEmit` and `npm run build`
     - All property tests run at least 100 cases. P1 to P32 are present and map to the requirements in `design.md`. The existing suite passes with only the edits listed in P32. Nothing needs a camera, microphone, network or AWS call.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
-  - [ ] 8.2 Run the boundary check
+  - [x] 8.2 Run the boundary check
     - `/skeleton` has no app names (the name-scan covers the new directories) and no AWS strings; `/apps` has no camera, MediaPipe, audio, WebSocket or deep-import use; no file under `skeleton/` imports from `apps/`; `skeleton/index.ts` exports are unchanged except the manifest type; no credential pattern in any file; no judging file changed.
     - _Requirements: 2.31, 3.17_
-  - [ ] 8.3 Clean up
+  - [x] 8.3 Clean up
     - No temporary files, scripts or screenshots left in the workspace. No git, deployment or AWS resource was used.
     - _Requirements: 4.8_
   - [ ] 8.4 Final screen check of both screens at 1280x720 and 360x640 **(needs human)**

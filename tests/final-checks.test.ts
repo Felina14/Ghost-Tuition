@@ -66,6 +66,7 @@ describe('23.1 no test needs a camera, microphone or network', () => {
     'scripts/check-boundaries.test.ts',
     'tests/final-checks.test.ts',
     'tests/photoRunBoundary.test.ts',
+    'tests/lookFinal.test.ts',
   ]);
   const USE = /getUserMedia\(|new WebSocket\(|new XMLHttpRequest|\bfetch\(|new AudioContext\(|navigator\.mediaDevices|sendBeacon\(/;
   const NETWORK_IMPORT = /from\s+['"](?:ws|undici|axios|node-fetch|node:net|node:http|node:https|node:dgram|node:tls|node:dns)['"]/;
