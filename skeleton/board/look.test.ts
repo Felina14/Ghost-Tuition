@@ -200,3 +200,27 @@ describe('review fixes: spacing, spare columns, beam, dot (screens-look 2.3, 2.4
     expect(g.beamDot.x).toBe(g.lines.find((l) => l.column === 0)?.x);
   });
 });
+
+describe('short names and spare columns (review of the abacus screen)', () => {
+  const col = (label: string, short?: string) => ({ upper: 0 as const, lower: 0 as const, value: 0, label, ...(short !== undefined ? { short } : {}) });
+
+  it('writes the short name under a column when it has one, and the label otherwise', () => {
+    const b: BoardState = { columns: [col('Rod 0: ones', '1s'), col('Rod 1: tens', '10s'), col('Third')], inUse: 1, selected: null, highlight: null };
+    const g = lookGeometry(REF, b);
+    expect([...g.lines].sort((a, c) => a.x - c.x).map((l) => l.label)).toEqual(['Third', '10s', '1s']);
+  });
+
+  it('never maps a point on a spare column to a counter, so spare columns cannot be touched', async () => {
+    const { counterAt } = await import('./layout');
+    const { pointToBoard } = await import('./look');
+    fc.assert(
+      fc.property(boardArb(1, 4), (board) => {
+        const g = lookGeometry(REF, board);
+        for (const c of g.idleCounters) {
+          const p = pointToBoard(g, c.rect.x + c.rect.w / 2, c.rect.y + c.rect.h / 2);
+          expect(counterAt(board.columns, p.x, p.y)).toBeNull();
+        }
+      }),
+    );
+  });
+});

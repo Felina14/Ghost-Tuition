@@ -98,7 +98,8 @@ describe('9.3: the Skeleton draws what the registered abacus App commits', () =>
     expect(board).not.toBeNull();
     expect(board.closest('.bones-lean-work')).not.toBeNull();
     expect(board.closest('.bones-panel')).toBeNull();
-    expect([...board.querySelectorAll('.bones-board-name')].map((e) => e.textContent)).toEqual(['Rod 0: ones', 'Rod 1: tens', 'Rod 2: hundreds']);
+    // The Look bar board writes each rod's short name; the full name stays in the accessible name.
+    expect([...board.querySelectorAll('.bones-board-name')].map((e) => e.textContent)).toEqual(['1s', '10s', '100s']);
     // One canvas draws the rods; what is selected is in its accessible name, in words.
     const canvas = board.querySelector('canvas.bones-board-canvas') as HTMLCanvasElement;
     expect(canvas).not.toBeNull();

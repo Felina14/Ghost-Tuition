@@ -213,12 +213,12 @@ export function drawBoard(ctx: Draw2D, g: LookGeometry, board: BoardState, o: Dr
   ctx.beginPath();
   ctx.arc(g.beamDot.x, g.beamDot.y, g.beamDot.r, 0, Math.PI * 2);
   ctx.fill();
-  // Counters. A column that is not in use is dimmer (never grey: only its alpha drops).
+  // Counters. Every column of the board looks usable, in use for this item or not; only the spare columns that fill the frame are clearly dimmer
+  // (never grey: only their alpha drops), and nothing there can be touched.
   for (const b of g.idleCounters) drawCounter(ctx, b, o, LOOK_OFF_ALPHA, style.filled, 0);
   for (const b of g.counters) {
-    const inUse = b.column < board.inUse;
     const dx = o.shakeColumn === b.column ? (o.shakeDx ?? 0) : 0;
-    drawCounter(ctx, b, o, inUse ? 1 : LOOK_OFF_ALPHA, style.filled, dx);
+    drawCounter(ctx, b, o, 1, style.filled, dx);
   }
   // Outlines: selected (solid), just moved (dashed), mistake (dotted, with the label). Each differs by dash and the text list says the same.
   const marks: readonly (readonly [number | null | undefined, string, number[]])[] = [

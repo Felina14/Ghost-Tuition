@@ -11,6 +11,11 @@ export interface CounterColumn {
 export interface BoardColumn extends CounterColumn {
   readonly value: number;
   readonly label: string;
+  /**
+   * Optional. A short name shown under the column on the Look bar board (at most `BOARD_SHORT_MAX_CHARS`, for example a place value). `label` stays the
+   * column's full name: it is what assistive technology hears and what a mistake's `bodyPart` names.
+   */
+  readonly short?: string;
 }
 
 /** The board an App commits (`committed(state).board`). Column 0 is drawn rightmost. */

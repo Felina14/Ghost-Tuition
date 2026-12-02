@@ -39,6 +39,9 @@ export const HINTS = {
 /** Rod names by index: the ones rod is the learner's right. */
 export const ROD_NAMES: readonly [string, string, string] = ['ones', 'tens', 'hundreds'];
 
+/** The short name under each rod on the board: its place value (screens-look brief: 100s, 10s, 1s). */
+export const ROD_SHORT: readonly [string, string, string] = ['1s', '10s', '100s'];
+
 /** "Rod 0: ones". */
 export function rodLabel(rod: RodIndex): string {
   return `Rod ${rod}: ${ROD_NAMES[rod]}`;

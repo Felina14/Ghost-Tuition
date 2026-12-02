@@ -5,7 +5,7 @@ import { BOARD_COUNTER_H } from '../../skeleton/index';
 import type { AppEvent, Interpreter, InterpreterInput, JsonObject, JsonValue, Stroke } from '../../skeleton/index';
 import { advance, initialAir } from './airGesture';
 import { describeState } from './captions';
-import { rodLabel } from './hints';
+import { ROD_SHORT, rodLabel } from './hints';
 import type { AirEvent } from './airGesture';
 import { ASK_TAG, DIRECTION_MIN_TRAVEL, MAX_TRAIL_LENGTH, TAP_MAX_EXTENT } from './constants';
 import { beadAt } from './layout';
@@ -195,7 +195,7 @@ function step(state: AbacusState, input: InterpreterInput): Step {
 function committed(s: AbacusState): JsonValue {
   const rods = s.beads.map((r) => ({ upper: r.upper, lower: r.lower }));
   // The board in the Skeleton's words: a column per rod, with the number it stands for and its name (Skeleton counter board, tasks.md 15).
-  const columns = s.beads.map((r, i) => ({ upper: r.upper, lower: r.lower, value: 5 * r.upper + r.lower, label: rodLabel(i as RodIndex) }));
+  const columns = s.beads.map((r, i) => ({ upper: r.upper, lower: r.lower, value: 5 * r.upper + r.lower, label: rodLabel(i as RodIndex), short: ROD_SHORT[i as RodIndex] }));
   return {
     beads: rods,
     value: valueOf(s.beads),

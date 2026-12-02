@@ -665,7 +665,7 @@ export const LOOK_PHONE_W_PX = 360;
 export const LOOK_PHONE_H_PX = 640;
 /** Most device pixels per CSS pixel the board canvas uses. Two is sharp on a phone and keeps a 768 by 504 board cheap enough for 20 fps. */
 export const LOOK_DPR_MAX = 2;
-/** How strongly a column that is not in use is drawn (0 to 1). Dim, but still seen, so the learner can tell it is off (the label also says "off"). */
+/** How strongly a spare column (one that only fills the frame, not part of the board) is drawn on the Look bar board (0 to 1). Clearly dimmer than the board's own columns, but still seen as part of the wooden board. */
 export const LOOK_OFF_ALPHA = 0.4;
 /** Smallest height in px of a touch target on the board. 44 px is the accessibility minimum; the drawn counter is 40 px, so the target is a little taller. */
 export const LOOK_HIT_MIN_PX = 44;
@@ -673,3 +673,5 @@ export const LOOK_HIT_MIN_PX = 44;
 export const LOOK_CAMERA_MIN_PX = 96;
 /** Smallest height in px kept for the status dock under the corner camera on a wide Look bar screen: one line of the tracking banner with its ghost. */
 export const LOOK_DOCK_MIN_PX = 64;
+/** Longest short column name (`short`) on the Look bar board, in characters. Six fits under a 64 px counter at 16 px (for example a place value such as `1000s`). */
+export const BOARD_SHORT_MAX_CHARS = 6;

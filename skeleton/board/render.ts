@@ -175,7 +175,7 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
     board.columns.forEach((col, c) => {
       const li = h(doc, 'li', 'bones-board-label');
       li.style.order = String(n - 1 - c); // column 0 is the rightmost label
-      li.append(h(doc, 'span', 'bones-board-name', col.label));
+      li.append(h(doc, 'span', 'bones-board-name', canvas && col.short !== undefined ? col.short : col.label));
       if (style.numbers && !canvas) li.append(h(doc, 'span', 'bones-board-value', String(col.value)));
       // The look view draws the outline and the "Check here" tag itself, and the accessible name says selected and mistake, so its labels stay one short line.
       const flags: string[] = [];

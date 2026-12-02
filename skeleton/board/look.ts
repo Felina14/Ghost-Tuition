@@ -21,7 +21,7 @@ export interface ColumnLine {
   readonly x: number;
   readonly y0: number;
   readonly y1: number;
-  /** The text under the column line: the column's label, or its number when the label is empty. */
+  /** The text under the column line: the column's short name, else its label, or its number when the label is empty. */
   readonly label: string;
 }
 
@@ -82,7 +82,7 @@ export function lookGeometry(frame: Rect, board: BoardState): LookGeometry {
     const own = c < n ? (board.columns[c] as BoardState['columns'][number]) : null;
     const col: CounterColumn = own ?? { upper: 0, lower: 0 };
     const x = left + (total - c - 0.5) * pitch;
-    const label = own === null ? '' : own.label.trim().length > 0 ? own.label : String(c);
+    const label = own === null ? '' : own.short !== undefined ? own.short : own.label.trim().length > 0 ? own.label : String(c);
     const line: ColumnLine = { column: c, x, y0: inner.y, y1: inner.y + inner.h, label };
     const outLines = own ? lines : idleLines;
     const outCounters = own ? counters : idleCounters;

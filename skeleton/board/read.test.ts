@@ -116,3 +116,23 @@ describe('readCommitted', () => {
     for (const v of [undefined, null, 3, 'x', []] as unknown[]) expect(readCommitted(v)).toEqual({ hasBoard: false, board: null, liveText: '' });
   });
 });
+
+describe('the optional short name of a column (screens-look)', () => {
+  const base = { upper: 0, lower: 0, value: 0, label: 'Rod 0: ones' };
+  const board = (col: Record<string, unknown>) => ({ columns: [col], inUse: 1, selected: null, highlight: null });
+
+  it('keeps a short name of 1 to BOARD_SHORT_MAX_CHARS characters, and a column without one is unchanged', async () => {
+    const { BOARD_SHORT_MAX_CHARS } = await import('../constants');
+    fc.assert(
+      fc.property(fc.string({ minLength: 1, maxLength: BOARD_SHORT_MAX_CHARS }).filter((s) => s.trim().length > 0 && Array.from(s).length <= BOARD_SHORT_MAX_CHARS), (short) => {
+        expect(readBoard(board({ ...base, short }))?.columns[0]?.short).toBe(short);
+      }),
+    );
+    expect(readBoard(board(base))?.columns[0]).toEqual(base);
+  });
+
+  it('rejects an empty, blank, too long or non-text short name, and any other extra key', () => {
+    for (const short of ['', '   ', '1234567', 5, null]) expect(readBoard(board({ ...base, short })), String(short)).toBeNull();
+    expect(readBoard(board({ ...base, extra: 'x' }))).toBeNull();
+  });
+});

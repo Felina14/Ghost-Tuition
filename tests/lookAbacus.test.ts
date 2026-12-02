@@ -196,6 +196,22 @@ describe('Phantom Abacus: what the screen shows (screens-look P18, Req 2.2, 2.9,
   });
 });
 
+describe('Phantom Abacus: the rod labels (screens-look Req 2.7)', () => {
+  it('reads 100s, 10s, 1s from left to right under the frame, one short line each, on the laptop and the phone', () => {
+    for (const size of [LAPTOP, PHONE]) {
+      const { lean, shell } = page(size);
+      const labels = [...lean.querySelectorAll<HTMLElement>('.bones-board--look .bones-board-label')];
+      expect(labels).toHaveLength(3);
+      // The labels list is laid out by CSS `order` (column 0, the ones, is the rightmost): read them in that order.
+      const leftToRight = [...labels].sort((a, b) => Number(a.style.order) - Number(b.style.order)).map((l) => l.querySelector('.bones-board-name')?.textContent);
+      expect(leftToRight, `${size.w}x${size.h}`).toEqual(['100s', '10s', '1s']);
+      expect(shownText(lean)).not.toMatch(/Rod \d/); // the long names are heard, not shown
+      expect(lean.querySelector('canvas.bones-board-canvas')?.getAttribute('aria-label')).toContain('Rod 0: ones');
+      shell.destroy();
+    }
+  });
+});
+
 describe('Phantom Abacus: the Tools tray holds the rest (screens-look P19, Req 2.12, 2.23)', () => {
   it('opens with voice, air mode, typed answer, speed and keyboard help; Esc closes it and gives focus back; it never covers the board', () => {
     const { lean, shell } = page();

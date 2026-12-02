@@ -51,7 +51,8 @@ describe('drawBoard (screens-look P9)', () => {
           const inUse = colIndex < board.inUse;
           expect(d.fill.shadowBlur > 0, `col ${colIndex} counter ${k}`).toBe(touching);
           expect(d.fill.stops?.[0]).toBe(touching ? AMBER : REST_AMBER);
-          expect(d.fill.alpha).toBe(inUse ? 1 : LOOK_OFF_ALPHA);
+          // Every column of the board looks usable, in use for this item or not; only the spare columns are dimmer.
+          expect(d.fill.alpha, `in use ${inUse}`).toBe(1);
         });
       }),
     );
@@ -180,5 +181,21 @@ describe('drawBoard is total', () => {
         expect(f.fills.length).toBeGreaterThan(0);
       }),
     );
+  });
+});
+
+describe('spare columns are clearly dimmer than the board (review of the abacus screen)', () => {
+  it('draws every board column at full strength, whatever inUse says, and every spare column at LOOK_OFF_ALPHA', () => {
+    const board: BoardState = { columns: [{ upper: 0, lower: 0, value: 0, label: '1s' }, { upper: 0, lower: 0, value: 0, label: '10s' }, { upper: 0, lower: 0, value: 0, label: '100s' }], inUse: 1, selected: null, highlight: null };
+    const f = fakeCanvas();
+    const g = paintBoard(f.ctx, FRAME, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS });
+    const all = lozenges(f);
+    expect(g.idleLines.length).toBeGreaterThan(0);
+    const spare = all.slice(0, g.idleLines.length * 5);
+    const own = all.slice(g.idleLines.length * 5);
+    expect(own).toHaveLength(15);
+    for (const d of own) expect(d.fill.alpha).toBe(1);
+    for (const d of spare) expect(d.fill.alpha).toBe(LOOK_OFF_ALPHA);
+    expect(LOOK_OFF_ALPHA).toBeLessThan(0.6); // clearly dimmer
   });
 });
