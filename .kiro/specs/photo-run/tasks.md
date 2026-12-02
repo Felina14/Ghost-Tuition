@@ -1,0 +1,174 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure). No app names or app ids in `/skeleton`. No `any` in the public API types. `/apps/run` imports only from `skeleton/index.ts`.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/photo-run/requirements.md`. `R<n>` refers to the numbered Correctness Properties in `design.md` (R1 to R20).
+- The task order is the one fixed by the requirements ("Task order", at most 9 top-level tasks). Task 1 is tap-to-cut. Inside each task, pure logic is written and tested first, then browser-bound code. Content and docs come in tasks 3 and 8, final checks in task 9.
+- Each property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. If the Vitest setup file does not already set `fc.configureGlobal({ numRuns: 100 })`, do not set `numRuns` per test; use the existing global setting. Where the design says "exhaustive" (for example the outline ring), enumerate instead of sampling.
+- Browser-bound code (canvas, MediaPipe segmenter, file input, `AudioContext`) sits behind the thin interfaces named in `design.md` (`SegmenterLike`, `CutDeps`, `AudioContextLike`) so tests run in Node with no camera, microphone, network or AWS call.
+- Every named constant is added with a comment giving its rationale from the design's constants table. Skeleton constants go to `skeleton/constants.ts`, app constants to `apps/run/game/constants.ts`.
+- Existing skeleton code is changed only where `design.md` says so (`tracker/config.ts`, `tracker/landmarkers.ts`, `index.ts`, `constants.ts`, and a generic stage tap-half helper only if the shell lacks one). Keep all existing tests passing after every task.
+- Verify the current MediaPipe Tasks Vision API with Context7 before writing the code that calls the segmenter, as `tech.md` requires. The installed types are version 1.2.3.
+- Write all code fresh from the spec. Do not copy code from any earlier project.
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real camera or phone, a person looking at the screen, or a teacher or signer. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task unless the user asks. No credentials or secrets in any file.
+- Bones Sign, Ghost Writer and Air Braille stay `hidden` and untouched.
+
+## Tasks
+
+- [ ] 1. Tap-to-cut (Cutter, fallback rules, dev-only check page)
+  - [ ] 1.1 Add the cutter constants to `skeleton/constants.ts`
+    - `MASK_PIXEL_THRESHOLD`, `MASK_MIN_COVERAGE`, `MASK_MAX_COVERAGE`, `CUT_MAX_SIDE_PX`, `STICKER_MAX_SIDE_PX`, `STICKER_PAD_PX`, `OUTLINE_PX`, `OUTLINE_STEPS`, `CROP_FRACTION`, `CROP_RADIUS_FRACTION`, each with its rationale comment. Extend `skeleton/constants.test.ts` so each has a comment and a value in its documented range (coverage thresholds in 0..1 with min below max).
+    - _Requirements: 1.8_
+  - [ ] 1.2 Define the cutter types in `skeleton/cutout/`
+    - `TapPoint`, `FallbackReason`, `MaskVerdict`, `MaskStats`, `CutRecord`, `StickerResult`, `SegmenterLike`, `CutDeps`. Readonly, no `any`.
+    - _Requirements: 1.3_
+  - [ ] 1.3 Write the pure helpers `maskCoverage`, `maskVerdict`, `cropRect`, `outlineOffsets` and the mask-to-alpha helper
+    - `maskVerdict(null)` gives `failure`; coverage below `MASK_MIN_COVERAGE` gives `tiny`; above `MASK_MAX_COVERAGE` gives `whole_photo`; otherwise `use_mask`. `cropRect` stays inside the image and is clamped for taps near an edge. `outlineOffsets` returns `OUTLINE_STEPS` points at distance `OUTLINE_PX`. The helpers need no canvas or browser.
+    - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 6.5_
+  - [ ] 1.4 Write the property tests R8, R9, R10 and R11
+    - R8 compares `maskVerdict` with an independent reference written as explicit interval checks in the test, including boundary values, `null` and total 0. R9 checks coverage is in [0, 1] and equals foreground over total. R10 checks `cropRect` lies inside the image and contains or is clamped to the tap. R11 checks the ring points are `OUTLINE_PX` from the origin (within 1e-9) and deterministic.
+    - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.9, 6.2, 6.5_
+  - [ ] 1.5 Add the segmenter model entry and loader
+    - Add `segmenter` to `ModelUrls` and `DEFAULT_MODEL_URLS` in `skeleton/tracker/config.ts`, read `VITE_MP_SEGMENTER_MODEL_URL` in `resolveModelUrls`, and add `loadSegmenter()` to `skeleton/tracker/landmarkers.ts` sharing the existing fileset promise. Extend the existing config and landmarker tests. The model URL is unverified until the check page runs (see 1.8).
+    - _Requirements: 1.1, 1.2_
+  - [ ] 1.6 Write `cutSticker` and `closeCutter` with the injected segmenter
+    - Scale to `CUT_MAX_SIDE_PX`, call the segmenter in try/catch, count foreground pixels, ask `maskVerdict`, then build the Sticker from the mask bounds or the Rounded_Crop. Both go through one `drawOutline`, so the white outline is identical. Release the segmenter and bitmaps on close. Nothing is sent to a server.
+    - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 1.9, 1.10_
+  - [ ] 1.7 Write the property test R20 for `cutSticker` with a fake segmenter
+    - A throwing segmenter, a null mask, an all-zero mask and an all-one mask give `usedFallback: true` with reasons `failure`, `failure`, `tiny`, `whole_photo`. A medium blob gives `usedFallback: false`.
+    - _Requirements: 1.3, 1.4, 1.5, 1.6, 1.7, 6.2_
+  - [ ] 1.8 Build the dev-only check page `skeleton/cutout/devCheck.ts` at `#/dev/cutout`
+    - Include it only when `import.meta.env.DEV` is true; do not link it from the hub or list it in the registry. Load two or three generated SVG fixtures (no third-party image) and fixed tap points. Show for each: the original with the tap marked, the mask in grey scale, the Sticker on a checkerboard, and text for `used fallback: yes/no`, the reason, and the coverage next to both thresholds. Keyboard-reachable "Run again" and "Use my image" controls. Add a test that the production module graph does not include the page.
+    - _Requirements: 1.11, 6.5_
+  - [ ] 1.9 Judge the cut-outs on the check page and fix the thresholds **(needs human)**
+    - Open the page in a browser and on a phone, confirm the model downloads, look at the Stickers and masks, and set `MASK_MIN_COVERAGE`, `MASK_MAX_COVERAGE` and `MASK_PIXEL_THRESHOLD` from what is seen. Record the values and the reading in the constants' comments.
+    - _Requirements: 1.8, 1.11, 6.5_
+
+- [ ] 2. Still-image picker and tap setup flow
+  - [ ] 2.1 Write the pure helpers for the setup flow
+    - Step order (hero, monster, treasure), `undoLast`, crosshair movement by `CROSSHAIR_STEP` with clamping to 0..1 (Shift for 5x), and the text prompts. No DOM.
+    - _Requirements: 2.3, 2.4_
+  - [ ] 2.2 Write `pickStillImage` in `skeleton/stillImage/` and export it from `skeleton/index.ts`
+    - Two real buttons, "Take a photo" (file input with `capture`) and "Upload a photo" (file input without). Decode with `createImageBitmap`, downscale to `PHOTO_MAX_SIDE_PX`, drop the File and Blob, return `null` on cancel or decode failure with a visible message. No tracking camera, no landmarkers, no network. Test both paths with a fake input.
+    - _Requirements: 2.1, 2.2_
+  - [ ] 2.3 Build the tap setup screen in `apps/run/setup/`
+    - Three steps with a text prompt each in the speech bubble. Pointer tap and keyboard crosshair (arrow keys, Enter or Space), visible label and focus ring. Show each Sticker in a tray with its fallback note in text. Undo in the Tools tray. One sentence that the photo stays on the device. Close the cutter and bitmaps on leaving.
+    - _Requirements: 2.3, 2.4, 2.7, 1.10_
+  - [ ] 2.4 Check taking a photo with a real phone camera and uploading from a real device **(needs human)**
+    - Confirm both paths, orientation handling, and that nothing is sent over the network (browser network panel).
+    - _Requirements: 2.1, 2.2_
+
+- [ ] 3. Three SVG sample scenes
+  - [ ] 3.1 Draw the three original Halloween scenes as SVG in `apps/run/scenes/`
+    - Haunted House Hill, Graveyard Gate, Moonlit Pumpkin Patch, with the heroes, monsters and treasures from `design.md`. Simple shapes and token-aligned colours, friendly-spooky, no gore, no third-party image.
+    - _Requirements: 2.5_
+  - [ ] 3.2 Add `defaults.ts` with one Tap_Point per Role per scene, and the scene picker
+    - Rasterise the SVG to an `ImageBitmap` and send it through `cutSticker`. Sample scenes are offered first, "Use my photo" second.
+    - _Requirements: 2.5, 2.6_
+  - [ ] 3.3 Write the test R12
+    - Every scene has a Tap_Point for each Role with x and y in [0, 1], and an SVG file exists for each scene.
+    - _Requirements: 2.5, 6.4_
+  - [ ] 3.4 Look at each scene and check each default tap lands on its subject and the cut-out looks right **(needs human)**
+    - Use the dev-only check page or the setup screen. Adjust the default Tap_Points.
+    - _Requirements: 2.5_
+
+- [ ] 4. Run rules (pure)
+  - [ ] 4.1 Add the run constants in `apps/run/game/constants.ts`
+    - `LANES`, `START_LIVES`, `BASE_SPEED_SLOW`, `BASE_SPEED_FAST`, `SPEED_GAIN_PER_UNIT`, `MAX_SPEED`, `ROW_SPACING`, `ROAD_DEPTH`, `HIT_Z`, `TREASURE_CHANCE`, `TREASURE_POINTS`, `SCORE_PER_UNIT`, `MAX_STEP_DT`, `DEMO_ROWS`, `RUN_GOAL_ROWS`, `CLEAN_MAX_HITS`, each with its rationale comment, plus a test of the documented ranges.
+    - _Requirements: 3.4, 3.7_
+  - [ ] 4.2 Write the seeded generator `rng.ts` and `spawnRow`
+    - A 32-bit seeded generator whose state lives in `RunState`. `spawnRow` places 1 monster per row at L1 to L3 and 2 at L4 in distinct lanes, may add a treasure in a free lane, and has a guard that turns any row with 3 monsters into 2.
+    - _Requirements: 3.3, 3.8, 5.3_
+  - [ ] 4.3 Write `newRun`, `step` and `safeLane`
+    - One lane move per step, clamped to -1..1. Clamp `dt` to `MAX_STEP_DT`. Speed rises with distance up to `MAX_SPEED`. Resolve each row once when it crosses `HIT_Z`: a monster costs one life (never below 0), a treasure adds score. Score only increases. When lives reach 0 set `status` to `ended` in that same step; an ended run returns unchanged state with no events. No `Date`, `Math.random`, DOM or canvas.
+    - _Requirements: 3.1, 3.2, 3.4, 3.5, 3.6, 3.7, 3.9, 3.10_
+  - [ ] 4.4 Write the property tests R1 to R7, R13 and R18
+    - R1 every spawned row has a Safe_Lane at every level; R2 lane in -1..1; R3 lives never below 0 and the run ends in exactly the step lives reach 0, then stays unchanged; R4 score never decreases; R5 same seed and inputs give the same run, deep-equal states and events; R6 each row is resolved once; R7 speed is non-decreasing and at most `MAX_SPEED`; R13 `safeLane` is a lane without a monster; R18 a source scan of `game/` finds no `Date`, `Math.random`, `document`, `window` or canvas use.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 6.1_
+
+- [ ] 5. Controls and drawing
+  - [ ] 5.1 Write the pure input mapping and road projection
+    - Key map (ArrowLeft, `a`, `A` give -1; ArrowRight, `d`, `D` give +1; ignore `event.repeat`), left-or-right-half mapping from a pointer position and the stage box, and the `road.ts` projection (`scale`, lane x, y at depth) using `VANISH_Y_FRACTION`, `PERSPECTIVE_K` and `LANE_SPREAD`. Example tests at known values.
+    - _Requirements: 4.1, 4.2, 4.4_
+  - [ ] 5.2 Wire controls through the skeleton
+    - Use the existing generic key and tap hooks for the stage. If the shell has no generic left-half and right-half tap hook, add a small generic helper to `skeleton/stage` with no app name and export it from `skeleton/index.ts`. Keyboard alone and touch alone both work, with no camera.
+    - _Requirements: 4.1, 4.2, 4.3, 5.2_
+  - [ ] 5.3 Write the canvas painter `draw/render.ts`
+    - Draw back to front: the Photo cover-fitted at `BACKDROP_ALPHA`, the road with lane lines, Rows far to near with Stickers scaled by depth and kept white-outlined, and the Hero in its Lane. Show lives, score and the support level as text and icons in the stage header. The painter reads Stickers but `step` never does.
+    - _Requirements: 4.4, 4.5, 4.6, 3.10_
+  - [ ] 5.4 Add the live region
+    - A visually hidden `aria-live="polite"` region announcing the next row's contents, lives lost, treasure grabbed and the end, rate limited by `LIVE_ANNOUNCE_MIN_MS`. Test the text for fixed rows.
+    - _Requirements: 4.10_
+  - [ ] 5.5 Play with the keyboard alone and with touch alone on a real phone and check the road looks right **(needs human)**
+    - Confirm lane moves feel one-per-press, the vanishing point looks right, and the Stickers stay readable at every depth.
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
+
+- [ ] 6. Sound cues and reduced motion
+  - [ ] 6.1 Write `skeleton/sound/` with `cueCaption`, `CUE_TONES` and `createSoundOutput`
+    - Four cues (`grab`, `hit`, `lane`, `end`) as short oscillator beeps with no audio files. Create the `AudioContext` lazily on the first `play` after a user gesture, through the injected `makeContext`. `setEnabled(false)` makes `play` a no-op. Export the API from `skeleton/index.ts` with no app name. Follow the existing sound or voice setting (off by default when voice is off).
+    - _Requirements: 4.7, 5.2_
+  - [ ] 6.2 Write the test R19
+    - Every cue has a non-empty caption; `play` while disabled does not create an `AudioContext`; a missing or blocked context is silent and does not throw.
+    - _Requirements: 4.7, 4.9_
+  - [ ] 6.3 Show a caption for every cue and respect Motion off and `prefers-reduced-motion`
+    - Caption in the bubble or live region for each cue. When reduced or off, replace shake and flashes with a static "Ouch" label and a lives icon change, with the same rules. Add a test that no animation or flash class is applied under reduced motion.
+    - _Requirements: 4.8, 4.9_
+  - [ ] 6.4 Listen to the cues on a real device and check they are not harsh **(needs human)**
+    - Check volume (gain 0.15), that nothing sounds before a user gesture, and that sound off is silent.
+    - _Requirements: 4.7_
+
+- [ ] 7. Lesson manifest, support levels, arrow cue and Bones demo
+  - [ ] 7.1 Write `apps/run/lesson.json`
+    - `id: "run"`, `title: "Photo Run"`, `order: 2`, no `hidden`, `landmarkers: []`, `inputs: ["touch"]`, `supportLevels` L1 to L4 with start L1, a `guides` map (L1 glowing arrow, L2 faint arrow, L3 and L4 none), four items (one run per level, `rows` goal `RUN_GOAL_ROWS`), no `recording` on items. Test that the manifest parses with the skeleton parser.
+    - _Requirements: 5.1, 5.3, 5.9_
+  - [ ] 7.2 Write the level settings and the arrow cue
+    - L1 and L2 slow, L3 slow, L4 fast with two monsters per row. The arrow is drawn from `safeLane(nextRow)` with a shape and the text "Safe lane": glowing for L1, faint for L2, and not drawn at all (no element) from L3.
+    - _Requirements: 5.3, 5.8_
+  - [ ] 7.3 Write `checker.ts` (the RunInterpreter) and `index.ts` registration
+    - Receive lane inputs and ticks, run `step`, and emit AppEvents `run_clean` or `run_failed` mapped to Check_Results by `onAppEvent`. Reuse the lesson loop and the coach bubble, with bubble text built from the structured event. Interpreter faults follow the existing host guard.
+    - _Requirements: 5.1, 5.4, 5.7_
+  - [ ] 7.4 Write the Bones demo stretch
+    - For the first `DEMO_ROWS` rows (and on "Show me"), run a separate `RunState` copy driven by `safeLane`, labelled "Bones shows you", then discard it. The player's run starts fresh from its own seed.
+    - _Requirements: 5.5_
+  - [ ] 7.5 Write the tests R14 and R16 and a manifest test
+    - R14 the demo leaves `newRun(seed)` unchanged; R16 L1 and L2 render an arrow on the safe lane and L3 and L4 render none; a test that the manifest has `order: 2`, is not hidden, and that the three experimental apps still are.
+    - _Requirements: 5.3, 5.5, 5.8, 5.9_
+  - [ ] 7.6 Play through all four levels and check the help visibly fades **(needs human)**
+    - Confirm the glowing arrow, the faint arrow, no arrow, and the faster L4 with two monsters, and that Bones's demo reads clearly.
+    - _Requirements: 5.3, 5.5_
+
+- [ ] 8. Recap, info sheet and hub registration
+  - [ ] 8.1 Write `starsForRun` and the test R15
+    - 3 stars for the goal reached with no hits, 2 with up to `CLEAN_MAX_HITS`, 1 for reaching the goal otherwise, 0 if the run ended at 0 lives. The property test checks the range 0..3, non-decreasing as hits fall, and 0 at 0 lives.
+    - _Requirements: 5.6_
+  - [ ] 8.2 Connect the run result to the existing recap
+    - Pass the stars and the "items to revisit" through the existing recap with no new recap code in the skeleton.
+    - _Requirements: 5.6_
+  - [ ] 8.3 Write the info sheet text in `lesson.json`
+    - Three plain sentences: the photo stays on the device and is never uploaded; Photo Run is a game and a practice companion; the cut-out is automatic and may be rough, in which case a rounded crop is used.
+    - _Requirements: 5.10, 2.7_
+  - [ ] 8.4 Register the app so it appears on the hub after Phantom Abacus
+    - Register through the existing app discovery. Add a registry test for the order (Phantom Abacus, then Photo Run), that the hidden apps are absent, and that the hub shows no app UI.
+    - _Requirements: 5.9_
+  - [ ] 8.5 Add the theme in `apps/run/theme.ts`
+    - Dark background, bone-white characters, `--accent-warm` only as the app accent. No hard-coded colours, radii or fonts.
+    - _Requirements: 5.1_
+
+- [ ] 9. Boundary and accessibility checks, README, final run
+  - [ ] 9.1 Write the boundary test R17
+    - A source scan finds no `@mediapipe`, `getUserMedia`, `navigator.mediaDevices`, `AudioContext`, `WebSocket`, `/server` or deep `skeleton/<internal>` import under `apps/run`, and no "run" app id or name under `/skeleton`, and `/skeleton` imports nothing from `/apps`. Extend the existing boundary check.
+    - _Requirements: 5.1, 5.2, 6.3_
+  - [ ] 9.2 Run `npm test` and `npm run build`
+    - All property tests run at least 100 cases. R1 to R20 are present and map to the requirements in `design.md`, existing tests still pass, and nothing in the suite needs a camera, microphone, network or AWS call. The production build does not include the dev-only check page.
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 1.11_
+  - [ ] 9.3 Update the README
+    - Add Photo Run: what it does, that the photo stays on the device and is never uploaded, the cut-out fallback, the four support levels, the sample scenes, keyboard and touch controls, the dev-only check page, and the limits found. Keep the practice-companion statement. Do not change statements about the hidden apps.
+    - _Requirements: 5.10, 2.7_
+  - [ ] 9.4 Full accessibility pass **(needs human)**
+    - Keyboard-only setup (crosshair), play, pause and recap; screen reader announcements from the live region; `prefers-reduced-motion`; text contrast on the stage with a bright photo; every cue captioned; the arrow cue readable without colour.
+    - _Requirements: 4.1, 4.3, 4.8, 4.9, 4.10, 5.8_
+  - [ ] 9.5 Review the cut-out quality with real photos of a person, a pet and a toy **(needs human)**
+    - Confirm the fallback reads as a deliberate rounded sticker, not a failure. Record the limits in the README.
+    - _Requirements: 1.4, 1.5, 1.6, 6.5_
