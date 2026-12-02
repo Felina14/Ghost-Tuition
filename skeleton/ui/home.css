@@ -1,0 +1,169 @@
+/* The Home scene (home-alive Req 1, 2): a sky from deep violet to near black and five layers of original SVG. Colours are tokens only.
+   Everything here is decoration. Loops sit under html[data-motion='on'] and run only when the device allows motion; they animate transform and
+   opacity and nothing else. With motion off the scene is a still picture (a bat rests by the moon, the fireflies glow steadily). */
+
+.bones-home-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--bones-bg-2), var(--bones-bg));
+}
+
+.bones-home-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* a shifted layer keeps its edges; the root clips */
+  will-change: transform;
+  pointer-events: none;
+}
+
+.bones-home-pumpkin {
+  filter: drop-shadow(0 0 6px var(--bones-flame)); /* HOME_GLOW_BLUR_MAX_PX is 12 */
+}
+
+.bones-home-firefly {
+  opacity: 0.7;
+  filter: drop-shadow(0 0 4px var(--bones-flame));
+}
+
+.bones-home-shooting {
+  opacity: 0;
+}
+
+/* The bat rests by the moon when nothing moves; with motion it crosses the moon once in a while. */
+.bones-home-bat {
+  transform: translate(-60px, 8px);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='on'] .bones-home-star--twinkle {
+    animation: bones-home-twinkle 3.2s ease-in-out infinite; /* HOME_STAR_TWINKLE_MS */
+  }
+
+  html[data-motion='on'] .bones-home-shooting {
+    animation: bones-home-shoot 20s linear 5s infinite backwards; /* HOME_SHOOTING_STAR_GAP_MS */
+  }
+
+  html[data-motion='on'] .bones-home-fog--a {
+    animation: bones-home-fog 60s ease-in-out infinite alternate; /* HOME_FOG_PERIOD_MS */
+  }
+
+  html[data-motion='on'] .bones-home-fog--b {
+    animation: bones-home-fog 60s ease-in-out -30s infinite alternate-reverse;
+  }
+
+  html[data-motion='on'] .bones-home-window {
+    animation: bones-home-flicker 0.7s ease-in-out infinite; /* HOME_WINDOW_FLICKER_MS: under 2 dips a second */
+  }
+
+  html[data-motion='on'] .bones-home-bat {
+    animation: bones-home-bat 20s linear 4s infinite backwards; /* HOME_BAT_GAP_MS */
+  }
+
+  html[data-motion='on'] .bones-home-firefly {
+    animation: bones-home-firefly 5s ease-in-out infinite alternate;
+  }
+
+  @keyframes bones-home-twinkle {
+    0%,
+    100% {
+      opacity: 0.5; /* HOME_STAR_MAX_OPACITY */
+    }
+
+    50% {
+      opacity: 0.12;
+    }
+  }
+
+  @keyframes bones-home-shoot {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+
+    1% {
+      opacity: 1;
+    }
+
+    7% {
+      opacity: 0;
+      transform: translate(460px, 170px);
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate(460px, 170px);
+    }
+  }
+
+  @keyframes bones-home-fog {
+    from {
+      transform: translateX(-110px);
+    }
+
+    to {
+      transform: translateX(110px);
+    }
+  }
+
+  @keyframes bones-home-flicker {
+    0%,
+    100% {
+      opacity: 0.85;
+    }
+
+    40% {
+      opacity: 0.5;
+    }
+
+    60% {
+      opacity: 0.9;
+    }
+  }
+
+  @keyframes bones-home-bat {
+    0% {
+      opacity: 0;
+      transform: translate(-460px, 40px);
+    }
+
+    2% {
+      opacity: 0.9;
+    }
+
+    9% {
+      opacity: 0.9;
+      transform: translate(420px, -30px);
+    }
+
+    10%,
+    100% {
+      opacity: 0;
+      transform: translate(460px, -34px);
+    }
+  }
+
+  @keyframes bones-home-firefly {
+    from {
+      opacity: 0.25;
+      transform: translate(-14px, 6px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translate(14px, -10px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bones-home-scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

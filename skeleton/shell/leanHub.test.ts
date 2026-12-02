@@ -61,7 +61,8 @@ describe('the Hub with the real manifests (P2)', () => {
     expect(root.querySelector('[role="switch"]')).toBeNull();
     expect(root.querySelector('.bones-calibration, .bones-checklist')).toBeNull();
     expect(root.textContent).not.toContain('could not be loaded');
-    expect(root.querySelector('svg.bones-scene')?.getAttribute('aria-hidden')).toBe('true');
+    // home-alive: the scene is five layers in one decorative root (was one svg.bones-scene).
+    expect(root.querySelector('.bones-home-scene')?.getAttribute('aria-hidden')).toBe('true');
   });
 });
 

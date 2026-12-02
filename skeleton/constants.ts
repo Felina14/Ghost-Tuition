@@ -837,3 +837,5 @@ export const HOME_PHONE_W_PX = LOOK_PHONE_W_PX;
 export const HOME_PHONE_H_PX = LOOK_PHONE_H_PX;
 /** Smallest share of the screen height the two doors fill together (Req 12.4; Look bar: at least 55%). */
 export const HOME_DOOR_AREA_MIN_FRACTION = 0.55;
+/** Time constant in ms with which a layer eases toward its parallax target, so the scene follows the pointer smoothly instead of jumping. Short enough to feel direct. */
+export const HOME_PARALLAX_EASE_MS = 120;

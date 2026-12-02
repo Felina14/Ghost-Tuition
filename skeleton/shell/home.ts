@@ -13,7 +13,11 @@ import { infoSheet } from '../ui/components/infoSheet';
 import { motionBarControl } from '../ui/components/motionToggle';
 import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
 import { DEFAULT_ICON, type IconId } from '../ui/icons';
-import { sceneSvg, schoolhouseSvg } from '../ui/scene';
+import { sceneLayers } from '../ui/sceneLayers';
+import { applyParallax, easeOffsets, layerOffsets } from '../home/layers';
+import { createHomeLoop } from '../home/homeLoop';
+import { createMotionGate } from '../home/motionGate';
+import type { Point } from '../home/parallax';
 import type { AppFailure, Registry } from './registry';
 
 /** The one disclaimer line of the Hub. In the info sheet the About link opens (screens-look Req 3.14), never on the screen. */
@@ -160,11 +164,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     grid.append(li);
     doorEls.push(li);
   }
-  // The crooked schoolhouse of the night scene, placed by the layout where nothing else is, so it is always whole and never behind Bones.
-  const school = el(doc, 'div', undefined, 'bones-hub-school');
-  school.setAttribute('aria-hidden', 'true');
-  school.append(schoolhouseSvg(doc));
-  main.append(title, line, school, teacher, doorsTitle, grid);
+  main.append(title, line, teacher, doorsTitle, grid);
 
   // The one disclaimer lives in the info sheet, opened by a small About link in the corner (Look bar).
   const sheet = infoSheet(doc, { title: ABOUT_TITLE, sections: [{ heading: PRODUCT_NAME, body: [model.notice] }] });
@@ -188,7 +188,9 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   }
 
   hub.append(header, main, about, sheet.element);
-  root.append(sceneSvg(doc), hub);
+  // The five-layer night scene (home-alive Req 1, 2): decorative, behind everything. The crooked schoolhouse now lives in it.
+  const scene = sceneLayers(doc);
+  root.append(scene.root, hub);
 
   // Every slot at its rectangle of the pure layout, so the screen fits and never scrolls (Look bar).
   const win = doc.defaultView;
@@ -206,8 +208,6 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     place(title, layout.title);
     place(line, layout.line);
     place(teacher, layout.teacher);
-    school.hidden = layout.school === null;
-    if (layout.school) place(school, layout.school);
     doorEls.forEach((d, i) => {
       const r = layout.doors[i];
       if (r) place(d, r);
@@ -219,7 +219,8 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   // The drifting ghosts: behind the content, kept off the top bar, the title and its line, Bones, the doors and the About link (Req 3.13).
   let destroyLayer: () => void = () => undefined;
   if (opts.motion && opts.frames) {
-    const layer = ambientLayer(doc, opts.frames, opts.motion, LOOK_HOME_GHOSTS);
+    const frames = opts.frames;
+    const layer = ambientLayer(doc, frames, opts.motion, LOOK_HOME_GHOSTS);
     root.append(layer.element);
     const refresh = (): void => {
       relayout();
@@ -230,8 +231,39 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     win?.addEventListener('resize', refresh);
     const motion = opts.motion;
     const unsub = motion.subscribe(() => bar.add([motionBarControl(motion)]));
+    // Parallax (Req 1.2, 1.3): one loop eases the five layers toward the pointer, at most 24 px. Not allowed (reduced motion, Motion off, hidden tab): all at 0.
+    const gate = createMotionGate(motion, doc);
+    const still = layerOffsets(null, { w: 1, h: 1 }, false);
+    let offsets: readonly Point[] = still;
+    const loop = createHomeLoop({
+      raf: (cb) => frames.requestAnimationFrame(cb),
+      caf: (id) => frames.cancelAnimationFrame(id),
+      now: () => win?.performance?.now() ?? Date.now(),
+      gate,
+      onFrame: (dt, pointer) => {
+        offsets = easeOffsets(offsets, layerOffsets(pointer, size(), true), dt);
+        applyParallax(scene.layers, offsets);
+      },
+      onSlow: () => undefined,
+    });
+    const onMove = (e: PointerEvent): void => loop.setPointer({ x: e.clientX, y: e.clientY });
+    const onLeave = (): void => loop.setPointer(null);
+    const offGate = gate.subscribe((allowed) => {
+      if (allowed) return;
+      offsets = still;
+      applyParallax(scene.layers, still);
+    });
+    win?.addEventListener('pointermove', onMove);
+    doc.documentElement.addEventListener('pointerleave', onLeave);
+    loop.start();
+    if (!gate.allowed()) applyParallax(scene.layers, still);
     destroyLayer = () => {
       win?.removeEventListener('resize', refresh);
+      win?.removeEventListener('pointermove', onMove);
+      doc.documentElement.removeEventListener('pointerleave', onLeave);
+      loop.stop();
+      offGate();
+      gate.destroy();
       unsub();
       layer.destroy();
     };

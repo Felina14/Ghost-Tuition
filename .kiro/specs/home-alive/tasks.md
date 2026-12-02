@@ -60,23 +60,24 @@
     - _Requirements: 5.4, 5.7_
 
 - [ ] 2. Scene: depth and richer art (look)
-  - [ ] 2.1 Write `ui/sceneLayers.ts`: five inline SVG layers
+  - [x] 2.1 Write `ui/sceneLayers.ts`: five inline SVG layers
     - Stars (at most 60, opacity at most 0.5), moon with five soft craters and a glow, far hills, crooked schoolhouse with a bell tower, four flickering lit windows and a door ajar, a bare twisted tree, a leaning fence, four pumpkins, exactly two gravestones, two fog bands, at most 6 fireflies, and the bat. All original, token fills, `aria-hidden`, `pointer-events: none` except the interactive items.
     - **P3:** exactly five layer groups in the brief's order, with the `HOME_LAYER_DEPTHS` values.
     - **P4:** sky gradient from `--bg-night-2` to `--bg-night` by token; star and firefly budgets.
     - **P5:** the art inventory is complete (including exactly two gravestones), no `<img>`, no external `href`.
     - **P6:** decorative items are `aria-hidden` and `pointer-events: none`.
     - _Requirements: 1.1, 1.4, 1.5, 1.6, 2.2, 2.4, 2.5, 2.6_
-  - [ ] 2.2 Write `ui/home.css` (scene part)
+  - [x] 2.2 Write `ui/home.css` (scene part)
     - Twinkle, shooting star (gap `HOME_SHOOTING_STAR_GAP_MS`), fog drift, firefly pulse, window flicker (`HOME_WINDOW_FLICKER_MS`), bat crossing on the existing ambient bat timer. Every loop and transition is inside `[data-motion="on"]`; loops are 3 s or more except the flicker; only `transform` and `opacity` are animated; glow blur at most 12 px.
     - **P7:** the flicker period is at least 333 ms, one bat at a time with a 20 s gap using the fake clock, loop periods at least 3 s.
     - **P38 (stylesheet part):** only `transform`, `opacity` and `--door-angle` are animated; no literal colours.
     - _Requirements: 1.5, 1.7, 2.3, 9.2_
-  - [ ] 2.3 Mount the layers in `shell/home.ts` and wire the pointer to `applyParallax` through the one loop
+  - [x] 2.3 Mount the layers in `shell/home.ts` and wire the pointer to `applyParallax` through the one loop
     - Replace the current scene and doors markup in `home.ts` only where the design says. Existing Hub tests that check the old scene are edited here and named in the task notes (P43).
     - _Requirements: 1.2, 1.3, 11.2_
   - [ ] 2.4 Screen check at 1280x720 against brief items 1 (DEPTH) and 2 (RICHER ART)
     - Write item by item: five layers shifting by the pointer and never more than 24 px; violet to near black sky; twinkling stars; a shooting star now and then; slow fog; a few fireflies; moon with craters and glow with bats about every 20 s; larger crooked schoolhouse with bell tower, flickering lit windows and a door ajar; bare twisted tree; leaning fence; 3 or 4 glowing pumpkins; two gravestones. Nothing scrolls. No paragraph, card, disclaimer or grey panel. **(needs human)** if no browser can be opened.
+    - Done so far: a headless Chrome screenshot at 1280x720 (`_planning/shots/home-alive-t2.png`) checked the still picture. The moving parts (parallax by a real pointer, twinkle, shooting star, fog drift, bat, flicker, fireflies) were checked only in tests and stylesheet scans, so a person must watch them. **(needs human)**
     - _Requirements: 1.1, 2.1, 12.1_
 
 - [ ] 3. Bones, ghosts, pumpkins and bell (look and interaction)

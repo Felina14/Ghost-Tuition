@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { HOME_LAYER_COUNT, HOME_LAYER_DEPTHS, HOME_PARALLAX_MAX_PX } from '../constants';
-import { applyParallax, layerOffsets } from './layers';
+import { applyParallax, easeOffsets, layerOffsets } from './layers';
 import { parallaxOffset } from './parallax';
 
 /** The brief's cap, written here as a literal: the test must not read the constant it checks. */
@@ -85,5 +85,22 @@ describe('parallax (P1, P2)', () => {
     layers.forEach((l) => expect(l.style.transform).toMatch(/^translate3d\(-?[\d.]+px, -?[\d.]+px, 0\)$/));
     applyParallax(layers, layerOffsets({ x: 0, y: 0 }, viewport, false));
     layers.forEach((l) => expect(l.style.transform).toBe('translate3d(0px, 0px, 0)'));
+  });
+
+  it('easing stays within the cap and between the current and the target offsets', () => {
+    const offsets = fc.array(fc.record({ x: fc.double({ min: -CAP, max: CAP, noNaN: true }), y: fc.double({ min: -CAP, max: CAP, noNaN: true }) }), { minLength: 5, maxLength: 5 });
+    fc.assert(
+      fc.property(offsets, offsets, fc.oneof(fc.double({ min: -50, max: 5000, noNaN: true }), fc.constantFrom(NaN, Infinity)), (cur, target, dt) => {
+        const next = easeOffsets(cur, target, dt);
+        next.forEach((o, i) => {
+          const c = cur[i] as { x: number; y: number };
+          const t = target[i] as { x: number; y: number };
+          expect(Math.abs(o.x)).toBeLessThanOrEqual(CAP + 1e-9);
+          expect(Math.abs(o.y)).toBeLessThanOrEqual(CAP + 1e-9);
+          expect(o.x).toBeGreaterThanOrEqual(Math.min(c.x, t.x) - 1e-9);
+          expect(o.x).toBeLessThanOrEqual(Math.max(c.x, t.x) + 1e-9);
+        });
+      }),
+    );
   });
 });

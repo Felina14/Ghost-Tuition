@@ -97,13 +97,11 @@ describe('the Home screen: what it shows (P25, Req 3.2 to 3.6, 3.10, 3.14)', () 
     expect(h1.textContent).toBe('Ghost Tuition');
     expect(document.activeElement).toBe(h1);
     expect(root.querySelector('.bones-hub-line')?.textContent).toBe('Bones shows you. You try. The help fades.');
-    const scene = root.querySelector('svg.bones-scene') as SVGElement;
+    // home-alive: the scene is five decorative layers, and the larger crooked schoolhouse (with its bell) is one of them.
+    const scene = root.querySelector('.bones-home-scene') as HTMLElement;
     expect(scene.getAttribute('aria-hidden')).toBe('true');
-    for (const part of ['.bones-scene-moon', '.bones-scene-hill', '.bones-scene-fog']) expect(scene.querySelector(part), part).not.toBeNull();
-    const school = root.querySelector('.bones-hub-school') as HTMLElement;
-    expect(school.getAttribute('aria-hidden')).toBe('true');
-    expect(school.hidden).toBe(false);
-    expect(school.querySelector('svg.bones-scene-school .bones-scene-bell')).not.toBeNull();
+    for (const part of ['.bones-home-moon', '.bones-home-hill', '.bones-home-fog', '.bones-home-schoolhouse .bones-home-bell']) expect(scene.querySelector(part), part).not.toBeNull();
+    expect(root.querySelector('.bones-hub-school')).toBeNull();
     const teacher = root.querySelector('.bones-hub-teacher') as HTMLElement;
     expect(rectOf(teacher).h).toBe(LOOK_HOME_TEACHER_PX);
     expect(teacher.querySelector('svg [data-pose="wave"]')).not.toBeNull();
@@ -209,9 +207,9 @@ describe('the Home screen: words and scroll (P20, P22; Req 3.1, 3.8, 3.9)', () =
     });
   }
 
-  it('on a phone there is no room for the schoolhouse, so it is hidden', () => {
+  it('on a phone the layout reserves no schoolhouse slot, and the scene (which holds the schoolhouse) is still behind the screen', () => {
     expect(hubLayout(PHONE.w, PHONE.h).school).toBeNull();
-    expect((hub(PHONE).root.querySelector('.bones-hub-school') as HTMLElement).hidden).toBe(true);
+    expect(hub(PHONE).root.querySelector('.bones-home-scene .bones-home-schoolhouse')).not.toBeNull();
   });
 
   it('the stylesheet makes the Hub one screen with overflow hidden', () => {

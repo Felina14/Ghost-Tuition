@@ -1,4 +1,4 @@
-import { HOME_LAYER_DEPTHS } from '../constants';
+import { HOME_LAYER_DEPTHS, HOME_PARALLAX_EASE_MS } from '../constants';
 import { parallaxOffset, type Point, type Viewport } from './parallax';
 
 const ZERO: Point = { x: 0, y: 0 };
@@ -22,5 +22,17 @@ export function applyParallax(layers: readonly TransformTarget[], offsets: reado
   layers.forEach((layer, i) => {
     const o = offsets[i] ?? ZERO;
     layer.style.transform = `translate3d(${o.x}px, ${o.y}px, 0)`;
+  });
+}
+
+/**
+ * Pure. Moves each current offset part of the way to its target in `dtMs`. The result lies between the current and the target value,
+ * so when both are within the 24 px cap the eased offset is too. A bad `dtMs` leaves the offsets as they are.
+ */
+export function easeOffsets(current: readonly Point[], target: readonly Point[], dtMs: number): readonly Point[] {
+  const k = Number.isFinite(dtMs) && dtMs > 0 ? 1 - Math.exp(-dtMs / HOME_PARALLAX_EASE_MS) : 0;
+  return target.map((t, i) => {
+    const c = current[i] ?? ZERO;
+    return { x: c.x + (t.x - c.x) * k + 0, y: c.y + (t.y - c.y) * k + 0 };
   });
 }
