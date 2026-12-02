@@ -4,12 +4,13 @@ import { readCommitted } from '../game/committed';
 import type { RunCommitted } from '../game/committed';
 import { demoDone, demoStep, newDemo } from '../game/demo';
 import { readTarget } from '../game/attempt';
-import { moveFromTap } from '../game/input';
+import { isGameKey, moveFromTap } from '../game/input';
 import { runLevelOf } from '../game/levels';
 import type { RunState } from '../game/types';
 import { mountSetup } from '../setup/screen';
 import type { SetupDeps, SetupResult } from '../setup/screen';
 import { RUN_THEME_CSS, RUN_TOKENS_CSS } from '../theme';
+import { PRE_RUN_HINT, PRE_RUN_TITLE } from '../draw/constants';
 import { createRunStage } from './stage';
 import type { RunStage } from './stage';
 
@@ -19,7 +20,8 @@ export type WorkPhase = 'setup' | 'ready' | 'demo' | 'running' | 'done';
 export const DEMO_LABEL = 'Bones shows you';
 /** The run's own start button. Named apart from the lesson's generic Start control. */
 export const START_LABEL = 'Start the run';
-export const READY_TEXT = 'Ready? Press Start the run. Or press Show me to watch Bones first.';
+/** What the live region says on the start screen: the words of the canvas overlay, then the buttons. */
+export const READY_TEXT = `${PRE_RUN_TITLE} ${PRE_RUN_HINT}, or press Start the run. Press Show me to watch Bones first.`;
 
 export interface WorkDeps {
   /** Replaced in tests. */
@@ -85,6 +87,11 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
     raf: deps.raf,
     caf: deps.caf,
     onTap: ({ x }) => {
+      // On the start screen a tap on the road starts the run, as its overlay says.
+      if (phase === 'ready') {
+        beginRun();
+        return;
+      }
       if (phase !== 'running') return;
       const m = moveFromTap(x);
       if (m !== null) host.press(m === -1 ? 'ArrowLeft' : 'ArrowRight');
@@ -137,8 +144,9 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
     syncActions();
   };
 
+  /** The road between runs: the start overlay while ready, the end overlay when done. */
   const draw = (): void => {
-    if (committed) stage.show(null, [], committed.state, frameNow);
+    if (committed) stage.show(null, [], committed.state, frameNow, { phase: phase === 'done' ? 'after' : phase === 'ready' ? 'before' : 'running' });
   };
 
   const beginDemo = (): void => {
@@ -173,6 +181,10 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
     if (phase === 'ready') beginDemo();
   });
   start.addEventListener('click', beginRun);
+  // On the start screen an arrow key (or A or D) on the road starts the run too; the lesson also delivers that key to the run as its first move.
+  stage.field.element.addEventListener('keydown', (e) => {
+    if (phase === 'ready' && isGameKey(e.key)) beginRun();
+  });
 
   const screen = mountSetup(doc, setupHost, {
     ...deps.setup,
@@ -233,7 +245,10 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
           stage.show(prevRun, c.events, c.state, frameNow);
           prevRun = c.state;
         }
-        if (c.outcome !== null) setPhase('done');
+        if (c.outcome !== null) {
+          setPhase('done');
+          draw();
+        }
         return;
       }
       if (phase === 'done') {

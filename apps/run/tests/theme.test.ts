@@ -19,7 +19,7 @@ describe('Photo Run theme (task 8.5, Req 5.1)', () => {
     expect(RUN_THEME_CSS).not.toMatch(/--bones-[a-z0-9-]+\s*:/);
     expect(RUN_ACCENT_TOKEN).toBe('--bones-accent-warm');
     const accents = [...RUN_THEME_CSS.matchAll(/var\((--bones-accent[a-z-]*)\)/g)].map((m) => m[1]);
-    expect(new Set(accents)).toEqual(new Set(['--bones-accent-warm']));
+    for (const a of accents) expect(a).toBe('--bones-accent-warm');
   });
 
   it('has no animation, so nothing changes under reduced motion', () => {

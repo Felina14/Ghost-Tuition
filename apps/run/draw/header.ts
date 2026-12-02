@@ -29,14 +29,16 @@ export interface Header {
 }
 
 const STYLE = `
-.run-header{display:flex;flex-wrap:wrap;gap:var(--bones-space-3);align-items:center;max-width:960px;margin:0 auto var(--bones-space-2);padding:var(--bones-space-2) var(--bones-space-3);background:var(--bones-surface);border-radius:var(--bones-radius-md);color:var(--bones-text);font-size:1.125rem;font-weight:700}
-.run-header .hearts{color:var(--bones-danger);letter-spacing:.1em}
+.run-sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 `;
 
-/** The header above the stage: lives, score and the support level, each as text with an icon. Not a live region, so it never doubles the announcements. */
+/**
+ * The run status for screen readers: lives, score and the support level, as text. It is hidden visually (the canvas shows hearts and the
+ * score) but not hidden from assistive technology. Not a live region, so it never doubles the announcements.
+ */
 export function createHeader(doc: Document): Header {
   const el = doc.createElement('div');
-  el.className = 'run-header';
+  el.className = 'run-header run-sr-only';
   el.setAttribute('role', 'group');
   el.setAttribute('aria-label', 'Run status');
   const style = doc.createElement('style');

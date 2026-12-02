@@ -16,8 +16,8 @@ import { newRun } from '../game/step';
 import type { Cell, Row, RunLevel, RunState } from '../game/types';
 
 const assets: RunAssets = { photo: null, hero: bmp(100, 200), monster: bmp(150, 100), treasure: bmp(60, 60) };
-const palette = { bg: '#0d0b1e', line: 'LINE', flash: 'FLASH', arrow: 'ARROW', edge: 'EDGE', shadow: 'SHADOW', groundFar: 'GF', groundNear: 'GN', roadFar: 'RF', roadNear: 'RN' };
-const view = (guide: GuideKind): RunView => ({ effect: NO_EFFECT, guide, visualLane: 0, timeS: 0, reducedMotion: true });
+const palette = { bg: '#0d0b1e', line: 'LINE', flash: 'FLASH', arrow: 'ARROW', edge: 'EDGE', shadow: 'SHADOW', groundFar: 'GF', groundNear: 'GN', roadFar: 'RF', roadNear: 'RN', danger: 'DANGER', hudOutline: 'OUTLINE' };
+const view = (guide: GuideKind): RunView => ({ effect: NO_EFFECT, guide, visualLane: 0, timeS: 0, reducedMotion: true, phase: 'running', sparks: [], pops: [], hud: false });
 const W = 640;
 const H = 400;
 const stateWith = (rows: readonly Row[], level: RunLevel): RunState => ({ ...newRun(1, level), rows });

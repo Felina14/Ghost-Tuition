@@ -15,8 +15,8 @@ import { bmp, recorder } from './recorder';
 import type { Call, FakeGradient } from './recorder';
 
 const assets = (photo: ImageBitmap | null = bmp(800, 600)): RunAssets => ({ photo, hero: bmp(100, 200), monster: bmp(150, 100), treasure: bmp(60, 60) });
-const palette = { bg: '#0d0b1e', line: 'LINE', flash: 'FLASH', arrow: 'ARROW', edge: 'EDGE', shadow: 'SHADOW', groundFar: 'GF', groundNear: 'GN', roadFar: 'RF', roadNear: 'RN' };
-const view = (over: Partial<RunView> = {}): RunView => ({ effect: NO_EFFECT, guide: 'none', visualLane: 0, timeS: 0, reducedMotion: false, ...over });
+const palette = { bg: '#0d0b1e', line: 'LINE', flash: 'FLASH', arrow: 'ARROW', edge: 'EDGE', shadow: 'SHADOW', groundFar: 'GF', groundNear: 'GN', roadFar: 'RF', roadNear: 'RN', danger: 'DANGER', hudOutline: 'OUTLINE' };
+const view = (over: Partial<RunView> = {}): RunView => ({ effect: NO_EFFECT, guide: 'none', visualLane: 0, timeS: 0, reducedMotion: false, phase: 'running', sparks: [], pops: [], hud: false, ...over });
 const withRows = (rows: readonly Row[], lane: -1 | 0 | 1 = 0, over: Partial<RunState> = {}): RunState => ({ ...newRun(1, 'L1'), rows, lane, ...over });
 const W = 640;
 const H = 400;

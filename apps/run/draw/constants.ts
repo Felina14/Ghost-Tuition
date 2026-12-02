@@ -115,3 +115,54 @@ export const INVULN_BLINK_HZ = 2;
 export const INVULN_BLINK_ALPHA = 0.5;
 /** Opacity of the hero while it cannot lose a life and motion is reduced: steady instead of blinking. */
 export const INVULN_STEADY_ALPHA = 0.6;
+
+// View-only effects, the heads-up display and the overlays (photo-run-polish Req 7, 8).
+
+/** Sparks around a grabbed treasure. From the brief. */
+export const SPARK_COUNT = 14;
+/** How long a spark lives, in milliseconds. 600 ms is a quick burst, gone well before the next row at the slowest speed. */
+export const SPARK_MS = 600;
+/** How far a spark flies over its life, in pixels. 60 px spreads the burst around a treasure without reaching the next lane. */
+export const SPARK_DIST_PX = 60;
+/** Radius of one spark, in pixels. A small dot, so 14 of them read as a burst and not as a blob. */
+export const SPARK_RADIUS_PX = 3;
+/** How long a pop text lives, in milliseconds. 900 ms is long enough to read "+10 x3". */
+export const POP_MS = 900;
+/** How far a pop text rises over its life, in pixels. A clear rise in 0.9 s. Zero under reduced motion. */
+export const POP_RISE_PX = 48;
+/** Most pop texts on screen at once. Rows can come 0.57 s apart at the top speed, so pops may overlap; the oldest beyond this is dropped. */
+export const MAX_POPS = 4;
+/** Font size of a pop text, in pixels. The HUD size, so a pop reads like the score it adds to. */
+export const POP_FONT_PX = 26;
+/** Words of the hit pop. From the brief. */
+export const OUCH_TEXT = 'Ouch!';
+/** Points shown on a grab pop. The rules give TREASURE_POINTS for a treasure; the text says the same number. */
+export const POP_POINTS_TEXT = '+10';
+/** Streak from which a grab pop shows its count ("+10 x3"). From the brief. */
+export const STREAK_SHOW_FROM = 3;
+/** Font size of the heads-up text, in pixels. From the brief. */
+export const HUD_FONT_PX = 26;
+/** Width of the dark outline under the heads-up text, in pixels. From the brief: 6 px keeps bone-white text readable over any photo. */
+export const HUD_OUTLINE_PX = 6;
+/** Gap from the stage edge to the heads-up display, in pixels. The 16 px spacing token. */
+export const HUD_MARGIN_PX = 16;
+/** Size of one heart, in pixels. About the cap height of the 26 px text beside it. */
+export const HEART_PX = 26;
+/** Gap between two hearts, in pixels. */
+export const HEART_GAP_PX = 8;
+/** Width of the speed bar under the score, in pixels. Thin and short: a hint of speed, not a second score. */
+export const SPEED_BAR_W = 120;
+/** Height of the speed bar, in pixels. */
+export const SPEED_BAR_H = 6;
+/** Opacity of the dim overlay before and after a run. From the brief. */
+export const OVERLAY_ALPHA = 0.62;
+/** Font size of an overlay title, in pixels. Large display text, the size of a heading. */
+export const OVERLAY_TITLE_PX = 48;
+/** Title of the overlay before the run. From the brief. */
+export const PRE_RUN_TITLE = 'Run, monster, run!';
+/** Hint of the overlay before the run. From the brief. */
+export const PRE_RUN_HINT = 'Press an arrow key or tap to start';
+/** Title of the end overlay when lives ran out. From the brief. */
+export const CAUGHT_TITLE = 'Caught!';
+/** Title of the end overlay when the run was finished. From the brief. */
+export const MADE_IT_TITLE = 'You made it!';

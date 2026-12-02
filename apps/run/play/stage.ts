@@ -7,6 +7,10 @@ import { hitEffect, NO_EFFECT } from '../draw/effects';
 import { paintRun } from '../draw/render';
 import type { Palette, RunAssets } from '../draw/render';
 import { VISUAL_LANE_RATE } from '../draw/constants';
+import { overlayLines } from '../draw/hud';
+import type { OverlayPhase } from '../draw/render';
+import { addFx, fxAt, pruneFx, spawnGrab, spawnHit } from './pops';
+import type { FxEntry } from './pops';
 import { runToken } from '../theme';
 import { guideOf } from '../game/levels';
 import type { RunEvent, RunState } from '../game/types';
@@ -29,9 +33,10 @@ export interface RunStage {
   readonly element: HTMLElement;
   /**
    * Shows one state. `events` are what the step before it produced. In a demo (`demo: true`) there is no sound, no caption, no hit effect and no
-   * announcement of lives or score, so Bones's stretch never reads as the player's run.
+   * announcement of lives or score, and no hearts or score on the canvas, so Bones's stretch never reads as the player's run. `phase` picks the
+   * overlay: `before` (the dim start screen), `running` (none) or `after` (the end screen). Absent: `after` once the run has ended, else `running`.
    */
-  show(before: RunState | null, events: readonly RunEvent[], state: RunState, nowMs: number, opts?: { readonly demo?: boolean }): void;
+  show(before: RunState | null, events: readonly RunEvent[], state: RunState, nowMs: number, opts?: { readonly demo?: boolean; readonly phase?: OverlayPhase }): void;
   /** Shows a short visible label above the road (for example "Bones shows you"), or removes it. */
   setLabel(text: string | null): void;
   /** Says something in the live region at once. */
@@ -58,6 +63,10 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
   // The lane as drawn, eased towards the real lane. View-only: the game state never sees it.
   let visualLane = 0;
   let lastMs: number | null = null;
+  // Sparks and pop texts, and the grab streak that names them. View-only, like the eased lane.
+  let fx: readonly FxEntry[] = [];
+  let streak = 0;
+  let shownPhase: OverlayPhase | null = null;
 
   const field = createPlayfield(doc, wrap, {
     label: 'Photo Run. Dodge the monsters and grab the treasure.',
@@ -81,6 +90,8 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
       bg: field.token('bg'),
       line: field.token('bone'),
       flash: field.token('danger'),
+      danger: field.token('danger'),
+      hudOutline: runToken(read, '--run-hud-outline'),
       arrow: field.token('accent-warm'),
       edge: field.token('accent-warm'),
       font: f === 'currentColor' ? FONT_FALLBACK : f,
@@ -99,18 +110,31 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
       const demo = opts.demo === true;
       level = state.level;
       const guide = guideOf(level);
+      const phase: OverlayPhase = opts.phase ?? (state.status === 'ended' ? 'after' : 'running');
+      // The end overlay is on the canvas, which a screen reader cannot read: say its words too, with the step's own messages.
+      const endsNow = phase === 'after' && shownPhase !== 'after' && !demo;
+      shownPhase = phase;
+      if (endsNow) live.offer([overlayLines('after', state).map((w) => (/[.!?]$/.test(w) ? w : `${w}.`)).join(' ')]);
       if (!demo) {
         live.offer(messagesFor(before ?? state, events, state, guide !== 'none'));
         live.tick(nowMs);
         for (const e of events) {
           deps.sound?.play(cueFor(e));
-          if (e.kind === 'hit') hitAt = nowMs;
+          if (e.kind === 'hit') {
+            hitAt = nowMs;
+            streak = 0;
+            fx = addFx(fx, spawnHit(nowMs, state.lane));
+          } else if (e.kind === 'grab') {
+            streak += 1;
+            fx = addFx(fx, spawnGrab(streak, nowMs, state.lane));
+          }
         }
         const main = mainEvent(events);
         if (main) caption.show(cueFor(main), nowMs);
         caption.tick(nowMs);
-        if (state.status === 'ended') live.flush();
+        if (state.status === 'ended' || endsNow) live.flush();
       }
+      fx = pruneFx(fx, nowMs);
       const assets = deps.assets();
       if (assets) {
         const effect = demo || hitAt === null ? NO_EFFECT : hitEffect(nowMs - hitAt, reduced());
@@ -119,7 +143,10 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
         // Ease towards the real lane (or snap when motion is reduced), never overshooting it.
         const gap = state.lane - visualLane;
         visualLane = still || Math.abs(gap) <= VISUAL_LANE_RATE * dt ? state.lane : visualLane + Math.sign(gap) * VISUAL_LANE_RATE * dt;
-        field.paint((s, w, h) => paintRun(s, w, h, state, assets, palette(), { effect, guide, visualLane, timeS: nowMs / 1000, reducedMotion: still }));
+        field.paint((s, w, h) => {
+          const placed = fxAt(fx, nowMs, w, h, still);
+          paintRun(s, w, h, state, assets, palette(), { effect, guide, visualLane, timeS: nowMs / 1000, reducedMotion: still, phase, sparks: placed.sparks, pops: placed.pops, hud: !demo });
+        });
       }
       lastMs = nowMs;
       header.update(state);

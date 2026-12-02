@@ -73,23 +73,23 @@
     - The photo melts into the ground and never shows behind the road, the road and bands read as moving forward, the stickers are the right size and readable, the treasure glow is cheap enough on a phone, the arrow is easy to see. Report what the screen shows at 1280x720 against Req 5; do not change the layer order to suit taste.
     - _Requirements: 5, 6_
 
-- [ ] 4. View effects, canvas HUD, canvas overlays and reduced motion
-  - [ ] 4.1 Write `play/pops.ts` (sparks and pop texts, pure, view-only)
+- [x] 4. View effects, canvas HUD, canvas overlays and reduced motion
+  - [x] 4.1 Write `play/pops.ts` (sparks and pop texts, pure, view-only)
     - `popText(streak)`, `spawnGrab`, `spawnHit`, `update`; spark directions from a fixed angle table, no `Math.random`; at most 4 pops kept. Constants `SPARK_COUNT`, `SPARK_MS`, `POP_MS`, `POP_RISE_PX`, `OUCH_TEXT` with comments. It takes and returns no `RunState`.
     - _Requirements: 7.1, 7.2, 7.3_
-  - [ ] 4.2 Add the tests T19 and T20
+  - [x] 4.2 Add the tests T19 and T20
     - T19 `popText` for streaks 1, 2, 3 and 5; T20 spark count, one `Ouch!` pop in the danger colour, expiry after the lifetime, no `RunState` in the signature.
     - _Requirements: 7.2, 7.3, 7.10_
-  - [ ] 4.3 Write `draw/hud.ts`: hearts, score, speed bar, pre-run and end overlays
+  - [x] 4.3 Write `draw/hud.ts`: hearts, score, speed bar, pre-run and end overlays
     - Display font at `HUD_FONT_PX`, `HUD_OUTLINE_PX` dark `strokeText` under the fill. Filled and empty hearts differ by shape (outline only for empty). Overlay alpha `OVERLAY_ALPHA`. Texts `Run, monster, run!`, `Press an arrow key or tap to start`, `Caught!`, `You made it!` with the score. Add T21 (hearts for lives 0 to 3, right-aligned score, 26 px, 6 px outline) and T23 (before and after overlays, at most 25 canvas words at rest).
     - _Requirements: 7.4, 7.7, 7.9, 7.10_
-  - [ ] 4.4 Change `play/stage.ts`: eased `visualLane`, the streak counter, pops, the new `RunView`
+  - [x] 4.4 Change `play/stage.ts`: eased `visualLane`, the streak counter, pops, the new `RunView`
     - `visualLane` eases towards `state.lane` at `VISUAL_LANE_RATE` per second. The view-only streak counts grabs since the last hit. Hit keeps the existing shake and flash. Pass `timeS`, `reducedMotion`, `phase`, pops and sparks to `paintRun`. Nothing here is written into `RunState`.
     - _Requirements: 7.1, 7.2, 7.3_
-  - [ ] 4.5 Hide the DOM header visually and announce the overlay texts (T22)
+  - [x] 4.5 Hide the DOM header visually and announce the overlay texts (T22)
     - Visually-hidden class (clip, 1 px), not `display: none`, not `aria-hidden`. The announcer reads lives, score, result and the overlay texts on a phase change. Every prompt keeps its caption.
     - _Requirements: 7.5, 7.6, 7.8_
-  - [ ] 4.6 Implement reduced motion and add the tests T24, T25 and T26
+  - [x] 4.6 Implement reduced motion and add the tests T24, T25 and T26
     - No bob, sway, lean, sparks, shake or sliding bands; bands and dividers at a fixed phase; parallax 0; pops fade without moving; a steady dim hero while invulnerable. T24 on the call log (no `rotate`, no spark draws, equal band, divider and sway calls for different `timeS` and `distance`); T25 pops and invulnerability; T26 the Motion toggle can turn motion off but never on against the OS setting.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
   - [ ] 4.7 Check motion and feedback by playing **(needs human)**
