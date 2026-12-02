@@ -89,16 +89,16 @@
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 6.1_
 
 - [ ] 5. Controls and drawing
-  - [ ] 5.1 Write the pure input mapping and road projection
+  - [x] 5.1 Write the pure input mapping and road projection
     - Key map (ArrowLeft, `a`, `A` give -1; ArrowRight, `d`, `D` give +1; ignore `event.repeat`), left-or-right-half mapping from a pointer position and the stage box, and the `road.ts` projection (`scale`, lane x, y at depth) using `VANISH_Y_FRACTION`, `PERSPECTIVE_K` and `LANE_SPREAD`. Example tests at known values.
     - _Requirements: 4.1, 4.2, 4.4_
-  - [ ] 5.2 Wire controls through the skeleton
+  - [x] 5.2 Wire controls through the skeleton
     - Use the existing generic key and tap hooks for the stage. If the shell has no generic left-half and right-half tap hook, add a small generic helper to `skeleton/stage` with no app name and export it from `skeleton/index.ts`. Keyboard alone and touch alone both work, with no camera.
     - _Requirements: 4.1, 4.2, 4.3, 5.2_
-  - [ ] 5.3 Write the canvas painter `draw/render.ts`
+  - [x] 5.3 Write the canvas painter `draw/render.ts`
     - Draw back to front: the Photo cover-fitted at `BACKDROP_ALPHA`, the road with lane lines, Rows far to near with Stickers scaled by depth and kept white-outlined, and the Hero in its Lane. Show lives, score and the support level as text and icons in the stage header. The painter reads Stickers but `step` never does.
     - _Requirements: 4.4, 4.5, 4.6, 3.10_
-  - [ ] 5.4 Add the live region
+  - [x] 5.4 Add the live region
     - A visually hidden `aria-live="polite"` region announcing the next row's contents, lives lost, treasure grabbed and the end, rate limited by `LIVE_ANNOUNCE_MIN_MS`. Test the text for fixed rows.
     - _Requirements: 4.10_
   - [ ] 5.5 Play with the keyboard alone and with touch alone on a real phone and check the road looks right **(needs human)**

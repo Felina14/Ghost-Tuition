@@ -102,3 +102,6 @@ export type { CutRecord, FallbackReason, MaskStats, MaskVerdict, StickerResult, 
 // Choosing a still picture (photo-run Req 2): a plain file input, kept in memory, never uploaded, never the tracking camera. `showBitmap` shows a bitmap as an element without handing out a drawing context.
 export { pickStillImage, stillImageButtons, showBitmap, bitmapFromMarkup, STILL_IMAGE_ERROR_TEXT } from './stillImage/pick';
 export type { StillImageChoice, StillImageSource, StillImageButtons } from './stillImage/pick';
+// A generic playing surface (photo-run Req 4.1 to 4.4): one focusable stage with key and tap hooks, a frame loop and an output-only drawing surface. No judging, no device handle.
+export { createPlayfield } from './stage/playfield';
+export type { DrawSurface, Playfield, PlayfieldHooks, PlayfieldKey, PlayfieldOptions, PlayfieldTap } from './stage/playfield';

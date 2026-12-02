@@ -86,6 +86,9 @@ if (root) {
   } else if (import.meta.env.DEV && window.location.hash === '#/dev/run-setup') {
     // Dev-only Photo Run setup (photo-run task 2): try the picker and the three taps before the hub registration. Same guard.
     void import('../apps/run/setup/devPage').then((m) => m.mountRunSetupDev(document, root));
+  } else if (import.meta.env.DEV && window.location.hash === '#/dev/run-play') {
+    // Dev-only Photo Run play page (photo-run task 5): try the controls and the road before the lesson wiring. Same guard.
+    void import('../apps/run/play/devPage').then((m) => m.mountRunPlayDev(document, root));
   } else {
     // `/styleguide` or `#/styleguide` shows the styleguide only: no Shell, Tracker, voice client or Relay is created.
     startRouter(window, {
