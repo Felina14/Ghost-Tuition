@@ -95,6 +95,11 @@ describe('A13: the App stays inside the boundary (Req 1.9, 1.10, 4.5, 19.1, 20.1
       ['Date', j('export const now = () => new Da', 'te().getTime();'), 'Date'],
       ['Math.random', j('export const r = () => Math.ran', 'dom();'), 'Math.random'],
       ['deep skeleton import', j('import { normalise } from ', q, '../../skele', 'ton/tracker/normalise', q, ';'), 'deep'],
+      // abacus-solver S19 (Req 9.1): the modules this spec added or changed are internal too; only skeleton/index is public.
+      ['deep shell import', j('import { getAppRegistration } from ', q, '../../skele', 'ton/shell/appRegistry', q, ';'), 'deep'],
+      ['deep free-practice import', j('import { freeStep } from ', q, '../../skele', 'ton/freePractice/model', q, ';'), 'deep'],
+      ['deep sources import', j('import { sourcesText } from ', q, '../../skele', 'ton/shell/sources', q, ';'), 'deep'],
+      ['deep board import', j('import { mistakeColumnFor } from ', q, '../../skele', 'ton/board/render', q, ';'), 'deep'],
       ['another app', j('import { x } from ', q, '../sign/checker', q, ';'), 'import ../sign/checker'],
     ];
     for (const [name, code, expected] of bad) {

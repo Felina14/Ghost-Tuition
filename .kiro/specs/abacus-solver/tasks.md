@@ -171,13 +171,13 @@
     - _Requirements: 8.2, 8.4, 8.6_
 
 - [ ] 11. Final checks
-  - [ ] 11.1 Run `npm test` and `npm run build`
+  - [x] 11.1 Run `npm test` and `npm run build`
     - S1 to S19 are present and map to the requirements in design.md; the exhaustive tests finish within their timeout and fast enough for `npm test`; all fast-check properties run at least 100 cases; existing properties (P1 to P57, A1 onward) still pass; the snapshot of existing `demonstrate` output is unchanged. Nothing in the suite needs a camera, microphone, network or AWS call.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.11, 10.12_
-  - [ ] 11.2 Run the boundary check (S19)
+  - [x] 11.2 Run the boundary check (S19)
     - `/skeleton` has no App names, ids or App-specific branches in the changed files; the app files import only `skeleton/index.ts` and their own files, and use no camera, MediaPipe, audio, `WebSocket` or `/server`. A synthetic file with a deep skeleton import is flagged.
     - _Requirements: 9.1, 9.2, 9.3_
-  - [ ] 11.3 Run `npm run stats` and check Ghost Writer and Air Braille are unchanged and still hidden
+  - [x] 11.3 Run `npm run stats` and check Ghost Writer and Air Braille are unchanged and still hidden
     - _Requirements: 9.3_
   - [ ] 11.4 Full accessibility and Reduced_Motion pass **(needs human)**
     - Keyboard-only use of the Ask control, the demonstration controls (pause, repeat, Next) and the board; screen reader read-out of the captions, the verdicts and the info sheet line; `prefers-reduced-motion` and the Motion toggle for the demonstration; text contrast; every spoken prompt captioned; a visual check that the mistake outline and label are clear and that no "wrong" wording appears.
