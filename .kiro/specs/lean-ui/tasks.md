@@ -46,14 +46,14 @@
     - _Requirements: 5.6, 9.4_
   - [x] 3.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 4. Pure logic: ghost placement and movement
-  - [ ] 4.1 Write `skeleton/ambient/sprites.ts`
+- [x] 4. Pure logic: ghost placement and movement
+  - [x] 4.1 Write `skeleton/ambient/sprites.ts`
     - `Ghost`, `ghostRect` (sprite plus `AMBIENT_BOB_PX` on both sides), `staticSpots(count, bounds, keepOut, size)`, `initGhosts(count, seed, bounds, keepOut)`, `stepGhosts(ghosts, dtMs, bounds, keepOut)`. Seeded, no `Math.random`. `dt` clamped to `AMBIENT_FRAME_MS * 4`. A move that would touch a grown keep-out rect or leave the bounds is undone and that velocity axis reflected. A ghost inside a keep-out rect after a change is moved to the nearest free spot or set `visible: false`. Speed is `AMBIENT_GHOST_SPEED_PX_S`. No bat.
     - _Requirements: 5.1, 5.3, 5.4, 5.8_
-  - [ ] 4.2 Write the sprite tests (P13, P14)
+  - [x] 4.2 Write the sprite tests (P13, P14)
     - Property: for random viewports (320x480 to 1920x1080), air on and off, tray open and closed, a random dialog rect or none, random seeds and `dt` sequences (including very large ones): at the start and after every step each visible `ghostRect` intersects none of the keep-out rects (work, teacher, bubble, camera, tray, dialog) grown by `AMBIENT_KEEP_OUT_MARGIN_PX` and lies inside the viewport; the same holds right after the keep-out list is replaced; the visible count is at most `AMBIENT_GHOST_MAX` and at most the requested count; no speed exceeds `AMBIENT_MAX_SPEED_PX_S`; the same seed gives the same result. `staticSpots` returns spots inside the bounds and outside every grown keep-out rect, and fewer (down to none) when no room is free.
     - _Requirements: 5.1, 5.3, 5.4, 5.8, 9.5_
-  - [ ] 4.3 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 4.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 5. UI components: scene, frame, tray, stylesheet
   - [ ] 5.1 Write `skeleton/ui/scene.ts`
