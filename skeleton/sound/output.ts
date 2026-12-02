@@ -1,0 +1,112 @@
+import { CUE_GAIN } from '../constants';
+import { diagnostic } from '../diagnostic';
+import { CUE_TONES } from './cues';
+import type { SoundCueName } from './cues';
+
+interface ParamLike {
+  value: number;
+  setValueAtTime(value: number, time: number): unknown;
+  linearRampToValueAtTime(value: number, time: number): unknown;
+}
+interface NodeLike {
+  connect(destination: unknown): unknown;
+}
+/** The part of an AudioContext the cues use. A real `AudioContext` fits. */
+export interface AudioContextLike {
+  readonly state: string;
+  readonly currentTime: number;
+  readonly destination: unknown;
+  resume(): Promise<void>;
+  close(): Promise<void>;
+  createGain(): NodeLike & { readonly gain: ParamLike };
+  createOscillator(): NodeLike & { type: string; readonly frequency: { value: number }; start(when?: number): void; stop(when?: number): void };
+}
+
+export interface SoundOutput {
+  /** Plays a cue. Does nothing while sound is off, and never throws: a missing or blocked audio context is silence. */
+  play(name: SoundCueName): void;
+  /** Turns sound on or off. Off by default, so nothing is heard until the learner or the page's sound setting asks for it. */
+  setEnabled(on: boolean): void;
+  enabled(): boolean;
+  /** Releases the audio context. */
+  close(): void;
+}
+
+export interface SoundOutputDeps {
+  /** Makes the audio context. Called on the first `play` while sound is on, so it is made after the learner has acted, not on page load. Tests replace it. */
+  readonly makeContext?: () => AudioContextLike;
+}
+
+/** Seconds of attack and release on each tone, so a tone never clicks. */
+const EDGE_SEC = 0.01;
+
+function defaultContext(): AudioContextLike {
+  const Ctor = (globalThis as unknown as { AudioContext?: new () => AudioContextLike }).AudioContext;
+  if (!Ctor) throw new Error('no audio available');
+  return new Ctor();
+}
+
+/**
+ * Plays the sound cues with Web Audio, with no audio files (Req 4.7). Sound is off until `setEnabled(true)`. The audio context
+ * is made lazily on the first `play`, through `makeContext`, which a browser only allows after the learner has acted on the
+ * page. If it cannot be made or stays suspended, the cue is silent and the next `play` tries again. Every cue also has a
+ * caption (see `cueCaption`), so nothing depends on hearing.
+ */
+export function createSoundOutput(deps: SoundOutputDeps = {}): SoundOutput {
+  const make = deps.makeContext ?? defaultContext;
+  let on = false;
+  let ctx: AudioContextLike | null = null;
+
+  const schedule = (c: AudioContextLike, name: SoundCueName): void => {
+    const tone = CUE_TONES[name];
+    const at = c.currentTime;
+    const end = at + tone.durMs / 1000;
+    const osc = c.createOscillator();
+    const env = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = tone.freqHz;
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(CUE_GAIN, at + Math.min(EDGE_SEC, tone.durMs / 2000));
+    env.gain.linearRampToValueAtTime(0, end);
+    osc.connect(env);
+    env.connect(c.destination);
+    osc.start(at);
+    osc.stop(end + EDGE_SEC);
+  };
+
+  const release = (): void => {
+    const c = ctx;
+    ctx = null;
+    if (c) void Promise.resolve(c.close()).catch(() => undefined);
+  };
+
+  return {
+    play(name) {
+      if (!on) return;
+      try {
+        if (!ctx) ctx = make();
+        const c = ctx;
+        if (c.state === 'running') schedule(c, name);
+        else {
+          // A suspended context (the browser's autoplay rule) needs `resume`; this cue is dropped, the next one plays if it worked.
+          void Promise.resolve(c.resume()).then(
+            () => undefined,
+            () => release(),
+          );
+        }
+      } catch (error) {
+        diagnostic('sound', name, `silent: ${error instanceof Error ? error.message : String(error)}`);
+        release();
+      }
+    },
+    setEnabled(next) {
+      on = next;
+      if (!next) release();
+    },
+    enabled: () => on,
+    close() {
+      on = false;
+      release();
+    },
+  };
+}

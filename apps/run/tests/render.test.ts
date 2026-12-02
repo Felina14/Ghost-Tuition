@@ -21,7 +21,7 @@ function recorder(): { surface: DrawSurface; calls: Call[] } {
 }
 const bmp = (w: number, h: number): ImageBitmap => ({ width: w, height: h, close: () => undefined }) as unknown as ImageBitmap;
 const assets = (photo: ImageBitmap | null = bmp(800, 600)): RunAssets => ({ photo, hero: bmp(100, 200), monster: bmp(150, 100), treasure: bmp(60, 60) });
-const palette = { bg: 'BG', road: 'ROAD', line: 'LINE' };
+const palette = { bg: 'BG', road: 'ROAD', line: 'LINE', flash: 'FLASH' };
 const withRows = (rows: readonly Row[], lane: -1 | 0 | 1 = 0): RunState => ({ ...newRun(1, 'L1'), rows, lane });
 const W = 640;
 const H = 480;

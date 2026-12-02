@@ -1,3 +1,4 @@
+import { createSoundOutput } from '../../../skeleton/index';
 import { mountSetup } from '../setup/screen';
 import type { SetupResult } from '../setup/screen';
 import { mountRun } from './run';
@@ -25,7 +26,19 @@ export function mountRunPlayDev(doc: Document, root: HTMLElement): { destroy(): 
   const again = doc.createElement('button');
   again.type = 'button';
   again.textContent = 'Play again';
-  controls.append(label, doc.createTextNode(' '), again);
+  const sound = createSoundOutput();
+  const soundButton = doc.createElement('button');
+  soundButton.type = 'button';
+  const paintSound = (): void => {
+    soundButton.setAttribute('aria-pressed', String(sound.enabled()));
+    soundButton.textContent = sound.enabled() ? 'Sound: on' : 'Sound: off';
+  };
+  paintSound();
+  soundButton.addEventListener('click', () => {
+    sound.setEnabled(!sound.enabled());
+    paintSound();
+  });
+  controls.append(label, doc.createTextNode(' '), again, doc.createTextNode(' '), soundButton);
   controls.hidden = true;
   const status = doc.createElement('p');
   status.setAttribute('role', 'status');
@@ -42,6 +55,7 @@ export function mountRunPlayDev(doc: Document, root: HTMLElement): { destroy(): 
     run = mountRun(doc, playHost, {
       assets: { photo: result.photo, hero: (result.stickers[0] as SetupResult['stickers'][number]).sticker, monster: (result.stickers[1] as SetupResult['stickers'][number]).sticker, treasure: (result.stickers[2] as SetupResult['stickers'][number]).sticker },
       level: select.value as RunLevel,
+      sound,
       seed: Date.now(),
       onEnd: (s) => (status.textContent = `The run is over. Your score is ${s.score}.`),
     });
@@ -58,6 +72,7 @@ export function mountRunPlayDev(doc: Document, root: HTMLElement): { destroy(): 
   return {
     destroy: () => {
       run?.destroy();
+      sound.close();
       screen.destroy();
       root.replaceChildren();
     },

@@ -106,13 +106,13 @@
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
 - [ ] 6. Sound cues and reduced motion
-  - [ ] 6.1 Write `skeleton/sound/` with `cueCaption`, `CUE_TONES` and `createSoundOutput`
+  - [x] 6.1 Write `skeleton/sound/` with `cueCaption`, `CUE_TONES` and `createSoundOutput`
     - Four cues (`grab`, `hit`, `lane`, `end`) as short oscillator beeps with no audio files. Create the `AudioContext` lazily on the first `play` after a user gesture, through the injected `makeContext`. `setEnabled(false)` makes `play` a no-op. Export the API from `skeleton/index.ts` with no app name. Follow the existing sound or voice setting (off by default when voice is off).
     - _Requirements: 4.7, 5.2_
-  - [ ] 6.2 Write the test R19
+  - [x] 6.2 Write the test R19
     - Every cue has a non-empty caption; `play` while disabled does not create an `AudioContext`; a missing or blocked context is silent and does not throw.
     - _Requirements: 4.7, 4.9_
-  - [ ] 6.3 Show a caption for every cue and respect Motion off and `prefers-reduced-motion`
+  - [x] 6.3 Show a caption for every cue and respect Motion off and `prefers-reduced-motion`
     - Caption in the bubble or live region for each cue. When reduced or off, replace shake and flashes with a static "Ouch" label and a lives icon change, with the same rules. Add a test that no animation or flash class is applied under reduced motion.
     - _Requirements: 4.8, 4.9_
   - [ ] 6.4 Listen to the cues on a real device and check they are not harsh **(needs human)**

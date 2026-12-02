@@ -528,3 +528,8 @@ export const CROP_RADIUS_FRACTION = 0.25;
 
 /** Longest side, in pixels, of a chosen photo. 1280 is sharp enough for a backdrop on a 1280 px stage, and it bounds memory for a 12-megapixel phone photo. */
 export const PHOTO_MAX_SIDE_PX = 1280;
+
+// Sound cues (photo-run Req 4.7).
+
+/** Loudness of every sound cue, from 0 to 1. 0.15 keeps the beeps soft and never harsh, which matters for children and for headphones. */
+export const CUE_GAIN = 0.15;

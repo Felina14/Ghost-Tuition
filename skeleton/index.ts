@@ -105,3 +105,9 @@ export type { StillImageChoice, StillImageSource, StillImageButtons } from './st
 // A generic playing surface (photo-run Req 4.1 to 4.4): one focusable stage with key and tap hooks, a frame loop and an output-only drawing surface. No judging, no device handle.
 export { createPlayfield } from './stage/playfield';
 export type { DrawSurface, Playfield, PlayfieldHooks, PlayfieldKey, PlayfieldOptions, PlayfieldTap } from './stage/playfield';
+// Short sound cues made with Web Audio, each with a caption (photo-run Req 4.7, 4.9), and the page's reduced-motion setting (Req 4.8).
+export { createSoundOutput } from './sound/output';
+export { cueCaption } from './sound/cues';
+export type { SoundCueName } from './sound/cues';
+export type { SoundOutput, SoundOutputDeps, AudioContextLike } from './sound/output';
+export { isMotionReduced } from './sound/motion';

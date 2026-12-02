@@ -1,6 +1,8 @@
 import type { DrawSurface } from '../../../skeleton/index';
 import { BACKDROP_ALPHA, LANE_SPREAD } from './constants';
 import { coverRect } from './cover';
+import { NO_EFFECT } from './effects';
+import type { HitEffect } from './effects';
 import { horizonY, laneX, playerY, projectY, stickerHeight } from './road';
 import type { Cell, Row, RunState } from '../game/types';
 
@@ -17,6 +19,8 @@ export interface Palette {
   readonly bg: string;
   readonly road: string;
   readonly line: string;
+  /** The colour of the hit flash. */
+  readonly flash: string;
 }
 
 /** Draws one sticker standing on the road at depth `z` in `lane`, keeping its shape. */
@@ -31,10 +35,11 @@ const stickerFor = (cell: Cell, a: RunAssets): ImageBitmap | null => (cell === '
 /**
  * Paints the run, back to front (Req 4.4, 4.5): the photo (cover-fitted and dimmed), the road with its lane lines, the rows
  * from far to near with their stickers scaled by depth, then the hero in its lane. The stickers keep their white outline
- * because the outline is part of the sticker picture. Output only: it reads the state and never returns anything.
+ * because the outline is part of the sticker picture. A hit may add a shake and a flash (`effect`, empty under reduced motion). Output only: it reads the state and never returns anything.
  */
-export function paintRun(s: DrawSurface, w: number, h: number, state: RunState, a: RunAssets, p: Palette): void {
+export function paintRun(s: DrawSurface, w: number, h: number, state: RunState, a: RunAssets, p: Palette, effect: HitEffect = NO_EFFECT): void {
   s.save();
+  if (effect.shakeX !== 0 || effect.shakeY !== 0) s.translate(effect.shakeX, effect.shakeY);
   s.fillStyle = p.bg;
   s.fillRect(0, 0, w, h);
   if (a.photo) {
@@ -78,5 +83,11 @@ export function paintRun(s: DrawSurface, w: number, h: number, state: RunState, 
     });
   }
   drawSticker(s, a.hero, state.lane, 0, w, h);
+  if (effect.flash > 0) {
+    s.globalAlpha = effect.flash;
+    s.fillStyle = p.flash;
+    s.fillRect(0, 0, w, h);
+    s.globalAlpha = 1;
+  }
   s.restore();
 }

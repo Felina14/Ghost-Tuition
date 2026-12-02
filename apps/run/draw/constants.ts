@@ -16,3 +16,14 @@ export const STICKER_HEIGHT_FRACTION = 0.26;
 export const LIVE_ANNOUNCE_MIN_MS = 1500;
 /** Most messages joined into one announcement. Keeps a held-back announcement short enough to follow. */
 export const LIVE_MAX_JOINED = 3;
+
+// Hit feedback and captions (photo-run Req 4.8, 4.9).
+
+/** How long the hit shake and flash last, in milliseconds. 400 ms is long enough to notice and short enough that two hits (at least 0.57 s apart) never overlap, so a flash never repeats faster than 3 per second. */
+export const HIT_EFFECT_MS = 400;
+/** Largest shake of the stage, in CSS pixels. 8 px is a clear nudge without hiding the lanes. Zero when motion is reduced. */
+export const SHAKE_PX = 8;
+/** Strongest opacity of the single hit flash. 0.35 is visible against any photo and still lets the road show through. Zero when motion is reduced. */
+export const FLASH_ALPHA = 0.35;
+/** How long a caption stays on screen, in milliseconds. About a second and a half is enough to read two or three words. */
+export const CAPTION_MS = 1500;

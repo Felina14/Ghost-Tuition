@@ -1,5 +1,7 @@
-import { createPlayfield } from '../../../skeleton/index';
-import type { Playfield } from '../../../skeleton/index';
+import { createPlayfield, isMotionReduced } from '../../../skeleton/index';
+import type { Playfield, SoundOutput } from '../../../skeleton/index';
+import { createCaption, cueFor, mainEvent } from '../draw/caption';
+import { hitEffect, NO_EFFECT } from '../draw/effects';
 import { createHeader } from '../draw/header';
 import { createAnnouncer, messagesFor } from '../draw/live';
 import { paintRun } from '../draw/render';
@@ -13,6 +15,10 @@ export interface RunDeps {
   readonly assets: RunAssets;
   readonly level: RunLevel;
   readonly seed: number;
+  /** Plays a cue for each game event. Off until the sound setting turns it on. Every cue also shows a caption, with or without sound. */
+  readonly sound?: SoundOutput;
+  /** True when motion should be left out. Defaults to the page's setting (reduced motion or Motion off). */
+  readonly reducedMotion?: () => boolean;
   /** Called once when the run ends (lives reached 0). */
   readonly onEnd?: (state: RunState) => void;
   /** Frame scheduler, replaced in tests. */
@@ -40,6 +46,11 @@ export function mountRun(doc: Document, root: HTMLElement, deps: RunDeps): RunSc
   root.append(wrap);
   const header = createHeader(doc);
   const live = createAnnouncer(doc);
+  const caption = createCaption(doc);
+  const reduced = deps.reducedMotion ?? (() => isMotionReduced(doc));
+  /** When the last hit happened, in frame time, or null. */
+  let hitAt: number | null = null;
+  let frameNow = 0;
   let state = newRun(deps.seed, deps.level);
   let pending: Move | null = null;
   let ended = false;
@@ -61,23 +72,34 @@ export function mountRun(doc: Document, root: HTMLElement, deps: RunDeps): RunSc
       },
     },
   });
+  wrap.prepend(caption.element);
   wrap.prepend(header.element);
   wrap.append(live.element);
 
-  const palette = () => ({ bg: field.token('bg'), road: field.token('bg-2'), line: field.token('bone') });
+  const palette = () => ({ bg: field.token('bg'), road: field.token('bg-2'), line: field.token('bone'), flash: field.token('danger') });
   const draw = (): void => {
-    field.paint((s, w, h) => paintRun(s, w, h, state, deps.assets, palette()));
+    const effect = hitAt === null ? NO_EFFECT : hitEffect(frameNow - hitAt, reduced());
+    field.paint((s, w, h) => paintRun(s, w, h, state, deps.assets, palette(), effect));
     header.update(state);
   };
 
   field.start((dt, now) => {
     if (ended) return;
+    frameNow = now;
     const before = state;
     const r = step(state, { lane: pending ?? 0 }, dt);
     pending = null;
     state = r.state;
     live.offer(messagesFor(before, r.events, state));
     live.tick(now);
+    // Every event has a cue, and every cue a caption (Req 4.9), whether or not sound is on.
+    for (const e of r.events) {
+      deps.sound?.play(cueFor(e));
+      if (e.kind === 'hit') hitAt = now;
+    }
+    const main = mainEvent(r.events);
+    if (main) caption.show(cueFor(main), now);
+    caption.tick(now);
     draw();
     if (state.status === 'ended') {
       ended = true;

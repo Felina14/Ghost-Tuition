@@ -359,4 +359,12 @@ describe('constants', () => {
     const i = lines.findIndex((l) => l.startsWith('export const PHOTO_MAX_SIDE_PX'));
     expect((lines[i - 1] ?? '').startsWith('/**') && (lines[i - 1] ?? '').length > 60).toBe(true);
   });
+  it('has the sound cue loudness with a rationale comment (photo-run Req 4.7)', () => {
+    expect(c.CUE_GAIN).toBe(0.15);
+    expect(c.CUE_GAIN).toBeGreaterThan(0);
+    expect(c.CUE_GAIN).toBeLessThanOrEqual(0.3);
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const i = lines.findIndex((l) => l.startsWith('export const CUE_GAIN'));
+    expect((lines[i - 1] ?? '').startsWith('/**') && (lines[i - 1] ?? '').length > 60).toBe(true);
+  });
 });
