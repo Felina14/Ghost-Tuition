@@ -4,12 +4,15 @@
 import { registerApp } from '../../skeleton/index';
 import { interpreter } from './checker';
 import { mountWork } from './play/work';
+import { recapGenerator } from './recap';
 import { noticeFor, onAppEvent } from './rules';
 
 registerApp('run', {
   interpreter,
   onAppEvent: (event, item) => onAppEvent(event, item),
   noticeFor: (event, item) => noticeFor(event, item),
+  // The end-of-lesson recap: the runs finished and the runs to try again, with why (Req 5.6).
+  recap: recapGenerator,
   stageArt: { mountWork: (host) => mountWork(host) },
   // The game needs no camera and no microphone: keys and taps are enough (Req 4.3).
   nonCameraPath: true,

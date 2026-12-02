@@ -9,6 +9,7 @@ import { runLevelOf } from '../game/levels';
 import type { RunState } from '../game/types';
 import { mountSetup } from '../setup/screen';
 import type { SetupDeps, SetupResult } from '../setup/screen';
+import { RUN_THEME_CSS } from '../theme';
 import { createRunStage } from './stage';
 import type { RunStage } from './stage';
 
@@ -54,7 +55,7 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
   const root = doc.createElement('div');
   root.className = 'run-work';
   const style = doc.createElement('style');
-  style.textContent = STYLE;
+  style.textContent = RUN_THEME_CSS + STYLE;
   const setupHost = doc.createElement('div');
   const stageHost = doc.createElement('div');
   stageHost.hidden = true;

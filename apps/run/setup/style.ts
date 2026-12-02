@@ -6,6 +6,7 @@ export const SETUP_STYLE = `
 .run-setup .privacy{color:var(--bones-text-muted);margin:0}
 .run-setup button{min-height:var(--bones-control-height);padding:0 var(--bones-space-4);border-radius:var(--bones-radius-pill);border:2px solid var(--bones-bone);background:transparent;color:var(--bones-bone);font:inherit;font-weight:700;cursor:pointer;margin:0 var(--bones-space-2) var(--bones-space-2) 0;transition:transform .12s}
 .run-setup button:hover:not(:disabled){transform:translateY(-2px)}
+@media (prefers-reduced-motion: reduce){.run-setup button{transition:none}}
 .run-setup button:disabled{border-color:var(--bones-border-control);color:var(--bones-text-muted);cursor:not-allowed}
 .run-setup .still-image-picker button:first-child{background:var(--bones-accent-warm);border-color:var(--bones-accent-warm);color:var(--bones-on-warm)}
 .run-setup button:focus-visible,.run-setup .stage:focus-visible{outline:var(--bones-focus-width) solid var(--bones-focus-color);outline-offset:var(--bones-focus-offset)}
@@ -20,7 +21,7 @@ export const SETUP_STYLE = `
 .run-setup .stage:focus-visible .cross,.run-setup .stage.keyboard .cross{display:block}
 .run-setup .tray{list-style:none;display:flex;flex-wrap:wrap;gap:var(--bones-space-3);padding:0;margin:var(--bones-space-3) 0}
 .run-setup .tray li{background:var(--bones-surface);border-radius:var(--bones-radius-md);padding:var(--bones-space-3);box-shadow:var(--bones-shadow-soft);max-width:100%}
-.run-setup .tray canvas{display:block;max-width:100%;height:96px;width:auto;margin-bottom:var(--bones-space-2);background-image:linear-gradient(45deg,#555 25%,transparent 25%,transparent 75%,#555 75%),linear-gradient(45deg,#555 25%,transparent 25%,transparent 75%,#555 75%);background-size:16px 16px;background-position:0 0,8px 8px;background-color:#777;border-radius:var(--bones-radius-sm)}
+.run-setup .tray canvas{display:block;max-width:100%;height:96px;width:auto;margin-bottom:var(--bones-space-2);background-image:linear-gradient(45deg,var(--bones-border) 25%,transparent 25%,transparent 75%,var(--bones-border) 75%),linear-gradient(45deg,var(--bones-border) 25%,transparent 25%,transparent 75%,var(--bones-border) 75%);background-size:16px 16px;background-position:0 0,8px 8px;background-color:var(--bones-text-muted);border-radius:var(--bones-radius-sm)}
 .run-setup .tools-panel{background:var(--bones-surface);border-radius:var(--bones-radius-md);padding:var(--bones-space-3);margin-top:var(--bones-space-2)}
 .run-setup .scenes{list-style:none;display:flex;flex-wrap:wrap;gap:var(--bones-space-3);padding:0;margin:0 0 var(--bones-space-3)}
 .run-setup .scenes li{flex:1 1 200px;max-width:300px}

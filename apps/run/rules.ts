@@ -2,6 +2,7 @@
 // structured event, never from a model.
 import type { AppEvent, CheckResult, Item, JsonObject, JsonValue } from '../../skeleton/index';
 import { CLEAN_MAX_HITS } from './game/constants';
+import { attemptOfPayload, starsForRun, starsText } from './game/stars';
 
 const UNCERTAIN: CheckResult = { status: 'uncertain' };
 const num = (v: JsonValue | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -25,12 +26,14 @@ export function onAppEvent(event: AppEvent, _item: Item | null): CheckResult {
   return UNCERTAIN;
 }
 
-/** The extra line the coach says for a finished run: how it went, in plain numbers. Output only. */
+/** The extra line the coach says for a finished run: how it went, in plain numbers, and the stars it earned (Req 5.6). Output only. */
 export function noticeFor(event: AppEvent, _item: Item | null): string | null {
   const hits = num(event.payload['hits']);
   const score = num(event.payload['score']);
   if (hits === null || score === null) return null;
-  if (event.type === 'run_clean') return `Clean run! ${plural(hits, 'hit', 'hits')} and a score of ${score}.`;
-  if (event.type === 'run_failed') return `Your score was ${score}.`;
+  const attempt = attemptOfPayload(event.payload);
+  const stars = attempt === null ? '' : ` ${starsText(starsForRun(attempt))}.`;
+  if (event.type === 'run_clean') return `Clean run! ${plural(hits, 'hit', 'hits')} and a score of ${score}.${stars}`;
+  if (event.type === 'run_failed') return `Your score was ${score}.${stars}`;
   return null;
 }

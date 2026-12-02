@@ -139,20 +139,20 @@
     - Confirm the glowing arrow, the faint arrow, no arrow, and the faster L4 with two monsters, and that Bones's demo reads clearly.
     - _Requirements: 5.3, 5.5_
 
-- [ ] 8. Recap, info sheet and hub registration
-  - [ ] 8.1 Write `starsForRun` and the test R15
+- [x] 8. Recap, info sheet and hub registration
+  - [x] 8.1 Write `starsForRun` and the test R15
     - 3 stars for the goal reached with no hits, 2 with up to `CLEAN_MAX_HITS`, 1 for reaching the goal otherwise, 0 if the run ended at 0 lives. The property test checks the range 0..3, non-decreasing as hits fall, and 0 at 0 lives.
     - _Requirements: 5.6_
-  - [ ] 8.2 Connect the run result to the existing recap
+  - [x] 8.2 Connect the run result to the existing recap
     - Pass the stars and the "items to revisit" through the existing recap with no new recap code in the skeleton.
     - _Requirements: 5.6_
-  - [ ] 8.3 Write the info sheet text in `lesson.json`
+  - [x] 8.3 Write the info sheet text in `lesson.json`
     - Three plain sentences: the photo stays on the device and is never uploaded; Photo Run is a game and a practice companion; the cut-out is automatic and may be rough, in which case a rounded crop is used.
     - _Requirements: 5.10, 2.7_
-  - [ ] 8.4 Register the app so it appears on the hub after Phantom Abacus
+  - [x] 8.4 Register the app so it appears on the hub after Phantom Abacus
     - Register through the existing app discovery. Add a registry test for the order (Phantom Abacus, then Photo Run), that the hidden apps are absent, and that the hub shows no app UI.
     - _Requirements: 5.9_
-  - [ ] 8.5 Add the theme in `apps/run/theme.ts`
+  - [x] 8.5 Add the theme in `apps/run/theme.ts`
     - Dark background, bone-white characters, `--accent-warm` only as the app accent. No hard-coded colours, radii or fonts.
     - _Requirements: 5.1_
 

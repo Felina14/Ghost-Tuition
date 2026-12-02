@@ -10,6 +10,7 @@
     "touch"
   ],
   "coach": "bones",
+  "infoSheet": "Your photo stays on this device and is never uploaded. Photo Run is a game and a practice companion, not a replacement for teachers. The cut-out is automatic and may be rough; when it does not work, Photo Run uses a rounded crop of your picture instead.",
   "keyHints": [
     "Left arrow or A: move one lane left.",
     "Right arrow or D: move one lane right.",
@@ -29,7 +30,9 @@
   ],
   "initialSupport": "L1",
   "lessonNotes": [
-    "A practice companion, not a replacement for teachers."
+    "A practice companion, not a replacement for teachers.",
+    "Your photo stays on this device and is never uploaded.",
+    "The cut-out is automatic and may be rough; then a rounded crop is used."
   ],
   "items": [
     {
