@@ -349,7 +349,15 @@ describe('constants', () => {
       const doc = lines[i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 60, line).toBe(true);
     }
-    expect(count).toBe(10);
+    expect(count).toBe(13);
+  });
+
+  it('has the mask clean-up constants with documented values and ranges (photo-run-polish Req 9.2, 9.3)', () => {
+    expect([c.MASK_SMOOTH_RADIUS_PX, c.MASK_HOLE_FILL_MAX_PX, c.MASK_CLEAN_MAX_PASSES]).toEqual([1, 24, 4]);
+    expect(Number.isInteger(c.MASK_SMOOTH_RADIUS_PX) && c.MASK_SMOOTH_RADIUS_PX >= 1).toBe(true);
+    // A filled hole stays far smaller than the smallest mask that is kept (MASK_MIN_COVERAGE of a 512 px cut).
+    expect(c.MASK_HOLE_FILL_MAX_PX).toBeLessThan(c.MASK_MIN_COVERAGE * c.CUT_MAX_SIDE_PX * c.CUT_MAX_SIDE_PX);
+    expect(c.MASK_CLEAN_MAX_PASSES).toBeGreaterThan(1);
   });
 
   it('has the photo size limit with a rationale comment (photo-run Req 2.2)', () => {

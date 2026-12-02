@@ -100,6 +100,8 @@ export type { DemoSurface, StageArt, UnitRect, WorkHost, WorkState, WorkView } f
 // Tap-to-cut on a still image (photo-run Req 1): a white-outlined sticker, with a rounded crop when a cut fails. Runs in the browser; nothing is uploaded.
 export { cutSticker, closeCutter } from './cutout/sticker';
 export { maskVerdict, maskCoverage } from './cutout/verdict';
+export { cleanBits, cleanMask, maskToBits } from './cutout/clean';
+export type { Bits, CleanOptions } from './cutout/clean';
 export type { CutRecord, FallbackReason, MaskStats, MaskVerdict, StickerResult, TapPoint } from './cutout/types';
 // Choosing a still picture (photo-run Req 2): a plain file input, kept in memory, never uploaded, never the tracking camera. `showBitmap` shows a bitmap as an element without handing out a drawing context.
 export { pickStillImage, stillImageButtons, showBitmap, bitmapFromMarkup, STILL_IMAGE_ERROR_TEXT } from './stillImage/pick';

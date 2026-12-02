@@ -558,6 +558,12 @@ export const MASK_PIXEL_THRESHOLD = 0.5;
 export const MASK_MIN_COVERAGE = 0.01;
 /** A mask covering more than this share means the model took the background or the whole scene, so a sticker would just be the photo. 85% still allows a close-up subject that fills much of the frame. */
 export const MASK_MAX_COVERAGE = 0.85;
+/** Mask clean-up (photo-run-polish Req 9): radius of the smoothing step, in mask pixels: a (2r+1) square opened then closed. 1 (a 3 by 3 square) removes hairs and specks of 1 to 2 px without eating a 20 px object, and the mask grid is the segmenter's own (about 512 px), so 1 px is a small share. */
+export const MASK_SMOOTH_RADIUS_PX = 1;
+/** Largest hole that is filled, in mask pixels: an enclosed gap of fewer pixels than this becomes part of the cut-out. 24 is about a 5 by 5 gap (a button or a highlight on a toy), far smaller than a real gap such as the space inside a handle. */
+export const MASK_HOLE_FILL_MAX_PX = 24;
+/** Most clean-up passes before giving up. Masks settle in 1 or 2 passes; 4 bounds the work and turns a mask that keeps changing into a clear failure (a rounded crop) instead of a loop. */
+export const MASK_CLEAN_MAX_PASSES = 4;
 /** Longest side, in pixels, of the image the segmenter sees. Not far above the model's own input size (the magic-touch model works near 512 px), and small enough for a low-end phone to cut in about a second. */
 export const CUT_MAX_SIDE_PX = 512;
 /** Longest side, in pixels, of a finished sticker without its outline. A sticker is drawn at most about 200 px tall on the near end of the road, so 256 stays sharp and keeps three bitmaps small. */

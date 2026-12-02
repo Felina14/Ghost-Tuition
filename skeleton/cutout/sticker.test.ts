@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CUT_MAX_SIDE_PX, MASK_MAX_COVERAGE, MASK_MIN_COVERAGE, STICKER_MAX_SIDE_PX, STICKER_PAD_PX } from '../constants';
 import { setDiagnosticSink } from '../diagnostic';
+import { cleanMask, countOn } from './clean';
 import { cutSticker } from './sticker';
 import type { CutIO, MaskData, RgbaImage, SegmenterLike } from './types';
 
@@ -44,10 +45,28 @@ describe('cutSticker (R20)', () => {
     expect(r.record.reason).toBe('failure');
   });
 
-  it('falls back with reason tiny for an all-zero mask, and keeps the rejected mask for the check page', async () => {
+  it('falls back with reason failure for an all-zero mask, which cleans to nothing (photo-run-polish Req 9.7), and keeps the rejected mask for the check page', async () => {
     const r = await cutSticker({} as TexImageSource, { x: 0.5, y: 0.5 }, { io, segmenter: seg(blob(0)) });
-    expect(r.record).toEqual({ usedFallback: true, reason: 'tiny', maskCoverage: 0 });
+    expect(r.record).toEqual({ usedFallback: true, reason: 'failure', maskCoverage: null });
     expect(r.mask?.width).toBe(W);
+  });
+
+  it('T27: a mask that cleans to nothing (only one-pixel specks) falls back with reason failure', async () => {
+    const specks: MaskData = { width: W, height: H, values: Array.from({ length: W * H }, (_, i) => (i % 7 === 0 && Math.floor(i / W) % 3 === 0 ? 1 : 0)) };
+    const r = await cutSticker({} as TexImageSource, { x: 0.5, y: 0.5 }, { io, segmenter: seg(specks) });
+    expect(r.record).toEqual({ usedFallback: true, reason: 'failure', maskCoverage: null });
+  });
+
+  it('cuts only the cleaned region: a far fragment is not in the sticker', async () => {
+    const values = Array.from({ length: W * H }, (_, i) => {
+      const x = i % W;
+      const y = Math.floor(i / W);
+      return (x >= 10 && x < 40 && y >= 10 && y < 40) || (x >= 80 && x < 90 && y >= 60 && y < 70) ? 1 : 0;
+    });
+    const r = await cutSticker({} as TexImageSource, { x: 0.25, y: 0.3 }, { io, segmenter: seg({ width: W, height: H, values }) });
+    expect(r.record.usedFallback).toBe(false);
+    expect(r.record.maskCoverage).toBe(900 / (W * H));
+    expect(r.sticker.width).toBe(30 + 2 * STICKER_PAD_PX);
   });
 
   it('falls back with reason whole_photo for an all-one mask', async () => {
@@ -63,14 +82,15 @@ describe('cutSticker (R20)', () => {
     expect(r.sticker.height).toBe(20 + 2 * STICKER_PAD_PX);
   });
 
-  it('chooses by coverage for any blob size: mask only between the thresholds', async () => {
+  it('chooses by the cleaned coverage for any blob size: mask only between the thresholds', async () => {
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 0, max: W * H }), async (n) => {
         const r = await cutSticker({} as TexImageSource, { x: 0.5, y: 0.5 }, { io, segmenter: seg(blob(n)) });
-        const c = n / (W * H);
-        const expectMask = c >= MASK_MIN_COVERAGE && c <= MASK_MAX_COVERAGE;
+        const cleaned = countOn(cleanMask(blob(n), { x: 0.5, y: 0.5 }));
+        const c = cleaned / (W * H);
+        const expectMask = cleaned > 0 && c >= MASK_MIN_COVERAGE && c <= MASK_MAX_COVERAGE;
         expect(r.record.usedFallback).toBe(!expectMask);
-        expect(r.record.maskCoverage).toBe(c);
+        expect(r.record.maskCoverage).toBe(cleaned > 0 ? c : null);
         expect(Math.max(r.sticker.width, r.sticker.height)).toBeLessThanOrEqual(STICKER_MAX_SIDE_PX + 2 * STICKER_PAD_PX);
       }),
     );

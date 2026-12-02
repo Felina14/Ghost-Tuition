@@ -33,7 +33,9 @@ const paths = (doc: Doc): string[] => {
 
 // Text that is valid in a field: non-empty after trimming, at most the limit.
 const text = fc.string({ minLength: 1, maxLength: 60 }).filter((s) => s.trim().length > 0);
-const host = fc.stringMatching(/^[a-z][a-z0-9-]{0,10}\.(org|com|net)$/);
+// A host the URL parser accepts. A label starting with "xn--" is Punycode (an IDNA A-label) and must decode, so `xn--.net` is not an address at all;
+// those are left out here and checked as a rejection below.
+const host = fc.stringMatching(/^[a-z][a-z0-9-]{0,10}\.(org|com|net)$/).filter((h) => !h.startsWith('xn--'));
 const url = fc.tuple(host, fc.stringMatching(/^[a-z0-9/_-]{0,20}$/)).map(([h, p]) => `https://${h}/${p}`);
 const entry: fc.Arbitrary<SourceEntry> = fc.record({ title: text, author: text, publisher: text, year: text, url, note: text }, { requiredKeys: ['title'] });
 
@@ -68,6 +70,10 @@ describe('sources: parse and print (S16, Req 7.1 to 7.4)', () => {
     const keys = Object.keys(printed);
     expect(keys.indexOf('sources')).toBe(keys.indexOf('lessonNotes') + 1);
     expect(Object.keys((printed['sources'] as Doc[])[0] as Doc)).toEqual(['title', 'author', 'publisher', 'year', 'url', 'note']);
+  });
+
+  it('rejects a url whose host is not valid Punycode, such as https://xn--.net/', () => {
+    expect(paths({ ...base(), sources: [{ title: 't', url: 'https://xn--.net/' }] })).toEqual(['sources[0].url']);
   });
 
   it('round trips: printing then parsing a valid manifest with sources gives an equal manifest, in the same order', () => {

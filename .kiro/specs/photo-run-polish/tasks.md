@@ -96,20 +96,20 @@
     - Sparks, pops, `Ouch!`, shake and flash feel right and stay under 3 flashes a second; with the OS "reduce motion" setting on, nothing moves except the rows. Report what the screen shows at 1280x720: playfield fills most of the screen, hearts top left, score top right, speed bar under it, and what must NOT appear (a DOM header, a grey panel).
     - _Requirements: 7, 8_
 
-- [ ] 5. Mask clean-up (pure, `/skeleton`)
-  - [ ] 5.1 Add the mask constants to `skeleton/constants.ts`
+- [x] 5. Mask clean-up (pure, `/skeleton`)
+  - [x] 5.1 Add the mask constants to `skeleton/constants.ts`
     - `MASK_SMOOTH_RADIUS_PX` 1, `MASK_HOLE_FILL_MAX_PX` 24, `MASK_CLEAN_MAX_PASSES` 4, each with its rationale comment, and extend `constants.test.ts`.
     - _Requirements: 9.2, 9.3_
-  - [ ] 5.2 Write `skeleton/cutout/clean.ts` (`Bits`, `cleanBits`, `cleanMask`)
+  - [x] 5.2 Write `skeleton/cutout/clean.ts` (`Bits`, `cleanBits`, `cleanMask`)
     - Pass: keep the 4-connected region under the tap or the nearest one (ties to the lower row-major index), open, close, keep the region again, fill off regions that do not touch the border and are smaller than `MASK_HOLE_FILL_MAX_PX`. Repeat until nothing changes; if not settled in `MASK_CLEAN_MAX_PASSES`, return the empty result. Pure, no DOM. Export through `skeleton/index.ts`.
     - _Requirements: 9.1, 9.2, 9.4_
-  - [ ] 5.3 Write the property tests P4, P5, P6 and P7
+  - [x] 5.3 Write the property tests P4, P5, P6 and P7
     - Random grids 6 by 6 to 24 by 24 and random taps. P4 one region containing the tap, or nearest to it when the tap is outside the mask; P5 no small hole left; P6 idempotent; P7 no new region (every on pixel within `MASK_SMOOTH_RADIUS_PX + 1` of an input pixel or a filled hole) and an empty input gives an empty result. Use a separate flood fill written in the test as the reference, not the implementation.
     - _Requirements: 9.5_
-  - [ ] 5.4 Add the synthetic example tests (T27)
+  - [x] 5.4 Add the synthetic example tests (T27)
     - Fragments dropped, a small hole filled, a large hole kept, an empty cleaned mask makes `cutSticker` return `failure`.
     - _Requirements: 9.6, 9.7_
-  - [ ] 5.5 Run the cleaner inside `cutSticker` before the verdict
+  - [x] 5.5 Run the cleaner inside `cutSticker` before the verdict
     - Segmenter mask -> `cleanMask` -> shape -> verdict -> sticker from the cleaned plane. A throw or an empty cleaned mask is `failure`. Update `sticker.test.ts`.
     - _Requirements: 9.1, 9.7_
 
