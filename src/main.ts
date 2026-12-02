@@ -1,4 +1,5 @@
 import '../skeleton/avatar/base.css';
+import '../skeleton/ui/lean.css';
 import { createBrowserCameraSource, createVideoFrameScheduler } from '../skeleton/tracker/camera';
 import { createMediaPipeFactory } from '../skeleton/tracker/landmarkers';
 import { resolveModelUrls } from '../skeleton/tracker/config';

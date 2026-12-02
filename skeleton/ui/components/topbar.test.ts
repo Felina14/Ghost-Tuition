@@ -65,10 +65,10 @@ describe('top bar', () => {
   it('controls that do not apply are left out, not hidden', () => {
     fc.assert(
       fc.property(fc.subarray(['voice', 'captions', 'pause', 'back'] as const), (ids) => {
-        const t = topBar(document, { appName: 'Sample', controls: all().filter((c) => ids.includes(c.id)) });
+        const t = topBar(document, { appName: 'Sample', controls: all().filter((c) => (ids as readonly BarControlId[]).includes(c.id)) });
         expect([...t.element.querySelectorAll('button')].map((b) => b.dataset['control'])).toEqual(ids);
         for (const b of t.element.querySelectorAll('button')) expect(b.hidden).toBe(false);
-        for (const id of ['voice', 'captions', 'pause', 'back'] as const) expect(t.control(id) === undefined).toBe(!ids.includes(id));
+        for (const id of ['voice', 'captions', 'pause', 'back'] as const) expect(t.control(id) === undefined).toBe(!(ids as readonly BarControlId[]).includes(id));
       }),
     );
   });

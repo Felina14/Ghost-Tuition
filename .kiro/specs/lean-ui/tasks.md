@@ -55,28 +55,28 @@
     - _Requirements: 5.1, 5.3, 5.4, 5.8, 9.5_
   - [x] 4.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 5. UI components: scene, frame, tray, stylesheet
-  - [ ] 5.1 Write `skeleton/ui/scene.ts`
+- [x] 5. UI components: scene, frame, tray, stylesheet
+  - [x] 5.1 Write `skeleton/ui/scene.ts`
     - `sceneSvg(doc)`: one inline SVG with a moon, two hill silhouettes and two fog bands, token fills only, `aria-hidden="true"`, no bat, no graveyard, no stars layer.
     - Test (P5): it is an `svg`, `aria-hidden`, contains a moon, hills and fog elements, and has no literal colour in any `fill` or `stroke`.
     - _Requirements: 1.7_
-  - [ ] 5.2 Write `skeleton/ui/components/leanFrame.ts`
+  - [x] 5.2 Write `skeleton/ui/components/leanFrame.ts`
     - `leanFrame(doc, { view })` with the slots `bar`, `work`, `teacher`, `bubble`, `action`, `camera`, `tray`, `setWide`, `setPrimary(button)`. DOM order is the tab order: bar, work, bubble, action, tray toggle, then the camera slot. The bubble slot is `aria-live="polite"`. `setPrimary` leaves exactly one primary button in the action slot. A `ResizeObserver` (or a `resize` listener) calls `setWide` from `STAGE_WIDE_MIN_PX`.
     - _Requirements: 3.3 to 3.7, 7.1, 7.2_
-  - [ ] 5.3 Write `skeleton/ui/components/toolsTray.ts`
+  - [x] 5.3 Write `skeleton/ui/components/toolsTray.ts`
     - `toggle` (`aria-expanded`, `aria-controls`, icon change), `panel` (`role="region"`, hidden when collapsed), `add(id, el, disabledReason?)`, `open`, `close`, `isOpen`. Collapsed by default. Esc closes and returns focus to the toggle. An unavailable tool stays in the tray, disabled, with a text reason. The panel is an overlay, never in flow, with its own internal scroll, no backdrop and no focus trap.
     - _Requirements: 3.7, 3.8, 7.1_
-  - [ ] 5.4 Add the `motion` and `tools` ids to `BarControlId` in `topbar.ts`
+  - [x] 5.4 Add the `motion` and `tools` ids to `BarControlId` in `topbar.ts`
     - Generic ids only, in the fixed control order. The Motion control uses `aria-pressed` and an icon change, with the text "Motion on" / "Motion off", and the text "Motion is off because your device asks for less motion" under reduced motion. Existing top bar tests keep passing.
     - _Requirements: 5.6, 7.3_
-  - [ ] 5.5 Write `skeleton/ui/lean.css`
+  - [x] 5.5 Write `skeleton/ui/lean.css`
     - Tokens only, no literal colours. `.bones-lean` is `display: grid; height: 100dvh; overflow: hidden` with named areas and `minmax(0, 1fr)` tracks so the work shrinks to fit; the beside/below switch at the `STAGE_WIDE_MIN_PX` breakpoint; the Corner_Camera slot with size from CSS variables set from `leanLayout().camera`; the tray overlay positions; buttons 56px (primary) and 44px (others); `:focus-visible` ring; ghost sprites and fog animated only under `html[data-motion="on"]` with periods of 3 s or more; static otherwise.
     - Stylesheet test (P10, P12, P14), parsing the file as text like `components.css.test.ts`: `100dvh`, `overflow: hidden` on `.bones-lean`, a `:focus-visible` rule, no literal colours, the breakpoint equals `STAGE_WIDE_MIN_PX`, the pad equals `LEAN_PAD_PX`, no `animation` or `transition` on `.bones-ambient *` or the fog outside the `data-motion="on"` selector, no loop period under 3 s, minimum button heights.
     - _Requirements: 3.6, 5.5, 5.8, 7.3, 7.5_
-  - [ ] 5.6 Write the component tests (P9, P10)
+  - [x] 5.6 Write the component tests (P9, P10)
     - jsdom: slots exist in the tab order; the bubble is `aria-live="polite"`; `setPrimary` twice leaves one primary button; the tray toggle has `aria-expanded` and `aria-controls`; opening and closing the tray leaves the work slot's attributes and style unchanged; Esc closes it and focus returns to the toggle; an unavailable tool is present, disabled, with its reason.
     - _Requirements: 3.7, 3.8, 7.1, 7.2_
-  - [ ] 5.7 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 5.7 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 6. Ambient layer (DOM)
   - [ ] 6.1 Write `skeleton/ambient/layer.ts`

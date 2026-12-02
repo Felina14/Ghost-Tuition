@@ -1,0 +1,240 @@
+/*
+ * The lean one-screen layout (lean-ui spec): a grid that fills the viewport and never scrolls the page. The work area is
+ * the centre, Bones and his bubble stand beside it (wide) or below it (phone), the tools tray is an overlay, and the
+ * ghosts drift behind everything. Tokens only. The sizes in --lean-* mirror the constants in skeleton/constants.ts
+ * (LEAN_BAR_PX, LEAN_ACTION_ROW_PX, LEAN_TEACHER_ROW_PX, LEAN_PHONE_TEACHER_PX, TEACHER_WIDE_FRACTION); lean.css.test.ts
+ * keeps them in step. leanLayout() is the contract the tests check; this file lays out the same slots.
+ */
+
+.bones-lean {
+  --lean-bar: 56px;
+  --lean-action: 72px;
+  --lean-teacher-row: 136px;
+  --lean-teacher: 88px;
+  --lean-side: calc((100% + 2 * var(--bones-space-3)) * 0.22); /* the teacher column: 22% of the full content width */
+  position: relative;
+  z-index: 1; /* above the ambient layer, so a ghost passes behind controls */
+  box-sizing: border-box;
+  display: grid;
+  height: 100vh; /* fallback for browsers without dvh */
+  height: 100dvh;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--bones-space-3);
+  gap: var(--bones-space-3);
+  overflow: hidden; /* the page never scrolls (Req 3.1) */
+  /* Phone: the work, then Bones and the bubble, then the action row. */
+  grid-template-columns: var(--lean-teacher) minmax(0, 1fr) auto;
+  grid-template-rows: var(--lean-bar) minmax(0, 1fr) var(--lean-teacher-row) var(--lean-action);
+  grid-template-areas:
+    'bar bar bar'
+    'work work work'
+    'teacher bubble bubble'
+    'tools action camera';
+}
+
+.bones-lean [hidden] {
+  display: none !important;
+}
+
+.bones-lean-bar {
+  grid-area: bar;
+  min-width: 0;
+}
+
+.bones-lean-work {
+  grid-area: work;
+  position: relative;
+  min-width: 0;
+  min-height: 0; /* lets the work shrink to fit instead of being clipped (Req 3.6) */
+  overflow: hidden;
+  background: var(--bones-surface);
+  border-radius: var(--bones-radius-lg);
+  box-shadow: var(--bones-shadow-soft);
+}
+
+.bones-lean-teacher {
+  grid-area: teacher;
+  align-self: start;
+  width: var(--lean-teacher);
+  height: var(--lean-teacher);
+}
+
+.bones-lean-bubble {
+  grid-area: bubble;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto; /* a long prompt scrolls inside the bubble, never the page */
+  font-size: var(--bones-font-size-bubble);
+}
+
+.bones-lean-action {
+  grid-area: action;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.bones-lean-action .bones-btn--primary {
+  min-height: 56px;
+}
+
+.bones-lean .bones-btn {
+  min-height: 44px;
+}
+
+.bones-lean-tools {
+  grid-area: tools;
+  position: static; /* the panel is positioned against .bones-lean */
+  align-self: center;
+}
+
+.bones-lean-camera {
+  grid-area: camera;
+  align-self: center;
+  box-sizing: border-box;
+  width: var(--bones-lean-camera-w, min(25vw, 33.3vh, 96px)); /* the shell sets these from leanLayout().camera */
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--bones-radius-sm);
+  border: 2px solid var(--bones-border-control);
+}
+
+.bones-lean-camera > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The tools tray: an overlay that never moves the work (Req 3.8). It scrolls inside itself. */
+.bones-tray {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--lean-teacher-row) + var(--lean-action) + var(--bones-space-3)); /* phone: a sheet over the Bones row and the action row */
+  overflow-y: auto;
+  padding: var(--bones-space-3);
+  background: var(--bones-surface);
+  border-radius: var(--bones-radius-lg) var(--bones-radius-lg) 0 0;
+  box-shadow: var(--bones-shadow-soft);
+}
+
+.bones-tool + .bones-tool {
+  margin-top: var(--bones-space-2);
+}
+
+.bones-tool-reason {
+  margin: var(--bones-space-1) 0 0;
+  color: var(--bones-text-muted);
+  font-size: 1rem;
+}
+
+/* Wide: Bones, the bubble and the camera stand in a column beside the work. */
+@media (min-width: 900px) {
+  .bones-lean {
+    grid-template-columns: minmax(0, 1fr) var(--lean-side);
+    grid-template-rows: var(--lean-bar) auto minmax(0, 1fr) auto var(--lean-action);
+    grid-template-areas:
+      'bar bar'
+      'work teacher'
+      'work bubble'
+      'work camera'
+      'action tools';
+  }
+
+  .bones-lean-teacher {
+    width: min(100%, 160px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .bones-lean-camera {
+    justify-self: end;
+    width: var(--bones-lean-camera-w, min(25vw, 33.3vh, 100%));
+  }
+
+  .bones-tray {
+    top: calc(var(--lean-bar) + var(--bones-space-3)); /* wide: over the teacher column only */
+    left: auto;
+    right: var(--bones-space-3);
+    bottom: calc(var(--lean-action) + var(--bones-space-3));
+    width: var(--lean-side);
+    height: auto;
+    border-radius: var(--bones-radius-lg);
+  }
+}
+
+.bones-lean :focus-visible {
+  outline: var(--bones-focus-width) solid var(--bones-focus-color);
+  outline-offset: var(--bones-focus-offset);
+}
+
+/* ---- Ambient layer and scene ------------------------------------------------------------------------------ */
+
+.bones-ambient,
+.bones-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bones-ambient-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px; /* AMBIENT_GHOST_SIZE_PX */
+  height: 40px;
+  will-change: transform;
+}
+
+.bones-ambient-ghost > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Static by default. Nothing below runs unless the device allows motion AND the Motion toggle is on (Req 5.5). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='on'] .bones-ambient-ghost > * {
+    animation: bones-lean-bob 4s ease-in-out infinite; /* AMBIENT_BOB_PERIOD_MS */
+  }
+
+  html[data-motion='on'] .bones-scene-fog {
+    animation: bones-lean-fog 60s ease-in-out infinite alternate; /* AMBIENT_FOG_PERIOD_MS */
+  }
+
+  @keyframes bones-lean-bob {
+    0%,
+    100% {
+      transform: translateY(-6px); /* AMBIENT_BOB_PX */
+    }
+    50% {
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes bones-lean-fog {
+    from {
+      transform: translateX(-40px);
+    }
+    to {
+      transform: translateX(40px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bones-ambient *,
+  .bones-scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

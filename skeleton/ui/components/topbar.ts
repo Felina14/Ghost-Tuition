@@ -5,7 +5,7 @@ import { button } from './button';
 /** The product's name. Not a coach name and not an App name. */
 export const PRODUCT_NAME = 'Ghost Tuition';
 
-export type BarControlId = 'voice' | 'captions' | 'pause' | 'back';
+export type BarControlId = 'voice' | 'captions' | 'pause' | 'motion' | 'tools' | 'back';
 
 export interface BarControl {
   readonly id: BarControlId;
@@ -16,6 +16,8 @@ export interface BarControl {
   readonly offIcon?: UiIconId;
   /** Present for a toggle. */
   readonly pressed?: boolean;
+  /** One sentence that says why the control behaves as it does (for example why motion cannot be turned on). Shown as the tooltip and read by screen readers after the name. */
+  readonly hint?: string;
   readonly onClick: () => void;
 }
 
@@ -32,13 +34,13 @@ export interface TopBar {
   setPressed(id: BarControlId, pressed: boolean): void;
   /**
    * Adds controls a screen owns (the lesson adds voice, captions and pause to the Shell's back control). Every control
-   * goes to its place in the fixed order voice, captions, pause, back, so DOM order stays the tab order. A control id
+   * goes to its place in the fixed order voice, captions, pause, motion, tools, back, so DOM order stays the tab order. A control id
    * that is already present is replaced. Returns a function that removes what was added.
    */
   add(controls: readonly BarControl[]): () => void;
 }
 
-const ORDER: readonly BarControlId[] = ['voice', 'captions', 'pause', 'back'];
+const ORDER: readonly BarControlId[] = ['voice', 'captions', 'pause', 'motion', 'tools', 'back'];
 
 /** The header: logo and app name on the left, small icon-and-label controls on the right (Req 5.5, 5.6). */
 export function topBar(doc: Document, opts: TopBarOptions): TopBar {
@@ -59,7 +61,8 @@ export function topBar(doc: Document, opts: TopBarOptions): TopBar {
   const make = (spec: BarControl): HTMLButtonElement => {
     const b = button(doc, { label: spec.label, variant: 'icon', icon: pressedIcon(spec), ...(spec.pressed !== undefined ? { pressed: spec.pressed } : {}), onClick: () => spec.onClick() });
     b.classList.add('bones-bar-control');
-    b.title = spec.label;
+    b.title = spec.hint ? `${spec.label}. ${spec.hint}` : spec.label;
+    if (spec.hint) b.append(h(doc, 'span', 'bones-sr-only', spec.hint));
     b.dataset['control'] = spec.id;
     return b;
   };
