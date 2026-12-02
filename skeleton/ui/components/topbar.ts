@@ -5,7 +5,7 @@ import { button } from './button';
 /** The product's name. Not a coach name and not an App name. */
 export const PRODUCT_NAME = 'Ghost Tuition';
 
-export type BarControlId = 'voice' | 'captions' | 'pause' | 'motion' | 'tools' | 'back';
+export type BarControlId = 'voice' | 'sound' | 'captions' | 'info' | 'pause' | 'motion' | 'tools' | 'back';
 
 export interface BarControl {
   readonly id: BarControlId;
@@ -34,13 +34,18 @@ export interface TopBar {
   setPressed(id: BarControlId, pressed: boolean): void;
   /**
    * Adds controls a screen owns (the lesson adds voice, captions and pause to the Shell's back control). Every control
-   * goes to its place in the fixed order voice, captions, pause, motion, tools, back, so DOM order stays the tab order. A control id
+   * goes to its place in the fixed order voice, sound, captions, info, pause, motion, tools, back, so DOM order stays the tab order. A control id
    * that is already present is replaced. Returns a function that removes what was added.
    */
   add(controls: readonly BarControl[]): () => void;
+  /**
+   * Icon-only controls (Look bar screens): each label becomes text for screen readers only, so the bar shows icons, and the label still names the
+   * control, shows as its tooltip, and appears beside it on keyboard focus (look.css). Applies to controls added later too.
+   */
+  setIconOnly(on: boolean): void;
 }
 
-const ORDER: readonly BarControlId[] = ['voice', 'captions', 'pause', 'motion', 'tools', 'back'];
+const ORDER: readonly BarControlId[] = ['voice', 'sound', 'captions', 'info', 'pause', 'motion', 'tools', 'back'];
 
 /** The header: logo and app name on the left, small icon-and-label controls on the right (Req 5.5, 5.6). */
 export function topBar(doc: Document, opts: TopBarOptions): TopBar {
@@ -52,6 +57,8 @@ export function topBar(doc: Document, opts: TopBarOptions): TopBar {
   brand.append(h(doc, 'span', 'bones-brand-name', opts.appName));
   const bar = h(doc, 'div', 'bones-bar-controls');
   const buttons = new Map<BarControlId, { readonly b: HTMLButtonElement; readonly spec: BarControl }>();
+  let iconOnly = false;
+  const applyIconOnly = (b: HTMLButtonElement): void => void b.querySelector('.bones-btn-label')?.classList.toggle('bones-sr-only', iconOnly);
 
   const swapIcon = (b: HTMLButtonElement, spec: BarControl, pressed: boolean): void => {
     const next = pressed || spec.offIcon === undefined ? spec.icon : spec.offIcon;
@@ -64,6 +71,7 @@ export function topBar(doc: Document, opts: TopBarOptions): TopBar {
     b.title = spec.hint ? `${spec.label}. ${spec.hint}` : spec.label;
     if (spec.hint) b.append(h(doc, 'span', 'bones-sr-only', spec.hint));
     b.dataset['control'] = spec.id;
+    applyIconOnly(b);
     return b;
   };
   const place = (spec: BarControl): void => {
@@ -93,6 +101,11 @@ export function topBar(doc: Document, opts: TopBarOptions): TopBar {
           buttons.delete(id);
         }
       };
+    },
+    setIconOnly(on) {
+      iconOnly = on;
+      element.classList.toggle('bones-topbar--icons', on);
+      for (const { b } of buttons.values()) applyIconOnly(b);
     },
     setPressed(id, pressed) {
       const entry = buttons.get(id);

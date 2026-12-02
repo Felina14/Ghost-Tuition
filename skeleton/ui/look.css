@@ -49,3 +49,341 @@
 .bones-board--look .bones-board-caption {
   display: none;
 }
+
+/* ---- The Look bar board screen (screens-look Req 2). The lesson screen places every slot at its `lookLayout()` rectangle with inline
+   left/top/width/height, so the page and the pure layout the tests check are the same picture. It never scrolls. ---- */
+
+.bones-lean.bones-lean--look {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100vh; /* fallback for browsers without dvh */
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden; /* nothing scrolls at 1280x720 or on a phone (Look bar) */
+}
+
+.bones-lean--look > .bones-lean-bar,
+.bones-lean--look > .bones-lean-work,
+.bones-lean--look > .bones-lean-teacher,
+.bones-lean--look > .bones-lean-bubble,
+.bones-lean--look > .bones-lean-action,
+.bones-lean--look > .bones-lean-camera,
+.bones-lean--look > .bones-look-side {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The top bar: the logo on the left, small icon buttons on the right. */
+.bones-lean--look > .bones-lean-bar {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--bones-space-5);
+}
+
+.bones-lean--look > .bones-lean-bar > .bones-topbar {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.bones-topbar--icons .bones-bar-controls {
+  flex-wrap: nowrap;
+}
+
+.bones-topbar--icons .bones-bar-control {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* The label of an icon button shows beside it on keyboard focus, as well as being its name and its tooltip. */
+.bones-topbar--icons .bones-bar-control:focus-visible .bones-btn-label.bones-sr-only {
+  clip: auto;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  top: calc(100% + var(--bones-space-2));
+  right: 0;
+  padding: var(--bones-space-1) var(--bones-space-2);
+  white-space: nowrap;
+  background: var(--bones-surface);
+  color: var(--bones-text);
+  border-radius: var(--bones-radius-sm);
+  z-index: 6;
+}
+
+/* The work: the value, the board and its labels. No panel, no border, no background: the wooden frame is the only border (Look bar). */
+.bones-lean--look > .bones-lean-work {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  container-type: normal;
+}
+
+.bones-lean--look .bones-value {
+  flex: none;
+  height: 40px; /* LOOK_READOUT_STRIP_PX */
+  text-align: right;
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 2.5rem;
+  line-height: 40px;
+  color: var(--bones-bone);
+}
+
+.bones-lean--look > .bones-lean-work > .bones-input-host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  min-height: 0;
+}
+
+.bones-lean--look > .bones-lean-work .bones-board {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.bones-lean--look .bones-board--look .bones-board-labels {
+  flex: none;
+  height: 24px; /* LOOK_LABEL_STRIP_PX */
+  line-height: 24px;
+}
+
+/* One short line under each column: a longer label is cut with an ellipsis, never wrapped under the frame. */
+.bones-lean--look .bones-board--look .bones-board-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Bones beside the board, about 220 px tall. Decorative. */
+.bones-lean--look > .bones-lean-teacher {
+  display: flex;
+  justify-content: center;
+  color: var(--bones-bone);
+}
+
+.bones-lean--look > .bones-lean-teacher > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* One speech bubble, at most two lines at 22 px (LOOK_BUBBLE_FONT_PX, LOOK_BUBBLE_LINES). The full text is in the captions log. */
+.bones-lean--look > .bones-lean-bubble {
+  overflow: visible;
+  font-size: 22px;
+}
+
+.bones-lean--look .bones-lean-bubble .bones-bubble {
+  height: 100%;
+}
+
+.bones-lean--look .bones-lean-bubble .bones-bubble-head {
+  display: none;
+}
+
+.bones-lean--look .bones-lean-bubble .bones-bubble-body {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.bones-lean--look .bones-lean-bubble .bones-bubble-text {
+  font-size: 22px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The tail points down at Bones, who stands under the bubble. */
+.bones-lean--look .bones-lean-bubble .bones-bubble-tail {
+  inset-inline-start: var(--bones-space-5);
+  bottom: calc(-1 * var(--bones-space-3) / 2 - 2px);
+  transform: rotate(-45deg);
+  transform-origin: center;
+}
+
+/* The bottom row: Check (64 px, LOOK_CHECK_PX) with the ask pill beside it in the centre, and the Tools button at the right. */
+.bones-lean--look > .bones-lean-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bones-space-3);
+}
+
+.bones-lean--look .bones-look-check {
+  min-height: 64px;
+  padding-inline: var(--bones-space-5);
+  font-size: 1.5rem;
+}
+
+.bones-lean--look > .bones-lean-action > .bones-tray-toggle {
+  position: absolute;
+  right: var(--look-margin, 48px);
+}
+
+.bones-free.bones-free--pill {
+  margin: 0;
+}
+
+/* The pill is the field itself: no box around it. */
+.bones-free--pill .bones-free-body {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.bones-free-form.bones-free-form--pill {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.bones-free-form--pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bones-free-form--pill input {
+  flex: none;
+  box-sizing: border-box;
+  width: min(320px, 40vw);
+  height: 56px;
+  padding: 0 56px 0 var(--bones-space-4);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-pill);
+  background: var(--bones-surface);
+  color: var(--bones-text);
+  font: inherit;
+  font-size: 1.125rem;
+}
+
+.bones-free-form--pill input::placeholder {
+  color: var(--bones-text-muted);
+  opacity: 1;
+}
+
+.bones-free-form--pill .bones-free-go {
+  position: absolute;
+  right: var(--bones-space-1);
+}
+
+/* The status side under Bones: one message at a time, never over the board. */
+.bones-lean--look > .bones-look-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  overflow-y: auto;
+}
+
+.bones-lean--look .bones-tray {
+  right: auto;
+  bottom: auto;
+}
+
+/* The phone: Bones is small in the row under the board, the pill narrows. */
+@media (max-width: 899px) {
+  .bones-lean--look > .bones-lean-bar {
+    padding: 0 var(--bones-space-3);
+  }
+
+  .bones-lean--look .bones-look-check {
+    padding-inline: var(--bones-space-3);
+  }
+
+  .bones-free-form--pill input {
+    width: min(170px, 44vw);
+    padding: 0 48px 0 var(--bones-space-3);
+    font-size: 1rem;
+  }
+
+  .bones-lean--look > .bones-lean-action {
+    gap: var(--bones-space-2);
+  }
+
+  /* A phone shows the logo only; the app name stays as text for screen readers. */
+  .bones-lean--look .bones-brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .bones-lean--look > .bones-lean-action > .bones-tray-toggle {
+    position: static;
+  }
+
+  .bones-lean--look > .bones-lean-action > .bones-tray-toggle .bones-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+/* The info sheet: a modal over the screen, scrolling inside itself. */
+.bones-sheet {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 2 * var(--bones-space-3)));
+  max-height: calc(100dvh - 2 * var(--bones-space-5));
+  overflow-y: auto;
+  padding: var(--bones-space-4);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-lg);
+  background: var(--bones-surface);
+  color: var(--bones-text);
+  box-shadow: var(--bones-shadow-soft);
+}
+
+.bones-sheet::backdrop {
+  background: var(--bones-overlay-dim);
+}
+
+.bones-sheet-title {
+  margin: 0 0 var(--bones-space-3);
+  font-family: var(--bones-font-display);
+}
+
+.bones-sheet-heading {
+  margin: var(--bones-space-3) 0 var(--bones-space-2);
+  font-family: var(--bones-font-display);
+  font-size: 1.125rem;
+}
+
+.bones-sheet :focus-visible {
+  outline: var(--bones-focus-width) solid var(--bones-focus-color);
+  outline-offset: var(--bones-focus-offset);
+}
+
+/* The prompt token (the number to show) sits in the strip above the board on the left, opposite the value, and takes no room from the board. */
+.bones-lean--look > .bones-lean-work .bones-prompt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 50%;
+  height: 40px; /* LOOK_READOUT_STRIP_PX */
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}

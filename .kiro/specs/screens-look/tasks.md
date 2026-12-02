@@ -84,20 +84,20 @@
     - _Requirements: 2.3, 2.4, 2.5, 2.6, 2.7_
 
 - [ ] 5. The Phantom Abacus screen (layout, UI)
-  - [ ] 5.1 Build the one-screen layout from `lookLayout`
+  - [x] 5.1 Build the one-screen layout from `lookLayout`
     - `shell/lessonScreen.ts` mounts the existing elements into the slots by moving them, not rewriting them: top bar (56 px, logo left, `sound`, `captions`, `info`, `back` icon buttons only, each with an accessible name, a 44 px hit area and a tooltip; `aria-pressed` on the toggles); the board at the centre; the value readout above the frame on the right (`ui/components/valueReadout.ts`, `role="status"`); rod labels under the frame; Bones about 220 px tall right of the board with ONE speech bubble (22 px, two-line clamp, `aria-live="polite"`, full text in `title` and the captions sheet); bottom centre one amber Check button 64 px tall with the pill input "Ask Bones a sum". Add `sound` and `info` to `BarControlId`.
     - Screen root uses `100dvh` and `overflow: hidden`; the tray and sheets scroll inside themselves.
     - _Requirements: 2.1, 2.2, 2.3, 2.7, 2.8, 2.9, 2.11, 2.19, 2.21, 2.22, 2.24, 2.29, 2.30_
-  - [ ] 5.2 Move everything else into the one Tools tray and the Info sheet
+  - [x] 5.2 Move everything else into the one Tools tray and the Info sheet
     - One Tools button (`aria-expanded`, `aria-controls`) opens the existing `toolsTray` with voice, air mode, typed answer, speed, keyboard help, Motion, Pause, Retry, Undo, Redo and the demonstration controls. The tray never covers the board; Esc closes it and returns focus. The disclaimer, sources and key list move to the Info sheet, opened by the `info` icon. No control is deleted from the product.
     - _Requirements: 2.12, 2.17, 2.23_
-  - [ ] 5.3 Remove the must-not-appear items from the screen and update the existing tests
+  - [x] 5.3 Remove the must-not-appear items from the screen and update the existing tests
     - The cards "You" and "Bones shows you", a second small abacus, Pen up, Done, Type your answer, Say your answer, the Start, Retry, Undo, Redo row, the step back, play, speed row, the keyboard key list, and the disclaimer and sources lines are not in the screen DOM with the tray closed. Update only the abacus-screen expectations in existing shell tests that assert these items (P32), and list each edit in the task notes.
     - _Requirements: 2.17, 2.23, 4.7_
-  - [ ] 5.4 DOM tests `shell/lookAbacus.test.ts`
+  - [x] 5.4 DOM tests `shell/lookAbacus.test.ts`
     - P17 (must-not-appear, texts written as plain strings from the brief), P18 (must-appear: four icon buttons with names, one board, one bubble with `aria-live`, one primary button named Check, the pill input with "Ask Bones a sum", one Tools button), P19 (tray holds the rest, Esc returns focus, tray never intersects the frame rectangle), P20 (word limit with the tray closed, bubble excluded, at most `LOOK_WORD_LIMIT`), P30 (info sheet holds the disclaimer, sources and key list).
     - _Requirements: 2.2, 2.11, 2.12, 2.17, 2.19, 2.23, 2.24, 4.1_
-  - [ ] 5.5 No-scroll tests
+  - [x] 5.5 No-scroll tests
     - P22: `look.css` has `100dvh` and `overflow: hidden` on the screen root; `lookLayout` reports no scroll at 1280x720, 360x640 and the fast-check range, with the tray closed and open.
     - _Requirements: 2.1, 2.22, 4.3_
   - [ ] 5.6 Screen check at 1280x720 **(needs human)**

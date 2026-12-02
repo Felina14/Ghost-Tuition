@@ -56,6 +56,56 @@ describe('lookLayout at 1280x720 (screens-look P3)', () => {
   });
 });
 
+describe('lookLayout tray (screens-look P19, layout part)', () => {
+  it('never covers the frame, its labels or the value, at any size, and stays on the screen', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 320, max: 1920 }), fc.integer({ min: 480, max: 1080 }), (w, h) => {
+        const l = lookLayout(w, h);
+        expect(inside(l.tray, w, h), `${w}x${h}`).toBe(true);
+        expect(l.tray.w).toBeGreaterThan(0);
+        expect(l.tray.h).toBeGreaterThan(0);
+        for (const r of [l.frame, l.labels, l.readout, l.bar]) expect(overlap(l.tray, r), `${w}x${h}`).toBe(false);
+      }),
+    );
+  });
+});
+
+describe('lookLayout camera (screens-look 2.12, air mode)', () => {
+  it('has a 4:3 corner camera under Bones at 1280x720, clear of the frame, Bones and the bubble', () => {
+    expect(lookLayout(1280, 720).camera).toBeNull(); // only while Air mode is on
+    const l = lookLayout(1280, 720, true);
+    expect(l.camera).not.toBeNull();
+    const c = l.camera as Rect;
+    expect(Math.abs(c.w / c.h - 4 / 3)).toBeLessThan(0.02);
+    for (const r of [l.frame, l.teacher, l.bubble, l.bar, l.action]) expect(overlap(c, r)).toBe(false);
+    expect(inside(c, 1280, 720)).toBe(true);
+  });
+
+  it('has none on a phone, and when there is no room, and never one that leaves the screen or touches anything', () => {
+    expect(lookLayout(360, 640).camera).toBeNull();
+    fc.assert(
+      fc.property(fc.integer({ min: 320, max: 1920 }), fc.integer({ min: 480, max: 1080 }), fc.boolean(), (w, h, air) => {
+        const l = lookLayout(w, h, air);
+        if (!air) expect(l.camera).toBeNull();
+        if (l.camera && !l.wide) {
+          // A phone: the camera takes Bones's place and touches nothing else.
+          expect(inside(l.camera, w, h)).toBe(true);
+          for (const r of [l.frame, l.bubble, l.readout, l.labels, l.bar, l.action]) expect(overlap(l.camera, r)).toBe(false);
+        }
+        if (l.camera && l.wide) {
+          expect(l.camera.h).toBeGreaterThanOrEqual(96);
+          expect(inside(l.camera, w, h)).toBe(true);
+          for (const r of [l.frame, l.teacher, l.bubble, l.readout, l.labels, l.bar, l.action, l.dock]) expect(overlap(l.camera, r)).toBe(false);
+        }
+        // The dock: on the screen, never over the frame, its labels, the value, the bar or the action row; on a wide screen at least 64 px tall when it can be.
+        expect(inside(l.dock, w, h)).toBe(true);
+        for (const r of [l.frame, l.labels, l.readout, l.bar, l.action]) expect(overlap(l.dock, r), `dock ${w}x${h}`).toBe(false);
+        if (l.wide && l.camera) expect(l.dock.h).toBeGreaterThanOrEqual(64);
+      }),
+    );
+  });
+});
+
 describe('lookLayout at 360x640 (screens-look P5)', () => {
   const l = lookLayout(LOOK_PHONE_W_PX, LOOK_PHONE_H_PX);
 
@@ -83,7 +133,7 @@ describe('lookLayout over every size (screens-look P4)', () => {
   it('is total: positive, inside the screen, disjoint from the frame, and never scrolls', () => {
     fc.assert(
       fc.property(vw, vh, (w, h) => {
-        const l = lookLayout(w, h);
+        const l = lookLayout(w, h, false);
         expect(l.wide).toBe(w >= STAGE_WIDE_MIN_PX);
         expect(l.scrolls).toBe(false);
         for (const [n, r] of parts(l)) {

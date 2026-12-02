@@ -9,7 +9,7 @@ export type IconId = (typeof ICON_IDS)[number];
 export const DEFAULT_ICON: IconId = 'spark';
 
 /** Icons the shell uses itself (controls, calibration rows, badges). An App cannot select these. */
-export const UI_ICON_IDS = ['face', 'light', 'camera', 'check', 'warning', 'hourglass', 'plus', 'back', 'pause', 'play', 'voice-on', 'voice-off', 'captions-on', 'captions-off', 'record', 'stop', 'tools', 'tools-open', 'motion-on', 'motion-off'] as const;
+export const UI_ICON_IDS = ['face', 'light', 'camera', 'check', 'warning', 'hourglass', 'plus', 'back', 'pause', 'play', 'voice-on', 'voice-off', 'captions-on', 'captions-off', 'record', 'stop', 'tools', 'tools-open', 'motion-on', 'motion-off', 'info'] as const;
 export type UiIconId = (typeof UI_ICON_IDS)[number];
 
 export type AnyIconId = IconId | UiIconId;
@@ -86,6 +86,11 @@ const PARTS: Readonly<Record<AnyIconId, readonly Part[]>> = {
     ['rect', { x: '14', y: '5', width: '4', height: '14', rx: '1.5', ...FILL }],
   ],
   play: [['path', { d: 'M7 4.5v15l12-7.5z', ...FILL }]],
+  info: [
+    ['circle', { cx: '12', cy: '12', r: '9' }],
+    ['path', { d: 'M12 11v6' }],
+    ['circle', { cx: '12', cy: '7.5', r: '1', ...FILL }],
+  ],
   'voice-on': [
     ['path', { d: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4z' }],
     ['path', { d: 'M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11' }],

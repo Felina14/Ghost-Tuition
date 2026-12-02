@@ -669,3 +669,7 @@ export const LOOK_DPR_MAX = 2;
 export const LOOK_OFF_ALPHA = 0.4;
 /** Smallest height in px of a touch target on the board. 44 px is the accessibility minimum; the drawn counter is 40 px, so the target is a little taller. */
 export const LOOK_HIT_MIN_PX = 44;
+/** Smallest height in px of the corner camera on a wide Look bar screen. Under this the window is too small to show a hand, so there is no camera (Air mode is then not offered). */
+export const LOOK_CAMERA_MIN_PX = 96;
+/** Smallest height in px kept for the status dock under the corner camera on a wide Look bar screen: one line of the tracking banner with its ghost. */
+export const LOOK_DOCK_MIN_PX = 64;

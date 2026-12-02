@@ -31,7 +31,8 @@ function fakeWin(): Window & typeof globalThis {
 
 /** What a person can operate on the screen, and that is on the screen: not hidden, and not in a hidden subtree. */
 function visibleControls(root: ParentNode): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>('button, input, select, textarea, [role="switch"]')].filter((e) => e.closest('[hidden]') === null);
+  // A closed dialog (the info sheet) is not on the screen either.
+  return [...root.querySelectorAll<HTMLElement>('button, input, select, textarea, [role="switch"]')].filter((e) => e.closest('[hidden]') === null && e.closest('dialog:not([open])') === null);
 }
 
 /** The controls that may be outside the tray: the top bar, the tray toggle itself, the one primary action, the air switch, the ask control (in Bones' column, Req 3.12) and whatever an App draws in its own work area. */
@@ -98,7 +99,10 @@ describe('every App route is one lean screen (P10)', () => {
   it('the page has the top bar controls, the Motion control and the ghosts behind the screen', () => {
     const { root, shell } = page('#/abacus');
     const bar = root.querySelector('.bones-lean-bar') as HTMLElement;
-    expect([...bar.querySelectorAll('button')].map((b) => b.dataset['control'])).toEqual(['voice', 'captions', 'pause', 'motion', 'back']);
+    // The Phantom Abacus board is a Look bar screen (screens-look Req 2.2): four icons on the right; Voice, Pause and Motion are rows in the tray.
+    expect([...bar.querySelectorAll('button')].map((b) => b.dataset['control'])).toEqual(['sound', 'captions', 'info', 'back']);
+    const tray = root.querySelector('.bones-tray') as HTMLElement;
+    for (const id of ['voice', 'pause', 'motion']) expect(tray.querySelector(`[data-tool="${id}"] button`), id).not.toBeNull();
     expect(root.querySelector('.bones-ambient')).not.toBeNull();
     // The ghosts are painted behind the screen: their layer comes first in the page.
     expect(root.firstElementChild?.classList.contains('bones-ambient')).toBe(true);
@@ -121,8 +125,9 @@ describe('every App route is one lean screen (P10)', () => {
     expect(camera.querySelector('video.bones-preview')).not.toBeNull();
     expect(camera.querySelector('canvas.bones-learner-canvas')).not.toBeNull();
     expect(root.querySelector('.bones-lean-work video')).toBeNull();
-    // The corner window has its size from the pure layout, not from the page.
-    expect((root.querySelector('.bones-lean') as HTMLElement).style.getPropertyValue('--bones-lean-camera-w')).toMatch(/^\d+px$/);
+    // The corner window has its place and size from the pure layout (screens-look `lookLayout`), not from the page.
+    expect(camera.style.width).toMatch(/^\d+px$/);
+    expect(camera.style.height).toMatch(/^\d+px$/);
     sw.click();
     expect(camera.hidden).toBe(true);
     expect(root.querySelector('video')).toBeNull();
@@ -140,8 +145,12 @@ describe('every App route is one lean screen (P10)', () => {
     expect(idx('.bones-lean-tools')).toBeLessThan(idx('.bones-lean-camera'));
     const toggle = slot('.bones-tray-toggle');
     expect(order.indexOf(toggle)).toBeGreaterThan(order.indexOf(slot('.bones-primary-action')));
-    // Nothing that can be tabbed to follows the tools slot, except the recap panel (hidden) at the very end of the page.
-    const after = order.slice(order.indexOf(toggle) + 1).filter((e) => slot('.bones-lean-tools').contains(e) === false && e.closest('.bones-lesson') === null);
+    // The Look bar screen puts the Tools button last in the bottom row, after Check and the ask pill (screens-look Req 2.11, 2.12).
+    expect(slot('.bones-lean-action').lastElementChild).toBe(toggle);
+    // Nothing on the screen that can be tabbed to follows it: only the tray itself, the status side (empty at rest), the closed info sheet and the recap panel.
+    const after = order
+      .slice(order.indexOf(toggle) + 1)
+      .filter((e) => slot('.bones-lean-tools').contains(e) === false && e.closest('.bones-lesson') === null && e.closest('dialog:not([open])') === null && e.closest('[hidden]') === null);
     expect(after).toEqual([]);
     shell.destroy();
   });
@@ -201,7 +210,8 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     const tray = root.querySelector('.bones-tray') as HTMLElement;
     // The abacus declares touch, air and voice, so the controls for those are there, in the tray.
     expect([...tray.querySelectorAll('button')].some((b) => NAMES.pen.test(textOf(b)))).toBe(true);
-    expect([...tray.querySelectorAll('button')].some((b) => NAMES.done.test(textOf(b)))).toBe(true);
+    // No Done on the Look bar board: Check ends the attempt (screens-look Req 2.17).
+    expect([...root.querySelectorAll<HTMLElement>('.bones-lean button')].some((b) => NAMES.done.test(textOf(b)))).toBe(false);
     expect(tray.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
     expect(tray.querySelector('[aria-label="Say your answer"], select')).not.toBeNull();
     shell.destroy();

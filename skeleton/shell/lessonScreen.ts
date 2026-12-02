@@ -82,12 +82,19 @@ import { leanFrame, type LeanFrame } from '../ui/components/leanFrame';
 import { motionBarControl } from '../ui/components/motionToggle';
 import { topBar } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
+import { iconSvg } from '../ui/icons';
 import { boardMode, modeStyle } from '../board/mode';
 import { readCommitted } from '../board/read';
 import { readCommittedPrompt } from '../prompt/read';
 import { createPromptStage, type PromptStage } from '../prompt/stage';
 import type { AttemptObserver } from '../practice/types';
 import { renderBoard, type BoardView } from '../board/render';
+import { boardValue } from '../board/value';
+import { lookLayout } from '../stage/lookLayout';
+import { valueReadout, type ValueReadout } from '../ui/components/valueReadout';
+import { infoSheet, type InfoSheet } from '../ui/components/infoSheet';
+import { createSoundOutput, type SoundOutput } from '../sound/output';
+import { LOOK_MARGIN_PX, LOOK_TEACHER_PX } from '../constants';
 import { MAX_PRACTICE_RECORDS } from '../constants';
 import { createBrowserDownloader } from '../practice/download';
 import { practiceEnabled } from '../practice/gate';
@@ -122,6 +129,29 @@ export function primaryActionFor(view: SessionView, hasChecker: boolean): Primar
   if (!hasChecker) return { kind: 'retry', label: 'Start over', enabled: view.started && !view.paused };
   if (view.attemptInProgress) return { kind: 'start', label: 'Watching you…', enabled: false };
   return { kind: 'start', label: view.paused ? 'Paused' : 'Start', enabled: view.canStart };
+}
+
+/** The one primary action of a Look bar board screen (screens-look Req 2.11): Check, or the recap at the end. Pure. */
+export interface LookAction {
+  readonly kind: 'check' | 'recap';
+  readonly label: string;
+  readonly enabled: boolean;
+  /** Why Check cannot be pressed now, in words, or null when it can. */
+  readonly reason: string | null;
+}
+
+/** Said when Check is not available, so a disabled button always has a reason in text (theme.md). */
+export const LOOK_CHECK_REASONS = {
+  paused: 'Paused. Resume to check your answer.',
+  notStarted: 'The lesson is starting.',
+  hidden: 'The board is hidden now. Open Tools to give your answer.',
+} as const;
+
+/** Check, enabled once the lesson has started, while nothing pauses it and the board is drawn; the recap once the lesson is complete. */
+export function lookActionFor(view: SessionView, boardDrawn: boolean): LookAction {
+  if (view.lesson.complete) return { kind: 'recap', label: 'See your recap', enabled: true, reason: null };
+  const reason = view.paused ? LOOK_CHECK_REASONS.paused : !view.started ? LOOK_CHECK_REASONS.notStarted : !boardDrawn ? LOOK_CHECK_REASONS.hidden : null;
+  return { kind: 'check', label: 'Check', enabled: reason === null, reason };
 }
 
 /** The first words in the speech bubble, before the coach has said anything. */
@@ -189,6 +219,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const usesVoice = inputs.includes('voice');
     const store = createAttemptStore();
     let airPen: AirPenController | null = null;
+    // The Look bar screen (screens-look): when the App's Interpreter commits a counter board and the App does not draw its own work, the board is the screen.
+    // One board, Bones and one bubble beside it, Check and the ask pill below, and every other control in the Tools tray or the info sheet.
+    const startCommitted = reg?.interpreter ? initialCommitted(reg.interpreter) : null;
+    const look = !ownsWork && readCommitted(startCommitted).board !== null;
     const uid = `bones-lesson-${++lessonCounter}`;
     // ---- The lean frame: the Shell's, or one of our own when mounted alone (lean-ui). Every part of the screen goes into one of its slots. ----
     let ownStage: HTMLElement | null = null;
@@ -398,17 +432,51 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         onToggle: (next) => (next ? ctx.air?.enable() : ctx.air?.disable()),
       });
     }
-    if (airOpt) {
+    // ---- Look bar screen parts (screens-look). Made only when `look`. ----
+    // The status side: the dock (pause card, tracking banner, hint card) and the short status lines, under Bones on a wide screen. Never over the board.
+    const lookSide = doc.createElement('div');
+    lookSide.className = 'bones-look-side';
+    // The free-practice card and the ask messages, under Bones too; the ask field itself is the pill beside Check.
+    const freeDetail = doc.createElement('div');
+    freeDetail.className = 'bones-look-free';
+    const readoutView: ValueReadout | null = look ? valueReadout(doc) : null;
+    let sheet: InfoSheet | null = null;
+    if (look) {
+      lean.root.classList.add('bones-lean--look');
+      chrome.topBar.setIconOnly(true);
+      if (readoutView) lean.work.append(readoutView.element);
+      lean.work.append(inputHost); // the board goes in here below, alone: no panel, no title, no second picture
+      // The current item in words for screen readers; the bubble says it aloud and in text.
+      itemLine.classList.add('bones-sr-only');
+      lean.work.append(itemLine);
+      heard.classList.add('bones-sr-only');
+      lookSide.append(statusDock, calibrationHost, heard, stepLine, stepNotice, freeDetail);
+      lean.root.append(lookSide);
+      // A camera App that is not Air mode shows its camera in the corner window from the start.
+      if (!airOpt && hasCamera) {
+        cameraBlockOn = true;
+        lean.camera.append(youStack);
+        lean.camera.hidden = false;
+      }
+      if (airSw) lean.tray.add('air', airSw.element);
+      // Disclaimers, sources and the key list live in the info sheet (theme.md, "Look bar").
+      sheet = infoSheet(doc, {
+        title: m.title,
+        sections: [{ heading: 'About this lesson', body: [notesHost] }, ...(keyHints ? [{ heading: 'Keyboard', body: [keyHints] }] : [])],
+      });
+      lean.root.append(sheet.element);
+    } else if (airOpt) {
       // Touch and keys first: the board (inside inputHost) and the hints, then the switch, then the messages. The camera block (picture, zones, skeleton) lives in the corner window while the switch is on.
       you.body.append(inputHost, ...(keyHints ? [keyHints] : []), (airSw as NonNullable<typeof airSw>).element, statusDock, calibrationHost, heard, stepLine, stepNotice);
     } else {
       // Camera apps show the camera box first. With no camera at all the box holds only the friendly placeholder, which lean.css shrinks to one line.
       you.body.append(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost, ...(keyHints ? [keyHints] : []));
     }
-    lean.work.append(you.element);
+    if (!look) lean.work.append(you.element);
 
     // Bottom_Bar: the coach's speech bubble with the active prompt, the primary action, the transcript and End.
-    const bubble = speechBubble(doc, { character: character.element, coachName });
+    // On a Look bar screen Bones stands beside the board, so the bubble carries no second head.
+    const bubble = speechBubble(doc, { character: look ? doc.createElement('span') : character.element, coachName });
     bubble.setText(openingLine(coachName));
     const primary = button(doc, { label: 'Start', variant: 'primary' });
     primary.classList.add('bones-primary-action');
@@ -421,15 +489,29 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // primary action; and every other control in the Tools tray. The demonstration drawing sits under the bubble, small, so the words stay in view.
     const askHost = doc.createElement('div');
     askHost.className = 'bones-ask-host';
-    demo.element.classList.add('bones-demo-panel--lean');
-    demo.body.prepend(instructionBubble.element, bubble.element, askHost, demoView.element, canvas, itemLine);
-    lean.bubble.append(demo.element);
-    lean.teacher.append(coachCharacter(doc, coachId, { size: LEAN_PHONE_TEACHER_PX, reducedMotion: reduced.current() }).element);
-    lean.setPrimary(primary);
-    lean.tray.add('demo-controls', controlsHost);
-    lean.tray.add('captions', transcript);
-    lean.tray.add('notes', notesHost);
-    lean.tray.add('end', endButton);
+    // The Look bar screen: one bubble, Bones about 220 px beside the board, and Check with the ask pill and the Tools button in the bottom row.
+    // The demonstration drawing and the coach canvas are not shown: the demonstration plays on the board itself (screens-look Req 2.13).
+    const retryButton = button(doc, { label: 'Start over', variant: 'secondary', onClick: () => controller.retry() });
+    if (look) {
+      lean.bubble.append(bubble.element);
+      lean.teacher.append(coachCharacter(doc, coachId, { size: LOOK_TEACHER_PX, reducedMotion: reduced.current() }).element);
+      primary.classList.add('bones-look-check');
+      lean.action.replaceChildren(primary, askHost, lean.tray.toggle);
+      lean.tray.add('demo-controls', controlsHost);
+      lean.tray.add('retry', retryButton);
+      lean.tray.add('captions', transcript);
+      lean.tray.add('end', endButton);
+    } else {
+      demo.element.classList.add('bones-demo-panel--lean');
+      demo.body.prepend(instructionBubble.element, bubble.element, askHost, demoView.element, canvas, itemLine);
+      lean.bubble.append(demo.element);
+      lean.teacher.append(coachCharacter(doc, coachId, { size: LEAN_PHONE_TEACHER_PX, reducedMotion: reduced.current() }).element);
+      lean.setPrimary(primary);
+      lean.tray.add('demo-controls', controlsHost);
+      lean.tray.add('captions', transcript);
+      lean.tray.add('notes', notesHost);
+      lean.tray.add('end', endButton);
+    }
     wrap.className = 'bones-lesson bones-lesson--lean';
     lean.root.append(wrap); // the live region and the recap panel
     // The bubble repeats the active prompt; while the transcript log is visible, the log is the one that announces it.
@@ -597,7 +679,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The counter board (tasks.md task 15): drawn when the App's Interpreter commits a `board`. The touch surface is placed over it in the
     // same square, so touch points (width units) and the drawing share one coordinate system.
     let board: BoardView | null = null;
-    const startCommitted = reg?.interpreter ? initialCommitted(reg.interpreter) : null;
     // The prompt token (task 16): drawn above the board when the Interpreter commits a `prompt`. Results and skips reach it through an observer.
     if (readCommittedPrompt(startCommitted).prompt !== null) {
       promptStage = createPromptStage({
@@ -616,7 +697,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       inputHost.append(promptStage.element);
     }
     if (readCommitted(startCommitted).board !== null) {
-      board = renderBoard(doc);
+      board = renderBoard(doc, { look });
       inputHost.append(board.element);
     }
     // The App's own work area (`stageArt.mountWork`): it draws what the Interpreter commits and reaches the Interpreter only through the host's key, tick and
@@ -671,6 +752,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         initialActive: gateActive(),
         colors: { line: accent },
         ...(board ? { pixelWidth: 600, pixelHeight: 600 } : {}),
+        // On the Look bar board the touch surface covers the whole frame, so a point is mapped to the board's own units (non-finite before the first size: ignored).
+        ...(look && board ? { mapPoint: (x: number, y: number) => board?.toBoard(x, y) ?? { x: Number.NaN, y: Number.NaN } } : {}),
         onStroke: (stroke) => {
           guideView?.onLearnerStroke();
           controller.onStroke(stroke);
@@ -685,6 +768,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       const c = readCommitted(controller.committed());
       if (c.board === null) {
         board.element.hidden = true;
+        readoutView?.set(null);
         if (c.hasBoard && !invalidBoardReported) {
           invalidBoardReported = true;
           diagnostic('lesson', ctx.app.id, 'the board the Interpreter committed is not valid, so nothing is drawn');
@@ -696,6 +780,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       // A mistake that names a column (its label) outlines that column with the danger colour and a "Check here" label.
       const mistakePart = lastResult?.status === 'mistake' ? lastResult.mistake.bodyPart : null;
       board.update({ board: c.board, mode, liveText: c.liveText, mistakeColumn: mistakeColumnFor(c.board, mistakePart) });
+      // The value the board shows, as one number above it. Not when the board is hidden (the learner works it out in their head then).
+      readoutView?.set(modeStyle(mode).drawn ? boardValue(c.board) : null);
       // Say what the board shows once per change, in every mode but the one where nothing is drawn.
       if (lastLive !== null && lastLive !== c.liveText && c.liveText !== '' && modeStyle(mode).announce) live.announce(c.liveText);
       lastLive = c.liveText;
@@ -741,7 +827,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       });
       inputHost.append(guideView.element);
     }
-    if (usesTouch || usesAir) {
+    // A Look bar board needs no Done: Check ends the attempt (screens-look Req 2.17).
+    if ((usesTouch || usesAir) && !look) {
       const strokeHost = doc.createElement('div');
       lean.tray.add('strokes', strokeHost);
       strokeControls = renderStrokeControls(doc, strokeHost, {
@@ -917,11 +1004,21 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       // No recording that loaded: the App's hook, the item's own data, or the coach with a placeholder (first-run-fixes 2.12, 2.15).
       const demonstration = item === null ? null : demonstrationFor({ item, manifest: m, coachName, coachId, appId: ctx.app.id, recordingLoaded: player !== null, ...(reg?.demonstrate ? { hook: reg.demonstrate } : {}) });
       if (demonstration?.kind === 'generated') {
-        demoPlayer = createDemoPlayer(demonstration.steps, { clock, reducedMotion: reduced.current(), onStep: () => refreshInstruction() });
+        const steps = demonstration.steps;
+        // On a Look bar screen the demonstration's words go to the one speech bubble (the board shows the moves; screens-look Req 2.13).
+        const sayStep = (): void => {
+          const caption = steps[demoPlayer?.frameIndex() ?? 0]?.caption;
+          if (look && caption) bubble.setText(caption);
+        };
+        demoPlayer = createDemoPlayer(steps, { clock, reducedMotion: reduced.current(), onStep: () => {
+          refreshInstruction();
+          sayStep();
+        } });
         demoPlayer.setSpeed(demoSpeedFor(m, controller.view().free ? 0 : controller.view().lesson.supportLevel));
         offDemoPlayer = demoPlayer.subscribe(() => freeControl?.update());
         demoView.showGenerated(demonstration.steps, demoPlayer);
         demoPlayer.autoplay();
+        sayStep();
       } else if (demonstration?.kind === 'placeholder') demoView.showPlaceholder(demonstration.text);
       else demoView.clear();
       canvas.hidden = demonstration?.kind === 'generated' || demonstration?.kind === 'placeholder';
@@ -988,6 +1085,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           leave: () => controller.leaveFree(),
           view: () => controller.view(),
           demoPlaying: () => demoPlayer?.state() === 'Playing',
+          ...(look ? { inline: { detail: freeDetail }, notify: (text: string) => bubble.setText(text) } : {}),
         })
       : null;
     const offFree = freeControl ? controller.subscribe(() => freeControl?.update()) : () => undefined;
@@ -1001,14 +1099,36 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // ---- The primary action, the Top_Bar controls and the paused overlay (visual-design Req 9.5, 9.6, 15) ----
     const hasChecker = reg?.checker !== undefined;
     let action: PrimaryAction = primaryActionFor(controller.view(), hasChecker);
+    let lookAction: LookAction | null = null;
+    const checkReason = doc.createElement('span');
+    checkReason.className = 'bones-sr-only bones-check-reason';
+    if (look) primary.append(checkReason);
     const refreshPrimary = (): void => {
       action = primaryActionFor(controller.view(), hasChecker);
       const label = primary.querySelector('.bones-btn-label');
+      if (look) {
+        lookAction = lookActionFor(controller.view(), modeStyle(boardMode(shownSupport())).drawn);
+        if (label) label.textContent = lookAction.label;
+        primary.setAttribute('aria-disabled', String(!lookAction.enabled));
+        primary.dataset['action'] = lookAction.kind;
+        checkReason.textContent = lookAction.reason === null ? '' : ` ${lookAction.reason}`;
+        if (lookAction.reason === null) primary.removeAttribute('title');
+        else primary.title = lookAction.reason;
+        return;
+      }
       if (label) label.textContent = action.label;
       primary.setAttribute('aria-disabled', String(!action.enabled));
       primary.dataset['action'] = action.kind;
     };
     primary.addEventListener('click', () => {
+      if (look && lookAction) {
+        if (!lookAction.enabled) return;
+        if (lookAction.kind === 'check') {
+          controller.onDone(store.state().strokes); // the end of the attempt: the App's Interpreter judges what the board shows
+          store.clear();
+        } else recapFlow.endSession(controller.view().lesson);
+        return;
+      }
       if (!action.enabled) return;
       if (action.kind === 'start') controller.startAttempt();
       else if (action.kind === 'retry') controller.retry();
@@ -1076,18 +1196,65 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       }
       syncOverlay();
     };
-    const offBar = chrome.topBar.add([
-      { id: 'voice', label: 'Voice', icon: 'voice-on', offIcon: 'voice-off', pressed: voiceOn, onClick: () => chrome.topBar.setPressed('voice', toggleVoice()) },
-      { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: captionsOn, onClick: () => setCaptions(!captionsOn) },
-      { id: 'pause', label: 'Pause', icon: 'pause', onClick: () => pauseManual() },
-    ]);
+    // The Look bar screen's top bar holds four icons: sound, captions, info and the Shell's back. Voice, Pause and Motion are rows in the Tools tray.
+    const sound: SoundOutput | null = look ? createSoundOutput({ makeContext: () => new win.AudioContext() as never }) : null;
+    let soundOn = true; // the soft board sounds are on by default; the toggle turns them off (the visible response never depends on them)
+    sound?.setEnabled(soundOn);
+    const offBar = look
+      ? chrome.topBar.add([
+          { id: 'sound', label: 'Sound', icon: 'voice-on', offIcon: 'voice-off', pressed: soundOn, onClick: () => {
+            soundOn = !soundOn;
+            sound?.setEnabled(soundOn);
+            chrome.topBar.setPressed('sound', soundOn);
+          } },
+          { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: captionsOn, onClick: () => setCaptions(!captionsOn) },
+          { id: 'info', label: 'About this lesson', icon: 'info', onClick: () => sheet?.open(chrome.topBar.control('info') ?? null) },
+        ])
+      : chrome.topBar.add([
+          { id: 'voice', label: 'Voice', icon: 'voice-on', offIcon: 'voice-off', pressed: voiceOn, onClick: () => chrome.topBar.setPressed('voice', toggleVoice()) },
+          { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: captionsOn, onClick: () => setCaptions(!captionsOn) },
+          { id: 'pause', label: 'Pause', icon: 'pause', onClick: () => pauseManual() },
+        ]);
     setCaptions(true);
+    // The tray rows of a Look bar screen that the top bar of other screens holds: voice, pause, keyboard help (and motion, below).
+    if (look) {
+      const voiceButton = button(doc, { label: 'Voice', variant: 'secondary', icon: voiceOn ? 'voice-on' : 'voice-off', pressed: voiceOn });
+      voiceButton.addEventListener('click', () => {
+        const on = toggleVoice();
+        voiceButton.setAttribute('aria-pressed', String(on));
+        voiceButton.querySelector('svg')?.replaceWith(iconSvg(doc, on ? 'voice-on' : 'voice-off'));
+      });
+      lean.tray.add('voice', voiceButton);
+      lean.tray.add('pause', button(doc, { label: 'Pause', variant: 'secondary', icon: 'pause', onClick: () => pauseManual() }));
+      if (keyHints) {
+        const keysButton = button(doc, { label: 'Keyboard help', variant: 'secondary', icon: 'info' });
+        keysButton.addEventListener('click', () => sheet?.open(keysButton));
+        lean.tray.add('keys', keysButton);
+      }
+    }
 
     // The Motion control in the top bar, and the few ghosts behind the screen (lean-ui Req 5). Both need the page-wide motion setting, which the Shell passes in.
     let layer: AmbientLayer | null = null;
     let removeMotionControl: () => void = () => undefined;
     let offMotion: () => void = () => undefined;
-    if (ctx.motion) {
+    if (ctx.motion && look) {
+      // In the tray on a Look bar screen: the same control, as a row.
+      const motion = ctx.motion;
+      const motionHost = doc.createElement('div');
+      const paintMotion = (): void => {
+        const spec = motionBarControl(motion);
+        const b = button(doc, { label: spec.label, variant: 'secondary', icon: spec.pressed === false && spec.offIcon ? spec.offIcon : spec.icon, ...(spec.pressed !== undefined ? { pressed: spec.pressed } : {}), onClick: () => spec.onClick() });
+        if (spec.hint) b.title = spec.hint;
+        motionHost.replaceChildren(b);
+      };
+      paintMotion();
+      lean.tray.add('motion', motionHost);
+      offMotion = motion.subscribe(paintMotion);
+      if (ctx.frames) {
+        layer = ambientLayer(doc, ctx.frames, motion, AMBIENT_STAGE_GHOSTS);
+        lean.root.parentElement?.insertBefore(layer.element, lean.root);
+      }
+    } else if (ctx.motion) {
       const motion = ctx.motion;
       removeMotionControl = chrome.topBar.add([motionBarControl(motion)]);
       offMotion = motion.subscribe(() => {
@@ -1101,9 +1268,38 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     }
     // The pure layout of this viewport gives the corner camera its size and the ghosts their keep-out rectangles: the work, Bones, the bubble, the camera,
     // an open tray and the recap while it is open.
+    /** Puts a slot at its rectangle of the Look bar layout (absolute px inside the screen). */
+    const place = (el: HTMLElement, r: Rect): void => {
+      el.style.left = `${r.x}px`;
+      el.style.top = `${r.y}px`;
+      el.style.width = `${r.w}px`;
+      el.style.height = `${r.h}px`;
+    };
+    const relayoutLook = (vw: number, vh: number): void => {
+      const l = lookLayout(vw, vh, cameraBlockOn);
+      place(lean.bar, l.bar);
+      place(lean.work, { x: l.frame.x, y: l.readout.y, w: l.frame.w, h: l.labels.y + l.labels.h - l.readout.y });
+      place(lean.teacher, l.teacher);
+      place(lean.bubble, l.bubble);
+      place(lean.action, l.action);
+      lean.action.style.setProperty('--look-margin', `${LOOK_MARGIN_PX}px`);
+      place(lean.tray.panel, l.tray);
+      place(lookSide, l.dock);
+      if (l.camera) place(lean.camera, l.camera);
+      board?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
+      if (!layer) return;
+      const recapOpen = recapFlow.view().phase !== 'Idle' && recapFlow.view().phase !== 'Closed';
+      const rects: Rect[] = [l.frame, l.readout, l.labels, l.teacher, l.bubble, l.dock, ...(l.camera ? [l.camera] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
+      layer.setBounds({ x: 0, y: 0, w: vw, h: vh });
+      layer.setKeepOut(rects);
+    };
     relayout = (): void => {
       const vw = typeof win.innerWidth === 'number' && win.innerWidth > 0 ? win.innerWidth : 1280; // a test's fake window may have no size
       const vh = typeof win.innerHeight === 'number' && win.innerHeight > 0 ? win.innerHeight : 720;
+      if (look) {
+        relayoutLook(vw, vh);
+        return;
+      }
       const l = leanLayout({ vw, vh, airOn: cameraBlockOn });
       if (l.camera) lean.root.style.setProperty('--bones-lean-camera-w', `${l.camera.w}px`);
       else lean.root.style.removeProperty('--bones-lean-camera-w');
@@ -1235,6 +1431,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       calibrationHost: () => calibrationHost,
       ...(airOpt ? { setAirStatus } : {}),
       unmount() {
+        sound?.close();
+        sheet?.destroy();
+        readoutView?.destroy();
+        lookSide.remove();
         offPrimary();
         offRecapPrimary();
         offBar();

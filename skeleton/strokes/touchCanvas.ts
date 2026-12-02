@@ -188,6 +188,12 @@ export interface TouchCanvasOptions {
   /** Backing size in pixels. The element scales with CSS. Defaults to a 4:3 canvas. */
   readonly pixelWidth?: number;
   readonly pixelHeight?: number;
+  /**
+   * Maps a point in CSS px from the canvas's top-left corner to the unit the reader wants (for example a board's own units, when the board is drawn
+   * inside a larger frame). With it, points are delivered exactly as mapped (not divided by the width) and no trail is drawn, because the drawing
+   * the canvas covers gives the response itself. Absent: width units and a drawn trail, as before.
+   */
+  readonly mapPoint?: (x: number, y: number) => { readonly x: number; readonly y: number };
 }
 
 export interface MountedTouchCanvas {
@@ -212,9 +218,24 @@ export function mountTouchCanvas(doc: Document, root: HTMLElement, options: Touc
   element.style.userSelect = 'none';
   element.style.setProperty('-webkit-user-select', 'none');
   root.append(element);
+  const dom = createDomPointerSource(element);
+  const map = options.mapPoint;
+  const source: PointerSource = map
+    ? {
+        onPointer: (handler) =>
+          dom.onPointer((input) => {
+            if (input.kind === 'down' || input.kind === 'move' || input.kind === 'up') {
+              const p = map(input.x, input.y);
+              handler({ ...input, x: p.x, y: p.y });
+            } else handler(input);
+          }),
+        width: () => 1,
+        capture: (id) => dom.capture(id),
+      }
+    : dom;
   const controller = createTouchCanvasController({
-    source: createDomPointerSource(element),
-    surface: createCanvasSurface(element, options.colors),
+    source,
+    surface: map ? { clear: () => undefined, drawStroke: () => undefined } : createCanvasSurface(element, options.colors),
     store: options.store,
     initialActive: options.initialActive,
     ...(options.onStroke ? { onStroke: options.onStroke } : {}),

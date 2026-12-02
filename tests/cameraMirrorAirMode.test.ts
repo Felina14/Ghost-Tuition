@@ -228,24 +228,26 @@ describe('P-M15: the abacus page starts with touch and keys, camera off', () => 
 
 describe('P-M16: the board comes first', () => {
   // repro of (fixed by task 6.3) camera-mirror-fix 1.13: the board used to be below the camera block.
-  it('the board, then the hints, then the switch, then the camera block when it is on, then the messages: in the page and in tab order', async () => {
+  // screens-look: the abacus board is a Look bar screen. The key list is in the info sheet, the switch is a row of the Tools tray, and the messages sit
+  // beside the board, under Bones. The board still comes first in the page and in tab order.
+  it('the board first, then the camera block when it is on, then the messages; the key list is in the info sheet and the switch in the tray', async () => {
     const p = open();
     const before = (a: Element | null, b: Element | null): boolean => !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     const board = p.q('figure.bones-board');
-    expect(before(board, p.q('.bones-key-hints'))).toBe(true);
-    expect(before(p.q('.bones-key-hints'), p.airSwitch())).toBe(true);
-    expect(before(p.airSwitch(), p.q('.bones-status-dock'))).toBe(true);
+    expect(p.q('dialog .bones-key-hints')).not.toBeNull();
+    expect(p.airSwitch().closest('.bones-tray')).not.toBeNull();
+    expect(before(board, p.airSwitch())).toBe(true);
+    expect(before(board, p.q('.bones-status-dock'))).toBe(true);
     p.airSwitch().click();
     await p.flush();
     expect(before(board, p.q('.bones-you-stack'))).toBe(true);
-    expect(before(p.airSwitch(), p.q('.bones-you-stack'))).toBe(true);
-    // lean-ui: the camera block (picture, zones, skeleton) is now the small corner window, after the work in the page.
     expect(p.q('.bones-lean-camera .bones-you-stack')).not.toBeNull();
     expect(p.q('.bones-lean-camera')?.hasAttribute('hidden')).toBe(false);
     // Tab order is DOM order: no positive tabindex anywhere on the page.
     expect(p.root.querySelectorAll('[tabindex]:not([tabindex="-1"]):not([tabindex="0"])').length).toBe(0);
-    // The board column comes before the coach column in the page.
-    expect(before(p.q('.bones-you-panel'), p.q('.bones-demo-panel'))).toBe(true);
+    // The two panels "You" and "Bones shows you" are gone (screens-look Req 2.17).
+    expect(p.q('.bones-you-panel')).toBeNull();
+    expect(p.q('.bones-demo-panel')).toBeNull();
   });
 
   it('CSS: the board column is two thirds at 900 px and wider, the full width below it, and nothing can overflow', () => {

@@ -130,7 +130,7 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.last().started).toBe(false);
     expect(t.last().run.distance).toBe(0);
     expect(t.last().run.seed).toBe(11);
-  });
+  }, 20000); // up to 3000 frames, like the runs below: the default 5 s is too tight when the whole suite runs in parallel
 
   it('a run with no moves ends with no lives: the lesson gives a mistake with its hint, the item stays, and Try again brings the road back', async () => {
     const t = mountLesson();
@@ -181,7 +181,7 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     t.press('a');
     t.frame(50);
     expect(t.last().run.lane).toBe(0);
-  });
+  }, 20000); // waits for the demo (up to 3000 frames), see above
 
   it('does not tick the run before Start, so nothing is lost while the player is still looking', async () => {
     const t = mountLesson();
@@ -190,5 +190,5 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.last().started).toBe(false);
     expect(t.last().run.distance).toBe(0);
     expect(MAX_STEP_DT).toBeGreaterThan(0);
-  });
+  }, 20000); // waits for the demo (up to 3000 frames), see above
 });

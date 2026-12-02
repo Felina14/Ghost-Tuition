@@ -36,6 +36,13 @@ export interface FreeInputControlDeps {
   view(): { readonly free?: FreePracticeView | null; readonly freeMessage?: FreeInputMessage | null; readonly paused: boolean };
   /** True while a demonstration is playing: the field is then unavailable, with a reason. */
   demoPlaying(): boolean;
+  /**
+   * The one-line form of the Look bar screens: no toggle, the field is always there as a pill with its label as the placeholder, and the card, the
+   * message and the reason go to `detail` (a tools tray row) instead of sitting under the pill. Absent: the disclosure form as before.
+   */
+  readonly inline?: { readonly detail: HTMLElement };
+  /** Called with each message or reason the control would show, so a screen can say it in the speech bubble (inline form). */
+  notify?(text: string): void;
 }
 
 export interface FreeInputControl {
@@ -105,8 +112,20 @@ export function renderFreeInput(doc: Document, root: HTMLElement, deps: FreeInpu
   const message = h(doc, 'p', 'bones-free-message');
   message.setAttribute('role', 'status');
   message.setAttribute('aria-live', 'polite');
-  form.append(fieldLabel, input, hint, submit, reason);
-  body.append(form, message);
+  const inline = deps.inline !== undefined;
+  if (inline) {
+    // A pill: the label is the placeholder and the accessible name; the words under it are for screen readers; the button is an arrow inside the pill.
+    form.classList.add('bones-free-form--pill');
+    fieldLabel.classList.add('bones-sr-only');
+    hint.classList.add('bones-sr-only');
+    input.placeholder = deps.label;
+    submit.replaceChildren(iconSvg(doc, 'play'));
+    submit.setAttribute('aria-label', FREE_TEXT.submit);
+    submit.classList.remove('bones-btn--secondary');
+    submit.classList.add('bones-btn--icon', 'bones-free-go');
+  }
+  form.append(fieldLabel, input, hint, submit, ...(inline ? [] : [reason]));
+  body.append(form, ...(inline ? [] : [message]));
 
   // The card of a pass: what is practised, how it went (icon and text), and two secondary actions.
   const card = h(doc, 'div', 'bones-free-card');
@@ -129,13 +148,21 @@ export function renderFreeInput(doc: Document, root: HTMLElement, deps: FreeInpu
     icon: 'back',
     onClick: () => {
       deps.leave();
-      toggle.focus();
+      (deps.inline ? input : toggle).focus();
     },
   });
   actions.append(retry, leave);
   card.append(title, status, actions);
 
-  section.append(toggle, body, card);
+  if (deps.inline) {
+    section.classList.add('bones-free--pill');
+    body.hidden = false;
+    section.append(body);
+    // The reason and the message are said in the speech bubble (`notify`); here they are for screen readers only, so the screen shows no extra words.
+    reason.classList.add('bones-sr-only');
+    message.classList.add('bones-sr-only');
+    deps.inline.detail.append(reason, message, card);
+  } else section.append(toggle, body, card);
   root.append(section);
 
   let open = false;
@@ -159,9 +186,10 @@ export function renderFreeInput(doc: Document, root: HTMLElement, deps: FreeInpu
   };
   body.addEventListener('keydown', onKey);
 
-  const showReason = (text: string | null): void => {
+  const showReason = (text: string | null, say = false): void => {
     reason.textContent = text ?? '';
     reason.hidden = text === null;
+    if (say && text !== null) deps.notify?.(text); // said in the bubble only when the learner asked, never on a quiet update
   };
   let lastSeq = -1;
   let lastCard = '';
@@ -175,6 +203,7 @@ export function renderFreeInput(doc: Document, root: HTMLElement, deps: FreeInpu
     if (msg !== null && msg.seq !== lastSeq) {
       lastSeq = msg.seq;
       message.textContent = msg.text;
+      deps.notify?.(msg.text);
     }
     const pass = v.free ?? null;
     card.hidden = pass === null;
@@ -194,18 +223,19 @@ export function renderFreeInput(doc: Document, root: HTMLElement, deps: FreeInpu
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (submit.getAttribute('aria-disabled') === 'true') {
-      showReason(FREE_TEXT.demoPlaying);
+      showReason(FREE_TEXT.demoPlaying, true);
       return;
     }
     const text = input.value.trim();
     if (text === '') {
       message.textContent = FREE_TEXT.empty;
+      deps.notify?.(FREE_TEXT.empty);
       input.focus();
       return;
     }
     const outcome = deps.ask(text);
     const why = unavailableReason(outcome, deps.view().paused);
-    showReason(why);
+    showReason(why, true);
     // Keep what the learner typed when nothing happened or the text needs changing; clear it once an item is being practised.
     if (outcome === 'started') input.value = '';
     update();

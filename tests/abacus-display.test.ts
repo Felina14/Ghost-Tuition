@@ -92,15 +92,17 @@ function mount(m: LessonManifest, o: { camera?: boolean; stream?: () => MediaStr
 }
 
 describe('9.3: the Skeleton draws what the registered abacus App commits', () => {
-  it('draws the board from `committed.board`, with the column label, inside the learner panel', () => {
+  it('draws the board from `committed.board`, with the column label, as the work of the Look bar screen (screens-look)', () => {
     const t = mount(parsed());
     const board = t.container.querySelector('figure.bones-board') as HTMLElement;
     expect(board).not.toBeNull();
-    expect(board.closest('.bones-you-panel')).not.toBeNull();
+    expect(board.closest('.bones-lean-work')).not.toBeNull();
+    expect(board.closest('.bones-panel')).toBeNull();
     expect([...board.querySelectorAll('.bones-board-name')].map((e) => e.textContent)).toEqual(['Rod 0: ones', 'Rod 1: tens', 'Rod 2: hundreds']);
-    // Three rods are drawn; the first Item uses one, and the others are flagged in words.
-    expect(board.querySelectorAll('rect.bones-board-counter')).toHaveLength(15);
-    expect([...board.querySelectorAll('.bones-board-flag')].map((e) => e.textContent)).toEqual(['Selected', 'off', 'off']);
+    // One canvas draws the rods; what is selected is in its accessible name, in words.
+    const canvas = board.querySelector('canvas.bones-board-canvas') as HTMLCanvasElement;
+    expect(canvas).not.toBeNull();
+    expect(canvas.getAttribute('aria-label')).toContain('Selected: Rod 0: ones.');
   });
 
   it('draws the four modes from the support level names', () => {
@@ -109,12 +111,10 @@ describe('9.3: the Skeleton draws what the registered abacus App commits', () =>
       const board = t.container.querySelector('figure.bones-board') as HTMLElement;
       expect(board.className, mode).toContain(`bones-board--${mode}`);
       t.key('ArrowUp');
-      const numbers = t.container.querySelectorAll('.bones-board-value').length;
-      const shapes = t.container.querySelectorAll('svg.bones-board-svg *').length;
-      if (mode === 'invisible') expect({ numbers, shapes }, mode).toEqual({ numbers: 0, shapes: 0 });
-      else expect(shapes, mode).toBeGreaterThan(0);
-      if (mode === 'faded' || mode === 'outline') expect(numbers, mode).toBe(3);
-      if (mode === 'visible') expect(numbers).toBe(0);
+      // The value above the board shows in every mode that draws the board; in the invisible mode the abacus is imagined, so nothing shows.
+      const value = t.container.querySelector('.bones-value-number')?.textContent ?? '';
+      if (mode === 'invisible') expect(value, mode).toBe('');
+      else expect(value, mode).toMatch(/^\d+$/);
       t.mounted.unmount();
       mounts = mounts.filter((x) => x !== t.mounted);
     }
@@ -122,12 +122,11 @@ describe('9.3: the Skeleton draws what the registered abacus App commits', () =>
 
   it('marks the highlighted column with an outline and a text flag, and follows the live-region text', () => {
     const t = mount(parsed());
-    const flags = (): string[] => [...t.container.querySelectorAll('.bones-board-flag')].map((e) => e.textContent ?? '');
-    const before = flags();
+    const name = (): string => t.container.querySelector('canvas.bones-board-canvas')?.getAttribute('aria-label') ?? '';
+    const before = name();
     t.key('ArrowUp');
-    expect(t.container.querySelectorAll('.bones-board-highlight').length).toBeGreaterThan(0);
-    expect(flags().length).toBeGreaterThanOrEqual(before.length);
-    expect(flags().some((f) => /\S/.test(f))).toBe(true);
+    expect(name()).not.toBe(before); // the board says what changed in words; the outline is drawn on the canvas
+    expect(name()).toMatch(/\S/);
     expect(t.announced()).toMatch(/\S/);
   });
 

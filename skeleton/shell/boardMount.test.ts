@@ -8,7 +8,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// The counter board on the lesson screen (tasks.md 15.7). A fixture Interpreter with made-up ids; no App, camera, microphone or network.
+// The counter board on the lesson screen (tasks.md 15.7). Since screens-look the board is drawn in the Look bar view: one canvas, the value above it. A fixture Interpreter with made-up ids; no App, camera, microphone or network.
 
 const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
 const items: Item[] = [{ id: 'i0', label: 'first', pass: { consecutiveCorrect: 1 } }];
@@ -68,8 +68,8 @@ function mount(m: LessonManifest, interpreter: Interpreter<{ n: number }> | unde
     input.value = text;
     (input.closest('form') as HTMLFormElement).requestSubmit();
   };
-  const announced = (): string => [...container.querySelectorAll('.bones-sr-only[role="status"]')].map((e) => e.textContent ?? '').join('|');
-  return { mounted, container, answer, announced, svgName: () => container.querySelector('svg.bones-board-svg')?.getAttribute('aria-label') ?? null };
+  const announced = (): string => [...container.querySelectorAll('.bones-sr-only[role="status"]')].map((e) => e.textContent ?? '').filter((t) => t !== '').join('|');
+  return { mounted, container, answer, announced, svgName: () => container.querySelector('canvas.bones-board-canvas')?.getAttribute('aria-label') ?? null, value: () => container.querySelector('.bones-value-number')?.textContent ?? null };
 }
 
 describe('the counter board on the lesson screen', () => {
@@ -78,13 +78,16 @@ describe('the counter board on the lesson screen', () => {
     const board = t.container.querySelector('figure.bones-board') as HTMLElement;
     expect(board).not.toBeNull();
     expect(board.hidden).toBe(false);
-    expect(board.querySelectorAll('rect.bones-board-counter')).toHaveLength(5);
+    expect(board.classList.contains('bones-board--look')).toBe(true);
+    expect(board.querySelector('canvas.bones-board-canvas')).not.toBeNull();
+    expect(board.querySelector('svg')).toBeNull(); // the Look bar view draws on one canvas
     const stack = board.querySelector('.bones-board-stack') as HTMLElement;
     const canvas = stack.querySelector('canvas.bones-touch-canvas') as HTMLCanvasElement;
     expect(canvas).not.toBeNull();
     // A square touch surface: touch points are in width units, so a square box makes x and y share the board's units.
     expect([canvas.width, canvas.height]).toEqual([600, 600]);
-    expect(board.closest('.bones-you-panel')).not.toBeNull();
+    expect(board.closest('.bones-lean-work')).not.toBeNull();
+    expect(board.closest('.bones-panel')).toBeNull(); // no panel around the work object
     expect(t.container.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
   });
 
@@ -104,13 +107,12 @@ describe('the counter board on the lesson screen', () => {
     expect(t.svgName()).toBe('Count 0.');
     t.answer();
     expect(t.svgName()).toBe('Count 1. Selected: Column 0.');
-    expect(t.container.querySelectorAll('.bones-board-selected')).toHaveLength(1);
+    expect(t.value()).toBe('1');
     t.answer();
     t.answer();
     expect(t.svgName()).toBe('Count 3. Selected: Column 0.');
     expect(values()).toEqual(['Column 0']);
-    const ys = [...t.container.querySelectorAll('rect.bones-board-counter')].map((r) => Number(r.getAttribute('y')));
-    expect(ys[1]).toBeLessThan(ys[4] as number); // lower counters 1 to 3 are raised under the beam, the fourth is away
+    expect(t.value()).toBe('3'); // the value above the board follows the board
   });
 
   it('takes the mode from the support level name, and visible for any other name', () => {
@@ -122,19 +124,19 @@ describe('the counter board on the lesson screen', () => {
     }
   });
 
-  it('writes the numbers in the faded and outline modes, and draws nothing in the invisible mode', () => {
-    const num = (level: string): { numbers: number; shapes: number } => {
+  it('shows the value above the board in every mode that draws the board, and nothing in the invisible mode', () => {
+    const shown = (level: string): string | null => {
       const t = mount(manifest({ supportLevels: [level] }), counter());
       t.answer();
-      const r = { numbers: t.container.querySelectorAll('.bones-board-value').length, shapes: t.container.querySelectorAll('svg.bones-board-svg *').length };
+      const v = t.value();
       t.mounted.unmount();
       mounts = mounts.filter((m) => m !== t.mounted);
-      return r;
+      return v;
     };
-    expect(num('visible')).toEqual({ numbers: 0, shapes: expect.any(Number) });
-    expect(num('faded').numbers).toBe(1);
-    expect(num('outline').numbers).toBe(1);
-    expect(num('invisible')).toEqual({ numbers: 0, shapes: 0 });
+    expect(shown('visible')).toBe('1');
+    expect(shown('faded')).toBe('1');
+    expect(shown('outline')).toBe('1');
+    expect(shown('invisible')).toBe(''); // the learner works the value out in their head
   });
 
   it('announces the live text once per change, not at the start and not again when nothing changed', () => {

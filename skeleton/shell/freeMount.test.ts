@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// The free input on the real lesson screen (task 8): the control, the demonstration of the free item in the "<coach> shows you" panel, reduced-motion stepping, and
+// The free input on the real lesson screen (task 8). Since screens-look a board App gets the Look bar screen: the field is a pill beside Check, and the
+// demonstration's words are in the one speech bubble. the control, the demonstration of the free item in the "<coach> shows you" panel, reduced-motion stepping, and
 // the verdicts. A fixture App with made-up ids: a one-column counter judged by value. No App, camera, microphone or network.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setDiagnosticSink } from '../diagnostic';
@@ -78,7 +79,7 @@ function mount(o: { reduced?: boolean; free?: boolean } = {}) {
   const q = <T extends Element>(sel: string): T | null => container.querySelector(sel) as T | null;
   const key = (k: string): void => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
   const ask = (text: string): void => {
-    (q<HTMLButtonElement>('.bones-free-toggle') as HTMLButtonElement).click();
+    q<HTMLButtonElement>('.bones-free-toggle')?.click(); // the pill form has no toggle
     const input = q<HTMLInputElement>('.bones-free-form input') as HTMLInputElement;
     input.value = text;
     (input.closest('form') as HTMLFormElement).requestSubmit();
@@ -94,7 +95,9 @@ function mount(o: { reduced?: boolean; free?: boolean } = {}) {
     advance: (ms: number) => void (now += ms),
     itemLine: () => q('.bones-item-line')?.textContent ?? '',
     status: () => q('.bones-free-status-text')?.textContent ?? '',
-    mistakeOutline: () => container.querySelectorAll('rect.bones-board-mistake').length,
+    // The Look bar board draws the outline and its "Check here" tag on the canvas; its accessible name says the same in words.
+    mistakeOutline: () => ((container.querySelector('canvas.bones-board-canvas')?.getAttribute('aria-label') ?? '').includes('Check here') ? 1 : 0),
+    bubble: () => q('.bones-lean-bubble')?.textContent ?? '',
     reason: () => q<HTMLElement>('.bones-free-reason'),
   };
 }
@@ -104,7 +107,8 @@ describe('the free input on the lesson screen', () => {
     const t = mount();
     const control = t.q('.bones-free');
     expect(control).not.toBeNull();
-    expect(control?.closest('.bones-demo-panel')).not.toBeNull(); // under Bones' prompt, beside the work and in view (lean-ui Req 3.12)
+    expect(control?.closest('.bones-lean-action')).not.toBeNull(); // the pill beside Check (screens-look Req 2.11)
+    expect(t.q('.bones-free-form input')?.getAttribute('placeholder')).toBe('Ask for one');
     document.body.replaceChildren();
     mounts.forEach((m) => m.unmount());
     mounts = [];
@@ -120,14 +124,13 @@ describe('the free input on the lesson screen', () => {
     expect(t.q<HTMLElement>('.bones-free-card')?.hidden).toBe(true);
   });
 
-  it('demonstrates the free item in the "Bones shows you" panel, then goes back to the lesson item on leave', () => {
+  it('demonstrates the free item with its words in the speech bubble, then goes back to the lesson item on leave', () => {
     const t = mount({ reduced: true });
     expect(t.itemLine()).toBe('Now practising: first');
     t.ask('go 1 3');
     expect(t.itemLine()).toBe('Now practising: 1 to 3');
-    const panel = t.q('.bones-demo-panel');
-    expect(panel?.textContent).toContain('Bones shows you');
-    expect(panel?.textContent).toContain('Free step 1');
+    expect(t.bubble()).toContain('Free step 1');
+    expect(t.container.textContent).not.toContain('Bones shows you');
     expect(t.q<HTMLElement>('.bones-free-card')?.hidden).toBe(false);
     expect(t.status()).toBe(FREE_TEXT.practising);
     t.button(FREE_TEXT.leave)?.click();
@@ -144,7 +147,7 @@ describe('the free input on the lesson screen', () => {
     expect(forward?.getAttribute('aria-disabled')).toBe('false');
     // Not playing: the field is available at once, with no "wait" reason.
     expect(t.reason()?.hidden).toBe(true);
-    const shown = (): string => t.q('.bones-demo-panel')?.textContent ?? '';
+    const shown = (): string => t.bubble();
     expect(shown()).toContain('Free step 1');
     forward?.click();
     expect(shown()).toContain('Free step 2');
@@ -180,7 +183,7 @@ describe('the free input on the lesson screen', () => {
     expect(t.status()).toBe('Make it 3');
     expect(t.q<HTMLElement>('.bones-free-card')?.dataset['status']).toBe('mistake');
     expect(t.mistakeOutline()).toBe(1);
-    expect(t.q('.bones-board-flag--mistake')?.textContent).toBe('Check here');
+    expect(t.q('canvas.bones-board-canvas')?.getAttribute('aria-label')).toContain('Check here: Column 0.');
     // Try again: the board goes back to the start of the free item, and the outline goes.
     t.button(FREE_TEXT.retry)?.click();
     expect(t.mistakeOutline()).toBe(0);
@@ -197,7 +200,7 @@ describe('the free input on the lesson screen', () => {
   it('keeps the lesson board and progress as they were', () => {
     const t = mount({ reduced: true });
     t.key('ArrowUp'); // the lesson board shows 1
-    const boardName = () => t.q('svg.bones-board-svg')?.getAttribute('aria-label') ?? '';
+    const boardName = () => t.q('canvas.bones-board-canvas')?.getAttribute('aria-label') ?? '';
     const before = boardName();
     const progress = () => t.q('[aria-label^="Progress"]')?.getAttribute('aria-label') ?? '';
     const progressBefore = progress();

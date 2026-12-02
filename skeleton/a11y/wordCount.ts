@@ -1,7 +1,8 @@
 // Counts the words a screen shows at rest (Look bar: at most 25 outside the speech bubble). Pure over a DOM tree.
-// Not counted: anything hidden (`hidden`, `aria-hidden="true"`, `display: none` inline, a `<dialog>` that is not open, a `<details>` that is closed),
+// Not counted: anything hidden (`hidden`, the visually hidden `bones-sr-only` text, `aria-hidden="true"`, `display: none` inline, a `<dialog>` that is not open, a `<details>` that is closed),
 // and anything inside an element that matches `excludeSelector` (the bubble). The text of a script or style element is not counted.
-// An element's `aria-label`, `placeholder` or `alt` counts only when it shows no text of its own, so an icon button counts once.
+// An element's `placeholder` (shown in an empty field) or `alt` (shown when an image does not load) counts only when it shows no text of its own.
+// An `aria-label` is never counted: it is heard, not shown, so an icon button shows no words.
 
 /** A word is a whitespace-separated piece with at least one letter or digit. */
 export function wordsIn(text: string): number {
@@ -15,6 +16,7 @@ function isHidden(e: Element): boolean {
   const tag = e.tagName.toLowerCase();
   if (tag === 'dialog' && !e.hasAttribute('open')) return true;
   if (tag === 'template' || tag === 'script' || tag === 'style') return true;
+  if (e.classList.contains('bones-sr-only')) return true; // text only for screen readers is not shown
   return false;
 }
 
@@ -36,7 +38,7 @@ function count(e: Element, exclude: string): number {
   const shown = own + child;
   if (shown > 0) return shown;
   let labelled = 0;
-  for (const attr of ['aria-label', 'placeholder', 'alt']) {
+  for (const attr of ['placeholder', 'alt']) {
     const v = e.getAttribute(attr);
     if (v) labelled = Math.max(labelled, wordsIn(v));
   }

@@ -4,7 +4,7 @@
 import { LOOK_DPR_MAX, BOARD_BEAM_Y, BOARD_COUNTER_H, BOARD_COUNTER_HEIGHT_SHARE as COUNTER_HEIGHT_SHARE, BOARD_COUNTER_WIDTH_SHARE as COUNTER_WIDTH_SHARE } from '../constants';
 import { h, svgEl } from '../ui/dom';
 import { DEFAULT_LOOK_COLORS, paintBoard, readLookColors, type Draw2D, type LookColors } from './draw';
-import { lookGeometry } from './look';
+import { lookGeometry, pointToBoard } from './look';
 import { columnCenterX, columnWidth, counterPositions, counterShift } from './layout';
 import { modeStyle } from './mode';
 import type { BoardColumn, BoardMode, BoardState, CounterPos } from './types';
@@ -55,6 +55,8 @@ export interface BoardView {
   update(input: BoardInput): void;
   /** Look view only: sizes the canvas to `w` by `h` CSS px at `dpr` device pixels per px (capped at `LOOK_DPR_MAX`) and draws again. No effect on the plain view. */
   resize(w: number, h: number, dpr?: number): void;
+  /** Look view only: a point in CSS px on the canvas as board units (what `counterAt` reads), or null on the plain view or before the first `resize`. */
+  toBoard(x: number, y: number): { readonly x: number; readonly y: number } | null;
   /** The canvas of the look view, or null on the plain view. */
   readonly canvas: HTMLCanvasElement | null;
   /** Draws counters at these positions instead of their own (a move being shown), or at their own when null. */
@@ -195,6 +197,10 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
       draw();
     },
     canvas,
+    toBoard(x, y) {
+      if (!canvas || size === null || current === null) return null;
+      return pointToBoard(lookGeometry({ x: 0, y: 0, w: size.w, h: size.h }, current.board), x, y);
+    },
     resize(w, h, dpr = 1) {
       if (!canvas) return;
       const k = Math.min(LOOK_DPR_MAX, Math.max(1, dpr));

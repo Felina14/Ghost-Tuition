@@ -9,6 +9,8 @@ import {
   LOOK_BOARD_HEIGHT_FRACTION,
   LOOK_BOARD_WIDTH_FRACTION,
   LOOK_BUBBLE_H_PX,
+  LOOK_CAMERA_MIN_PX,
+  LOOK_DOCK_MIN_PX,
   LOOK_LABEL_STRIP_PX,
   LOOK_MARGIN_PX,
   LOOK_READOUT_STRIP_PX,
@@ -30,6 +32,12 @@ export interface LookLayout {
   readonly bubble: Rect;
   /** The bottom row: Check, the ask input and the Tools button. */
   readonly action: Rect;
+  /** The small corner camera, only while Air mode is on and only on a wide screen with room under Bones. Null otherwise (a phone has none). */
+  readonly camera: Rect | null;
+  /** The status dock (pause card, tracking banner, hint card) and the other short status lines: under Bones (and the camera) on a wide screen, over the bubble on a phone. Never over the frame. */
+  readonly dock: Rect;
+  /** Where the open Tools tray sits. It may cover Bones and the bubble, never the frame, its labels or the value. */
+  readonly tray: Rect;
   /** True when any rectangle leaves the viewport, which would make the page scroll. */
   readonly scrolls: boolean;
 }
@@ -37,7 +45,8 @@ export interface LookLayout {
 const px = (v: number): number => Math.max(1, Math.round(v));
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x: Math.round(x), y: Math.round(y), w: px(w), h: px(h) });
 
-export function lookLayout(vw: number, vh: number): LookLayout {
+/** `airOn`: Air mode is on, so the corner camera has a place. Without it there is no camera rectangle. */
+export function lookLayout(vw: number, vh: number, airOn = false): LookLayout {
   const bar = rect(0, 0, vw, LOOK_BAR_PX);
   const action = rect(0, vh - LOOK_ACTION_ROW_PX, vw, LOOK_ACTION_ROW_PX);
   const zoneTop = LOOK_BAR_PX;
@@ -48,6 +57,8 @@ export function lookLayout(vw: number, vh: number): LookLayout {
   let labels: Rect;
   let teacher: Rect;
   let bubble: Rect;
+  let camera: Rect | null = null;
+  let dock: Rect;
 
   if (wide) {
     const strips = LOOK_READOUT_STRIP_PX + LOOK_LABEL_STRIP_PX;
@@ -62,19 +73,34 @@ export function lookLayout(vw: number, vh: number): LookLayout {
     bubble = rect(colX, frame.y, colW, LOOK_BUBBLE_H_PX);
     const size = px(Math.min(LOOK_TEACHER_PX, colW, Math.max(1, frame.h - LOOK_BUBBLE_H_PX - LEAN_PAD_PX)));
     teacher = rect(colX, bubble.y + bubble.h + LEAN_PAD_PX, size, size);
+    const camTop = teacher.y + teacher.h + LEAN_PAD_PX;
+    // The camera leaves room under it for the status dock, so a tracking message always has a place.
+    const camH = Math.min(Math.floor((colW * 3) / 4), labels.y + labels.h - camTop - LOOK_DOCK_MIN_PX - LEAN_PAD_PX);
+    if (airOn && camH >= LOOK_CAMERA_MIN_PX) camera = rect(colX, camTop, Math.round((camH * 4) / 3), camH);
+    const dockTop = (camera ? camera.y + camera.h : teacher.y + teacher.h) + LEAN_PAD_PX;
+    dock = rect(colX, dockTop, colW, Math.max(1, labels.y + labels.h - dockTop));
   } else {
+    // A phone: the value, the frame and its labels, then Bones and his bubble in one row above the action row.
     const tSize = LEAN_PHONE_TEACHER_PX;
-    const rowTop = zoneTop + LEAN_PAD_PX / 2;
+    const readW = Math.min(LOOK_READOUT_W_PX, vw - 2 * LEAN_PAD_PX);
+    readout = rect(vw - LEAN_PAD_PX - readW, zoneTop, readW, LOOK_READOUT_STRIP_PX);
+    const fh = px(vh - LOOK_ACTION_ROW_PX - zoneTop - LOOK_READOUT_STRIP_PX - LOOK_LABEL_STRIP_PX - tSize - LEAN_PAD_PX);
+    frame = rect(LEAN_PAD_PX, zoneTop + LOOK_READOUT_STRIP_PX, vw - 2 * LEAN_PAD_PX, fh);
+    labels = rect(frame.x, frame.y + frame.h, frame.w, LOOK_LABEL_STRIP_PX);
+    const rowTop = labels.y + labels.h + LEAN_PAD_PX / 2;
     teacher = rect(LEAN_PAD_PX, rowTop, tSize, tSize);
     bubble = rect(LEAN_PAD_PX + tSize + LEAN_PAD_PX, rowTop, vw - 3 * LEAN_PAD_PX - tSize, tSize);
-    const readTop = rowTop + tSize + LEAN_PAD_PX / 2;
-    const fh = px(vh - LOOK_ACTION_ROW_PX - readTop - LOOK_READOUT_STRIP_PX - LOOK_LABEL_STRIP_PX);
-    readout = rect(vw - LEAN_PAD_PX - Math.min(LOOK_READOUT_W_PX, vw - 2 * LEAN_PAD_PX), readTop, Math.min(LOOK_READOUT_W_PX, vw - 2 * LEAN_PAD_PX), LOOK_READOUT_STRIP_PX);
-    frame = rect(LEAN_PAD_PX, readTop + LOOK_READOUT_STRIP_PX, vw - 2 * LEAN_PAD_PX, fh);
-    labels = rect(frame.x, frame.y + frame.h, frame.w, LOOK_LABEL_STRIP_PX);
+    // A phone has no column to spare: the dock shows over the bubble (one message at a time), and the camera takes Bones's place.
+    dock = bubble;
+    if (airOn) camera = rect(teacher.x, teacher.y, teacher.w, Math.round((teacher.w * 3) / 4));
   }
 
-  const all = [bar, readout, frame, labels, teacher, bubble, action];
+  // The Tools tray is an overlay that never covers the frame: over the Bones column on a wide screen, over the Bones row and the action row on a phone.
+  const tray = wide
+    ? rect(bubble.x, bar.h + LEAN_PAD_PX, bubble.w, Math.max(1, action.y - LEAN_PAD_PX - (bar.h + LEAN_PAD_PX)))
+    : rect(0, teacher.y, vw, vh - teacher.y);
+
+  const all = [bar, readout, frame, labels, teacher, bubble, action, tray, ...(camera ? [camera] : [])];
   const scrolls = all.some((r) => r.x < 0 || r.y < 0 || r.x + r.w > vw || r.y + r.h > vh);
-  return { wide, bar, readout, frame, labels, teacher, bubble, action, scrolls };
+  return { wide, bar, readout, frame, labels, teacher, bubble, action, camera, dock, tray, scrolls };
 }
