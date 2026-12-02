@@ -74,17 +74,17 @@
     - Use the dev-only check page or the setup screen. Adjust the default Tap_Points.
     - _Requirements: 2.5_
 
-- [ ] 4. Run rules (pure)
-  - [ ] 4.1 Add the run constants in `apps/run/game/constants.ts`
+- [x] 4. Run rules (pure)
+  - [x] 4.1 Add the run constants in `apps/run/game/constants.ts`
     - `LANES`, `START_LIVES`, `BASE_SPEED_SLOW`, `BASE_SPEED_FAST`, `SPEED_GAIN_PER_UNIT`, `MAX_SPEED`, `ROW_SPACING`, `ROAD_DEPTH`, `HIT_Z`, `TREASURE_CHANCE`, `TREASURE_POINTS`, `SCORE_PER_UNIT`, `MAX_STEP_DT`, `DEMO_ROWS`, `RUN_GOAL_ROWS`, `CLEAN_MAX_HITS`, each with its rationale comment, plus a test of the documented ranges.
     - _Requirements: 3.4, 3.7_
-  - [ ] 4.2 Write the seeded generator `rng.ts` and `spawnRow`
+  - [x] 4.2 Write the seeded generator `rng.ts` and `spawnRow`
     - A 32-bit seeded generator whose state lives in `RunState`. `spawnRow` places 1 monster per row at L1 to L3 and 2 at L4 in distinct lanes, may add a treasure in a free lane, and has a guard that turns any row with 3 monsters into 2.
     - _Requirements: 3.3, 3.8, 5.3_
-  - [ ] 4.3 Write `newRun`, `step` and `safeLane`
+  - [x] 4.3 Write `newRun`, `step` and `safeLane`
     - One lane move per step, clamped to -1..1. Clamp `dt` to `MAX_STEP_DT`. Speed rises with distance up to `MAX_SPEED`. Resolve each row once when it crosses `HIT_Z`: a monster costs one life (never below 0), a treasure adds score. Score only increases. When lives reach 0 set `status` to `ended` in that same step; an ended run returns unchanged state with no events. No `Date`, `Math.random`, DOM or canvas.
     - _Requirements: 3.1, 3.2, 3.4, 3.5, 3.6, 3.7, 3.9, 3.10_
-  - [ ] 4.4 Write the property tests R1 to R7, R13 and R18
+  - [x] 4.4 Write the property tests R1 to R7, R13 and R18
     - R1 every spawned row has a Safe_Lane at every level; R2 lane in -1..1; R3 lives never below 0 and the run ends in exactly the step lives reach 0, then stays unchanged; R4 score never decreases; R5 same seed and inputs give the same run, deep-equal states and events; R6 each row is resolved once; R7 speed is non-decreasing and at most `MAX_SPEED`; R13 `safeLane` is a lane without a monster; R18 a source scan of `game/` finds no `Date`, `Math.random`, `document`, `window` or canvas use.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 6.1_
 
