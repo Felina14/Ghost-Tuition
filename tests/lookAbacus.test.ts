@@ -12,7 +12,6 @@ import { createMotionStore } from '../skeleton/ambient/motion';
 import { AMBIENT_BOB_PX, AMBIENT_GHOST_SIZE_PX, LOOK_BAR_PX, LOOK_CHECK_PX, LOOK_PHONE_H_PX, LOOK_PHONE_W_PX, LOOK_WORD_LIMIT } from '../skeleton/constants';
 import { getAppRegistration } from '../skeleton/shell/appRegistry';
 import type { Interpreter, JsonValue } from '../skeleton/types/judging';
-import { buildHomeModel, renderHome } from '../skeleton/shell/home';
 import type { FrameHost } from '../skeleton/ambient/layer';
 import type { GateState } from '../skeleton/gate/gate';
 import { discoverRegistry } from '../skeleton/shell/discovery';
@@ -352,50 +351,7 @@ describe('ghosts stay off the title, the board, Bones, his bubble and the bottom
     });
   }
 
-  for (const size of [LAPTOP, FELINA]) {
-    it(`on the hub at ${size.w}x${size.h}: off the top bar with the title, the hero, the doors and the footer`, () => {
-      // jsdom has no layout, so each part gets a fixed box: the same boxes the check below uses.
-      const boxes: Record<string, Box> = {
-        'bones-topbar': { x: 0, y: 0, w: size.w, h: 56 },
-        'bones-hero': { x: 100, y: 80, w: size.w - 200, h: 220 },
-        'bones-hub-footer': { x: 0, y: size.h - 48, w: size.w, h: 48 },
-      };
-      const doorBox = (i: number): Box => ({ x: 120 + i * 400, y: 340, w: 360, h: 300 });
-      const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-        for (const [cls, b] of Object.entries(boxes)) if (this.classList.contains(cls)) return { x: b.x, y: b.y, left: b.x, top: b.y, width: b.w, height: b.h, right: b.x + b.w, bottom: b.y + b.h, toJSON: () => ({}) } as DOMRect;
-        if (this.tagName === 'LI' && this.parentElement?.classList.contains('bones-card-grid')) {
-          const b = doorBox([...this.parentElement.children].indexOf(this));
-          return { x: b.x, y: b.y, left: b.x, top: b.y, width: b.w, height: b.h, right: b.x + b.w, bottom: b.y + b.h, toJSON: () => ({}) } as DOMRect;
-        }
-        return { x: 0, y: 0, left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, toJSON: () => ({}) } as DOMRect;
-      });
-      const view = document.defaultView as Window;
-      const saved = { w: view.innerWidth, h: view.innerHeight };
-      Object.defineProperty(view, 'innerWidth', { configurable: true, value: size.w });
-      Object.defineProperty(view, 'innerHeight', { configurable: true, value: size.h });
-      try {
-        document.body.innerHTML = '<div id="hub"></div>';
-        const root = document.getElementById('hub') as HTMLElement;
-        const frames = steppedFrames();
-        const home = renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { motion: createMotionStore({ reduced: false }), frames });
-        const doors = root.querySelectorAll('.bones-card-grid > li').length;
-        const keep: Box[] = [...Object.values(boxes), ...Array.from({ length: doors }, (_, i) => doorBox(i))];
-        let seen = 0;
-        for (let step = 0; step <= 400; step += 20) {
-          const ghosts = ghostBoxes(root);
-          seen += ghosts.length;
-          for (const g of ghosts) for (const r of keep) expect(overlaps(g, r), `frame ${step}: ${JSON.stringify(g)} on ${JSON.stringify(r)}`).toBe(false);
-          frames.run(20);
-        }
-        expect(seen).toBeGreaterThan(0);
-        (home as { destroy?: () => void }).destroy?.();
-      } finally {
-        spy.mockRestore();
-        Object.defineProperty(view, 'innerWidth', { configurable: true, value: saved.w });
-        Object.defineProperty(view, 'innerHeight', { configurable: true, value: saved.h });
-      }
-    });
-  }
+  // The Hub's ghosts are checked against the Hub's own layout in tests/lookHome.test.ts (screens-look P29).
 });
 
 describe('the value always equals what the board shows, and the bubble gives the instruction (review point 4)', () => {

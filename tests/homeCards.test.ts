@@ -23,44 +23,38 @@ function page(): HTMLElement {
   renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
   return root;
 }
-/** The App cards, not the "Make your own lesson" card that shares the list. */
-const cards = (): HTMLElement[] => [...page().querySelectorAll<HTMLElement>('.bones-app-list .bones-card:not(.bones-card--author)')];
+/** The App doors of the Hub (screens-look: two doors; the card notes and per-card disclaimers moved to the info sheet and the lesson screen). */
+const cards = (): HTMLElement[] => [...page().querySelectorAll<HTMLElement>('a.bones-door')];
 const occurrences = (text: string): number => (text.match(/practice companion/gi) ?? []).length;
 
-describe('home cards (first-run-fixes 1.11, 1.12)', () => {
-  // Reproduction of first-run-fixes 1.11 (P-F17), a normal test since task 6.4: abacus had no card (it did not load), and Sign and Braille repeated the disclaimer.
-  it('P-F17: every app has a card, and each card says "practice companion" exactly once', () => {
+describe('home doors (first-run-fixes 1.11, 1.12, as changed by screens-look)', () => {
+  it('P-F17: every visible app has a door, and no door repeats the disclaimer (it is in the info sheet once)', () => {
     const list = cards();
     expect(list.map((c) => c.dataset['app']).sort()).toEqual(folders);
-    for (const c of list) expect(occurrences(c.textContent ?? ''), c.dataset['app']).toBe(1);
+    for (const c of list) expect(occurrences(c.textContent ?? ''), c.dataset['app']).toBe(0);
+    const root = page();
+    expect(occurrences(root.querySelector('dialog.bones-sheet')?.textContent ?? '')).toBe(1);
   });
 
-  // Reproduction of first-run-fixes 1.12 (P-F18), a normal test since task 6.4: description and audience were too long, and abacus was not the first card.
-  it('P-F18: audience and description fit the limits, one note shows on a card, and abacus is first', () => {
+  it('P-F18: audience and description still fit the limits for the info sheet and the lesson, and abacus is the first door', () => {
     for (const id of folders) {
       const m = rawOf(id);
       expect((m.audience ?? '').trim().length, `${id} audience`).toBeLessThanOrEqual(CARD_AUDIENCE_MAX_CHARS);
       expect(m.description.trim().length, `${id} description`).toBeLessThanOrEqual(CARD_DESCRIPTION_MAX_CHARS);
     }
-    const list = cards();
-    for (const c of list) expect(c.querySelectorAll('.bones-card-note').length, c.dataset['app']).toBeLessThanOrEqual(CARD_NOTES_MAX);
-    expect(list[0]?.dataset['app']).toBe('abacus');
+    expect(cards()[0]?.dataset['app']).toBe('abacus');
   });
 
-  it('the disclaimer is on every card exactly once, as the first lesson note, and never in the description or the audience', () => {
-    const list = cards();
-    expect(list).toHaveLength(2);
-    for (const c of list) {
-      const id = c.dataset['app'] as string;
+  it('the disclaimer stays the first lesson note of each visible App, for its lesson screen, never in the description or the audience', () => {
+    for (const id of folders) {
       const m = rawOf(id);
-      expect(occurrences(c.textContent ?? ''), id).toBe(1);
-      expect(occurrences(c.querySelector('.bones-card-line')?.textContent ?? ''), `${id} description`).toBe(0);
-      expect(occurrences(c.querySelector('.bones-card-audience')?.textContent ?? ''), `${id} audience`).toBe(0);
-      expect(c.querySelector('.bones-card-note')?.textContent, id).toBe(m.lessonNotes?.[0]);
+      expect(occurrences(m.lessonNotes?.[0] ?? ''), id).toBe(1);
+      expect(occurrences(m.description), `${id} description`).toBe(0);
+      expect(occurrences(m.audience ?? ''), `${id} audience`).toBe(0);
     }
   });
 
-  // Bones Sign is hidden from the hub (photo-run), so it has no card; its own first note keeps the wording for its info sheet and its direct route.
+  // Bones Sign is hidden from the hub (photo-run), so it has no door; its own first note keeps the wording for its info sheet and its direct route.
   it('Bones Sign\'s first lesson note says "Deaf teachers" and "single signs" in that one line, once', () => {
     const note = rawOf('sign').lessonNotes?.[0] ?? '';
     expect(note).toContain('Deaf teachers');
@@ -68,28 +62,22 @@ describe('home cards (first-run-fixes 1.11, 1.12)', () => {
     expect(occurrences(note)).toBe(1);
   });
 
-  it('the home page keeps its one page-level notice, and Phantom Abacus is the first card, with no hero action', () => {
+  it('the home page keeps its one page-level notice, in the info sheet, and Phantom Abacus is the first door, with no hero action', () => {
     const root = page();
-    const notices = [...root.querySelectorAll('.bones-notice')];
-    expect(notices).toHaveLength(1);
-    expect(notices[0]?.textContent).toBe(PRACTICE_NOTICE);
-    expect((root.querySelector('.bones-app-list .bones-card') as HTMLElement).dataset['app']).toBe('abacus'); // the author card comes last
+    expect(root.querySelector('dialog.bones-sheet')?.textContent).toContain(PRACTICE_NOTICE);
+    expect((root.querySelector('a.bones-door') as HTMLElement).dataset['app']).toBe('abacus');
     expect(root.querySelector('.bones-hero-action')).toBeNull();
   });
 
-  it('the full audience stays in the accessible name of the card, and the other lesson notes still show on the lesson screen', () => {
+  it('every lesson note still shows on the lesson screen', () => {
     const registry = discoverRegistry();
     for (const c of cards()) {
       const id = c.dataset['app'] as string;
-      expect(c.getAttribute('aria-label'), id).toContain(rawOf(id).audience as string);
       const manifest = registry.apps.find((a) => a.id === id)?.manifest;
       expect(lessonNoteRows(manifest!).map((r) => r.text), id).toEqual(rawOf(id).lessonNotes ?? []);
     }
-    // Braille and Sign have notes beyond the disclaimer: they are not on the card, but they are on the lesson screen.
-    const sign = rawOf('sign');
-    const braille = rawOf('braille');
-    expect((sign.lessonNotes ?? []).length).toBeGreaterThan(CARD_NOTES_MAX);
-    expect((braille.lessonNotes ?? []).length).toBeGreaterThan(CARD_NOTES_MAX);
+    expect((rawOf('sign').lessonNotes ?? []).length).toBeGreaterThan(CARD_NOTES_MAX);
+    expect((rawOf('braille').lessonNotes ?? []).length).toBeGreaterThan(CARD_NOTES_MAX);
   });
 });
 

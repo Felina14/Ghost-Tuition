@@ -44,8 +44,8 @@ describe('look.css, the board host (screens-look P21)', () => {
     expect(outside).toMatch(/bones-pose--nod > svg \{\s*transform: translateY/);
   });
 
-  it('keeps every loop or flash slow: one-shot animations only, none repeating faster than three a second', () => {
-    expect(css).not.toMatch(/infinite/);
+  it('keeps every loop or flash slow: a repeating animation lasts 3 s or more, and none repeats faster than three a second', () => {
+    for (const m of css.matchAll(/animation:\s*[a-z-]+\s+(\d+)ms[^;]*infinite/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(3000);
     for (const m of css.matchAll(/animation:\s*[a-z-]+\s+(\d+)ms/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(300);
   });
 

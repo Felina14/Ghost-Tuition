@@ -3,6 +3,7 @@
   "title": "Photo Run",
   "description": "Turn a photo into a running game: dodge the monster, grab the treasure.",
   "icon": "star",
+  "doorArt": "road",
   "audience": "Anyone who likes a photo game",
   "order": 2,
   "landmarkers": [],

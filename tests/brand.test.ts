@@ -6,18 +6,16 @@ import { discoverRegistry } from '../skeleton/shell/discovery';
 
 const root = join(import.meta.dirname, '..');
 
-// lean-ui Req 1.10: the host's hero sentence names only the Apps that are on the Hub.
-describe('brand.ts: the hero sentence', () => {
-  it('is the two-App sentence', () => {
-    expect(HOME_SUBLINE).toBe('Abacus and Photo Run, taught by Bones, for anyone your hands can learn.');
+// screens-look Req 3.3: the one line under the Hub title, Felina's words. It names no hidden App.
+describe('brand.ts: the line under the title', () => {
+  it('is the brief\'s line, word for word', () => {
+    expect(HOME_SUBLINE).toBe('Bones shows you. You try. The help fades.');
   });
 
-  it('names the visible Apps and no hidden one, read from the real manifests', () => {
+  it('names no hidden App, read from the real manifests', () => {
     const reg = discoverRegistry();
     const visible = reg.apps.filter((a) => a.manifest.hidden !== true);
     expect(visible.map((a) => a.id)).toEqual(['abacus', 'run']);
-    expect(HOME_SUBLINE).toMatch(/\bAbacus\b/);
-    expect(HOME_SUBLINE).toMatch(/\bPhoto Run\b/);
     for (const a of reg.apps.filter((x) => x.manifest.hidden === true)) {
       expect(HOME_SUBLINE.toLowerCase(), a.id).not.toContain(a.title.toLowerCase());
       expect(HOME_SUBLINE, a.id).not.toMatch(new RegExp(`\\b${a.id}\\b`, 'i'));

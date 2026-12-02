@@ -67,10 +67,11 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     expect([...root.querySelectorAll<HTMLElement>('[data-app]')][0]?.dataset['app']).toBe('abacus');
     expect(primaryButtons(root)).toHaveLength(0);
     expect(root.querySelector('.bones-hero-action')).toBeNull();
-    const door = root.querySelector('[data-app="abacus"]') as HTMLButtonElement;
-    // camera-mirror-fix 6.4: the abacus opens with touch and keys and the camera off (`airOptIn`), so the door says "Start" and not "with the camera".
-    expect(door.getAttribute('aria-label')?.startsWith('Start Phantom Abacus')).toBe(true);
-    expect(door.getAttribute('aria-label')).not.toContain('with the camera');
+    const door = root.querySelector('[data-app="abacus"]') as HTMLAnchorElement;
+    // screens-look: the door is a link named by the App's title, to its route; the abacus opens with touch and keys and the camera off (`airOptIn`).
+    expect(door.textContent).toBe('Phantom Abacus');
+    expect(door.getAttribute('href')).toBe('#/abacus');
+    expect(door.textContent).not.toContain('camera');
     expect(onSelectApp).not.toHaveBeenCalled();
     door.click();
     expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('abacus', false);

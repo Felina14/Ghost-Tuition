@@ -85,11 +85,11 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 67843 |
-| `apps/abacus` | 7188 |
+| `skeleton` | 68262 |
+| `apps/abacus` | 7195 |
 | `apps/braille` | 5425 |
 | `apps/ghostwriter` | 5279 |
-| `apps/run` | 5076 |
+| `apps/run` | 5077 |
 | `apps/sign` | 5529 |
 <!-- stats:end -->
 
@@ -189,11 +189,17 @@ Ghost Tuition is **a skeleton that teaches from a trusted source**. Two apps are
 - **Ghost Writer** (`apps/ghostwriter`, see its [README](apps/ghostwriter/README.md)) helps children aged 4 to 8 practise writing single letters and short words in English and Tamil, and saying them. It checks one letter at a time against a small set of authored Templates, never free handwriting or spelling. It is a practice companion, not a replacement for a teacher. The Templates are unreviewed drafts and no accuracy has been measured yet.
 - **Air Braille** (`apps/braille`, see its [README](apps/braille/README.md)) teaches the Braille code and Braille writing: the 26 uncontracted English letters, chorded with six fingers in the air, on the keys `F D S J K L` or on six on-screen dots, and read back by voice or typing. It does not teach reading by touch, numbers, capitals, punctuation or contractions. It is a practice companion, not a replacement for a teacher. The letter table and the wording have not been reviewed by a Braille teacher, the tap thresholds are first guesses, and no accuracy has been measured yet.
 
-## The lean screen
+## The screens (Look bar)
 
-Ghost Tuition is two apps on one skeleton: **Phantom Abacus** (learn) and **Photo Run** (play). Bones shows it, you try it, code checks it, the help fades. The hub shows those two doors and "Make your own lesson", on a night scene with a moon, hills and a little fog, and one footer line. Bones Sign, Ghost Writer and Air Braille are experimental: hidden from the hub, their code and tests kept, and their direct routes (`#/sign`, `#/ghostwriter`, `#/braille`) still open for development.
+Ghost Tuition is two apps on one skeleton: **Phantom Abacus** (learn) and **Photo Run** (play). Bones Sign, Ghost Writer and Air Braille are experimental: hidden from the hub, their code and tests kept, and their direct routes (`#/sign`, `#/ghostwriter`, `#/braille`) still open for development.
 
-Each app is one screen with no page scroll, on a laptop and on a phone (`#/abacus`, `#/run`, `#/author`; the browser's Back button works). The board or the road is the centre and always fully visible. Bones and his speech bubble stand beside it, below it on a phone, with the result feedback and the ask control under his prompt. One primary button is shown at a time, and every other control (undo, typing, the microphone, the captions) is in a collapsible **Tools** tray that opens over Bones' column and never moves the work. In **Air mode (beta)** the camera is a small window in the corner, not a panel. Two to four ghosts drift behind the screen and never cover the work; the **Motion** toggle in the top bar, or your device's reduced-motion setting, makes them stand still. The layout is one pure function (`skeleton/stage/leanLayout.ts`) that the tests check at 1280x720 and 390x844 and over random sizes. How it looks in a real browser still needs a person's check. `/styleguide` shows every new part.
+Every screen follows the **Look bar** in `.kiro/steering/theme.md` (spec `screens-look`): the thing you play with fills the screen, at most 25 words show at rest outside Bones's speech bubble, there is no grey panel around the work, every touch gets a visible and audible response at once, an inactive part is a dimmer shade of its colour (never grey), and nothing scrolls at 1280x720 or on a phone.
+
+- **Home (`#/`)**: a night scene with a moon, a crooked schoolhouse and two or three slowly drifting ghosts; the title, one line ("Bones shows you. You try. The help fades."), Bones waving, and two doors, each with a small live picture (a counter board whose counters tick, a road with a running sticker). One click or Enter opens a door. A small **About** link in the corner opens the info sheet.
+- **Phantom Abacus (`#/abacus`)**: one wooden soroban in the middle with its value above it and the rod labels under it, Bones and one speech bubble beside it, and one amber **Check** button with the "Ask Bones a sum" pill. Demonstrations play on the same board with a translucent bone hand. Everything else (voice, Air mode, typed answer, speed, keyboard help, pause, motion) is in one **Tools** tray.
+- **Disclaimers, sources and key lists live in the info sheet**, opened by the info icon on a lesson screen and by About on the Home screen. They are not on the screens.
+
+The layouts are pure functions (`skeleton/stage/lookLayout.ts`, `skeleton/stage/hubLayout.ts`) that the tests check at 1280x720 and 360x640 and over random sizes, with DOM tests for each screen's must-not-appear list and its word count. **Honest limits:** the repository has no browser test runner, so "nothing scrolls" is checked on the layout functions and the stylesheet, plus a person's look in a real browser. How the wood, the beads, the click and the ghosts look and sound still needs that look. `/styleguide` shows every new part. Photo Run's game canvas is unchanged here (spec `photo-run-polish`).
 
 ## Design
 

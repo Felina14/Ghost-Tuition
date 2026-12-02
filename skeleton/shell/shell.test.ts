@@ -27,80 +27,61 @@ function page(): HTMLElement {
   return document.getElementById('app') as HTMLElement;
 }
 
-describe('home screen', () => {
-  it('empty registry: the "no apps found" message, the notice and the Author Mode entry', () => {
+describe('home screen (screens-look: two doors, the title, one line and an About link)', () => {
+  it('empty registry: the "no apps found" message in the line, the notice in the About sheet, and no Author door', () => {
     const root = page();
     renderHome(document, root, buildHomeModel(registryOf(), () => false), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
-    expect(root.textContent).toContain(NO_APPS_MESSAGE);
-    expect(root.textContent).toContain(PRACTICE_NOTICE);
-    expect(root.textContent).toContain('not a replacement for teachers');
-    expect(root.querySelector('.bones-app-list')).toBeNull();
+    expect(root.querySelector('.bones-hub-line')?.textContent).toBe(NO_APPS_MESSAGE);
+    expect(root.querySelector('dialog.bones-sheet')?.textContent).toContain(PRACTICE_NOTICE);
+    expect(root.querySelector('dialog.bones-sheet')?.textContent).toContain('not a replacement for teachers');
+    expect(root.querySelectorAll('a.bones-door')).toHaveLength(0);
     expect(root.querySelector('.bones-problem-list')).toBeNull();
-    // visual-design 5.1: the Author Mode entry is now the "Make your own lesson" card.
-    expect([...root.querySelectorAll('button')].map((b) => b.querySelector('.bones-card-title')?.textContent)).toEqual(['Make your own lesson']);
+    expect(root.textContent).not.toContain('Make your own lesson');
   });
 
-  it('lists each App with title and description, in registry order, with the right buttons', () => {
+  it('lists each App as a door named by its title, in registry order, and a click opens it', () => {
     const root = page();
     const onSelectApp = vi.fn();
-    const onAuthorMode = vi.fn();
     const reg = registryOf(manifest('b', { order: 2 }), manifest('a', { order: 1 }));
-    renderHome(document, root, buildHomeModel(reg, (id) => id === 'a'), { onSelectApp, onAuthorMode });
-    // visual-design 5.1: each App is a card (one button) whose name says what it does; the title is in the card.
-    const items = [...root.querySelectorAll('.bones-app-list > li.bones-app-item')];
-    expect(items.map((li) => li.querySelector('.bones-card-title')?.textContent)).toEqual(['Title a', 'Title b']);
-    expect(items[0]?.textContent).toContain('About a');
-    expect([...(items[0] as Element).querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Start Title a with the camera']);
-    expect([...(items[1] as Element).querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Start Title b with the camera']);
-    expect(items[0]?.querySelector('.bones-card-action')?.textContent).toBe('Start with the camera');
+    renderHome(document, root, buildHomeModel(reg, (id) => id === 'a'), { onSelectApp, onAuthorMode: vi.fn() });
+    const doors = [...root.querySelectorAll<HTMLAnchorElement>('a.bones-door')];
+    expect(doors.map((d) => d.textContent)).toEqual(['Title a', 'Title b']);
+    expect(doors.map((d) => d.getAttribute('href'))).toEqual(['#/a', '#/b']);
     expect(root.textContent).not.toContain(NO_APPS_MESSAGE);
-    (items[0]?.querySelectorAll('button')[0] as HTMLButtonElement).click();
-    (items[1]?.querySelector('button') as HTMLButtonElement).click();
+    doors[0]?.click();
+    doors[1]?.click();
     expect(onSelectApp.mock.calls).toEqual([['a', true], ['b', true]]);
-    (root.querySelector('.bones-card--author') as HTMLButtonElement).click();
-    expect(onAuthorMode).toHaveBeenCalledOnce();
   });
 
-  it('parse errors get their own section with the App identifier and each error, and the valid Apps still list', () => {
+  it('parse errors never show on the Hub: in a development build they are listed in the About sheet, and the valid Apps still have doors', () => {
     const root = page();
     renderHome(document, root, buildHomeModel(brokenRegistry(), () => false), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
-    const section = root.querySelector('section[aria-labelledby="bones-problems-title"]') as HTMLElement;
-    expect(section).not.toBeNull();
-    expect(section.classList.contains('bones-panel')).toBe(true);
-    expect(section.querySelector('h2')?.textContent).toBe('Apps that could not be loaded');
-    const entries = [...section.querySelectorAll('.bones-problem-list > li')];
+    const sheet = root.querySelector('dialog.bones-sheet') as HTMLElement;
+    const entries = [...sheet.querySelectorAll('.bones-problem-list > li')];
     expect(entries.map((e) => e.querySelector('strong')?.textContent)).toEqual(['bad', 'worse']);
     expect(entries[0]?.textContent).toContain('Malformed JSON');
     expect(entries[1]?.textContent).toMatch(/title: .*non-empty string/);
-    const appsSection = root.querySelector('section[aria-labelledby="bones-apps-title"]') as HTMLElement;
-    expect(appsSection.contains(section)).toBe(false);
-    expect(appsSection.textContent).toContain('Title ok');
-    expect(appsSection.textContent).not.toContain('Malformed');
+    expect([...root.querySelectorAll('a.bones-door')].map((d) => d.textContent)).toEqual(['Title ok']);
   });
 
-  it('every control is a native button reachable in reading order, with a text label and no positive tabindex', () => {
+  it('every control is a native link or button with a name, in reading order, with no positive tabindex', () => {
     const root = page();
     renderHome(document, root, buildHomeModel(brokenRegistry(), () => true), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
-    const buttons = [...root.querySelectorAll('button')];
-    expect(buttons.length).toBe(2);
-    for (const b of buttons) {
+    for (const b of root.querySelectorAll('button')) {
       expect(b.type).toBe('button');
       expect((b.getAttribute('aria-label') ?? b.textContent ?? '').length).toBeGreaterThan(0);
     }
     expect(root.querySelectorAll('[tabindex]:not([tabindex="-1"]), [role="button"]').length).toBe(0);
-    // Reading order: app buttons come before the "Make your own lesson" card.
-    expect(buttons[buttons.length - 1]?.classList.contains('bones-card--author')).toBe(true);
     expect(document.activeElement?.id).toBe('bones-home-title'); // focus starts at the top of the page
   });
 
-  it('keyboard activation: a button receives Enter and Space as clicks natively; Tab order equals DOM order', () => {
+  it('keyboard: the doors are links (Enter opens them), then the About button; Tab order equals DOM order', () => {
     const root = page();
     renderHome(document, root, buildHomeModel(registryOf(manifest('a')), () => true), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
-    const focusable = [...root.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')];
-    // The heading takes focus first (tabindex -1, programmatic), then the buttons follow in page order.
-    expect(focusable.map((e) => e.tagName)).toEqual(['H1', 'BUTTON', 'BUTTON']);
-    expect(focusable.slice(1, 2).map((e) => e.getAttribute('aria-label'))).toEqual(['Start Title a with the camera']);
-    expect(focusable[2]?.classList.contains('bones-card--author')).toBe(true);
+    const focusable = [...root.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')].filter((e) => e.closest('dialog') === null);
+    expect(focusable.map((e) => e.tagName)).toEqual(['H1', 'A', 'BUTTON']);
+    expect(focusable[1]?.textContent).toBe('Title a');
+    expect(focusable[2]?.textContent).toBe('About');
   });
 });
 
@@ -136,7 +117,10 @@ function shellHarness(opts: { reg?: Registry; nonCamera?: boolean; withAuthor?: 
   });
   shell.showHome();
   const press = (label: string): void => {
-    const b = [...root.querySelectorAll('button')].find((x) => x.textContent === label || x.getAttribute('aria-label') === label);
+    // screens-look: an App opens from its Hub door, a link named by its title ("Start Title a with the camera" names the door of "Title a").
+    const title = /^Start (.+?)( with the camera)?$/.exec(label)?.[1];
+    const door = title === undefined ? undefined : [...root.querySelectorAll<HTMLAnchorElement>('a.bones-door')].find((d) => d.textContent === title);
+    const b = door ?? [...root.querySelectorAll('button')].find((x) => x.textContent === label || x.getAttribute('aria-label') === label);
     if (!b) throw new Error(`no button "${label}"`);
     b.click();
   };
@@ -273,18 +257,11 @@ describe('Shell flow: select an App, permission, calibration', () => {
     expect(h.log.configs).toHaveLength(0);
   });
 
-  it('Author Mode: a clear note when not available, a mounted screen with Back when it is', () => {
-    const none = shellHarness();
-    (none.root.querySelector('.bones-card--author') as HTMLButtonElement).click();
-    expect(none.root.textContent).toContain('Author Mode is not available');
-    expect(none.shell.view()).toBe('home');
-    const yes = shellHarness({ withAuthor: true });
-    (yes.root.querySelector('.bones-card--author') as HTMLButtonElement).click();
-    expect(yes.shell.view()).toBe('author');
-    expect(yes.log.authorMounted).toBe(1);
-    yes.press('Back to home');
-    expect(yes.log.authorUnmounted).toBe(1);
-    expect(yes.shell.view()).toBe('home');
+  it('Author Mode has no door on the Hub (screens-look Req 3.7): it opens only from its own route', () => {
+    const h = shellHarness({ withAuthor: true });
+    expect(h.root.textContent).not.toContain('Make your own lesson');
+    expect(h.root.querySelector('.bones-card--author')).toBeNull();
+    expect(h.log.authorMounted).toBe(0);
   });
 
   it('destroy removes the Escape listener and clears the page', () => {
@@ -327,16 +304,12 @@ describe('an App with no landmarkers (Req 1.4, 1.5)', () => {
   const cameraless = (id: string): LessonManifest => manifest(id, { landmarkers: [], normalisation: undefined, inputs: ['touch'], items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }] });
   const reg = (): Registry => buildRegistry({ '/apps/c/lesson.json': printManifest(cameraless('c')), '/apps/k/lesson.json': printManifest(manifest('k')) }, { recordingPaths: new Set(['/apps/k/recordings/i1.json']) });
 
-  it('the home screen offers one plain Start button and no camera buttons, while camera Apps are unchanged', () => {
+  it('the home screen gives both the same kind of door, named by the title, with no camera words on the Hub', () => {
     const root = page();
     renderHome(document, root, buildHomeModel(reg(), () => true), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
-    const items = [...root.querySelectorAll('.bones-app-list > li.bones-app-item')];
-    const labels = items.map((li) => [...li.querySelectorAll('button')].map((b) => b.querySelector('.bones-card-action')?.textContent ?? b.textContent));
-    expect(labels).toContainEqual(['Start']);
-    expect(labels).toContainEqual(['Start with the camera']);
-    const own = items.find((li) => li.textContent?.includes('Title c')) as Element;
-    expect(own.querySelector('button')?.getAttribute('aria-label')).toBe('Start Title c');
-    expect(own.textContent).not.toMatch(/camera/i);
+    const doors = [...root.querySelectorAll<HTMLAnchorElement>('a.bones-door')];
+    expect(doors.map((d) => d.textContent).sort()).toEqual(['Title c', 'Title k']);
+    expect(root.querySelector('.bones-hub')?.textContent).not.toMatch(/camera/i);
   });
 
   it('starting it mounts the lesson at once with no Tracker, no camera explanation and no Calibration', () => {
@@ -424,7 +397,7 @@ describe('Shell screens in the Stage (visual-design 5.4)', () => {
       getRegistration: () => undefined,
     });
     shell.showHome();
-    (root.querySelector('[aria-label="Start Title a with the camera"]') as HTMLButtonElement).click();
+    (root.querySelector('a.bones-door[data-app="a"]') as HTMLAnchorElement).click();
     cb.onGateEffect({ type: 'startTracker' }, gate('Calibrating'));
     expect(hostEl.querySelector('section[aria-label="Calibration"] ul.bones-checklist')).not.toBeNull();
     expect([...hostEl.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Skip, use the keyboard']);

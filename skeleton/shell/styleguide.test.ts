@@ -114,9 +114,15 @@ describe('styleguide page (visual-design 6.2)', () => {
     for (const t of ['Hub scene and doors', 'Lean screen', 'Corner camera', 'Ghosts']) expect([...STYLEGUIDE_SECTIONS]).toContain(t);
     const hub = s('hub-scene-and-doors');
     expect(hub.querySelector('svg.bones-scene[aria-hidden="true"]')).not.toBeNull();
-    expect(hub.querySelectorAll('.bones-card:not(.bones-card--author)')).toHaveLength(2);
-    expect(hub.querySelector('.bones-card--author')).not.toBeNull();
-    expect(hub.querySelector('.bones-notice')?.textContent).toBe('Ghost Tuition is a practice companion, not a replacement for teachers.');
+    // screens-look: two doors with the live pictures, no "Make your own lesson" and no disclaimer on the Hub (it is in the Hub's info sheet).
+    expect(hub.querySelectorAll('a.bones-door')).toHaveLength(2);
+    expect(hub.querySelector('.bones-door-art--board')).not.toBeNull();
+    expect(hub.querySelector('.bones-door-art--road')).not.toBeNull();
+    expect(hub.querySelector('.bones-scene-school')).not.toBeNull();
+    expect(hub.querySelector('.bones-card--author')).toBeNull();
+    const fb = s('feedback-and-demonstration');
+    expect(fb.querySelector('.bones-pop')?.textContent).toBe('Correct!');
+    expect(fb.querySelector('canvas[aria-hidden="true"]')).not.toBeNull();
     const lean = s('lean-screen');
     const captions = [...lean.querySelectorAll('figcaption')].map((c) => c.textContent);
     expect(captions[0]).toContain('1280 by 720');

@@ -21,11 +21,11 @@ describe('the Hub with the real manifests (P2)', () => {
   const reg = discoverRegistry();
   const root = render(reg);
 
-  it('has Phantom Abacus, then Photo Run, then "Make your own lesson", and nothing else', () => {
+  it('has Phantom Abacus, then Photo Run, and nothing else: no "Make your own lesson" (screens-look Req 3.7)', () => {
     expect(doors(root)).toEqual(['abacus', 'run']);
-    const titles = [...root.querySelectorAll('.bones-card-grid > li .bones-card-title')].map((t) => t.textContent);
-    expect(titles).toEqual(['Phantom Abacus', 'Photo Run', 'Make your own lesson']);
-    expect(root.querySelector('.bones-card-grid > li:last-child .bones-card--author')).not.toBeNull();
+    const titles = [...root.querySelectorAll('.bones-hub-doors > li .bones-door-title')].map((t) => t.textContent);
+    expect(titles).toEqual(['Phantom Abacus', 'Photo Run']);
+    expect(root.textContent).not.toContain('Make your own lesson');
   });
 
   it('has no door for Bones Sign, Ghost Writer or Air Braille, yet their direct routes still resolve', () => {
@@ -38,22 +38,22 @@ describe('the Hub with the real manifests (P2)', () => {
   });
 
   it('makes every door one focusable control with an accessible name', () => {
-    const cards = [...root.querySelectorAll<HTMLElement>('.bones-card')];
-    expect(cards).toHaveLength(3);
+    const cards = [...root.querySelectorAll<HTMLElement>('a.bones-door')];
+    expect(cards).toHaveLength(2);
     for (const c of cards) {
-      expect(c.tagName).toBe('BUTTON');
+      expect(c.tagName).toBe('A');
       expect(c.tabIndex).toBe(0);
       expect(accessibleName(c)).not.toBe('');
       expect(c.querySelectorAll('button, a')).toHaveLength(0);
     }
     for (const e of operables(root)) expect(accessibleName(e), e.outerHTML).not.toBe('');
-    expect(root.querySelectorAll('.bones-card-grid button')).toHaveLength(3);
   });
 
-  it('shows the footer line exactly once', () => {
+  it('has the disclaimer exactly once, in the info sheet (screens-look Req 3.14), not on the screen', () => {
     expect(FOOTER_LINE).toBe('Ghost Tuition is a practice companion, not a replacement for teachers.');
     expect(root.textContent?.split(FOOTER_LINE).length).toBe(2);
-    expect(root.querySelector('footer')?.textContent).toBe(FOOTER_LINE);
+    expect(root.querySelector('dialog.bones-sheet')?.textContent).toContain(FOOTER_LINE);
+    expect(root.querySelector('footer')).toBeNull();
   });
 
   it('has no camera control, video or load error, and the night scene behind', () => {
@@ -66,7 +66,7 @@ describe('the Hub with the real manifests (P2)', () => {
 });
 
 describe('load errors stay off the Hub (Req 1.8)', () => {
-  it('goes to the diagnostic log, and only a development build lists them, collapsed', () => {
+  it('goes to the diagnostic log, and only a development build lists them, in the closed info sheet', () => {
     const bad = buildRegistry({ '/apps/bad/lesson.json': '{ nope' }, { recordingPaths: new Set() });
     const lines: string[] = [];
     const prev = (globalThis as { console: Console }).console.warn;
@@ -74,10 +74,11 @@ describe('load errors stay off the Hub (Req 1.8)', () => {
     try {
       const r = render(bad);
       expect(lines.some((l) => l.includes('"bad"'))).toBe(true);
-      // Tests run as a development build: the list is there, inside a closed <details>.
-      const details = r.querySelector('details.bones-dev-details') as HTMLDetailsElement;
-      expect(details.open).toBe(false);
-      expect(r.querySelector('.bones-apps')?.contains(details)).toBe(false);
+      // Tests run as a development build: the list is there, inside the info sheet, which is closed.
+      const sheet = r.querySelector('dialog.bones-sheet') as HTMLDialogElement;
+      expect(sheet.hasAttribute('open')).toBe(false);
+      expect(sheet.querySelector('.bones-problem-list')?.textContent).toContain('bad');
+      expect(r.querySelector('.bones-hub-main')?.textContent).not.toContain('bad');
     } finally {
       console.warn = prev;
     }
@@ -113,7 +114,7 @@ describe('doors follow the manifests (P3)', () => {
           expect(root.querySelector(`[data-app="${e.id}"]`)).toBeNull();
           expect(parseRoute(`#/${e.id}`, knownRouteIds(reg))).toEqual({ kind: 'app', id: e.id });
         }
-        expect(root.querySelectorAll('.bones-card--author')).toHaveLength(1);
+        expect(root.querySelectorAll('.bones-card--author')).toHaveLength(0); // no "Make your own lesson" door (screens-look)
       }),
     );
   });
@@ -122,20 +123,20 @@ describe('doors follow the manifests (P3)', () => {
 describe('the hero names only the visible Apps, and no hidden App shows anywhere on the Hub (Req 1.10, 1.11, 9.11)', () => {
   const reg = discoverRegistry();
   const hidden = reg.apps.filter((a) => a.manifest.hidden === true);
-  const sentence = 'Abacus and Photo Run, taught by Bones, for anyone your hands can learn.';
+  const sentence = 'Bones shows you. You try. The help fades.';
 
   it('reads the hidden Apps from the real manifests', () => {
     expect(hidden.length).toBeGreaterThanOrEqual(3);
     for (const id of ['sign', 'ghostwriter', 'braille']) expect(hidden.some((a) => a.id === id), id).toBe(true);
   });
 
-  it('puts the two-App sentence under the tagline and says nothing about sign, writing or Braille', () => {
+  it('puts the one line under the title and says nothing about sign, writing or Braille', () => {
     document.body.innerHTML = '<div id="app"></div>';
     const root = document.getElementById('app') as HTMLElement;
     renderHome(document, root, buildHomeModel(reg, () => false, sentence), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
-    const line = root.querySelector('.bones-hero-subline');
+    const line = root.querySelector('.bones-hub-line');
     expect(line?.textContent).toBe(sentence);
-    expect(root.querySelector('.bones-hero')?.textContent).not.toMatch(/\b(sign|writing|braille)\b/i);
+    expect(root.querySelector('.bones-hub')?.textContent).not.toMatch(/\b(sign|writing|braille)\b/i);
   });
 
   it('has no title, id, icon, door or status line of a hidden App in the text or in any attribute', () => {

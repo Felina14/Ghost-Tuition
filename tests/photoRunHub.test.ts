@@ -24,11 +24,11 @@ describe('Photo Run on the hub (Req 5.9)', () => {
     for (const id of ['sign', 'ghostwriter', 'braille']) expect(model.apps.map((a) => a.id), id).not.toContain(id);
   });
 
-  it('renders two doors and the author door, and no app UI: no game, no setup, no camera, no picture chooser', () => {
+  it('renders two doors and no app UI: no game, no setup, no camera, no picture chooser', () => {
     document.body.innerHTML = '<div id="app"></div>';
     const root = document.getElementById('app') as HTMLElement;
     renderHome(document, root, model, { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
-    const doors = [...root.querySelectorAll<HTMLElement>('.bones-app-list .bones-card:not(.bones-card--author)')].map((c) => c.dataset['app']);
+    const doors = [...root.querySelectorAll<HTMLElement>('a.bones-door')].map((c) => c.dataset['app']);
     expect(doors).toEqual(['abacus', 'run']);
     for (const sel of ['.run-work', '.run-setup', '.playfield', 'canvas', 'video', 'input[type="file"]', '.scene-button']) expect(root.querySelector(sel), sel).toBeNull();
     expect(root.textContent).toContain('Photo Run');

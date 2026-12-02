@@ -699,3 +699,17 @@ export const LOOK_BUBBLE_CHROME_PX = 36;
 export const LOOK_BUBBLE_SIDE_PX = 80;
 /** Smallest Bones in px when a long caption makes the bubble tall. Bones gives way to the words, never the other way round. */
 export const LOOK_TEACHER_MIN_PX = 96;
+/** Height in px of the Hub title "Ghost Tuition" in the display font. The brief: large. */
+export const HUB_TITLE_PX = 64;
+/** Height in px of the one line under the title. */
+export const HUB_LINE_PX = 32;
+/** Width in px of Bones on the Home screen (his 260 px height, LOOK_HOME_TEACHER_PX, at the drawing's aspect). */
+export const HUB_TEACHER_W_PX = 220;
+/** Height in px of the strip at the bottom that holds the small About link. */
+export const HUB_FOOT_PX = 64;
+/** Width in px of the About link in the corner. */
+export const HUB_ABOUT_W_PX = 112;
+/** How long the counter board on its door takes for one tick sequence, in ms. Three seconds or longer (theme.md: slow loops only). */
+export const HUB_DOOR_TICK_MS = 3000;
+/** How long the sticker takes to run once along the road on its door, in ms. */
+export const HUB_DOOR_RUN_MS = 4000;

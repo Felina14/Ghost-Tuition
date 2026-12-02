@@ -164,9 +164,9 @@ describe('A29: featured door (the hero action was removed by lean-ui Req 1.1, 1.
         const { root, onSelectApp, onAuthorMode } = render(reg);
         expect(root.querySelector('.bones-hero-action')).toBeNull();
         expect(primaryButtons(root)).toHaveLength(0);
-        const door = root.querySelector(`[data-app="${lead.id}"]`) as HTMLButtonElement;
-        expect(door.getAttribute('aria-label')?.startsWith(`Start ${lead.title}`)).toBe(true);
-        expect(accessibleName(door)).toBe(door.getAttribute('aria-label'));
+        const door = root.querySelector(`[data-app="${lead.id}"]`) as HTMLAnchorElement;
+        // screens-look: a door is a link named by the App's own title.
+        expect(accessibleName(door)).toBe(lead.title);
         expect(onSelectApp).not.toHaveBeenCalled();
         expect(onAuthorMode).not.toHaveBeenCalled();
         door.click();
@@ -208,14 +208,15 @@ describe('A29: featured door (the hero action was removed by lean-ui Req 1.1, 1.
     const { root } = render(reg);
     expect(root.querySelector('.bones-hero-action')).toBeNull();
     expect(primaryButtons(root)).toHaveLength(0);
-    const problems = root.querySelector('section.bones-panel[aria-labelledby="bones-problems-title"]');
+    // screens-look: the failures are listed only in the info sheet (a development build).
+    const problems = root.querySelector('dialog.bones-sheet .bones-problem-list');
     expect(problems?.querySelector('strong')?.textContent).toBe('Bad');
   });
 
   it('takes the words only from the manifest: the door shows the title as text and the title is not changed', () => {
     const odd: Spec = { id: 'x', order: 1, featured: true, title: 'A <b>bold</b> "title" & more', camera: false };
     const { root } = render(registryOf([odd]));
-    const title = root.querySelector('[data-app="x"] .bones-card-title') as HTMLElement;
+    const title = root.querySelector('[data-app="x"] .bones-door-title') as HTMLElement;
     expect(title.textContent).toBe('A <b>bold</b> "title" & more');
     expect(title.querySelector('b')).toBeNull();
   });

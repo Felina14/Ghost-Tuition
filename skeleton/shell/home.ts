@@ -1,21 +1,22 @@
 /// <reference types="vite/client" />
 import { ambientLayer, type FrameHost } from '../ambient/layer';
 import type { MotionStore } from '../ambient/motion';
-import { AMBIENT_HUB_GHOSTS, CARD_NOTES_MAX } from '../constants';
+import { LOOK_HOME_GHOSTS, LOOK_HOME_TEACHER_PX } from '../constants';
 import { diagnostic } from '../diagnostic';
+import { hubLayout, type HubLayout } from '../stage/hubLayout';
 import type { Rect } from '../stage/rect';
 import type { DoorArt } from '../types/lesson';
 import { bonesSvg } from '../ui/characters/bones';
-import { appCard, authorCard } from '../ui/components/card';
-import { panel } from '../ui/components/panel';
-import { stage } from '../ui/components/stage';
+import { button } from '../ui/components/button';
+import { doorArt } from '../ui/components/doorArt';
+import { infoSheet } from '../ui/components/infoSheet';
 import { motionBarControl } from '../ui/components/motionToggle';
 import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
 import { DEFAULT_ICON, type IconId } from '../ui/icons';
 import { sceneSvg } from '../ui/scene';
 import type { AppFailure, Registry } from './registry';
 
-/** The one disclaimer line of the Hub, in the footer (lean-ui Req 1.6). Shown once, not on the doors. */
+/** The one disclaimer line of the Hub. In the info sheet the About link opens (screens-look Req 3.14), never on the screen. */
 export const FOOTER_LINE = 'Ghost Tuition is a practice companion, not a replacement for teachers.';
 export const PRACTICE_NOTICE = FOOTER_LINE;
 export const NO_APPS_MESSAGE = 'No apps were found.';
@@ -26,6 +27,8 @@ export interface HomeApp {
   readonly description: string;
   /** The card icon: the manifest's, or the default (visual-design Req 12.5). */
   readonly icon: IconId;
+  /** The route id: the door links to `#/<route>`. */
+  readonly route: string;
   /** The picture on the door, from the manifest's `doorArt`. Absent: the plain icon. */
   readonly doorArt?: DoorArt;
   /** Who it is for, exactly as the manifest says, or null for no audience line. */
@@ -59,7 +62,7 @@ export interface HomeModel {
 
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
 export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean, subline?: string): HomeModel {
-  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, ...(a.manifest.doorArt !== undefined ? { doorArt: a.manifest.doorArt } : {}), audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 || a.manifest.airOptIn === true, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
+  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, route: (a.routeId ?? a.manifest.route ?? a.id).toLowerCase(), title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, ...(a.manifest.doorArt !== undefined ? { doorArt: a.manifest.doorArt } : {}), audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 || a.manifest.airOptIn === true, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
   const lead = registry.featuredId === undefined ? undefined : apps.find((a) => a.id === registry.featuredId);
   const featured = lead ? { id: lead.id, title: lead.title, cameraless: lead.cameraless } : null;
   return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, ...(subline !== undefined ? { subline } : {}), emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
@@ -96,74 +99,75 @@ export interface HomeView {
   destroy(): void;
 }
 
+/** The heading of the door list. Heard, not shown: the doors say what they are (Look bar: few words on the screen). */
+export const DOORS_HEADING = APPS_HEADING;
+/** The title of the info sheet the About link opens. */
+export const ABOUT_TITLE = `About ${PRODUCT_NAME}`;
+export const ABOUT_LABEL = 'About';
+
 /**
- * Draws the Hub (lean-ui Req 1): the night scene behind, the hero (Bones waving and the tagline as the page heading),
- * one door per visible App followed by the "Make your own lesson" door, and the single disclaimer line in the footer.
- * Every door is a native button in reading order. The words on a door are the App's own title, description and audience;
- * the Skeleton adds only generic verbs, never App-specific text. No camera control and no load error is on the Hub; in a
- * development build a collapsed list of Apps that failed to load sits at the bottom, and every failure is reported through `diagnostic`.
+ * Draws the Hub (screens-look Req 3): a night scene filling the screen, the title "Ghost Tuition" and one line, Bones waving, one door per visible App
+ * (each a link to its route with a small live picture and its title), and a small About link in a corner that opens the info sheet with the one
+ * disclaimer. No paragraph, no "Make your own lesson" door, no camera control and no load error on the Hub. Every slot is placed at its `hubLayout()`
+ * rectangle, so nothing scrolls. The Skeleton names no App: the doors, their titles and their pictures come from the manifests.
  */
 export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, handlers: HomeHandlers, opts: HomeOptions = {}): HomeView {
   root.replaceChildren();
-  const s = stage(doc, { view: 'home' });
+  const hub = el(doc, 'div', undefined, 'bones-hub');
+  hub.dataset['view'] = 'home';
+  const header = el(doc, 'header', undefined, 'bones-hub-bar');
   const bar = topBar(doc, { appName: PRODUCT_NAME, controls: opts.motion ? [motionBarControl(opts.motion)] : [] });
-  s.header.append(bar.element);
+  bar.setIconOnly(true);
+  header.append(bar.element);
 
-  const hero = el(doc, 'section', undefined, 'bones-hero');
-  const title = el(doc, 'h1', HOME_TAGLINE, 'bones-hero-title');
+  const main = el(doc, 'main', undefined, 'bones-hub-main');
+  const title = el(doc, 'h1', PRODUCT_NAME, 'bones-hub-title');
   title.id = 'bones-home-title';
   title.tabIndex = -1;
-  hero.setAttribute('aria-labelledby', title.id);
-  s.main.setAttribute('aria-labelledby', title.id);
-  const art = el(doc, 'div', undefined, 'bones-hero-art');
-  art.append(bonesSvg(doc, { expression: 'happy', size: 200, waving: true, ...(opts.reducedMotion !== undefined ? { reducedMotion: opts.reducedMotion } : {}) }));
-  const words = el(doc, 'div', undefined, 'bones-hero-words');
-  words.append(title);
-  if (model.subline !== undefined && model.subline.trim() !== '') words.append(el(doc, 'p', model.subline, 'bones-hero-subline'));
-  hero.append(art, words);
-  s.main.append(hero);
-
-  if (opts.status !== undefined && opts.status.trim() !== '') {
-    const status = el(doc, 'p', opts.status, 'bones-hub-status');
-    status.setAttribute('role', 'status');
-    s.main.append(status);
+  main.setAttribute('aria-labelledby', title.id);
+  // One line under the title, or the status of the moment (an unknown route) in its place, or the empty message. Never a paragraph.
+  const status = opts.status !== undefined && opts.status.trim() !== '' ? opts.status : null;
+  const line = el(doc, 'div', status ?? model.emptyMessage ?? model.subline ?? '', 'bones-hub-line');
+  if (status !== null) {
+    line.setAttribute('role', 'status');
+    line.classList.add('bones-hub-status');
   }
-
-  const apps = el(doc, 'section', undefined, 'bones-apps');
-  apps.setAttribute('aria-labelledby', 'bones-apps-title');
-  const appsTitle = el(doc, 'h2', APPS_HEADING);
-  appsTitle.id = 'bones-apps-title';
-  apps.append(appsTitle);
-  if (model.emptyMessage !== null) apps.append(el(doc, 'p', model.emptyMessage, 'bones-empty'));
-  const grid = el(doc, 'ul', undefined, model.apps.length > 0 ? 'bones-card-grid bones-app-list' : 'bones-card-grid');
+  const teacher = el(doc, 'div', undefined, 'bones-hub-teacher');
+  teacher.setAttribute('aria-hidden', 'true');
+  teacher.append(bonesSvg(doc, { expression: 'happy', size: LOOK_HOME_TEACHER_PX, waving: true, ...(opts.reducedMotion !== undefined ? { reducedMotion: opts.reducedMotion } : {}) }));
+  const doorsTitle = el(doc, 'h2', DOORS_HEADING, 'bones-sr-only');
+  doorsTitle.id = 'bones-apps-title';
+  const grid = el(doc, 'ul', undefined, 'bones-hub-doors');
+  grid.setAttribute('aria-labelledby', doorsTitle.id);
+  const doorEls: HTMLElement[] = [];
   for (const app of model.apps) {
-    const li = el(doc, 'li', undefined, 'bones-app-item');
-    // An App with no landmarkers never asks for the camera: the card just starts it (Req 1.4, 1.5).
-    const action = app.cameraless ? 'Start' : 'Start with the camera';
-    const card = appCard(doc, { title: app.title, description: app.description, audience: app.audience, icon: app.icon, ...(app.notes ? { notes: app.notes.slice(0, CARD_NOTES_MAX) } : {}), onStart: () => handlers.onSelectApp(app.id, !app.cameraless) });
-    card.dataset['app'] = app.id;
-    const descId = `bones-card-${app.id}-desc`;
-    const line = card.querySelector('.bones-card-line');
-    if (line) line.id = descId;
-    card.setAttribute('aria-describedby', descId);
-    card.setAttribute('aria-label', app.cameraless ? `Start ${app.title}` : `Start ${app.title} with the camera`);
-    if (app.audience !== null) card.setAttribute('aria-label', `${card.getAttribute('aria-label')}. ${app.audience}`);
-    card.querySelector('.bones-card-text')?.append(el(doc, 'span', action, 'bones-card-action'));
-    li.append(card);
+    const li = el(doc, 'li', undefined, 'bones-hub-door-item');
+    const door = el(doc, 'a', undefined, 'bones-door');
+    door.href = `#/${app.route}`;
+    door.dataset['app'] = app.id;
+    const pic = el(doc, 'span', undefined, 'bones-door-pic');
+    pic.append(doorArt(doc, app.doorArt, app.icon));
+    door.append(pic, el(doc, 'span', app.title, 'bones-door-title'));
+    // One click or Enter opens it. The link goes to the route either way; the handler lets the Shell open the App without a page reload.
+    door.addEventListener('click', (e) => {
+      e.preventDefault();
+      handlers.onSelectApp(app.id, !app.cameraless);
+    });
+    li.append(door);
     grid.append(li);
+    doorEls.push(li);
   }
-  const authorLi = el(doc, 'li', undefined, 'bones-author-item');
-  authorLi.append(authorCard(doc, { onOpen: () => handlers.onAuthorMode() }));
-  grid.append(authorLi);
-  apps.append(grid);
-  s.main.append(apps);
+  main.append(title, line, teacher, doorsTitle, grid);
 
-  // Load errors never reach a learner: they go to the diagnostic log, and a development build also lists them here (Req 1.8).
+  // The one disclaimer lives in the info sheet, opened by a small About link in the corner (Look bar).
+  const sheet = infoSheet(doc, { title: ABOUT_TITLE, sections: [{ heading: PRODUCT_NAME, body: [model.notice] }] });
+  const about = button(doc, { label: ABOUT_LABEL, variant: 'secondary', icon: 'info' });
+  about.classList.add('bones-hub-about');
+  about.addEventListener('click', () => sheet.open(about));
+
+  // Load errors never reach a learner: they go to the diagnostic log, and a development build also lists them, collapsed, in the info sheet.
   for (const f of model.failures) diagnostic('registry', f.appId, f.errors.map((e) => (e.path === '' ? e.message : `${e.path}: ${e.message}`)).join('; '));
   if (import.meta.env.DEV && model.failures.length > 0) {
-    const details = el(doc, 'details', undefined, 'bones-dev-details');
-    details.append(el(doc, 'summary', 'Development: apps that failed to load'));
-    const problems = panel(doc, { title: 'Apps that could not be loaded', titleId: 'bones-problems-title' });
     const list = el(doc, 'ul', undefined, 'bones-problem-list');
     for (const f of model.failures) {
       const li = el(doc, 'li');
@@ -173,34 +177,45 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
       li.append(errs);
       list.append(li);
     }
-    problems.body.append(list);
-    details.append(problems.element);
-    s.main.append(details);
+    sheet.setSections([{ heading: PRODUCT_NAME, body: [model.notice] }, { heading: 'Apps that could not be loaded', body: [list] }]);
   }
 
-  const footer = el(doc, 'footer', undefined, 'bones-hub-footer');
-  const notice = el(doc, 'p', model.notice, 'bones-notice');
-  notice.setAttribute('role', 'note');
-  footer.append(notice);
-  s.root.append(footer);
+  hub.append(header, main, about, sheet.element);
+  root.append(sceneSvg(doc), hub);
 
-  root.append(sceneSvg(doc), s.root);
-
-  // The drifting ghosts: behind the content, and kept out of the top bar (the title and its controls), the hero, the doors and the footer (Req 5.1, 5.3).
-  let destroyLayer: () => void = () => undefined;
+  // Every slot at its rectangle of the pure layout, so the screen fits and never scrolls (Look bar).
   const win = doc.defaultView;
+  const size = (): { w: number; h: number } => ({ w: win && win.innerWidth > 0 ? win.innerWidth : 1280, h: win && win.innerHeight > 0 ? win.innerHeight : 720 });
+  const place = (e: HTMLElement, r: Rect): void => {
+    e.style.left = `${r.x}px`;
+    e.style.top = `${r.y}px`;
+    e.style.width = `${r.w}px`;
+    e.style.height = `${r.h}px`;
+  };
+  let layout: HubLayout = hubLayout(size().w, size().h, Math.max(1, model.apps.length));
+  const relayout = (): void => {
+    layout = hubLayout(size().w, size().h, Math.max(1, model.apps.length));
+    place(header, layout.bar);
+    place(title, layout.title);
+    place(line, layout.line);
+    place(teacher, layout.teacher);
+    doorEls.forEach((d, i) => {
+      const r = layout.doors[i];
+      if (r) place(d, r);
+    });
+    place(about, layout.about);
+  };
+  relayout();
+
+  // The drifting ghosts: behind the content, kept off the top bar, the title and its line, Bones, the doors and the About link (Req 3.13).
+  let destroyLayer: () => void = () => undefined;
   if (opts.motion && opts.frames) {
-    const layer = ambientLayer(doc, opts.frames, opts.motion, AMBIENT_HUB_GHOSTS);
+    const layer = ambientLayer(doc, opts.frames, opts.motion, LOOK_HOME_GHOSTS);
     root.append(layer.element);
     const refresh = (): void => {
-      if (!win) return;
-      layer.setBounds({ x: 0, y: 0, w: win.innerWidth, h: win.innerHeight });
-      const rects: Rect[] = [];
-      for (const e of [bar.element, hero, ...grid.querySelectorAll<HTMLElement>('li'), footer]) {
-        const r = e.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) rects.push({ x: r.left, y: r.top, w: r.width, h: r.height });
-      }
-      layer.setKeepOut(rects);
+      relayout();
+      layer.setBounds({ x: 0, y: 0, w: size().w, h: size().h });
+      layer.setKeepOut([layout.bar, layout.title, layout.line, layout.teacher, ...layout.doors, layout.about, ...(sheet.isOpen() ? [{ x: 0, y: 0, w: size().w, h: size().h }] : [])]);
     };
     refresh();
     win?.addEventListener('resize', refresh);
@@ -211,8 +226,14 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
       unsub();
       layer.destroy();
     };
-  }
+  } else win?.addEventListener('resize', relayout);
 
   title.focus();
-  return { destroy: destroyLayer };
+  return {
+    destroy: () => {
+      destroyLayer();
+      win?.removeEventListener('resize', relayout);
+      sheet.destroy();
+    },
+  };
 }

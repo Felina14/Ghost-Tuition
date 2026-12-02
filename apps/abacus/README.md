@@ -4,6 +4,8 @@ Phantom Abacus teaches the soroban, the Japanese abacus, with Bones. Bones shows
 
 **Phantom Abacus is a practice companion, not a replacement for a teacher.** It checks whether the beads and the answer are right. It cannot see everything a teacher sees, such as posture, speed and habit. A teacher who knows the soroban should still guide the learner.
 
+On the screen this note, the sources and the key list are in the info sheet (the info icon in the top bar), not on the board screen (screens-look, the Look bar).
+
 Reviewed by a soroban teacher: pending
 
 Where the method comes from is in [SOURCES.md](SOURCES.md), with every detail that is not yet checked marked "to confirm with teacher". The lesson screen shows the same sources as one "How Bones knows this" line.

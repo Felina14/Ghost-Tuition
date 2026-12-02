@@ -61,7 +61,7 @@ function setup(initial: string, opts: { withAuthor?: boolean } = {}) {
   });
   return { root, host, log, shell, registry };
 }
-const screens = (root: HTMLElement): number => root.querySelectorAll('.bones-stage, .bones-lean').length;
+const screens = (root: HTMLElement): number => root.querySelectorAll('.bones-stage, .bones-lean, .bones-hub').length;
 const door = (root: HTMLElement, id: string): HTMLButtonElement => root.querySelector(`[data-app="${id}"]`) as HTMLButtonElement;
 
 let shells: Array<{ destroy(): void }> = [];

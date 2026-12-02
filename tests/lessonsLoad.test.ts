@@ -79,12 +79,11 @@ describe('the home page for the real registry (the page the first run showed)', 
     expect(model.featured?.id).toBe('abacus');
   });
 
-  it('renders the two cards (Phantom Abacus, then Photo Run), the author card, and no "Apps that could not be loaded" panel', () => {
+  it('renders the two doors (Phantom Abacus, then Photo Run), no author door (screens-look), and no "Apps that could not be loaded" panel', () => {
     const { root } = render();
-    const cards = [...root.querySelectorAll<HTMLElement>('.bones-app-list .bones-card:not(.bones-card--author)')];
+    const cards = [...root.querySelectorAll<HTMLElement>('a.bones-door')];
     expect(cards.map((c) => c.dataset['app'])).toEqual(['abacus', 'run']);
-    expect(root.querySelectorAll('.bones-app-list .bones-card--author')).toHaveLength(1);
-    expect(root.textContent).toContain('Make your own lesson');
+    expect(root.textContent).not.toContain('Make your own lesson');
     expect(root.textContent).not.toContain('Apps that could not be loaded');
     expect(root.querySelector('.bones-problem-list')).toBeNull();
     expect(root.querySelector('#bones-problems-title')).toBeNull();
@@ -110,7 +109,8 @@ describe('the home page for the real registry (the page the first run showed)', 
     broken.items[0]!['demo'] = 42;
     const registry = buildRegistry({ '/apps/abacus/lesson.json': JSON.stringify(broken) }, { recordingPaths: new Set() });
     renderHome(document, root, buildHomeModel(registry, () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
-    expect(root.textContent).toContain('Apps that could not be loaded');
+    // screens-look: the list is in the info sheet (a development build), never on the screen itself.
+    expect(root.querySelector('dialog.bones-sheet')?.textContent).toContain('Apps that could not be loaded');
     expect(root.querySelector('.bones-problem-list')?.textContent).toContain('items[0].demo');
   });
 });

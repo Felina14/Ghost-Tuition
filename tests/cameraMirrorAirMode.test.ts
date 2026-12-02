@@ -72,9 +72,10 @@ function page(opts: { cameraError?: string } = {}) {
   shell.showHome();
   const q = <T extends Element>(sel: string): T | null => root.querySelector(sel) as T | null;
   const start = (): void => {
-    const button = [...root.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').startsWith('Start Phantom Abacus'));
-    if (!button) throw new Error('no start button for the abacus');
-    button.click();
+    // screens-look: the Hub door is a link named by the App's title.
+    const door = root.querySelector<HTMLAnchorElement>('a.bones-door[data-app="abacus"]');
+    if (!door) throw new Error('no door for the abacus');
+    door.click();
   };
   const airSwitch = (): HTMLButtonElement => q<HTMLButtonElement>('button[role="switch"]') as HTMLButtonElement;
   const key = (k: string): void => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));

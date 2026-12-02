@@ -200,13 +200,13 @@ describe('structural accessibility pass on each screen', () => {
     toDestroy.push(shell);
     shell.showHome();
     expect(structureProblems(root)).toEqual([]);
-    (root.querySelector('[aria-label="Start Title a with the camera"]') as HTMLButtonElement).click();
+    (root.querySelector('a.bones-door[data-app="a"]') as HTMLAnchorElement).click(); // screens-look: the Hub door is a link
     cb.onGateEffect({ type: 'showExplanation' }, { ...ACTIVE, phase: 'Explaining' });
     expect(structureProblems(root)).toEqual([]);
     cb.onGateEffect({ type: 'showUnavailable', reason: 'denied', offerNonCameraPath: true }, { ...ACTIVE, phase: 'Idle' });
     expect(structureProblems(root)).toEqual([]);
     (root.querySelector('[aria-label="Back to home"], [data-control="back"]') as HTMLButtonElement).click();
-    (root.querySelector('[aria-label="Start Title a with the camera"]') as HTMLButtonElement).click();
+    (root.querySelector('a.bones-door[data-app="a"]') as HTMLAnchorElement).click(); // screens-look: the Hub door is a link
     cb.onGateEffect({ type: 'startTracker' }, { ...ACTIVE, phase: 'Calibrating' });
     expect(root.querySelector('.bones-you-panel section[aria-label="Calibration"]')).not.toBeNull();
     expect(structureProblems(root)).toEqual([]);
@@ -262,7 +262,7 @@ describe('reduced motion, switched while screens are open (visual-design 7.2)', 
     [...t.container.querySelectorAll('button')].find((b) => b.textContent === 'End lesson and see recap')?.click();
     const recap = t.container.querySelector('.bones-recap') as HTMLElement;
 
-    const heroBones = homeRoot.querySelector('.bones-hero svg') as SVGElement;
+    const heroBones = homeRoot.querySelector('.bones-hub-teacher svg') as SVGElement;
     const ghost = overlay.querySelector('svg[data-character="ghost"]') as SVGElement;
     expect(document.querySelectorAll(LOOPS).length).toBeGreaterThan(4);
     expect(homeRoot.querySelector(LOOPS)).not.toBeNull();

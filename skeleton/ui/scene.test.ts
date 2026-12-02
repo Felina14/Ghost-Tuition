@@ -13,11 +13,14 @@ describe('sceneSvg (P5)', () => {
     expect(svg.querySelector('[tabindex]')).toBeNull();
   });
 
-  it('has a moon, two hills and two fog bands, and nothing else of note', () => {
+  it('has a moon, two hills, a crooked schoolhouse and two fog bands, and nothing else of note (screens-look Req 3.2)', () => {
     expect(svg.querySelectorAll('.bones-scene-moon')).toHaveLength(1);
     expect(svg.querySelectorAll('.bones-scene-hill')).toHaveLength(2);
     expect(svg.querySelectorAll('.bones-scene-fog')).toHaveLength(2);
-    expect(svg.children).toHaveLength(5);
+    const school = svg.querySelector('.bones-scene-school') as SVGElement;
+    expect(school).not.toBeNull();
+    expect(school.getAttribute('transform')).toMatch(/rotate\(-?\d/); // crooked: it leans
+    expect(svg.children).toHaveLength(6);
   });
 
   it('uses no literal colour in any fill, stroke or style', () => {
@@ -29,7 +32,7 @@ describe('sceneSvg (P5)', () => {
       }
     }
     const filled = [...svg.querySelectorAll('*')].filter((e) => e.getAttribute('style')?.includes('fill'));
-    expect(filled).toHaveLength(5);
+    expect(filled).toHaveLength(9); // the moon, two hills, two fog bands and the four parts of the schoolhouse
     for (const e of filled) expect(e.getAttribute('style')).toContain('var(--bones-');
   });
 });

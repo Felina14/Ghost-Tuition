@@ -3,6 +3,7 @@
   "title": "Phantom Abacus",
   "description": "Learn the soroban with Bones: move the beads, then calculate in your head.",
   "icon": "beads",
+  "doorArt": "board",
   "audience": "Children and adults learning soroban",
   "order": 1,
   "featured": true,

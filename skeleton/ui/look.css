@@ -552,3 +552,226 @@
     }
   }
 }
+
+/* ---- The Home screen (screens-look Req 3). The Hub places every slot at its `hubLayout()` rectangle; the night scene fills the screen behind it. ---- */
+
+.bones-hub {
+  position: relative;
+  z-index: 1; /* above the scene and the ghosts */
+  width: 100%;
+  height: 100vh; /* fallback for browsers without dvh */
+  height: 100dvh;
+  overflow: hidden; /* one screen, no scroll */
+}
+
+.bones-hub > .bones-hub-bar,
+.bones-hub-main > .bones-hub-title,
+.bones-hub-main > .bones-hub-line,
+.bones-hub-main > .bones-hub-teacher,
+.bones-hub-doors > .bones-hub-door-item,
+.bones-hub > .bones-hub-about {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.bones-hub > .bones-hub-bar {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--bones-space-5);
+}
+
+.bones-hub > .bones-hub-bar > .bones-topbar {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+/* The big title says the product name; in the bar it is for screen readers only. */
+.bones-hub .bones-brand-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bones-hub-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 3.5rem;
+  line-height: 1;
+  color: var(--bones-bone);
+  text-shadow: var(--bones-glow-bone);
+}
+
+/* The title takes focus when the Hub opens so a screen reader starts there. It is a heading, not a control (theme.md asks for the ring on every
+   interactive element), so its ring is see-through: every door and button keeps the full 3 px ring. */
+.bones-hub-title[tabindex='-1']:focus {
+  outline-color: transparent;
+}
+
+.bones-hub-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 1.375rem;
+  line-height: 1.4;
+  color: var(--bones-text-muted);
+}
+
+.bones-hub-teacher {
+  display: flex;
+  justify-content: center;
+  color: var(--bones-bone);
+}
+
+.bones-hub-teacher > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bones-hub-doors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A door: a rounded panel with its live picture and its name. Hover and focus lift it and make it glow, by shape and shadow, not by colour alone. */
+.bones-door {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bones-space-3);
+  width: 100%;
+  height: 100%;
+  padding: var(--bones-space-4);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-lg);
+  background: var(--bones-surface);
+  color: var(--bones-bone);
+  box-shadow: var(--bones-shadow-soft);
+  text-decoration: none;
+}
+
+.bones-door:hover,
+.bones-door:focus-visible {
+  transform: translateY(-6px);
+  border-color: var(--bones-accent-warm);
+  box-shadow: var(--bones-shadow-soft), var(--bones-glow-bone);
+}
+
+.bones-door:focus-visible {
+  outline: var(--bones-focus-width) solid var(--bones-focus-color);
+  outline-offset: var(--bones-focus-offset);
+}
+
+.bones-door-pic {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.bones-door-art {
+  width: 100%;
+  max-width: 260px;
+  height: 100%;
+  max-height: 160px;
+}
+
+.bones-door-title {
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.bones-hub > .bones-hub-about {
+  min-height: 44px;
+}
+
+.bones-hub :focus-visible {
+  outline: var(--bones-focus-width) solid var(--bones-focus-color);
+  outline-offset: var(--bones-focus-offset);
+}
+
+@media (max-width: 899px) {
+  .bones-hub > .bones-hub-bar {
+    padding: 0 var(--bones-space-3);
+  }
+
+  .bones-hub-title {
+    justify-content: flex-start;
+    font-size: 2.25rem;
+  }
+
+  .bones-hub-line {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 1.125rem;
+  }
+
+  .bones-door {
+    flex-direction: row;
+    padding: var(--bones-space-3);
+  }
+
+  .bones-door-art {
+    max-width: 140px;
+  }
+}
+
+/* The doors' pictures move, and the doors lift smoothly, only when motion is allowed (theme.md). With motion off they are still and change at once. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='on'] .bones-door {
+    transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+  }
+
+  html[data-motion='on'] .bones-door-counter--tick {
+    animation: bones-door-tick 3000ms ease-in-out infinite; /* HUB_DOOR_TICK_MS */
+  }
+
+  html[data-motion='on'] .bones-door-col[data-col='1'] .bones-door-counter--tick {
+    animation-delay: 1000ms;
+  }
+
+  html[data-motion='on'] .bones-door-col[data-col='2'] .bones-door-counter--tick {
+    animation-delay: 2000ms;
+  }
+
+  html[data-motion='on'] .bones-door-sticker {
+    animation: bones-door-run 4000ms ease-in-out infinite; /* HUB_DOOR_RUN_MS */
+  }
+
+  @keyframes bones-door-tick {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+    20%,
+    40% {
+      transform: translateY(-16px);
+    }
+  }
+
+  @keyframes bones-door-run {
+    0%,
+    100% {
+      transform: translateX(-30px);
+    }
+    50% {
+      transform: translateX(30px);
+    }
+  }
+}

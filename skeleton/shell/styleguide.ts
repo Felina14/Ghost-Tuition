@@ -12,6 +12,10 @@ import { EXPRESSIONS, type Expression } from '../ui/characters/expression';
 import { ghostSvg } from '../ui/characters/ghost';
 import { button } from '../ui/components/button';
 import { renderBoard } from '../board/render';
+import { DEFAULT_LOOK_COLORS } from '../board/draw';
+import { drawHand, type HandDraw2D } from '../demo/handOverlay';
+import { doorArt } from '../ui/components/doorArt';
+import { popBanner } from '../ui/components/popBanner';
 import type { BoardState } from '../board/types';
 import { speechBubble } from '../ui/components/bubble';
 import { appCard, authorCard } from '../ui/components/card';
@@ -44,6 +48,7 @@ export const STYLEGUIDE_SECTIONS = [
   'Pause banner',
   'Cards',
   'Hub scene and doors',
+  'Feedback and demonstration',
   'Counter board',
   'Lean screen',
   'Corner camera',
@@ -371,22 +376,47 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
   grid.append(one, two);
   add('Cards').append(grid);
 
-  // Hub scene and doors (lean-ui Req 1, 8.1): the night scene, two sample doors, the author door and the one footer line.
+  // Hub scene and doors (screens-look Req 3): the night scene with the crooked schoolhouse, and two sample doors with the two live pictures. The one
+  // disclaimer is in the info sheet on the Hub, so it is not here. No App names.
   const hub = h(doc, 'div', 'bones-sg-box-frame bones-sg-scene-box');
   hub.append(sceneSvg(doc));
   const hubInner = h(doc, 'div', 'bones-sg-box-inner');
-  const doors = h(doc, 'ul', 'bones-card-grid');
-  for (const [title, line] of [[SAMPLE.title, SAMPLE.line], ['Sample game', SAMPLE.line]] as const) {
-    const li = h(doc, 'li');
-    li.append(appCard(doc, { title, description: line, audience: SAMPLE.audience, icon: 'star', onStart: noop }));
+  const doors = h(doc, 'ul', 'bones-hub-doors bones-sg-doors');
+  for (const [title, art] of [[SAMPLE.title, 'board'], ['Sample game', 'road']] as const) {
+    const li = h(doc, 'li', 'bones-sg-door');
+    li.style.width = '360px';
+    li.style.maxWidth = '100%';
+    li.style.height = '300px';
+    const door = h(doc, 'a', 'bones-door');
+    (door as HTMLAnchorElement).href = '#/styleguide';
+    const pic = h(doc, 'span', 'bones-door-pic');
+    pic.append(doorArt(doc, art, 'star'));
+    door.append(pic, h(doc, 'span', 'bones-door-title', title));
+    li.append(door);
     doors.append(li);
   }
-  const authorLi = h(doc, 'li');
-  authorLi.append(authorCard(doc, { onOpen: noop }));
-  doors.append(authorLi);
-  hubInner.append(doors, h(doc, 'p', 'bones-notice', FOOTER_LINE));
+  hubInner.append(doors);
   hub.append(hubInner);
   add('Hub scene and doors').append(hub);
+
+  // The Look bar board's feedback: the "Correct!" banner (no sparks here, it is a still sample) and the translucent bone hand of the demonstration.
+  const feedback = add('Feedback and demonstration');
+  const bannerBox = h(doc, 'div', 'bones-sg-box-frame bones-lean--look');
+  bannerBox.style.position = 'relative';
+  bannerBox.style.height = '120px';
+  const correct = popBanner(doc, () => () => undefined);
+  correct.show('Correct!', false);
+  bannerBox.append(correct.element);
+  feedback.append(figure(doc, bannerBox, 'A correct answer: the banner, with a check icon and the word. With motion on it pops and has a few sparks.'));
+  const handBox = h(doc, 'div', 'bones-sg-box-frame');
+  const handCanvas = doc.createElement('canvas');
+  handCanvas.width = 160;
+  handCanvas.height = 160;
+  handCanvas.setAttribute('aria-hidden', 'true');
+  const hctx = handCanvas.getContext('2d') as unknown as HandDraw2D | null;
+  if (hctx) drawHand(hctx, 60, 30, 1, (style?.getPropertyValue('--bones-bone') ?? '').trim() || DEFAULT_LOOK_COLORS.bone, true);
+  handBox.append(handCanvas);
+  feedback.append(figure(doc, handBox, 'The translucent bone hand that moves each counter in a demonstration, on the board itself.'));
 
   // Counter board (screens-look): the Look bar board at rest, with counters at the beam, and with a mistake column. No camera, no App names.
   const boards = add('Counter board');

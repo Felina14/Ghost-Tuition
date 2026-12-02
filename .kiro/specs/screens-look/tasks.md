@@ -125,27 +125,27 @@
     - _Requirements: 2.6, 2.10, 2.13, 2.14, 2.15, 2.16, 2.17, 2.18_
 
 - [ ] 7. The Home screen (UI), content and docs
-  - [ ] 7.1 Write `ui/components/doorArt.ts` and its test
+  - [x] 7.1 Write `ui/components/doorArt.ts` and its test
     - `doorArt('board')`: a small inline-SVG soroban whose beads tick through a fixed sequence on a 3 s loop. `doorArt('road')`: a small road with a sticker running along it on a 4 s loop. Both `aria-hidden`, token fills, no game canvas or Photo Run code. Under Reduced_Motion both are in a fixed pose with no animation. An absent `doorArt` gives the plain manifest icon.
     - P27 in `ui/components/doorArt.test.ts`.
     - _Requirements: 3.5, 3.11, 3.12, 3.13_
-  - [ ] 7.2 Add the crooked schoolhouse to `ui/scene.ts`
+  - [x] 7.2 Add the crooked schoolhouse to `ui/scene.ts`
     - One inline-SVG silhouette with token fills, `aria-hidden`, next to the moon, hills and fog. Extend `ui/scene.test.ts` (P5 of lean-ui still holds, and the schoolhouse is present).
     - _Requirements: 3.2_
-  - [ ] 7.3 Rebuild the Hub in `shell/home.ts`
+  - [x] 7.3 Rebuild the Hub in `shell/home.ts`
     - Night scene fills the screen; title "Ghost Tuition" large in the display font; one line "Bones shows you. You try. The help fades." (host copy through the existing `subline`); Bones about 260 px, waving; two doors side by side, each about 360 by 300 px, one focusable link with the app title as its accessible name and the `doorArt` preview; hover and focus lift and glow, one click or Enter opens it; 2 or 3 slowly drifting ghosts with keep-out rectangles for the title, Bones, both doors and the About button; one small "About" button in a corner that opens the existing Info sheet (the practice-companion line moves there). Remove "Make your own lesson" (its `#/author` route still works by direct link), the hero paragraph, the per-door description and audience lines, and the footer disclaimer. No app UI, camera control or load error on the Hub. On the phone the doors stack and shrink so the screen fits.
     - Update only the Hub expectations in existing tests (door count, footer, "Make your own lesson", `shell.test.ts`, `home.test.ts`, `leanHub.test.ts`) and list each edit in the task notes (P32).
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.14, 3.15, 3.16, 3.17_
-  - [ ] 7.4 Hub DOM tests `shell/lookHome.test.ts`
+  - [x] 7.4 Hub DOM tests `shell/lookHome.test.ts`
     - P24 (must-not-appear: "Make your own lesson", Bones Sign, Ghost Writer and Air Braille doors with names scanned from the real manifests, any `<p>` outside the Info sheet, the footer disclaimer, camera controls, load errors), P25 (must-appear: title, one line, scene, 2 or 3 ghosts, Bones at 260 px, exactly two doors that are focusable links to `#/abacus` and `#/run`, doors 360 by 300 at 1280 wide, one About button), P26 (DOM part), P28 stylesheet checks (`:hover` and `:focus-visible` rules, 3 px ring, reduced motion keeps outline and shadow), P29 (ambient keep-out for random seeds and steps, count within 2 to 3), P30 (About opens the Info sheet with the notice), P20 (word limit for the Hub), and the no-scroll check at 1280x720 and 360x640.
     - _Requirements: 3.1, 3.2, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.13, 3.14, 3.15, 3.16, 4.2, 4.3_
   - [ ] 7.5 Screen check at 1280x720 **(needs human)**
     - Write item by item against Requirement 3 criteria 1 to 7 what the screen shows: one screen with no scroll and no paragraphs; the night scene with a moon, a crooked schoolhouse and two or three slowly drifting ghosts; "Ghost Tuition" large in the display font with the one line under it; Bones about 260 px, waving; two doors about 360 by 300 px, the soroban with ticking beads and the road with a running sticker; hover and focus lift and glow, one click or Enter opens each; then the must-not-appear list one by one ("Make your own lesson", the Bones Sign card, any paragraph, disclaimers other than the small About link). Check motion off, and a 360x640 window. Mark done only if every item matches.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.16_
-  - [ ] 7.6 Content: lesson data and manifests
+  - [x] 7.6 Content: lesson data and manifests
     - `apps/abacus/lesson.json`: `"doorArt": "board"` and rod labels `100s`, `10s`, `1s`; `apps/run/lesson.json`: `"doorArt": "road"`. Keep every other field. The abacus `theme.css` overrides only `--accent-warm` and decoration. Photo Run's game code and canvas are not edited. Add the new look sections (board, doors, banner, hand overlay, Hub scene) to the styleguide, with no app names.
     - _Requirements: 2.7, 2.31, 3.5, 3.17_
-  - [ ] 7.7 Docs
+  - [x] 7.7 Docs
     - README: describe the Look bar, the two screens, that disclaimers, sources and key lists live in the info sheet, and the honest limits (no browser runner, so no-scroll is checked by the layout function, the stylesheet and a human look). Keep the practice-companion statement. Add a one-line note to `apps/abacus/README.md` where the on-screen disclaimer text used to be. Do not add scope.
     - _Requirements: 1.7, 4.8_
 
