@@ -135,14 +135,14 @@
     - On the night photo of a decorated house the tapped spider falls back; the cloth ghost and the pumpkin pile still cut. Use the dev check page. Report the measured ratios; do not change the limits without telling the user.
     - _Requirements: 10.8_
 
-- [ ] 7. "Tap again" (setup)
-  - [ ] 7.1 Add `replaceAt` to `setup/steps.ts` and its test
+- [x] 7. "Tap again" (setup)
+  - [x] 7.1 Add `replaceAt` to `setup/steps.ts` and its test
     - Returns a new list with one item replaced and every other item the same object.
     - _Requirements: 11.2, 11.6_
-  - [ ] 7.2 Add the "Tap again" button to each tray slot in `setup/screen.ts`
+  - [x] 7.2 Add the "Tap again" button to each tray slot in `setup/screen.ts`
     - Accessible name includes the role. It sets `redoRole`, shows the text "Tap the monster again. Press Escape to keep the old one.", and moves focus to the photo. The next tap goes through the same cut, clean-up and verdict path and replaces only that slot. Escape cancels. While a cut runs the button is disabled with a visible reason. Hit area at least 44 px, visible focus ring, keyboard operable.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5_
-  - [ ] 7.3 Add the test T32
+  - [x] 7.3 Add the test T32
     - Redoing one slot leaves the other two stickers and taps identical (reference equality); Escape restores the old sticker; the disabled reason shows while cutting; the accessible name includes the role. Use a fake cutter.
     - _Requirements: 11.1, 11.3, 11.4, 11.6_
   - [ ] 7.4 Check "Tap again" with a real photo on keyboard and touch **(needs human)**

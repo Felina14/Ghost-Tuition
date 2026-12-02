@@ -3,7 +3,7 @@ import type { FallbackReason, StickerResult, StillImageButtons, StillImageChoice
 import { SAMPLE_SCENES, SCENE_HEIGHT, SCENE_WIDTH, sceneTaps } from '../scenes/index';
 import type { SampleScene } from '../scenes/index';
 import { SETUP_STYLE } from './style';
-import { addTap, arrowDirection, currentRole, isComplete, moveCrosshair, promptFor, roleLabel, ROLES, tapFromClick, undoLast } from './steps';
+import { addTap, arrowDirection, currentRole, isComplete, moveCrosshair, promptFor, redoPromptFor, replaceAt, roleLabel, ROLES, tapAgainLabel, tapFromClick, undoLast } from './steps';
 import type { Role } from './steps';
 
 /** The finished setup: the photo, the three taps and the three stickers, in hero, monster, treasure order. */
@@ -22,7 +22,7 @@ export interface SetupDeps {
   readonly scenes?: readonly SampleScene[];
   /** Draws a scene into a bitmap. Defaults to the skeleton's `bitmapFromMarkup`; tests replace it. */
   readonly loadScene?: (scene: SampleScene) => Promise<ImageBitmap>;
-  /** Called once when the third sticker is ready. */
+  /** Called when the third sticker is ready, and again each time "Tap again" replaces a sticker while all three exist. */
   readonly onComplete?: (result: SetupResult) => void;
 }
 
@@ -46,6 +46,11 @@ export const REASON_TEXT: Readonly<Record<FallbackReason, string>> = {
   ragged: 'the cut-out was too ragged',
 };
 
+/** The visible text beside a disabled "Tap again" button while a cut runs (Req 11.4). */
+export const TAP_AGAIN_BUSY_TEXT = 'Cutting…';
+/** The visible text of each slot's redo button (Req 11.1). Its accessible name adds the role. */
+export const TAP_AGAIN_TEXT = 'Tap again';
+
 /** The note under a sticker, in words (Req 2.4): colour is never the only signal. */
 export function stickerNote(role: Role, record: StickerResult['record']): string {
   return record.usedFallback ? `${roleLabel(role)}: rounded crop used (${record.reason ? REASON_TEXT[record.reason] : 'automatic cut not used'})` : `${roleLabel(role)}: cut out`;
@@ -63,7 +68,8 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls?: 
 /**
  * The setup screen (Req 2.3, 2.4, 2.7): choose a picture, then place three taps (hero, monster, treasure). Each tap is cut out
  * as a sticker and shown in a tray with a note in words. Taps work by pointer or by keyboard (arrow keys move a crosshair,
- * Enter or Space places it). Undo, in the Tools tray, removes the last sticker. Leaving the screen releases the cutter and the bitmaps.
+ * Enter or Space places it). Each sticker has a "Tap again" button that redoes only that one; Escape keeps the old one. Undo, in the
+ * Tools tray, removes the last sticker. Leaving the screen releases the cutter and the bitmaps.
  */
 export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {}): SetupScreen {
   const cut = deps.cut ?? ((image: ImageBitmap, tap: TapPoint) => cutSticker(image, tap));
@@ -74,6 +80,8 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
   let generation = 0;
   let cross: TapPoint = { x: 0.5, y: 0.5 };
   let destroyed = false;
+  /** The slot waiting for a new tap ("Tap again"), or null. The other slots stay exactly as they are. */
+  let redo: number | null = null;
 
   const section = el(doc, 'section', 'run-setup');
   section.setAttribute('aria-label', 'Photo Run setup');
@@ -162,11 +170,21 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
       ...stickers.map((s, i) => {
         const role = currentRoleAt(i);
         const li = el(doc, 'li');
-        li.append(showBitmap(doc, s.sticker, `${roleLabel(role)} sticker`), el(doc, 'span', undefined, stickerNote(role, s.record)));
+        if (redo === i) li.className = 'redo';
+        const again = el(doc, 'button', 'tap-again', TAP_AGAIN_TEXT);
+        again.type = 'button';
+        again.dataset['role'] = role;
+        again.setAttribute('aria-label', tapAgainLabel(role));
+        again.disabled = busy;
+        const why = el(doc, 'p', 'privacy', busy ? TAP_AGAIN_BUSY_TEXT : '');
+        why.id = `run-setup-again-why-${role}`;
+        again.setAttribute('aria-describedby', why.id);
+        again.addEventListener('click', () => startRedo(i));
+        li.append(showBitmap(doc, s.sticker, `${roleLabel(role)} sticker`), el(doc, 'span', undefined, stickerNote(role, s.record)), again, why);
         return li;
       }),
     );
-    if (stage) stage.setAttribute('aria-disabled', String(isComplete(taps) || busy));
+    if (stage) stage.setAttribute('aria-disabled', String((isComplete(taps) && redo === null) || busy));
   };
   const currentRoleAt = (i: number): Role => ROLES[i] ?? 'treasure';
 
@@ -179,7 +197,63 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     srPos.textContent = `Crosshair ${pct(cross.x)} across, ${pct(cross.y)} down.`;
   };
 
+  /** Asks for one new tap for slot `i` only (Req 11.2, 11.3). */
+  const startRedo = (i: number): void => {
+    if (busy || destroyed || i < 0 || i >= stickers.length) return;
+    redo = i;
+    refresh();
+    say(redoPromptFor(currentRoleAt(i)));
+    stage?.focus();
+  };
+
+  /** Escape: keep the old sticker and tap (Req 11.3). Focus goes back to that slot's button. */
+  const cancelRedo = (): void => {
+    if (redo === null) return;
+    const role = currentRoleAt(redo);
+    redo = null;
+    refresh();
+    say(isComplete(taps) ? promptFor(null) : promptFor(currentRole(taps)));
+    (tray.querySelector(`button.tap-again[data-role="${role}"]`) as HTMLButtonElement | null)?.focus();
+  };
+
+  /** A new tap for the slot being redone: the same cut, clean-up and verdict as the first tap; only that slot changes. */
+  const replace = async (index: number, tap: TapPoint): Promise<void> => {
+    if (busy || !photo) return;
+    const role = currentRoleAt(index);
+    busy = true;
+    const mine = generation;
+    const image = photo;
+    say(`Cutting out your ${roleLabel(role).toLowerCase()} again. One moment.`);
+    refresh();
+    try {
+      const result = await cut(image, tap);
+      result.mask?.close();
+      result.cleanedMask?.close();
+      if (mine !== generation || destroyed || redo !== index) {
+        result.sticker.close();
+        return;
+      }
+      stickers[index]?.sticker.close();
+      stickers = [...replaceAt(stickers, index, result)];
+      taps = replaceAt(taps, index, tap);
+      redo = null;
+      busy = false;
+      refresh();
+      say(`${stickerNote(role, result.record)}. ${isComplete(taps) ? promptFor(null) : promptFor(currentRole(taps))}`);
+      if (isComplete(taps)) deps.onComplete?.({ photo: image, taps, stickers });
+    } catch {
+      if (mine !== generation || destroyed) return;
+      busy = false;
+      refresh();
+      say(`I couldn't cut that out. ${redoPromptFor(role)}`);
+    }
+  };
+
   const place = async (tap: TapPoint): Promise<void> => {
+    if (redo !== null) {
+      await replace(redo, tap);
+      return;
+    }
     const role = currentRole(taps);
     if (busy || !photo || role === null) return;
     busy = true;
@@ -189,6 +263,7 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     refresh();
     try {
       const result = await cut(image, tap);
+      result.cleanedMask?.close();
       if (mine !== generation || destroyed) {
         result.sticker.close();
         result.mask?.close();
@@ -218,6 +293,7 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     taps = [];
     stickers = [];
     busy = false;
+    redo = null;
     cross = { x: 0.5, y: 0.5 };
     choose.hidden = true;
     stage = el(doc, 'div', 'stage');
@@ -243,6 +319,9 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         void place(cross);
+      } else if (e.key === 'Escape' && redo !== null && !busy) {
+        e.preventDefault();
+        cancelRedo();
       }
     });
     stageHost.replaceChildren(stage);
@@ -277,8 +356,17 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     }
   }
 
+  // Escape anywhere in the setup (not only on the photo) keeps the old sticker while a "Tap again" waits.
+  section.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && redo !== null && !busy && e.target !== stage) {
+      e.preventDefault();
+      cancelRedo();
+    }
+  });
+
   undo.addEventListener('click', () => {
     if (busy || taps.length === 0) return;
+    redo = null;
     taps = undoLast(taps);
     const removed = stickers[stickers.length - 1];
     stickers = stickers.slice(0, -1);

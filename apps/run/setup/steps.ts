@@ -26,6 +26,25 @@ export function undoLast(taps: readonly TapPoint[]): readonly TapPoint[] {
   return taps.slice(0, -1);
 }
 
+/**
+ * A new list with the item at `index` replaced and every other item the very same object (photo-run-polish Req 11.2). An index outside the
+ * list gives the list unchanged.
+ */
+export function replaceAt<T>(list: readonly T[], index: number, item: T): readonly T[] {
+  if (!Number.isInteger(index) || index < 0 || index >= list.length) return list;
+  return list.map((v, i) => (i === index ? item : v));
+}
+
+/** The prompt while one sticker is being redone (Req 11.3). */
+export function redoPromptFor(role: Role): string {
+  return `Tap the ${role} again. Press Escape to keep the old one.`;
+}
+
+/** The accessible name of a slot's "Tap again" button, with its role (Req 11.1). */
+export function tapAgainLabel(role: Role): string {
+  return `Tap again for the ${role}`;
+}
+
 /** The text prompt for a step, shown in the speech bubble (Req 2.3). */
 export function promptFor(role: Role | null): string {
   switch (role) {
