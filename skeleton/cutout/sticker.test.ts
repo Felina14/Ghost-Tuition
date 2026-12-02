@@ -1,8 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { CUT_MAX_SIDE_PX, MASK_MAX_COVERAGE, MASK_MIN_COVERAGE, STICKER_MAX_SIDE_PX, STICKER_PAD_PX } from '../constants';
+import { CUT_MAX_SIDE_PX, MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE, STICKER_MAX_SIDE_PX, STICKER_PAD_PX } from '../constants';
 import { setDiagnosticSink } from '../diagnostic';
 import { cleanMask, countOn } from './clean';
+import { maskShape } from './geometry';
 import { cutSticker } from './sticker';
 import type { CutIO, MaskData, RgbaImage, SegmenterLike } from './types';
 
@@ -82,13 +83,15 @@ describe('cutSticker (R20)', () => {
     expect(r.sticker.height).toBe(20 + 2 * STICKER_PAD_PX);
   });
 
-  it('chooses by the cleaned coverage for any blob size: mask only between the thresholds', async () => {
+  it('chooses by the cleaned mask for any blob size: its coverage, box and edge decide (photo-run-polish Req 10)', async () => {
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 0, max: W * H }), async (n) => {
         const r = await cutSticker({} as TexImageSource, { x: 0.5, y: 0.5 }, { io, segmenter: seg(blob(n)) });
-        const cleaned = countOn(cleanMask(blob(n), { x: 0.5, y: 0.5 }));
+        const bits = cleanMask(blob(n), { x: 0.5, y: 0.5 });
+        const cleaned = countOn(bits);
         const c = cleaned / (W * H);
-        const expectMask = cleaned > 0 && c >= MASK_MIN_COVERAGE && c <= MASK_MAX_COVERAGE;
+        const shape = maskShape(bits);
+        const expectMask = cleaned > 0 && c >= MASK_MIN_COVERAGE && c <= MASK_MAX_COVERAGE && (shape?.bboxCoverage ?? 1) <= MASK_MAX_BBOX_COVERAGE && (shape?.raggedRatio ?? Infinity) <= MASK_MAX_RAGGED_RATIO;
         expect(r.record.usedFallback).toBe(!expectMask);
         expect(r.record.maskCoverage).toBe(cleaned > 0 ? c : null);
         expect(Math.max(r.sticker.width, r.sticker.height)).toBeLessThanOrEqual(STICKER_MAX_SIDE_PX + 2 * STICKER_PAD_PX);

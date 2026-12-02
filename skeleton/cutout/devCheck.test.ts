@@ -24,6 +24,24 @@ describe('check page (Req 1.11)', () => {
     }
   });
 
+  it('describes the cleaned shape next to its limits, and names the new reasons (photo-run-polish 6.6)', () => {
+    const r: StickerResult = { ...result(true, null, 0.14), record: { usedFallback: true, reason: 'ragged', maskCoverage: 0.14 }, shape: { coverage: 0.14, bboxCoverage: 0.38, raggedRatio: 100.2 } };
+    const lines = describeCut(r, { x: 0.5, y: 0.5 });
+    expect(lines[1]).toBe('Fallback used: rounded crop (ragged)');
+    expect(lines[3]).toBe('Cleaned shape: box 38.0% of the photo (keeps up to 40.0%), raggedness 100.2 (keeps up to 40; a disc is 12.6)');
+    expect(describeCut(result(false, null, 0.2), { x: 0, y: 0 })[3]).toBe('Cleaned shape: none');
+  });
+
+  it('shows the cleaned mask as a fourth picture when the cut has one', async () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const page = mountCutoutCheck(document, root, { load: async () => bmp(), cut: async () => ({ ...result(false, null, 0.2), cleanedMask: bmp() }) });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(root.querySelectorAll('figure')).toHaveLength(CHECK_FIXTURES.length * 4);
+    expect(root.textContent).toContain('Cleaned mask (what the verdict judged)');
+    page.destroy();
+  });
+
   it('describes the tap, the fallback with its reason, and the coverage next to both thresholds', () => {
     const lines = describeCut(result(true, 'tiny', 0.004), { x: 0.5, y: 0.25 });
     expect(lines[0]).toBe('Tap: x 0.50, y 0.25');

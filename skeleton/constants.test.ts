@@ -349,7 +349,14 @@ describe('constants', () => {
       const doc = lines[i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 60, line).toBe(true);
     }
-    expect(count).toBe(13);
+    expect(count).toBe(15);
+  });
+
+  it('has the stricter fallback limits with documented values (photo-run-polish Req 10.5)', () => {
+    expect([c.MASK_MAX_BBOX_COVERAGE, c.MASK_MAX_RAGGED_RATIO]).toEqual([0.4, 40]);
+    // The box limit sits under the whole-photo limit, and the ragged limit is well above a disc (4*pi).
+    expect(c.MASK_MAX_BBOX_COVERAGE).toBeLessThan(c.MASK_MAX_COVERAGE);
+    expect(c.MASK_MAX_RAGGED_RATIO).toBeGreaterThan(2 * 4 * Math.PI);
   });
 
   it('has the mask clean-up constants with documented values and ranges (photo-run-polish Req 9.2, 9.3)', () => {

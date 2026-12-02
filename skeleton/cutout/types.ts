@@ -5,7 +5,7 @@ export interface TapPoint {
 }
 
 /** Why the Cutter used a rounded crop instead of the mask. */
-export type FallbackReason = 'failure' | 'tiny' | 'whole_photo';
+export type FallbackReason = 'failure' | 'tiny' | 'whole_photo' | 'too_big' | 'ragged';
 
 export type MaskVerdict =
   | { readonly kind: 'use_mask' }
@@ -15,6 +15,16 @@ export type MaskVerdict =
 export interface MaskStats {
   readonly foreground: number;
   readonly total: number;
+}
+
+/**
+ * The shape of a cleaned mask (photo-run-polish Req 10): the share of the photo it covers, the share its bounding box covers, and
+ * perimeter squared over area (`raggedRatio`, about 12.6 for a disc and higher the more ragged the edge).
+ */
+export interface MaskShape {
+  readonly coverage: number;
+  readonly bboxCoverage: number;
+  readonly raggedRatio: number;
 }
 
 /** What the segmenter returned: per-pixel values in row-major order, a confidence in 0..1 (or a 0/1 category). */
@@ -50,6 +60,10 @@ export interface StickerResult<I = ImageBitmap> {
   /** The thresholded mask as a grey-scale image, also when it was rejected. Null when the segmenter gave none. */
   readonly mask: I | null;
   readonly record: CutRecord;
+  /** The cleaned mask as a grey-scale image, for the dev check page. Absent or null when there was none. */
+  readonly cleanedMask?: I | null;
+  /** The shape of the cleaned mask the verdict judged. Absent or null when there was none. */
+  readonly shape?: MaskShape | null;
 }
 
 /** The segmenter as the Cutter sees it. `segment` may return null (no mask) or throw. */

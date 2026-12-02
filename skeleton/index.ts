@@ -102,7 +102,8 @@ export { cutSticker, closeCutter } from './cutout/sticker';
 export { maskVerdict, maskCoverage } from './cutout/verdict';
 export { cleanBits, cleanMask, maskToBits } from './cutout/clean';
 export type { Bits, CleanOptions } from './cutout/clean';
-export type { CutRecord, FallbackReason, MaskStats, MaskVerdict, StickerResult, TapPoint } from './cutout/types';
+export type { CutRecord, FallbackReason, MaskShape, MaskStats, MaskVerdict, StickerResult, TapPoint } from './cutout/types';
+export { maskShape } from './cutout/geometry';
 // Choosing a still picture (photo-run Req 2): a plain file input, kept in memory, never uploaded, never the tracking camera. `showBitmap` shows a bitmap as an element without handing out a drawing context.
 export { pickStillImage, stillImageButtons, showBitmap, bitmapFromMarkup, STILL_IMAGE_ERROR_TEXT } from './stillImage/pick';
 export type { StillImageChoice, StillImageSource, StillImageButtons } from './stillImage/pick';

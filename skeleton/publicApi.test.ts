@@ -45,7 +45,7 @@ describe('public API surface (8.4)', () => {
         'PLAYBACK_SPEED_MIN', 'PLAYBACK_SPEED_MAX', 'MIN_STROKE_EXTENT', 'MAX_TRANSCRIPT_CHARS', 'MAX_RECAP_CHARS', 'MAX_PUSH_TO_TALK_MS',
         'toDisplayX', 'sideOfRawX', 'sideOfDisplayX', 'zoneIndexAtRawX', 'displayBand', 'frameRect', 'rawXToBoxX', 'zoneAt', 'SIDE_BORDER_TOLERANCE', 'displayIsMirrored', // the one coordinate convention (camera-mirror-fix)
         'cutSticker', 'closeCutter', 'maskVerdict', 'maskCoverage', // tap-to-cut (photo-run)
-        'cleanBits', 'cleanMask', 'maskToBits', // mask clean-up (photo-run-polish)
+        'cleanBits', 'cleanMask', 'maskToBits', 'maskShape', // mask clean-up and its shape (photo-run-polish)
         'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (photo-run)
         'createPlayfield', // a generic playing surface (photo-run)
         'pickStillImage', 'stillImageButtons', 'showBitmap', 'bitmapFromMarkup', 'STILL_IMAGE_ERROR_TEXT', // still pictures (photo-run)

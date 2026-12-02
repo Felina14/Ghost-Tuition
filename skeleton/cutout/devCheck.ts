@@ -1,4 +1,4 @@
-import { MASK_MAX_COVERAGE, MASK_MIN_COVERAGE } from '../constants';
+import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE } from '../constants';
 import { CHECK_FIXTURES } from './devFixtures';
 import { cutSticker, closeCutter } from './sticker';
 import type { StickerResult, TapPoint } from './types';
@@ -105,6 +105,9 @@ export function describeCut(r: StickerResult<unknown>, tap: TapPoint): readonly 
     `Tap: x ${tap.x.toFixed(2)}, y ${tap.y.toFixed(2)}`,
     r.record.usedFallback ? `Fallback used: rounded crop${r.record.reason ? ` (${r.record.reason})` : ''}` : 'Fallback used: none, the mask was used',
     `Mask coverage: ${cov} (keeps ${(MASK_MIN_COVERAGE * 100).toFixed(1)}% to ${(MASK_MAX_COVERAGE * 100).toFixed(1)}%)`,
+    r.shape
+      ? `Cleaned shape: box ${(r.shape.bboxCoverage * 100).toFixed(1)}% of the photo (keeps up to ${(MASK_MAX_BBOX_COVERAGE * 100).toFixed(1)}%), raggedness ${r.shape.raggedRatio.toFixed(1)} (keeps up to ${MASK_MAX_RAGGED_RATIO}; a disc is 12.6)`
+      : 'Cleaned shape: none',
   ];
 }
 
@@ -148,11 +151,12 @@ export function mountCutoutCheck(doc: Document, root: HTMLElement, deps: CutChec
       const figs = el(doc, 'div', undefined, 'figs');
       figs.append(figure(doc, photoWithTap(doc, bitmap, tap), 'Photo, tap marked'));
       figs.append(figure(doc, r.mask ? canvasOf(doc, r.mask, 'Mask, white is cut out') : el(doc, 'p', 'No mask'), 'Mask (white = cut out)'));
+      if (r.cleanedMask) figs.append(figure(doc, canvasOf(doc, r.cleanedMask, 'Cleaned mask, white is cut out'), 'Cleaned mask (what the verdict judged)'));
       figs.append(figure(doc, canvasOf(doc, r.sticker, 'Resulting sticker', 'checker'), 'Sticker on a checkerboard'));
       row.append(figs);
       const lines = describeCut(r, tap);
       const verdict = el(doc, 'p', lines[1], 'verdict');
-      row.append(el(doc, 'p', lines[0]), verdict, el(doc, 'p', lines[2]));
+      row.append(el(doc, 'p', lines[0]), verdict, el(doc, 'p', lines[2]), el(doc, 'p', lines[3]));
     } catch (error) {
       row.append(el(doc, 'p', `This row failed: ${error instanceof Error ? error.message : String(error)}`));
     }

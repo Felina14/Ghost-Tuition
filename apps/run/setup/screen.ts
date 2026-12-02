@@ -37,10 +37,13 @@ export interface SetupScreen {
 export const PRIVACY_TEXT = 'Your photo stays on this device. It is never uploaded.';
 export const CHOOSE_TEXT = 'Pick a scene to play right away, or use your own photo and tap a hero, a monster and a treasure in it.';
 
-const REASON_TEXT: Readonly<Record<FallbackReason, string>> = {
+/** Why a rounded crop was used, in words, for every fallback reason. Exported so a test can check each one. */
+export const REASON_TEXT: Readonly<Record<FallbackReason, string>> = {
   failure: 'the automatic cut did not work',
   tiny: 'the automatic cut was too small',
   whole_photo: 'the automatic cut was nearly the whole photo',
+  too_big: 'the cut-out covered too much of the photo',
+  ragged: 'the cut-out was too ragged',
 };
 
 /** The note under a sticker, in words (Req 2.4): colour is never the only signal. */

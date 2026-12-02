@@ -564,6 +564,10 @@ export const MASK_SMOOTH_RADIUS_PX = 1;
 export const MASK_HOLE_FILL_MAX_PX = 24;
 /** Most clean-up passes before giving up. Masks settle in 1 or 2 passes; 4 bounds the work and turns a mask that keeps changing into a clear failure (a rounded crop) instead of a loop. */
 export const MASK_CLEAN_MAX_PASSES = 4;
+/** Stricter fallback (photo-run-polish Req 10.2): a cleaned mask whose bounding box covers more than this share of the photo is a scene, not one thing, so a rounded crop is used. From the brief (about 40%). Tuned on synthetic masks only (after clean-up, on a 128 grid): the 90 by 80 "house" block (44%) falls back; the ragged blob (38%) and the disc, ghost and pumpkin pile (9% to 17%) do not. */
+export const MASK_MAX_BBOX_COVERAGE = 0.4;
+/** Stricter fallback (photo-run-polish Req 10.1): a cleaned mask whose perimeter squared over area is above this is too ragged to be one clean thing. A disc scores 4*pi (about 12.6), a square pi^2 (about 9.9); after clean-up the synthetic disc scores 12.0, the ghost 15.4 and the pumpkin pile 16.3, and the synthetic ragged blob (a spider-like body with teeth and legs) 100.2. 40 sits well between. Tuned on synthetic masks only; real photos are checked by a person on the dev check page. */
+export const MASK_MAX_RAGGED_RATIO = 40;
 /** Longest side, in pixels, of the image the segmenter sees. Not far above the model's own input size (the magic-touch model works near 512 px), and small enough for a low-end phone to cut in about a second. */
 export const CUT_MAX_SIDE_PX = 512;
 /** Longest side, in pixels, of a finished sticker without its outline. A sticker is drawn at most about 200 px tall on the near end of the road, so 256 stays sharp and keeps three bitmaps small. */

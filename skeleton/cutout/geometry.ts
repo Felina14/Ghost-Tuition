@@ -1,5 +1,6 @@
 import { CROP_FRACTION, CROP_RADIUS_FRACTION, MASK_PIXEL_THRESHOLD, OUTLINE_PX, OUTLINE_STEPS } from '../constants';
-import type { MaskData, MaskStats, Rect, RgbaImage, TapPoint } from './types';
+import type { Bits } from './clean';
+import type { MaskData, MaskShape, MaskStats, Rect, RgbaImage, TapPoint } from './types';
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
@@ -168,4 +169,37 @@ export function alphaToGrey(alpha: Uint8Array, w: number, h: number): RgbaImage 
     data[i * 4 + 3] = 255;
   }
   return { width: w, height: h, data };
+}
+
+/**
+ * The shape of a binary mask (photo-run-polish Req 10), or null when no pixel is on. The perimeter is the number of pixel sides between an on
+ * pixel and an off pixel or the grid edge, times pi/4: the side count measures a circle of radius r as about 8r, and pi/4 turns that into its
+ * real length 2*pi*r, so a disc scores about 4*pi. Pure, and the same wherever the shape sits in the grid.
+ */
+export function maskShape(bits: Bits): MaskShape | null {
+  const { width: w, height: h, on } = bits;
+  let area = 0;
+  let edges = 0;
+  let x0 = w;
+  let y0 = h;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (on[y * w + x] !== 1) continue;
+      area += 1;
+      if (x === 0 || on[y * w + x - 1] !== 1) edges += 1;
+      if (x === w - 1 || on[y * w + x + 1] !== 1) edges += 1;
+      if (y === 0 || on[(y - 1) * w + x] !== 1) edges += 1;
+      if (y === h - 1 || on[(y + 1) * w + x] !== 1) edges += 1;
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (area === 0) return null;
+  const total = w * h;
+  const perimeter = edges * (Math.PI / 4);
+  return { coverage: area / total, bboxCoverage: ((x1 - x0 + 1) * (y1 - y0 + 1)) / total, raggedRatio: (perimeter * perimeter) / area };
 }

@@ -2,10 +2,10 @@ import { CUT_MAX_SIDE_PX, MASK_PIXEL_THRESHOLD, OUTLINE_PX, OUTLINE_STEPS, STICK
 import { diagnostic } from '../diagnostic';
 import { createBrowserIO } from './browserIO';
 import { bitsToMask, cleanMask, countOn } from './clean';
-import { addOutline, alphaBounds, alphaToGrey, clampTap, cropRect, cutOut, maskToAlpha, outlineOffsets, roundedRectAlpha, scaleToFit } from './geometry';
+import { addOutline, alphaBounds, alphaToGrey, clampTap, cropRect, cutOut, maskShape, maskToAlpha, outlineOffsets, roundedRectAlpha, scaleToFit } from './geometry';
 import { closeSharedSegmenter, sharedSegmenter } from './segmenter';
 import type { CutDeps, CutIO, FallbackReason, MaskData, Rect, RgbaImage, SegmenterLike, StickerResult, TapPoint } from './types';
-import { maskCoverage, maskVerdict } from './verdict';
+import { maskVerdict } from './verdict';
 
 /** Runs the segmenter, turning a throw or a bad result into null (Req 1.4). */
 async function tryMask(seg: () => Promise<SegmenterLike>, source: TexImageSource, tap: TapPoint): Promise<MaskData | null> {
@@ -22,7 +22,8 @@ async function tryMask(seg: () => Promise<SegmenterLike>, source: TexImageSource
  * Cuts the thing under `tap` out of `image` as a white-outlined sticker (Req 1.1, 1.3). The segmenter runs in the browser;
  * nothing is uploaded. Its mask is cleaned first (`cleanMask`), and the verdict and the sticker use the cleaned mask; a mask that cleans
  * to nothing counts as no mask (reason `failure`). When it fails, the mask is tiny, or it covers nearly the whole photo, a rounded crop around the tap
- * is used instead, with the same outline (1.4 to 1.7, 1.9).
+ * is used instead, with the same outline (1.4 to 1.7, 1.9). So is a cleaned mask whose bounding box is too big or whose edge is too
+ * ragged (photo-run-polish Req 10).
  */
 export async function cutSticker<I = ImageBitmap>(image: TexImageSource, tap: TapPoint, deps: CutDeps<I> = {}): Promise<StickerResult<I>> {
   const io = (deps.io ?? (createBrowserIO() as unknown as CutIO<I>)) as CutIO<I>;
@@ -35,8 +36,9 @@ export async function cutSticker<I = ImageBitmap>(image: TexImageSource, tap: Ta
   // Clean the mask first (photo-run-polish Req 9): one region by the tap, smooth edge, small holes filled. An empty result is no mask.
   const cleaned = mask ? cleanMask(mask, t) : null;
   const usable = cleaned && countOn(cleaned) > 0 ? cleaned : null;
-  const stats = usable ? { foreground: countOn(usable), total: usable.on.length } : null;
-  let verdict = maskVerdict(stats);
+  // The verdict judges the cleaned mask's shape: its coverage, its bounding box and how ragged its edge is (photo-run-polish Req 10).
+  const shape = usable ? maskShape(usable) : null;
+  let verdict = maskVerdict(shape);
   let alpha: Uint8Array | null = null;
   let bounds: Rect | null = null;
   const maskAlpha = mask ? maskToAlpha(mask, pixels.width, pixels.height, MASK_PIXEL_THRESHOLD) : null;
@@ -57,7 +59,9 @@ export async function cutSticker<I = ImageBitmap>(image: TexImageSource, tap: Ta
   return {
     sticker: await io.toImage(finished),
     mask: maskAlpha ? await io.toImage(alphaToGrey(maskAlpha, pixels.width, pixels.height)) : null,
-    record: { usedFallback: verdict.kind === 'rounded_crop', reason, maskCoverage: stats ? maskCoverage(stats) : null },
+    record: { usedFallback: verdict.kind === 'rounded_crop', reason, maskCoverage: shape ? shape.coverage : null },
+    cleanedMask: cleanAlpha ? await io.toImage(alphaToGrey(cleanAlpha, pixels.width, pixels.height)) : null,
+    shape,
   };
 }
 

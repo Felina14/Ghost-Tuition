@@ -113,22 +113,22 @@
     - Segmenter mask -> `cleanMask` -> shape -> verdict -> sticker from the cleaned plane. A throw or an empty cleaned mask is `failure`. Update `sticker.test.ts`.
     - _Requirements: 9.1, 9.7_
 
-- [ ] 6. Stricter fallback (pure, `/skeleton`)
-  - [ ] 6.1 Add `MASK_MAX_BBOX_COVERAGE` 0.40 and `MASK_MAX_RAGGED_RATIO` 40 to `skeleton/constants.ts`
+- [x] 6. Stricter fallback (pure, `/skeleton`)
+  - [x] 6.1 Add `MASK_MAX_BBOX_COVERAGE` 0.40 and `MASK_MAX_RAGGED_RATIO` 40 to `skeleton/constants.ts`
     - Comments give the reference values (disc 12.6, square about 9.9, ragged blob well above 40) and say they were tuned on synthetic images only.
     - _Requirements: 10.5_
-  - [ ] 6.2 Add `maskShape` to `geometry.ts` and the tests T28
+  - [x] 6.2 Add `maskShape` to `geometry.ts` and the tests T28
     - `coverage`, `bboxCoverage`, `raggedRatio` with perimeter = edge count times pi/4. Disc within 10% of `4 * PI`, a square about `PI^2`, `bboxCoverage` exact for a known box, null for an empty mask.
     - _Requirements: 10.1, 10.2, 10.6_
-  - [ ] 6.3 Change `maskVerdict` to take a shape and add the reasons `too_big` and `ragged`
+  - [x] 6.3 Change `maskVerdict` to take a shape and add the reasons `too_big` and `ragged`
     - Order: `failure`, `tiny`, `whole_photo`, `too_big`, `ragged`, `use_mask`. Update `FallbackReason`, the exports and `verdict.test.ts`; add T29 with an independent reference table of explicit intervals and boundary values.
     - _Requirements: 10.1, 10.2, 10.3, 10.7_
-  - [ ] 6.4 Write the property test P8 (verdict unchanged by translating the cleaned mask)
+  - [x] 6.4 Write the property test P8 (verdict unchanged by translating the cleaned mask)
     - _Requirements: 10.6_
-  - [ ] 6.5 Add the synthetic fixtures and the test T30
+  - [x] 6.5 Add the synthetic fixtures and the test T30
     - Built in code on a 128 by 128 grid, no photo file: clean disc, ghost, pumpkin pile, ragged blob (with loose specks and a far region), big house (90 by 80). The disc, ghost and pile cut; the blob falls back with `ragged`; the house with `too_big`. Tune the two limits here if needed and update their comments.
     - _Requirements: 10.5, 10.7_
-  - [ ] 6.6 Show the reason in text and test it (T31)
+  - [x] 6.6 Show the reason in text and test it (T31)
     - Add the two reason lines to `setup/screen.ts` (`REASON_TEXT`). A Rounded_Crop is never labelled "cut out". Update the dev check page to show the new reasons and the cleaned mask.
     - _Requirements: 10.4_
   - [ ] 6.7 Judge the limits on real photos **(needs human)**

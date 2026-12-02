@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import type { StickerResult, TapPoint } from '../../../skeleton/index';
-import { mountSetup, PRIVACY_TEXT, stickerNote } from '../setup/screen';
+import { mountSetup, PRIVACY_TEXT, REASON_TEXT, stickerNote } from '../setup/screen';
 import type { SetupResult } from '../setup/screen';
 import type { SampleScene } from '../scenes/index';
 import { SAMPLE_SCENES } from '../scenes/index';
@@ -89,6 +89,20 @@ describe('setup screen (Req 2.3, 2.4, 2.7)', () => {
     const notes = [...r.root.querySelectorAll('.tray li span')].map((s) => s.textContent);
     expect(notes).toEqual(['Hero: cut out', 'Monster: rounded crop used (the automatic cut was too small)', 'Treasure: cut out']);
     expect(stickerNote('hero', { usedFallback: true, reason: 'failure', maskCoverage: null })).toContain('did not work');
+  });
+
+  it('T31: says why a rounded crop was used for every reason, and never calls a rounded crop "cut out" (photo-run-polish Req 10.4)', () => {
+    const reasons = ['failure', 'tiny', 'whole_photo', 'too_big', 'ragged'] as const;
+    expect(Object.keys(REASON_TEXT).sort()).toEqual([...reasons].sort());
+    for (const reason of reasons) {
+      const note = stickerNote('monster', { usedFallback: true, reason, maskCoverage: 0.2 });
+      expect(note).toContain('rounded crop');
+      expect(note).toContain(REASON_TEXT[reason]);
+      expect(note).not.toMatch(/\bcut out\b/i);
+    }
+    expect(stickerNote('monster', { usedFallback: true, reason: 'ragged', maskCoverage: 0.2 })).toBe('Monster: rounded crop used (the cut-out was too ragged)');
+    expect(stickerNote('monster', { usedFallback: true, reason: 'too_big', maskCoverage: 0.3 })).toBe('Monster: rounded crop used (the cut-out covered too much of the photo)');
+    expect(stickerNote('hero', { usedFallback: false, reason: null, maskCoverage: 0.1 })).toBe('Hero: cut out');
   });
 
   it('ignores taps while a cut is running and when all three are placed', async () => {
