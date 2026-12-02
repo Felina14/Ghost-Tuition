@@ -148,6 +148,10 @@ export interface SessionController {
   key(key: string, repeat?: boolean): void;
   /** A key let go (or a held key let up because the window lost focus), delivered with its timestamp in Active only. */
   keyUp(key: string): void;
+  /** `dtSeconds` of time passed, for an App with a real-time work view. Delivered to the Interpreter in Active only, like a key. */
+  tick(dtSeconds: number): void;
+  /** Tells the Interpreter which item and support level are on the stage now (the `context` input). Sent by an App's work view when either changes. */
+  context(reason: 'start' | 'retry' | 'support'): void;
   undo(): void;
   redo(): void;
   abandon(): void;
@@ -481,7 +485,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     return item?.steps?.some((st) => st.slot === 'event' || st.accepts?.includes('event') === true) === true;
   }
   // A key or a key-up for the Interpreter. The events it gives go through the App's rule exactly as the events of a frame do.
-  function deliverKey(input: Extract<InterpreterInput, { kind: 'key' | 'key-up' }>): void {
+  function deliverKey(input: Extract<InterpreterInput, { kind: 'key' | 'key-up' | 'tick' }>): void {
     if (!host) return;
     const out = hostStep(host, input);
     host = out.host;
@@ -649,6 +653,21 @@ export function createSessionController(deps: SessionDeps): SessionController {
     keyUp(key) {
       if (!host || !active()) return;
       deliverKey({ kind: 'key-up', t: deps.now(), key });
+    },
+
+    tick(dtSeconds) {
+      if (!host || !active() || !Number.isFinite(dtSeconds)) return;
+      deliverKey({ kind: 'tick', t: deps.now(), dt: Math.max(0, dtSeconds) });
+    },
+
+    context(reason) {
+      const item = currentItem();
+      if (!host || item === null) return;
+      const input: InterpreterInput = { kind: 'context', t: deps.now(), itemId: item.id, target: item.target ?? {}, supportLevel: manifest.supportLevels[lesson.state.supportLevel] ?? manifest.supportLevels[0] ?? '', reason };
+      const out = hostStep(host.phase === 'Suspended' ? { ...host, phase: 'Idle' } : host, input);
+      host = host.phase === 'Suspended' ? { ...out.host, phase: 'Suspended' } : out.host;
+      handleAppEvents(out.events);
+      notify();
     },
 
     indicators() {

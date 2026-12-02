@@ -1,0 +1,95 @@
+{
+  "id": "run",
+  "title": "Photo Run",
+  "description": "Turn a photo into a running game: dodge the monster, grab the treasure.",
+  "icon": "star",
+  "audience": "Anyone who likes a photo game",
+  "order": 2,
+  "landmarkers": [],
+  "inputs": [
+    "touch"
+  ],
+  "coach": "bones",
+  "keyHints": [
+    "Left arrow or A: move one lane left.",
+    "Right arrow or D: move one lane right.",
+    "Touch: tap the left or right half of the road."
+  ],
+  "guideModes": {
+    "L1": "full",
+    "L2": "dotted",
+    "L3": "none",
+    "L4": "none"
+  },
+  "supportLevels": [
+    "L1",
+    "L2",
+    "L3",
+    "L4"
+  ],
+  "initialSupport": "L1",
+  "lessonNotes": [
+    "A practice companion, not a replacement for teachers."
+  ],
+  "items": [
+    {
+      "id": "run-1",
+      "label": "Run 1",
+      "prompt": "Run 1: dodge the monster and grab the treasure. Move to the safe lane.",
+      "pass": {
+        "consecutiveCorrect": 1
+      },
+      "target": {
+        "seed": 11,
+        "rows": 12
+      }
+    },
+    {
+      "id": "run-2",
+      "label": "Run 2",
+      "prompt": "Run 2: same game, new rows. Dodge the monster and grab the treasure.",
+      "pass": {
+        "consecutiveCorrect": 1
+      },
+      "target": {
+        "seed": 23,
+        "rows": 12
+      }
+    },
+    {
+      "id": "run-3",
+      "label": "Run 3",
+      "prompt": "Run 3: keep going. Watch the road and pick the safe lane yourself.",
+      "pass": {
+        "consecutiveCorrect": 1
+      },
+      "target": {
+        "seed": 37,
+        "rows": 12
+      }
+    },
+    {
+      "id": "run-4",
+      "label": "Run 4",
+      "prompt": "Run 4: the last one. You can do it!",
+      "pass": {
+        "consecutiveCorrect": 1
+      },
+      "target": {
+        "seed": 41,
+        "rows": 12
+      }
+    }
+  ],
+  "levels": [
+    {
+      "id": "photo-run",
+      "items": [
+        "run-1",
+        "run-2",
+        "run-3",
+        "run-4"
+      ]
+    }
+  ]
+}

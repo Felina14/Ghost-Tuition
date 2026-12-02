@@ -67,6 +67,11 @@ export type InterpreterInput =
   | { readonly kind: 'attempt-end'; readonly t: number }
   | { readonly kind: 'transcript'; readonly t: number; readonly transcript: Transcript }
   /**
+   * Time passed: `dt` seconds since the previous tick. An App that declares `realtime` in its manifest has its work view send these while the lesson
+   * is Active, so an Interpreter can move a game on without a camera frame. The Interpreter reads no clock: `dt` and `t` are all the time it knows.
+   */
+  | { readonly kind: 'tick'; readonly t: number; readonly dt: number }
+  /**
    * The item the Interpreter works on (the lesson context input). Its `target` is the Item's `target` object, unchanged; `supportLevel` is a name from the
    * manifest's `supportLevels`. `reason` is `start` (a new item), `retry` or `support` (a support change). The Skeleton sends it when a free-practice pass starts or is
    * retried. An Interpreter that does not need it ignores it, like any input it does not use.

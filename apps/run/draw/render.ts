@@ -1,9 +1,11 @@
 import type { DrawSurface } from '../../../skeleton/index';
 import { BACKDROP_ALPHA, LANE_SPREAD } from './constants';
+import { arrowFor, paintArrow } from './arrow';
 import { coverRect } from './cover';
 import { NO_EFFECT } from './effects';
 import type { HitEffect } from './effects';
 import { horizonY, laneX, playerY, projectY, stickerHeight } from './road';
+import type { GuideKind } from '../game/levels';
 import type { Cell, Row, RunState } from '../game/types';
 
 /** The pictures the painter draws. It reads them and never changes them; the game rules never see them (Req 3.10). */
@@ -21,6 +23,10 @@ export interface Palette {
   readonly line: string;
   /** The colour of the hit flash. */
   readonly flash: string;
+  /** The colour of the safe-lane arrow. Absent: the line colour. */
+  readonly arrow?: string;
+  /** The font of the arrow's words. Absent: the browser's sans-serif. */
+  readonly font?: string;
 }
 
 /** Draws one sticker standing on the road at depth `z` in `lane`, keeping its shape. */
@@ -37,7 +43,7 @@ const stickerFor = (cell: Cell, a: RunAssets): ImageBitmap | null => (cell === '
  * from far to near with their stickers scaled by depth, then the hero in its lane. The stickers keep their white outline
  * because the outline is part of the sticker picture. A hit may add a shake and a flash (`effect`, empty under reduced motion). Output only: it reads the state and never returns anything.
  */
-export function paintRun(s: DrawSurface, w: number, h: number, state: RunState, a: RunAssets, p: Palette, effect: HitEffect = NO_EFFECT): void {
+export function paintRun(s: DrawSurface, w: number, h: number, state: RunState, a: RunAssets, p: Palette, effect: HitEffect = NO_EFFECT, guide: GuideKind = 'none'): void {
   s.save();
   if (effect.shakeX !== 0 || effect.shakeY !== 0) s.translate(effect.shakeX, effect.shakeY);
   s.fillStyle = p.bg;
@@ -83,6 +89,9 @@ export function paintRun(s: DrawSurface, w: number, h: number, state: RunState, 
     });
   }
   drawSticker(s, a.hero, state.lane, 0, w, h);
+  // The arrow, only from the levels that have one; from the third level nothing is drawn at all.
+  const arrow = arrowFor(guide, state);
+  if (arrow) paintArrow(s, w, h, arrow, { fill: p.arrow ?? p.line, outline: p.line, font: `700 16px ${p.font ?? 'sans-serif'}` });
   if (effect.flash > 0) {
     s.globalAlpha = effect.flash;
     s.fillStyle = p.flash;

@@ -27,3 +27,16 @@ export const SHAKE_PX = 8;
 export const FLASH_ALPHA = 0.35;
 /** How long a caption stays on screen, in milliseconds. About a second and a half is enough to read two or three words. */
 export const CAPTION_MS = 1500;
+
+// The safe-lane arrow (photo-run Req 5.3, 5.8).
+
+/** How far ahead of the player the arrow stands, in road units. Close enough to read as "go here next", far enough not to sit under the hero. */
+export const ARROW_Z = 2.4;
+/** Blur of the glow around the arrow at the first level, in pixels. At most 12, as the theme asks, so the glow stays cheap to draw. */
+export const ARROW_GLOW_BLUR = 10;
+/** Opacity of the faint arrow at the second level. 0.4 is still easy to find for someone who looks for it, but clearly less help than the glowing one. */
+export const ARROW_FAINT_ALPHA = 0.4;
+/** Height of the arrow as a share of the stage height. */
+export const ARROW_HEIGHT_FRACTION = 0.16;
+/** The words that go with the arrow, so it is never colour alone. */
+export const ARROW_LABEL = 'Safe lane';

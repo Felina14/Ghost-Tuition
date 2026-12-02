@@ -1,30 +1,28 @@
 import { START_LIVES } from '../game/constants';
-import type { Row, RunEvent, RunState } from '../game/types';
+import { nextRowOfState, safeLane } from '../game/spawn';
+import type { Lane, Row, RunEvent, RunState } from '../game/types';
 import { LIVE_ANNOUNCE_MIN_MS, LIVE_MAX_JOINED } from './constants';
 
 const LANE_NAMES = ['on the left', 'in the middle', 'on the right'] as const;
 
 /** The row closest to the player that has not reached them yet, or null. */
-export function nextRowOf(state: RunState): Row | null {
-  let best: Row | null = null;
-  for (const r of state.rows) if (best === null || r.z < best.z) best = r;
-  return best;
-}
+export const nextRowOf = nextRowOfState;
 
 /** What a row holds, in words: "Next row: monster on the left, treasure on the right." */
-export function describeRow(row: Row): string {
+export function describeRow(row: Row, safe: Lane | null = null): string {
   const parts: string[] = [];
   row.cells.forEach((cell, i) => {
     if (cell !== 'empty') parts.push(`${cell} ${LANE_NAMES[i]}`);
   });
-  return parts.length === 0 ? 'Next row: clear.' : `Next row: ${parts.join(', ')}.`;
+  const text = parts.length === 0 ? 'Next row: clear.' : `Next row: ${parts.join(', ')}.`;
+  return safe === null ? text : `${text} Safe lane: ${LANE_NAMES[safe + 1]}.`;
 }
 
 /**
  * The messages for one step, in order (Req 4.10): a hit with the lives left, a grabbed treasure with the score, the end, and
  * the contents of a new next row. `before` and `after` are the states around the step.
  */
-export function messagesFor(before: RunState, events: readonly RunEvent[], after: RunState): readonly string[] {
+export function messagesFor(before: RunState, events: readonly RunEvent[], after: RunState, withSafeLane = false): readonly string[] {
   const out: string[] = [];
   for (const e of events) {
     if (e.kind === 'hit') out.push(after.lives === 0 ? 'Ouch! No lives left.' : `Ouch! A monster got you. ${after.lives} of ${START_LIVES} lives left.`);
@@ -34,7 +32,7 @@ export function messagesFor(before: RunState, events: readonly RunEvent[], after
   if (after.status === 'running') {
     const was = nextRowOf(before);
     const now = nextRowOf(after);
-    if (now && (!was || was.id !== now.id)) out.push(describeRow(now));
+    if (now && (!was || was.id !== now.id)) out.push(describeRow(now, withSafeLane ? safeLane(now) : null));
   }
   return out;
 }

@@ -120,19 +120,19 @@
     - _Requirements: 4.7_
 
 - [ ] 7. Lesson manifest, support levels, arrow cue and Bones demo
-  - [ ] 7.1 Write `apps/run/lesson.json`
+  - [x] 7.1 Write `apps/run/lesson.json`
     - `id: "run"`, `title: "Photo Run"`, `order: 2`, no `hidden`, `landmarkers: []`, `inputs: ["touch"]`, `supportLevels` L1 to L4 with start L1, a `guides` map (L1 glowing arrow, L2 faint arrow, L3 and L4 none), four items (one run per level, `rows` goal `RUN_GOAL_ROWS`), no `recording` on items. Test that the manifest parses with the skeleton parser.
     - _Requirements: 5.1, 5.3, 5.9_
-  - [ ] 7.2 Write the level settings and the arrow cue
+  - [x] 7.2 Write the level settings and the arrow cue
     - L1 and L2 slow, L3 slow, L4 fast with two monsters per row. The arrow is drawn from `safeLane(nextRow)` with a shape and the text "Safe lane": glowing for L1, faint for L2, and not drawn at all (no element) from L3.
     - _Requirements: 5.3, 5.8_
-  - [ ] 7.3 Write `checker.ts` (the RunInterpreter) and `index.ts` registration
+  - [x] 7.3 Write `checker.ts` (the RunInterpreter) and `index.ts` registration
     - Receive lane inputs and ticks, run `step`, and emit AppEvents `run_clean` or `run_failed` mapped to Check_Results by `onAppEvent`. Reuse the lesson loop and the coach bubble, with bubble text built from the structured event. Interpreter faults follow the existing host guard.
     - _Requirements: 5.1, 5.4, 5.7_
-  - [ ] 7.4 Write the Bones demo stretch
+  - [x] 7.4 Write the Bones demo stretch
     - For the first `DEMO_ROWS` rows (and on "Show me"), run a separate `RunState` copy driven by `safeLane`, labelled "Bones shows you", then discard it. The player's run starts fresh from its own seed.
     - _Requirements: 5.5_
-  - [ ] 7.5 Write the tests R14 and R16 and a manifest test
+  - [x] 7.5 Write the tests R14 and R16 and a manifest test
     - R14 the demo leaves `newRun(seed)` unchanged; R16 L1 and L2 render an arrow on the safe lane and L3 and L4 render none; a test that the manifest has `order: 2`, is not hidden, and that the three experimental apps still are.
     - _Requirements: 5.3, 5.5, 5.8, 5.9_
   - [ ] 7.6 Play through all four levels and check the help visibly fades **(needs human)**

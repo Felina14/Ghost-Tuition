@@ -71,18 +71,18 @@ describe('the home page for the real registry (the page the first run showed)', 
     return { root, model };
   }
 
-  it('has no failures and two app cards in its model, abacus first', () => {
+  it('has no failures and two app cards in its model, abacus first, then Photo Run', () => {
     const { model } = render();
     expect(describeFailures(model.failures)).toEqual([]);
     expect(model.apps.map((a) => a.id)).toEqual(['abacus', ...model.apps.map((a) => a.id).filter((id) => id !== 'abacus')]);
-    expect(model.apps.map((a) => a.id)).toEqual(['abacus', 'sign']);
+    expect(model.apps.map((a) => a.id)).toEqual(['abacus', 'run']);
     expect(model.featured?.id).toBe('abacus');
   });
 
-  it('renders the two cards (Phantom Abacus, then Bones Sign), the author card, and no "Apps that could not be loaded" panel', () => {
+  it('renders the two cards (Phantom Abacus, then Photo Run), the author card, and no "Apps that could not be loaded" panel', () => {
     const { root } = render();
     const cards = [...root.querySelectorAll<HTMLElement>('.bones-app-list .bones-card:not(.bones-card--author)')];
-    expect(cards.map((c) => c.dataset['app'])).toEqual(['abacus', 'sign']);
+    expect(cards.map((c) => c.dataset['app'])).toEqual(['abacus', 'run']);
     expect(root.querySelectorAll('.bones-app-list .bones-card--author')).toHaveLength(1);
     expect(root.textContent).toContain('Make your own lesson');
     expect(root.textContent).not.toContain('Apps that could not be loaded');

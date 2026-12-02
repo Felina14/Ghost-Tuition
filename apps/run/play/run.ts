@@ -1,15 +1,14 @@
-import { createPlayfield, isMotionReduced } from '../../../skeleton/index';
-import type { Playfield, SoundOutput } from '../../../skeleton/index';
-import { createCaption, cueFor, mainEvent } from '../draw/caption';
-import { hitEffect, NO_EFFECT } from '../draw/effects';
-import { createHeader } from '../draw/header';
-import { createAnnouncer, messagesFor } from '../draw/live';
-import { paintRun } from '../draw/render';
+import type { SoundOutput } from '../../../skeleton/index';
 import type { RunAssets } from '../draw/render';
-import { isGameKey, moveFromKey, moveFromTap } from '../game/input';
+import { moveFromTap } from '../game/input';
 import type { Move } from '../game/input';
 import { newRun, step } from '../game/step';
 import type { RunLevel, RunState } from '../game/types';
+import { moveFromKey, isGameKey } from '../game/input';
+import { createRunStage, RUN_HINT } from './stage';
+import type { RunStage } from './stage';
+
+export { RUN_HINT };
 
 export interface RunDeps {
   readonly assets: RunAssets;
@@ -27,7 +26,9 @@ export interface RunDeps {
 }
 
 export interface RunScreen {
-  readonly field: Playfield;
+  readonly stage: RunStage;
+  /** The playing surface, for tests. */
+  readonly field: RunStage['field'];
   /** The current state, for tests and the end screen. */
   state(): RunState;
   /** Applies a lane request as if a key or tap had asked for it. */
@@ -35,92 +36,57 @@ export interface RunScreen {
   destroy(): void;
 }
 
-export const RUN_HINT = 'Move with the left and right arrow keys, or A and D. On a touch screen, tap the left or right half of the road.';
-
 /**
- * Plays one run (Req 4.1 to 4.6, 4.10): header, stage and live region. Each frame it takes at most one pending lane request,
- * runs the pure `step`, announces what happened and paints. The painter reads the pictures; the rules never do.
+ * Plays one run on its own, with its own game state (the dev page uses this; the lesson uses the same stage, drawn from its Interpreter). Each frame it takes
+ * at most one pending lane request, runs the pure `step`, and hands the result to the stage.
  */
 export function mountRun(doc: Document, root: HTMLElement, deps: RunDeps): RunScreen {
-  const wrap = doc.createElement('div');
-  root.append(wrap);
-  const header = createHeader(doc);
-  const live = createAnnouncer(doc);
-  const caption = createCaption(doc);
-  const reduced = deps.reducedMotion ?? (() => isMotionReduced(doc));
-  /** When the last hit happened, in frame time, or null. */
-  let hitAt: number | null = null;
-  let frameNow = 0;
   let state = newRun(deps.seed, deps.level);
   let pending: Move | null = null;
   let ended = false;
 
-  const field = createPlayfield(doc, wrap, {
-    label: 'Photo Run. Dodge the monsters and grab the treasure.',
-    hint: RUN_HINT,
+  const stage = createRunStage(doc, root, {
+    assets: () => deps.assets,
+    sound: deps.sound,
+    reducedMotion: deps.reducedMotion,
     raf: deps.raf,
     caf: deps.caf,
-    hooks: {
-      onKey: ({ key, repeat }) => {
-        const m = moveFromKey(key, repeat);
-        if (m !== null) pending = m;
-        return isGameKey(key);
-      },
-      onTap: ({ x }) => {
-        const m = moveFromTap(x);
-        if (m !== null) pending = m;
-      },
+    onTap: ({ x }) => {
+      const m = moveFromTap(x);
+      if (m !== null) pending = m;
     },
   });
-  wrap.prepend(caption.element);
-  wrap.prepend(header.element);
-  wrap.append(live.element);
+  // Keys go to the stage's own element here (the lesson delivers its declared keys instead).
+  const stageEl = stage.element.querySelector('.playfield') as HTMLElement;
+  stageEl.addEventListener('keydown', (e) => {
+    const m = moveFromKey(e.key, e.repeat);
+    if (m !== null) pending = m;
+    if (isGameKey(e.key)) e.preventDefault();
+  });
 
-  const palette = () => ({ bg: field.token('bg'), road: field.token('bg-2'), line: field.token('bone'), flash: field.token('danger') });
-  const draw = (): void => {
-    const effect = hitAt === null ? NO_EFFECT : hitEffect(frameNow - hitAt, reduced());
-    field.paint((s, w, h) => paintRun(s, w, h, state, deps.assets, palette(), effect));
-    header.update(state);
-  };
-
-  field.start((dt, now) => {
+  stage.field.start((dt, now) => {
     if (ended) return;
-    frameNow = now;
     const before = state;
     const r = step(state, { lane: pending ?? 0 }, dt);
     pending = null;
     state = r.state;
-    live.offer(messagesFor(before, r.events, state));
-    live.tick(now);
-    // Every event has a cue, and every cue a caption (Req 4.9), whether or not sound is on.
-    for (const e of r.events) {
-      deps.sound?.play(cueFor(e));
-      if (e.kind === 'hit') hitAt = now;
-    }
-    const main = mainEvent(r.events);
-    if (main) caption.show(cueFor(main), now);
-    caption.tick(now);
-    draw();
+    stage.show(before, r.events, state, now);
     if (state.status === 'ended') {
       ended = true;
-      field.stop();
-      live.flush();
+      stage.field.stop();
       deps.onEnd?.(state);
     }
   });
-  draw();
-  live.offer(messagesFor(state, [], state));
-  field.focus();
+  stage.show(null, [], state, 0);
+  stage.field.focus();
 
   return {
-    field,
+    stage,
+    field: stage.field,
     state: () => state,
     move: (m) => {
       pending = m;
     },
-    destroy: () => {
-      field.destroy();
-      wrap.remove();
-    },
+    destroy: () => stage.destroy(),
   };
 }

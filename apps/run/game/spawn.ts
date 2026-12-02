@@ -1,7 +1,7 @@
 import { TREASURE_CHANCE } from './constants';
 import { monstersPerRow } from './levels';
 import { nextDraw } from './rng';
-import type { Cell, Lane, Row, RunLevel } from './types';
+import type { Cell, Lane, Row, RunLevel, RunState } from './types';
 
 type Cells = readonly [Cell, Cell, Cell];
 
@@ -42,4 +42,11 @@ export function spawnRow(rngState: number, level: RunLevel, id: number, z: numbe
 export function safeLane(row: Row): Lane {
   const i = row.cells.findIndex((c) => c !== 'monster');
   return ((i < 0 ? 1 : i) - 1) as Lane;
+}
+
+/** The row closest to the player that has not reached them yet, or null. */
+export function nextRowOfState(state: RunState): Row | null {
+  let best: Row | null = null;
+  for (const r of state.rows) if (best === null || r.z < best.z) best = r;
+  return best;
 }

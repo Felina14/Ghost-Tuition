@@ -4,6 +4,7 @@
   "description": "Practise 12 everyday ASL signs with Bones, one sign at a time.",
   "icon": "hands",
   "audience": "Families, volunteers and Deaf learners",
+  "hidden": true,
   "order": 2,
   "landmarkers": [
     "pose",

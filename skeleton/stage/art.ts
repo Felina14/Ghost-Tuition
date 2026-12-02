@@ -1,4 +1,5 @@
 import type { DemoStep } from '../demo/model';
+import type { JsonValue } from '../types/judging';
 
 /** A rectangle in work-area coordinates, each value from 0 to 1 (0,0 is the top left of the Work_Area). */
 export interface UnitRect {
@@ -36,4 +37,39 @@ export interface StageArt {
   readonly locate?: (elementId: string) => UnitRect | null;
   /** A short plain label for an element, used to name the pointer target. `null` when unknown. Pure. */
   readonly label?: (elementId: string) => string | null;
+  /**
+   * The App's own work area, mounted in place of the Skeleton's touch canvas and stroke controls. The lesson calls `update` every time the lesson changes. A
+   * throw is reported once and the work area is left empty.
+   */
+  readonly mountWork?: (host: WorkHost) => WorkView;
+}
+
+/** What the lesson tells an App's work view each time something changes. Read only. */
+export interface WorkState {
+  /** What the App's Interpreter commits now (its display JSON), or null. */
+  readonly committed: JsonValue | null;
+  /** The item on the stage, or null. `target` is the item's own `target` object. */
+  readonly item: { readonly id: string; readonly target: JsonValue } | null;
+  /** The support level of the lesson now, one of the manifest's `supportLevels`. */
+  readonly supportLevel: string;
+  /** True while the lesson is paused, so the view should stop sending ticks. */
+  readonly paused: boolean;
+}
+
+/** What a work view may do. It reaches the App's Interpreter only through these inputs, never through the lesson's state. */
+export interface WorkHost {
+  /** Where the view puts its elements. */
+  readonly element: HTMLElement;
+  /** Sends a key press to the Interpreter, as a declared key would (for example a tap on the left half of a road). */
+  press(key: string): void;
+  /** Sends `dtSeconds` of time to the Interpreter (the `tick` input), while the lesson is Active. */
+  tick(dtSeconds: number): void;
+  /** Tells the Interpreter which item and support level are on the stage now. Call it when either changes. */
+  context(): void;
+}
+
+/** The App's own work area, drawn from what its Interpreter commits. Output only: it never decides a result. */
+export interface WorkView {
+  update(state: WorkState): void;
+  destroy(): void;
 }

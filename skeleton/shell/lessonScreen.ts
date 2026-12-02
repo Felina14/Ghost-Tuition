@@ -44,6 +44,7 @@ import { createVoiceClient, type SocketLike } from '../voice/client';
 import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '../voice/mic';
 import type { Clock } from '../clock';
 import type { CheckResult } from '../types/judging';
+import type { WorkView } from '../stage/art';
 import type { LandmarkFrame } from '../types/frame';
 import type { AvatarLike } from '../session/controller';
 import type { Item, Recording, StepContext } from '../types/lesson';
@@ -177,7 +178,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const coachName = getCoachSkin(coachId).displayName;
     // The input slots this App declares (Req 1.6). Only these are started; an App without `inputs` is a camera App as before.
     const inputs = m.inputs ?? [];
-    const usesTouch = inputs.includes('touch');
+    // An App that mounts its own work area (`stageArt.mountWork`) takes the touch input itself, so the Skeleton's touch canvas and stroke controls are not made.
+    const ownsWork = reg?.stageArt?.mountWork !== undefined;
+    const usesTouch = inputs.includes('touch') && !ownsWork;
     const usesAir = inputs.includes('air');
     const usesVoice = inputs.includes('voice');
     const store = createAttemptStore();
@@ -593,6 +596,42 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       board = renderBoard(doc);
       inputHost.append(board.element);
     }
+    // The App's own work area (`stageArt.mountWork`): it draws what the Interpreter commits and reaches the Interpreter only through the host's key, tick and
+    // context inputs. A throw is reported once and the area stays empty.
+    let workView: WorkView | null = null;
+    if (ownsWork) {
+      try {
+        const workHost = doc.createElement('div');
+        workHost.className = 'bones-work-view';
+        inputHost.append(workHost);
+        workView = (reg as NonNullable<typeof reg>).stageArt?.mountWork?.({
+          element: workHost,
+          press: (key) => controller.key(key),
+          tick: (dt) => controller.tick(dt),
+          context: () => controller.context('start'),
+        }) ?? null;
+      } catch (error) {
+        diagnostic('lesson', ctx.app.id, `the work view threw while it was mounted: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    let workFailed = false;
+    const refreshWork = (): void => {
+      if (!workView || workFailed) return;
+      const item = shownItem();
+      try {
+        workView.update({
+          committed: controller.committed(),
+          item: item ? { id: item.id, target: item.target ?? null } : null,
+          supportLevel: shownSupport(),
+          paused: pauseStatus(gateState()) === 'Paused',
+        });
+      } catch (error) {
+        workFailed = true;
+        diagnostic('lesson', ctx.app.id, `the work view threw while it was updated, so it is left as it is: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    };
+    refreshWork();
+    const offWork = controller.subscribe(refreshWork);
     if (usesTouch) {
       // The guide canvas sits over the Touch_Canvas in the same box, so the guide and the writing share one place.
       let touchRoot: HTMLElement = board ? board.stack : inputHost;
@@ -684,7 +723,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         onDone: (attempt) => controller.onDone(attempt),
       });
     }
-    if (showsTypedAnswer(m.inputs)) {
+    if (!ownsWork && showsTypedAnswer(m.inputs)) {
       typed = renderTypedAnswer(doc, inputHost, { language: typedLanguage(m.speechLanguages), currentLanguage: () => stepLanguage ?? typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
     }
     // The live readout (manifest `readout`): rows fed by the Interpreter's `indicators`.
@@ -1081,7 +1120,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       // P and T belong to the air pen and the answer microphone when the App declares them.
       const k = e.key.toLowerCase();
       if ((usesAir && k === PEN_KEY) || (usesVoice && k === TALK_KEY)) return;
-      controller.key(e.key);
+      controller.key(e.key, e.repeat);
     };
     const onBlur = (): void => sendKeys(releaseAllKeys(hold));
     doc.addEventListener('keydown', onKey);
@@ -1180,6 +1219,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         guideView?.destroy();
         promptStage?.destroy();
         offBoard();
+        offWork();
+        workView?.destroy();
         board?.destroy();
         practicePanel?.destroy();
         wrap.remove();

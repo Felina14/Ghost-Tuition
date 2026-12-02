@@ -60,12 +60,12 @@ describe('home cards (first-run-fixes 1.11, 1.12)', () => {
     }
   });
 
-  it('Bones Sign\'s card says "Deaf teachers" and "single signs" in that one line', () => {
-    const sign = cards().find((c) => c.dataset['app'] === 'sign') as HTMLElement;
-    const note = sign.querySelector('.bones-card-note')?.textContent ?? '';
+  // Bones Sign is hidden from the hub (photo-run), so it has no card; its own first note keeps the wording for its info sheet and its direct route.
+  it('Bones Sign\'s first lesson note says "Deaf teachers" and "single signs" in that one line, once', () => {
+    const note = rawOf('sign').lessonNotes?.[0] ?? '';
     expect(note).toContain('Deaf teachers');
     expect(note).toMatch(/single signs/i);
-    expect(occurrences(sign.textContent ?? '')).toBe(1);
+    expect(occurrences(note)).toBe(1);
   });
 
   it('the home page keeps its one page-level notice, and Phantom Abacus is the first card and the hero action', () => {

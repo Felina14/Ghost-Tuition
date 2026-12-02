@@ -94,7 +94,7 @@ export type { FrameRect, ZoneRange } from './tracker/convention';
 export { demonstrationFor } from './demo/model';
 export type { DemoStep, DemoVisual, Demonstration, DemonstrationInput } from './demo/model';
 // Stage art (immersive-ui): the optional drawing hooks an App may register. Types only; the drawing surface holds no canvas, camera or state handle.
-export type { DemoSurface, StageArt, UnitRect } from './stage/art';
+export type { DemoSurface, StageArt, UnitRect, WorkHost, WorkState, WorkView } from './stage/art';
 // Tap-to-cut on a still image (photo-run Req 1): a white-outlined sticker, with a rounded crop when a cut fails. Runs in the browser; nothing is uploaded.
 export { cutSticker, closeCutter } from './cutout/sticker';
 export { maskVerdict, maskCoverage } from './cutout/verdict';
