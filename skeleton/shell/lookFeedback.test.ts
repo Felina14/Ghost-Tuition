@@ -107,3 +107,19 @@ describe('reduced motion (P16, Req 2.18)', () => {
     expect(t.teacher().classList.contains('bones-pose--tilt')).toBe(true);
   });
 });
+
+describe('after "Correct!" the screen moves on by itself (Felina\'s review after task 7, point B3)', () => {
+  it('keeps the right board under the banner, then starts the same item again from its start and says "Once more"', () => {
+    const t = open();
+    t.key('ArrowUp');
+    t.key('ArrowUp');
+    (t.q<HTMLButtonElement>('.bones-look-check') as HTMLButtonElement).click(); // 2 is right; the item needs three in a row
+    expect(t.value()).toBe('2'); // the right board stays on show
+    expect(t.bubble()).toBe('Correct! Nice work.');
+    expect([...t.container.querySelectorAll('.bones-btn--primary')].filter((b) => b.closest('[hidden]') === null)).toHaveLength(1); // still one primary action: Check
+    vi.advanceTimersByTime(LOOK_BANNER_MS);
+    expect(t.value()).toBe('0'); // back to the item's start
+    expect(t.bubble()).toBe('Once more: Show 2');
+    expect(t.check().getAttribute('aria-disabled')).toBe('false');
+  });
+});

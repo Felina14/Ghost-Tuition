@@ -568,6 +568,7 @@
 .bones-hub-main > .bones-hub-title,
 .bones-hub-main > .bones-hub-line,
 .bones-hub-main > .bones-hub-teacher,
+.bones-hub-main > .bones-hub-school,
 .bones-hub-doors > .bones-hub-door-item,
 .bones-hub > .bones-hub-about {
   position: absolute;
@@ -642,30 +643,43 @@
   list-style: none;
 }
 
-/* A door: a rounded panel with its live picture and its name. Hover and focus lift it and make it glow, by shape and shadow, not by colour alone. */
+/* A door (screens-look fix A1): an arched wooden frame around a dark doorway, warm light spilling from its edges, and the name on a small brass
+   plaque. No bordered panel: the frame is the wood itself. Hover and focus lift it and make the light brighter, by shape and shadow, not by
+   colour alone; the focus ring is the full 3 px ring. */
 .bones-door {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--bones-space-3);
   width: 100%;
   height: 100%;
-  padding: var(--bones-space-4);
-  border: 2px solid var(--bones-border-control);
-  border-radius: var(--bones-radius-lg);
-  background: var(--bones-surface);
+  padding: var(--bones-space-3) var(--bones-space-3) var(--bones-space-2);
+  border-radius: var(--bones-radius-arch);
+  background: linear-gradient(90deg, var(--bones-wood-dark), var(--bones-wood-light) 50%, var(--bones-wood-dark));
   color: var(--bones-bone);
-  box-shadow: var(--bones-shadow-soft);
+  box-shadow: var(--bones-glow-warm);
   text-decoration: none;
+}
+
+.bones-door-inside {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding: var(--bones-space-5) var(--bones-space-3) var(--bones-space-2);
+  border-radius: var(--bones-radius-arch);
+  background: var(--bones-bg);
+  box-shadow: var(--bones-glow-warm-inset);
 }
 
 .bones-door:hover,
 .bones-door:focus-visible {
   transform: translateY(-6px);
-  border-color: var(--bones-accent-warm);
-  box-shadow: var(--bones-shadow-soft), var(--bones-glow-bone);
+  box-shadow: var(--bones-glow-warm-strong);
 }
 
 .bones-door:focus-visible {
@@ -689,11 +703,27 @@
   max-height: 160px;
 }
 
-.bones-door-title {
+/* The plaque: brass with dark text (about 7.6:1), so the name reads on any frame. */
+.bones-door-plaque {
+  margin-top: var(--bones-space-2);
+  padding: 2px var(--bones-space-3);
+  border-radius: var(--bones-radius-sm);
+  background: var(--bones-brass);
+  color: var(--bones-on-warm);
+  box-shadow: var(--bones-shadow-soft);
   font-family: var(--bones-font-display);
   font-weight: 800;
-  font-size: 1.75rem;
-  line-height: 1.2;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* The crooked schoolhouse of the night scene (fix A3), placed by hubLayout() where no text, door or Bones is. */
+.bones-hub-school > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .bones-hub > .bones-hub-about {
@@ -723,7 +753,19 @@
 
   .bones-door {
     flex-direction: row;
-    padding: var(--bones-space-3);
+    gap: var(--bones-space-3);
+    padding: var(--bones-space-2) var(--bones-space-3);
+  }
+
+  .bones-door-inside {
+    flex: 1 1 60%;
+    align-self: stretch;
+    padding: var(--bones-space-4) var(--bones-space-2) var(--bones-space-2);
+  }
+
+  .bones-door-plaque {
+    margin-top: 0;
+    font-size: 1.125rem;
   }
 
   .bones-door-art {

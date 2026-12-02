@@ -115,6 +115,10 @@
   --bones-brass: #c9a14a; /* column lines */
   --bones-pumpkin: #ff7a1a; /* counter gradient, lower end (the upper end is --bones-accent-warm) */
   --bones-counter-hi: #ffe2b8; /* counter highlight */
+  --bones-glow-warm: 0 0 28px 6px rgb(255 169 77 / 0.28); /* the warm light spilling from the edges of a Hub door */
+  --bones-glow-warm-strong: 0 0 36px 10px rgb(255 169 77 / 0.45); /* the same, brighter, on hover and focus */
+  --bones-glow-warm-inset: inset 0 0 18px 2px rgb(255 169 77 / 0.35); /* the warm light at the inner edge of a Hub doorway */
+  --bones-radius-arch: 50% 50% 16px 16px / 34% 34% 16px 16px; /* the arched top of a Hub door */
 
   /* Motion switch: 1 by default, 0 when the person asks for less motion (design.md, "Motion token") */
   --bones-motion-ok: 1;

@@ -163,6 +163,8 @@ export const LOOK_CHECK_REASONS = {
 export const LOOK_CORRECT_TEXT = 'Correct!';
 /** What the bubble says when the demonstration is over and the board is the learner's again (screens-look Req 2.13). */
 export const LOOK_YOUR_TURN = 'Your turn';
+/** What the bubble says when a right answer was not yet enough and the same item starts again. */
+export const LOOK_ONCE_MORE = 'Once more';
 
 /** Check, enabled once the lesson has started, while nothing pauses it, the board is drawn and no demonstration plays on it; the recap once the lesson is complete. */
 export function lookActionFor(view: SessionView, boardDrawn: boolean, demoPlaying = false): LookAction {
@@ -269,6 +271,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       on: false, done: false, board: null, prev: null, caption: '', stepAt: 0, target: null, toBeam: true,
     };
     let celebrate = false;
+    /** The board that was right, shown under the "Correct!" banner while the lesson already holds the next state. Display only. */
+    let heldBoard: BoardState | null = null;
+    /** The bubble says "Once more" after a right answer on an item that needs another (until the item changes). */
+    let onceMore = false;
     const uid = `bones-lesson-${++lessonCounter}`;
     // ---- The lean frame: the Shell's, or one of our own when mounted alone (lean-ui). Every part of the screen goes into one of its slots. ----
     let ownStage: HTMLElement | null = null;
@@ -682,16 +688,42 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.teacher.classList.add(`bones-pose--${pose}`);
       offPose = after(() => lean.teacher.classList.remove(`bones-pose--${pose}`), LOOK_POSE_MS);
     };
+    /** After the banner: the same item again from its start, or the next item's demonstration. Never during free practice (its card has its own buttons). */
+    const moveOnAfterCorrect = (itemBefore: string | null): void => {
+      const v = controller.view();
+      if (v.free || v.lesson.complete) {
+        refreshBoard();
+        return;
+      }
+      if ((v.currentItem?.id ?? null) === itemBefore) {
+        onceMore = true;
+        controller.retry();
+        controller.context('retry'); // the Interpreter puts the board back at the item's start
+        refreshBoard();
+        refreshLookBubble();
+      } else {
+        refreshBoard();
+        if (demoPlayer && demoPlayer.autoplay()) onLookDemoChange();
+        else refreshLookBubble();
+      }
+      refreshPrimary();
+    };
     const lookFeedback = (r: CheckResult): void => {
       setPose(poseFor(r.status));
       if (r.status === 'correct') {
-        // The counters glow mint and the banner pops for 1.2 s with a few sparks; with motion off it simply shows, with no sparks.
+        // The counters glow mint and the banner pops for 1.2 s with a few sparks; with motion off it simply shows, with no sparks. The board that was
+        // right stays on show under the banner. Then the screen moves on by itself (Felina's review after task 7): the same item again, from its start,
+        // when it needs another right answer ("Once more: ..."), or the next item, whose demonstration then plays.
+        const v = controller.view();
+        const sameItem = v.currentItem?.id ?? null;
+        heldBoard = readCommitted(controller.committed()).board;
         celebrate = true;
         offCelebrate?.();
         offCelebrate = after(() => {
           celebrate = false;
+          heldBoard = null;
           offCelebrate = null;
-          refreshBoard();
+          moveOnAfterCorrect(sameItem);
         }, LOOK_BANNER_MS);
         popper?.show(LOOK_CORRECT_TEXT, motionOk());
         refreshBoard();
@@ -869,7 +901,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       board.element.hidden = false;
       const mode = boardMode(shownSupport());
       // During the demonstration the board draws the step's board; the committed board (what the checker sees) is untouched.
-      const shown = look && lookDemo.on && lookDemo.board !== null ? lookDemo.board : c.board;
+      const shown = look && lookDemo.on && lookDemo.board !== null ? lookDemo.board : look && celebrate && heldBoard !== null ? heldBoard : c.board;
       // A mistake that names a column (its label) outlines that column with the danger colour and a "Check here" label.
       const mistakePart = lastResult?.status === 'mistake' && shown === c.board ? lastResult.mistake.bodyPart : null;
       board.update({ board: shown, mode, liveText: c.liveText, mistakeColumn: mistakeColumnFor(shown, mistakePart), ...(look ? { celebrate } : {}) });
@@ -1073,7 +1105,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     };
     const refreshLookBubble = (): void => {
       if (!look) return;
-      const text = lookDemo.on ? lookDemo.caption : lookDemo.done && lookText !== '' ? `${LOOK_YOUR_TURN}: ${lookText}` : lookText;
+      const text = lookDemo.on ? lookDemo.caption : onceMore && lookText !== '' ? `${LOOK_ONCE_MORE}: ${lookText}` : lookDemo.done && lookText !== '' ? `${LOOK_YOUR_TURN}: ${lookText}` : lookText;
       if (text !== '') bubble.setText(text);
     };
     /** The step on show changed: its board, the counter it moves (from the step before, or the learner's board for the first), and its words. */
@@ -1163,6 +1195,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lookDemo.done = false;
       lookDemo.board = null;
       lookDemo.target = null;
+      onceMore = false;
       stoppedAt = -1;
       hand?.show(null, 1, true, true, 1);
       let options: readonly { readonly value: number; readonly label: string }[] = [];
@@ -1207,7 +1240,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           offLookDemo();
         };
         demoView.showGenerated(demonstration.steps, demoPlayer);
-        demoPlayer.autoplay();
+        // While "Correct!" is on show the next item's demonstration waits for it (moveOnAfterCorrect starts it).
+        if (!(look && celebrate)) demoPlayer.autoplay();
         onLookDemoChange();
       } else if (demonstration?.kind === 'placeholder') demoView.showPlaceholder(demonstration.text);
       else demoView.clear();

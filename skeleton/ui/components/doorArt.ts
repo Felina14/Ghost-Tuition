@@ -35,21 +35,28 @@ function boardArt(doc: Document): SVGSVGElement {
 
 function roadArt(doc: Document): SVGSVGElement {
   const svg = svgEl(doc, 'svg', { viewBox: '0 0 200 120', class: 'bones-door-art bones-door-art--road', 'aria-hidden': 'true', focusable: 'false' });
-  const road = svgEl(doc, 'path', { d: 'M80 10 L120 10 L190 116 L10 116 Z' });
+  // A road in perspective: three lanes that meet at one vanishing point near the top, split by two dashed lines.
+  const vp = { x: 100, y: 6 };
+  const road = svgEl(doc, 'path', { d: `M${vp.x} ${vp.y} L194 116 L6 116 Z` });
   road.setAttribute('style', 'fill: var(--bones-board-dark); stroke: var(--bones-border-control); stroke-width: 2');
-  const lane = svgEl(doc, 'path', { d: 'M100 14 L100 112', class: 'bones-door-lane' });
-  lane.setAttribute('style', 'stroke: var(--bones-bone); stroke-width: 3; stroke-dasharray: 8 8');
-  // The sticker: a small rounded square with a smiling face, running along the road.
+  svg.append(road);
+  for (const x of [68, 132]) {
+    const lane = svgEl(doc, 'path', { d: `M${vp.x} ${vp.y + 4} L${x} 116`, class: 'bones-door-lane' });
+    lane.setAttribute('style', 'stroke: var(--bones-bone); stroke-width: 2; stroke-dasharray: 7 7');
+    svg.append(lane);
+  }
+  // The sticker: a small ghost cut out with a white edge, running down the middle lane and changing lanes.
   const sticker = svgEl(doc, 'g', { class: 'bones-door-sticker' });
-  const card = svgEl(doc, 'rect', { x: '86', y: '74', width: '28', height: '28', rx: '7' });
-  card.setAttribute('style', 'fill: var(--bones-accent-warm); stroke: var(--bones-bone); stroke-width: 2');
-  const eyeL = svgEl(doc, 'circle', { cx: '95', cy: '85', r: '2' });
-  const eyeR = svgEl(doc, 'circle', { cx: '105', cy: '85', r: '2' });
+  const ghost = 'M88 102 L88 82 A12 12 0 0 1 112 82 L112 102 L108 98 L104 102 L100 98 L96 102 L92 98 Z';
+  const edge = svgEl(doc, 'path', { d: ghost });
+  edge.setAttribute('style', 'fill: var(--bones-bone); stroke: var(--bones-bone); stroke-width: 6; stroke-linejoin: round');
+  const body = svgEl(doc, 'path', { d: ghost });
+  body.setAttribute('style', 'fill: var(--bones-decor-1)');
+  const eyeL = svgEl(doc, 'circle', { cx: '95', cy: '85', r: '2.2' });
+  const eyeR = svgEl(doc, 'circle', { cx: '105', cy: '85', r: '2.2' });
   for (const e of [eyeL, eyeR]) e.setAttribute('style', 'fill: var(--bones-on-warm)');
-  const smile = svgEl(doc, 'path', { d: 'M94 92 Q100 97 106 92' });
-  smile.setAttribute('style', 'fill: none; stroke: var(--bones-on-warm); stroke-width: 2; stroke-linecap: round');
-  sticker.append(card, eyeL, eyeR, smile);
-  svg.append(road, lane, sticker);
+  sticker.append(edge, body, eyeL, eyeR);
+  svg.append(sticker);
   return svg;
 }
 

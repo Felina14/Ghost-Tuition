@@ -32,7 +32,7 @@ export const HINTS = {
     thumb: 'Move the top bead with your index finger.',
     other: 'Move the top bead with your index finger.',
   },
-  'wrong-value': 'Not quite. Look at the rods and try again.',
+  'wrong-value': 'Try again.',
   'wrong-answer': 'Not quite. Try the sum again in your head.',
 } as const;
 

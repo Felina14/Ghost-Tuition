@@ -57,7 +57,7 @@ describe('rules: technique, rods, value (Req 7.5, 8)', () => {
 
   it('compares the value with the answer by exact integer equality', () => {
     expect(judge(endEvent(7), good(7))).toEqual({ status: 'correct' });
-    expect(judge(endEvent(8), good(7))).toEqual({ status: 'mistake', mistake: { code: 'wrong-value', bodyPart: 'rods', expected: '7', actual: '8', hint: 'Not quite. Look at the rods and try again.' } });
+    expect(judge(endEvent(8), good(7))).toEqual({ status: 'mistake', mistake: { code: 'wrong-value', bodyPart: 'rods', expected: '7', actual: '8', hint: 'I expected 7 and saw 8. Try again.' } });
     expect(judge(endEvent(0), good(0))).toEqual({ status: 'correct' });
     expect(judge(ev('attempt-end-input', { value: 7.5, how: 'enter' }), good(7))).toEqual({ status: 'uncertain' });
     expect(judge(ev('attempt-end-input', { value: '7', how: 'enter' }), good(7))).toEqual({ status: 'uncertain' });

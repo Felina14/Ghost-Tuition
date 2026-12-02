@@ -713,3 +713,7 @@ export const HUB_ABOUT_W_PX = 112;
 export const HUB_DOOR_TICK_MS = 3000;
 /** How long the sticker takes to run once along the road on its door, in ms. */
 export const HUB_DOOR_RUN_MS = 4000;
+/** Width in px of the crooked schoolhouse on the Home screen. Big enough to read as a building with a bell tower, small enough to sit beside Bones. */
+export const HUB_SCHOOL_W_PX = 120;
+/** Height in px of the schoolhouse (its bell tower included). */
+export const HUB_SCHOOL_H_PX = 130;

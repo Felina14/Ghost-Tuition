@@ -217,3 +217,22 @@ describe('(b) the whole caption always shows in the bubble', () => {
     expect(r).not.toMatch(/line-clamp|ellipsis/);
   });
 });
+
+describe('(B3) after "Correct!" the real abacus moves on by itself', () => {
+  it('the same item starts again from 0 with "Once more: Show 1"', () => {
+    vi.useFakeTimers();
+    try {
+      const t = mount(1);
+      t.key('Escape');
+      t.tap(0, 'lower', 1);
+      (t.q<HTMLButtonElement>('.bones-look-check')).click();
+      expect(t.q('.bones-pop').textContent).toBe('Correct!');
+      expect(t.value()).toBe('1');
+      vi.advanceTimersByTime(1300);
+      expect(t.value()).toBe('0');
+      expect(t.q('.bones-lean-bubble .bones-bubble-text').textContent).toBe('Once more: Show 1');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

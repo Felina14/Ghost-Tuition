@@ -87,7 +87,7 @@ describe('technique table (A8)', () => {
 
 describe('hints', () => {
   it('has the exact texts and names the correct finger, kindly and briefly', () => {
-    expect(HINTS['wrong-value']).toBe('Not quite. Look at the rods and try again.');
+    expect(HINTS['wrong-value']).toBe('Try again.'); // the rule puts the values before it: "I expected 1 and saw 2. Try again."
     expect(HINTS['wrong-answer']).toBe('Not quite. Try the sum again in your head.');
     for (const text of [...Object.values(HINTS['wrong-finger-remove']), ...Object.values(HINTS['wrong-finger-set']), ...Object.values(HINTS['wrong-finger-upper'])]) {
       expect(text.length).toBeLessThanOrEqual(80);

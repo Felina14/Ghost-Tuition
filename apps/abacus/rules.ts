@@ -5,6 +5,7 @@ import type { AppEvent, CheckResult, Item, JsonObject, JsonValue, MistakeEvent }
 import { ASK_TAG } from './constants';
 import { HINTS, rodLabel, wrongRodHint } from './hints';
 import { verdictText, judgeSum } from './sumJudge';
+import { wrongAnswerHint } from './messages';
 import { techniqueOf } from './technique';
 import { readTarget } from './target';
 import type { ItemTarget, Sum, SumVerdict } from './types';
@@ -112,7 +113,8 @@ export function onAppEvent(event: AppEvent, item: Item | null, report: Report = 
       const value = payload['value'];
       if (!isInt(value)) return UNCERTAIN;
       if (value === target.answer) return { status: 'correct' };
-      return mistake({ code: 'wrong-value', bodyPart: 'rods', expected: String(target.answer), actual: String(value), hint: HINTS['wrong-value'] });
+      // One sentence with the values (Felina's review after task 7): "I expected 1 and saw 2. Try again."
+      return mistake({ code: 'wrong-value', bodyPart: 'rods', expected: String(target.answer), actual: String(value), hint: wrongAnswerHint(target.answer, value) });
     }
   }
 }

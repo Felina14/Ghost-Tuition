@@ -1,6 +1,6 @@
 // Every learner-facing sentence of the abacus-solver spec, in one table (design.md "Messages"). Pure and static: the same input gives the same text.
 // The voice model may rephrase these for speech, but the captions are always these templates, and nothing here decides a result.
-import { ROD_NAMES } from './hints';
+import { HINTS, ROD_NAMES } from './hints';
 import type { Method, ParseErrorCode, RodIndex, SolverReason } from './types';
 
 /** Text for a rejected sum, by reason. Kind in tone; never "wrong" or "error". */
@@ -31,6 +31,11 @@ export function methodList(methods: readonly Method[]): string {
 /** The note for a right value reached by a different legal path (Req 6.3). With no method (an operand of 0) it is just "Correct!". */
 export function correctDifferentMessage(methods: readonly Method[]): string {
   return methods.length === 0 ? CORRECT_SAME_MESSAGE : `Correct - we are practising the ${methodList(methods)} method`;
+}
+
+/** The hint for a wrong answer on a lesson item: the value expected and the value the board showed, then what to do. */
+export function wrongAnswerHint(expected: number, actual: number): string {
+  return `I expected ${expected} and saw ${actual}. ${HINTS['wrong-value']}`;
 }
 
 /** The hint for a wrong value: the first rod from the left that differs, with the digit it shows and the digit expected (Req 6.7). */

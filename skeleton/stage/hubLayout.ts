@@ -5,6 +5,8 @@ import {
   HUB_ABOUT_W_PX,
   HUB_FOOT_PX,
   HUB_LINE_PX,
+  HUB_SCHOOL_H_PX,
+  HUB_SCHOOL_W_PX,
   HUB_TEACHER_W_PX,
   HUB_TITLE_PX,
   LEAN_PAD_PX,
@@ -27,6 +29,8 @@ export interface HubLayout {
   readonly teacher: Rect;
   readonly doors: readonly Rect[];
   readonly about: Rect;
+  /** Where the crooked schoolhouse stands: on the ground left of Bones, fully on screen. Null when there is no room for it (a phone, a narrow window). */
+  readonly school: Rect | null;
   readonly scrolls: boolean;
 }
 
@@ -49,13 +53,18 @@ export function hubLayout(vw: number, vh: number, count = 2): HubLayout {
     const dw = LOOK_DOOR_W_PX * k;
     const dh = LOOK_DOOR_H_PX * k;
     const groupW = HUB_TEACHER_W_PX + LOOK_MARGIN_PX + n * dw + (n - 1) * LOOK_DOOR_GAP_PX;
-    const x0 = (vw - groupW) / 2;
+    // The schoolhouse stands left of Bones when the row has room for it, and the whole row stays centred.
+    const withSchool = HUB_SCHOOL_W_PX + LEAN_PAD_PX * 1.5 + groupW;
+    const hasSchool = withSchool <= vw - 2 * LEAN_PAD_PX;
+    const x0 = hasSchool ? (vw - withSchool) / 2 + HUB_SCHOOL_W_PX + LEAN_PAD_PX * 1.5 : (vw - groupW) / 2;
     const y0 = top + Math.max(0, (room.h - dh) / 2);
     // Bones stands on the doors' baseline, as tall as the brief asks, but never up into the title's line.
     const tTop = Math.max(top, y0 + dh - LOOK_HOME_TEACHER_PX);
     const teacher = rect(x0, tTop, HUB_TEACHER_W_PX, y0 + dh - tTop);
     const doors = Array.from({ length: n }, (_, i) => rect(x0 + HUB_TEACHER_W_PX + LOOK_MARGIN_PX + i * (dw + LOOK_DOOR_GAP_PX), y0, dw, dh));
-    return finish({ wide, bar, title, line, teacher, doors, about }, vw, vh);
+    const sh = Math.min(HUB_SCHOOL_H_PX, y0 + dh - top);
+    const school = hasSchool ? rect(x0 - LEAN_PAD_PX * 1.5 - HUB_SCHOOL_W_PX, y0 + dh - sh, (HUB_SCHOOL_W_PX * sh) / HUB_SCHOOL_H_PX, sh) : null;
+    return finish({ wide, bar, title, line, teacher, doors, about, school }, vw, vh);
   }
   const t = LEAN_PHONE_TEACHER_PX;
   const teacher = rect(vw - LEAN_PAD_PX - t, LOOK_BAR_PX + LEAN_PAD_PX / 2, t, t);
@@ -64,10 +73,10 @@ export function hubLayout(vw: number, vh: number, count = 2): HubLayout {
   const top = Math.max(line.y + line.h, teacher.y + teacher.h) + LEAN_PAD_PX;
   const each = (vh - HUB_FOOT_PX - top - (n - 1) * LEAN_PAD_PX) / n;
   const doors = Array.from({ length: n }, (_, i) => rect(LEAN_PAD_PX, top + i * (each + LEAN_PAD_PX), vw - 2 * LEAN_PAD_PX, each));
-  return finish({ wide, bar, title, line, teacher, doors, about }, vw, vh);
+  return finish({ wide, bar, title, line, teacher, doors, about, school: null }, vw, vh);
 }
 
 function finish(l: Omit<HubLayout, 'scrolls'>, vw: number, vh: number): HubLayout {
-  const all = [l.bar, l.title, l.line, l.teacher, l.about, ...l.doors];
+  const all = [l.bar, l.title, l.line, l.teacher, l.about, ...l.doors, ...(l.school ? [l.school] : [])];
   return { ...l, scrolls: all.some((r) => r.x < 0 || r.y < 0 || r.x + r.w > vw || r.y + r.h > vh) };
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { sceneSvg } from './scene';
+import { sceneSvg, schoolhouseSvg } from './scene';
 
 describe('sceneSvg (P5)', () => {
   const svg = sceneSvg(document);
@@ -13,14 +13,12 @@ describe('sceneSvg (P5)', () => {
     expect(svg.querySelector('[tabindex]')).toBeNull();
   });
 
-  it('has a moon, two hills, a crooked schoolhouse and two fog bands, and nothing else of note (screens-look Req 3.2)', () => {
+  it('has a moon, two hills and two fog bands, and nothing else of note; the schoolhouse is its own picture (screens-look Req 3.2, fix A3)', () => {
     expect(svg.querySelectorAll('.bones-scene-moon')).toHaveLength(1);
     expect(svg.querySelectorAll('.bones-scene-hill')).toHaveLength(2);
     expect(svg.querySelectorAll('.bones-scene-fog')).toHaveLength(2);
-    const school = svg.querySelector('.bones-scene-school') as SVGElement;
-    expect(school).not.toBeNull();
-    expect(school.getAttribute('transform')).toMatch(/rotate\(-?\d/); // crooked: it leans
-    expect(svg.children).toHaveLength(6);
+    expect(svg.querySelector('.bones-scene-school')).toBeNull(); // the screen-filling scene crops its edges, so the school is placed by the layout
+    expect(svg.children).toHaveLength(5);
   });
 
   it('uses no literal colour in any fill, stroke or style', () => {
@@ -32,7 +30,36 @@ describe('sceneSvg (P5)', () => {
       }
     }
     const filled = [...svg.querySelectorAll('*')].filter((e) => e.getAttribute('style')?.includes('fill'));
-    expect(filled).toHaveLength(9); // the moon, two hills, two fog bands and the four parts of the schoolhouse
+    expect(filled).toHaveLength(5); // the moon, two hills and two fog bands
     for (const e of filled) expect(e.getAttribute('style')).toContain('var(--bones-');
+  });
+});
+
+describe('schoolhouseSvg (screens-look fix A3)', () => {
+  const svg = schoolhouseSvg(document);
+
+  it('is a decorative inline SVG with no text and nothing focusable', () => {
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(svg.getAttribute('class')).toBe('bones-scene-school');
+    expect(svg.textContent).toBe('');
+    expect(svg.querySelector('[tabindex]')).toBeNull();
+  });
+
+  it('is crooked: the house leans (a rotation and a skew), and it has a bell tower with a bell', () => {
+    const house = svg.querySelector('g') as SVGGElement;
+    expect(house.getAttribute('transform')).toMatch(/rotate\(-?[1-9]/);
+    expect(house.getAttribute('transform')).toMatch(/skewX\(-?[1-9]/);
+    expect(svg.querySelector('.bones-scene-bell')).not.toBeNull();
+    expect(house.querySelectorAll('path, rect').length).toBeGreaterThanOrEqual(5); // wall, roof, tower, bell, window, door
+  });
+
+  it('uses tokens only, no literal colour', () => {
+    const literal = /#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(|\b(white|black|red|green|blue|gray|grey)\b/;
+    const filled = [...svg.querySelectorAll('*')].filter((e) => e.getAttribute('style') !== null);
+    expect(filled.length).toBeGreaterThanOrEqual(5);
+    for (const e of filled) {
+      expect(e.getAttribute('style')).not.toMatch(literal);
+      expect(e.getAttribute('style')).toContain('var(--bones-');
+    }
   });
 });

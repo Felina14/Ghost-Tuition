@@ -12,6 +12,10 @@ describe('doorArt (screens-look P27, Req 3.5, 3.11 to 3.13)', () => {
     expect(board.querySelectorAll('.bones-door-counter--tick').length).toBe(3);
     const road = doorArt(document, 'road', 'spark');
     expect(road.querySelector('.bones-door-sticker')).not.toBeNull();
+    expect(road.querySelectorAll('.bones-door-lane')).toHaveLength(2); // two dashed dividers: three lanes (fix A2)
+    for (const lane of road.querySelectorAll('.bones-door-lane')) expect(lane.getAttribute('stroke-dasharray') ?? lane.getAttribute('style') ?? '').toMatch(/\d|dash/);
+    const edge = road.querySelector('.bones-door-sticker > :first-child') as SVGElement; // the sticker's white edge, drawn under the ghost
+    expect(edge.getAttribute('style')).toMatch(/stroke: var\(--bones-bone\)/);
     const plain = doorArt(document, undefined, 'spark');
     expect(plain.classList.contains('bones-door-art--icon')).toBe(true);
   });

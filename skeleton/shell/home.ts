@@ -13,7 +13,7 @@ import { infoSheet } from '../ui/components/infoSheet';
 import { motionBarControl } from '../ui/components/motionToggle';
 import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
 import { DEFAULT_ICON, type IconId } from '../ui/icons';
-import { sceneSvg } from '../ui/scene';
+import { sceneSvg, schoolhouseSvg } from '../ui/scene';
 import type { AppFailure, Registry } from './registry';
 
 /** The one disclaimer line of the Hub. In the info sheet the About link opens (screens-look Req 3.14), never on the screen. */
@@ -145,9 +145,12 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     const door = el(doc, 'a', undefined, 'bones-door');
     door.href = `#/${app.route}`;
     door.dataset['app'] = app.id;
+    // A door: an arched wooden frame, the doorway inside it with the App's little picture and a warm light at its edges, and the name on a plaque.
+    const inside = el(doc, 'span', undefined, 'bones-door-inside');
     const pic = el(doc, 'span', undefined, 'bones-door-pic');
     pic.append(doorArt(doc, app.doorArt, app.icon));
-    door.append(pic, el(doc, 'span', app.title, 'bones-door-title'));
+    inside.append(pic);
+    door.append(inside, el(doc, 'span', app.title, 'bones-door-title bones-door-plaque'));
     // One click or Enter opens it. The link goes to the route either way; the handler lets the Shell open the App without a page reload.
     door.addEventListener('click', (e) => {
       e.preventDefault();
@@ -157,7 +160,11 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     grid.append(li);
     doorEls.push(li);
   }
-  main.append(title, line, teacher, doorsTitle, grid);
+  // The crooked schoolhouse of the night scene, placed by the layout where nothing else is, so it is always whole and never behind Bones.
+  const school = el(doc, 'div', undefined, 'bones-hub-school');
+  school.setAttribute('aria-hidden', 'true');
+  school.append(schoolhouseSvg(doc));
+  main.append(title, line, school, teacher, doorsTitle, grid);
 
   // The one disclaimer lives in the info sheet, opened by a small About link in the corner (Look bar).
   const sheet = infoSheet(doc, { title: ABOUT_TITLE, sections: [{ heading: PRODUCT_NAME, body: [model.notice] }] });
@@ -199,6 +206,8 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     place(title, layout.title);
     place(line, layout.line);
     place(teacher, layout.teacher);
+    school.hidden = layout.school === null;
+    if (layout.school) place(school, layout.school);
     doorEls.forEach((d, i) => {
       const r = layout.doors[i];
       if (r) place(d, r);

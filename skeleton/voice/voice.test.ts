@@ -51,11 +51,13 @@ const audioMsg: RelayMessage = { v: 1, type: 'audio', id: 'x', utteranceId: 'u',
 
 describe('captionFor', () => {
   it('builds text from the event fields for all four types', () => {
-    expect(captionFor({ type: 'lesson-start', coach: 'bones', lessonId: 'demo', item: 'hello' })).toContain('hello');
+    // screens-look review: an Item id is never shown, and a mistake is one message, the hint, with no part label.
+    expect(captionFor({ type: 'lesson-start', coach: 'bones', lessonId: 'demo', item: 'hello' })).toBe("Welcome! Let's practise.");
     const m = captionFor(mistake);
-    for (const part of ['Left hand', 'move to chin', 'chin', 'cheek']) expect(m).toContain(part);
-    expect(captionFor({ type: 'success', coach: 'bones', item: 'hello', streak: 3 })).toContain('3 in a row');
-    expect(captionFor({ type: 'success', coach: 'bones', item: 'hello', streak: 1 })).not.toContain('in a row');
+    expect(m).toBe(`Almost. ${mistake.hint.endsWith('.') ? mistake.hint : `${mistake.hint}.`}`);
+    expect(m).not.toContain(`${mistake.bodyPart}:`);
+    expect(captionFor({ type: 'success', coach: 'bones', item: 'hello', streak: 3 })).toBe('Correct! 3 in a row.');
+    expect(captionFor({ type: 'success', coach: 'bones', item: 'hello', streak: 1 })).toBe('Correct! Nice work.');
     expect(captionFor({ type: 'question', coach: 'bones', item: 'hello', text: 'why?' })).toContain('"why?"');
   });
   it('is deterministic', () => {
@@ -431,5 +433,24 @@ describe('P28 voice output never affects judgement', () => {
       }
       expect(text).not.toMatch(/@aws-sdk|AWS_/);
     }
+  });
+});
+
+describe('sentence (screens-look review: no doubled full stop)', () => {
+  it('ends once, never with ".." and keeps "!", "?" and an ellipsis', async () => {
+    const { sentence } = await import('./captions');
+    expect(sentence('Try again')).toBe('Try again.');
+    expect(sentence('Try again.')).toBe('Try again.');
+    expect(sentence('Try again..')).toBe('Try again.');
+    expect(sentence('Well done!')).toBe('Well done!');
+    expect(sentence('Wait...')).toBe('Wait...');
+    expect(sentence('One.. two.')).toBe('One. two.');
+    expect(sentence('  ')).toBe('');
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom('a', 'b', ' ', '.', '!'), { maxLength: 30 }), (cs) => {
+        const out = sentence(cs.join(''));
+        expect(/(?<!\.)\.\.(?!\.)/.test(out), out).toBe(false);
+      }),
+    );
   });
 });

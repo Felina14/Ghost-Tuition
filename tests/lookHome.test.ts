@@ -99,7 +99,11 @@ describe('the Home screen: what it shows (P25, Req 3.2 to 3.6, 3.10, 3.14)', () 
     expect(root.querySelector('.bones-hub-line')?.textContent).toBe('Bones shows you. You try. The help fades.');
     const scene = root.querySelector('svg.bones-scene') as SVGElement;
     expect(scene.getAttribute('aria-hidden')).toBe('true');
-    for (const part of ['.bones-scene-moon', '.bones-scene-school', '.bones-scene-hill', '.bones-scene-fog']) expect(scene.querySelector(part), part).not.toBeNull();
+    for (const part of ['.bones-scene-moon', '.bones-scene-hill', '.bones-scene-fog']) expect(scene.querySelector(part), part).not.toBeNull();
+    const school = root.querySelector('.bones-hub-school') as HTMLElement;
+    expect(school.getAttribute('aria-hidden')).toBe('true');
+    expect(school.hidden).toBe(false);
+    expect(school.querySelector('svg.bones-scene-school .bones-scene-bell')).not.toBeNull();
     const teacher = root.querySelector('.bones-hub-teacher') as HTMLElement;
     expect(rectOf(teacher).h).toBe(LOOK_HOME_TEACHER_PX);
     expect(teacher.querySelector('svg [data-pose="wave"]')).not.toBeNull();
@@ -140,6 +144,15 @@ describe('the Home screen: what it shows (P25, Req 3.2 to 3.6, 3.10, 3.14)', () 
     expect(root.querySelector('canvas')).toBeNull(); // no game canvas on the Hub
   });
 
+  it('makes each entry a door: a doorway inside the frame and the name on a plaque (fix A1)', () => {
+    const { root } = hub();
+    for (const d of root.querySelectorAll('a.bones-door')) {
+      expect(d.children[0]?.classList.contains('bones-door-inside')).toBe(true);
+      expect(d.querySelector('.bones-door-inside .bones-door-art')).not.toBeNull();
+      expect(d.querySelector(':scope > .bones-door-plaque')?.textContent).toBe(accessibleName(d as HTMLElement));
+    }
+  });
+
   it('has one small About link in a corner that opens the info sheet with the one disclaimer (P30)', () => {
     const { root } = hub();
     const about = root.querySelector('.bones-hub-about') as HTMLButtonElement;
@@ -174,12 +187,31 @@ describe('the Home screen: words and scroll (P20, P22; Req 3.1, 3.8, 3.9)', () =
       fc.property(fc.integer({ min: 320, max: 1920 }), fc.integer({ min: 480, max: 1080 }), (w, h) => {
         const l = hubLayout(w, h);
         expect(l.scrolls).toBe(false);
-        const parts = [l.title, l.line, l.teacher, l.about, ...l.doors];
+        const parts = [l.title, l.line, l.teacher, l.about, ...l.doors, ...(l.school ? [l.school] : [])];
         const overlap = (a: typeof l.title, b: typeof l.title): boolean => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y);
         for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(overlap(parts[i] as typeof l.title, parts[j] as typeof l.title), `${w}x${h} ${i}/${j}`).toBe(false);
         for (const d of l.doors) expect(Math.min(d.w, d.h)).toBeGreaterThanOrEqual(44);
       }),
     );
+  });
+
+  for (const size of [LAPTOP, { w: 1485, h: 812 }]) {
+    it(`at ${size.w}x${size.h} the crooked schoolhouse is whole on screen, left of Bones, and behind nothing (fix A3)`, () => {
+      const l = hubLayout(size.w, size.h);
+      const s = l.school;
+      expect(s).not.toBeNull();
+      if (!s) return;
+      expect(s.x).toBeGreaterThanOrEqual(0);
+      expect(s.y).toBeGreaterThan(l.line.y + l.line.h);
+      expect(s.x + s.w).toBeLessThanOrEqual(l.teacher.x); // never behind Bones
+      expect(s.y + s.h).toBeLessThanOrEqual(size.h);
+      expect(s.h).toBeGreaterThanOrEqual(120); // big enough to read as a house
+    });
+  }
+
+  it('on a phone there is no room for the schoolhouse, so it is hidden', () => {
+    expect(hubLayout(PHONE.w, PHONE.h).school).toBeNull();
+    expect((hub(PHONE).root.querySelector('.bones-hub-school') as HTMLElement).hidden).toBe(true);
   });
 
   it('the stylesheet makes the Hub one screen with overflow hidden', () => {
@@ -198,6 +230,21 @@ describe('hover and focus, and reduced motion (P28, P16; Req 3.6, 3.11, 3.12, 3.
     expect(lift).toMatch(/box-shadow:[^;]*glow/);
     expect(/\}\s*\.bones-door:focus-visible \{([^}]*)\}/.exec(css)?.[1]).toMatch(/outline: var\(--bones-focus-width\)/);
     expect(css).not.toMatch(/outline:\s*none/);
+  });
+
+  it('a door is an arched wooden frame with warm light, not a bordered panel (fix A1)', () => {
+    const door = /\}\s*\.bones-door \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(door).toContain('border-radius: var(--bones-radius-arch)');
+    expect(door).toMatch(/background: linear-gradient\([^;]*--bones-wood-dark[^;]*--bones-wood-light/);
+    expect(door).toContain('box-shadow: var(--bones-glow-warm)');
+    expect(door).not.toMatch(/(^|\s)border:/);
+    expect(door).not.toContain('--bones-surface');
+    const inside = /\.bones-door-inside \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(inside).toContain('border-radius: var(--bones-radius-arch)');
+    expect(inside).toContain('background: var(--bones-bg)');
+    expect(/\.bones-door-plaque \{([^}]*)\}/.exec(css)?.[1]).toContain('background: var(--bones-brass)');
+    const lift = /\.bones-door:hover,\s*\.bones-door:focus-visible \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(lift).toContain('var(--bones-glow-warm-strong)');
   });
 
   it('the lift has no transition and the pictures do not move unless motion is allowed: every transition and animation is behind the gate', () => {

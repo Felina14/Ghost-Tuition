@@ -3,7 +3,7 @@ import { ambientLayer, type FrameHost } from '../ambient/layer';
 import { createMotionStore } from '../ambient/motion';
 import { leanLayout } from '../stage/leanLayout';
 import { leanFrame, type LeanFrame } from '../ui/components/leanFrame';
-import { sceneSvg } from '../ui/scene';
+import { sceneSvg, schoolhouseSvg } from '../ui/scene';
 import { iconSvg } from '../ui/icons';
 import { FOOTER_LINE } from './home';
 import { calibrationChecklist } from '../ui/components/checklist';
@@ -389,13 +389,20 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
     li.style.height = '300px';
     const door = h(doc, 'a', 'bones-door');
     (door as HTMLAnchorElement).href = '#/styleguide';
+    const inside = h(doc, 'span', 'bones-door-inside');
     const pic = h(doc, 'span', 'bones-door-pic');
     pic.append(doorArt(doc, art, 'star'));
-    door.append(pic, h(doc, 'span', 'bones-door-title', title));
+    inside.append(pic);
+    door.append(inside, h(doc, 'span', 'bones-door-title bones-door-plaque', title));
     li.append(door);
     doors.append(li);
   }
-  hubInner.append(doors);
+  const school = h(doc, 'div', 'bones-sg-school');
+  school.setAttribute('aria-hidden', 'true');
+  school.style.width = '120px';
+  school.style.height = '130px';
+  school.append(schoolhouseSvg(doc));
+  hubInner.append(school, doors);
   hub.append(hubInner);
   add('Hub scene and doors').append(hub);
 
