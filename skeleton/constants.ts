@@ -749,7 +749,7 @@ export const HOME_SHOOTING_STAR_GAP_MS = 20_000;
 export const HOME_FOG_PERIOD_MS = AMBIENT_FOG_PERIOD_MS;
 /** Fireflies on the Home. The brief: a few. */
 export const HOME_FIREFLIES = 5;
-/** Most fireflies at once (Req 1.5). */
+/** Most fireflies at once, from Req 1.5: more would crowd the ground and cost frames. */
 export const HOME_FIREFLIES_MAX = 6;
 /** Gap between bats crossing the moon, in ms. The brief: every 20 seconds or so. Reuses the existing bat gap. */
 export const HOME_BAT_GAP_MS = AMBIENT_BAT_MIN_GAP_MS;
@@ -757,7 +757,7 @@ export const HOME_BAT_GAP_MS = AMBIENT_BAT_MIN_GAP_MS;
 export const HOME_WINDOW_FLICKER_MS = 700;
 /** Glowing pumpkins on the ground. The brief: three or four. */
 export const HOME_PUMPKINS = 4;
-/** Gravestones. The brief: two. */
+/** Gravestones on the ground. The brief says exactly two, so the test counts two. */
 export const HOME_GRAVESTONES = 2;
 /** Distance in px within which Bones waves at the pointer (Req 3.3). A round value about the size of Bones. */
 export const HOME_WAVE_RANGE_PX = 160;
@@ -777,7 +777,7 @@ export const HOME_GHOST_FLEE_RANGE_PX = 120;
 export const HOME_GHOST_FLEE_SPEED_PX_S = 90;
 /** Fewest ghosts at rest (Req 4.4; theme.md). */
 export const HOME_GHOSTS_MIN = 2;
-/** Most ghosts at rest (Req 4.4). */
+/** Most ghosts at rest (Req 4.4; theme.md): four is still calm and keeps room for the doors. */
 export const HOME_GHOSTS_MAX = 4;
 /** Length of the pop puff in ms. Short, one beat, no flashing. */
 export const HOME_GHOST_POP_MS = 400;
@@ -805,9 +805,9 @@ export const HOME_WALK_IN_MS = 500;
 export const HOME_WALK_IN_SCALE = 2.2;
 /** Length of the arrival in ms. The brief: about 1.5 seconds. */
 export const HOME_ARRIVAL_MS = 1500;
-/** Shortest arrival in ms (Req 6.2). */
+/** Shortest arrival in ms (Req 6.2): under this the letters would drop too fast to read. */
 export const HOME_ARRIVAL_MIN_MS = 1200;
-/** Longest arrival in ms (Req 6.2). */
+/** Longest arrival in ms (Req 6.2): over this a returning visitor waits too long to poke. */
 export const HOME_ARRIVAL_MAX_MS = 1800;
 /** The sessionStorage key that marks the arrival as seen, so it runs once per visit. */
 export const HOME_ARRIVAL_STORAGE_KEY = 'ghost-tuition.arrived';
@@ -823,7 +823,7 @@ export const HOME_FPS_FLOOR = AMBIENT_FPS_TARGET;
 export const HOME_FPS_WINDOW_MS = 2000;
 /** Largest glow blur in px (theme.md; Req 11.4). */
 export const HOME_GLOW_BLUR_MAX_PX = 12;
-/** Most bats at once (Req 11.4). */
+/** Most bats at once (Req 11.4): one bat crossing the moon at a time keeps the sky calm. */
 export const HOME_BAT_MAX = 1;
 /** Smallest hit area in px of a Home control (accessibility.md; theme.md). */
 export const HOME_HIT_MIN_PX = 44;

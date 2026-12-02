@@ -252,6 +252,11 @@
   white-space: nowrap;
 }
 
+/* About sits over the ground, where a pumpkin can be behind it on a phone: a soft dark fill keeps its word clear (no panel: it is the button's own back). */
+.bones-hub > .bones-hub-about {
+  background: color-mix(in srgb, var(--bones-bg) 85%, transparent);
+}
+
 /* The Motion and sound toggles, at the top right. They follow the main part in the document so the Tab order is right; the screen shows them in the bar. */
 .bones-hub-controls {
   position: absolute;

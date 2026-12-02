@@ -177,18 +177,19 @@
     - _Requirements: 5.4_
 
 - [ ] 7. Final checks
-  - [ ] 7.1 No scroll and must-not-appear, as tests
+  - [x] 7.1 No scroll and must-not-appear, as tests
     - **P40:** `home.css` has `height: 100dvh` and `overflow: hidden` on the root and no oversized fixed child; `hubLayout` reports `scrolls: false` and every rectangle inside the viewport at 1280x720, at 360x640 and (property) for random viewports from 320x480 to 1920x1080.
     - **P39 (final):** the must-not-appear scan passes at both viewports.
     - _Requirements: 12.2, 12.3, 12.4_
-  - [ ] 7.2 Boundary, scope and secrets
+  - [x] 7.2 Boundary, scope and secrets
     - **P42:** no file under `skeleton/` imports from `apps/`; no app name or app id in `skeleton/home/` (name scan); no judging file changed; `skeleton/index.ts` exports unchanged except the preview types and registration field; no credential pattern in any file.
     - _Requirements: 5.7, 12.2_
-  - [ ] 7.3 Run the whole suite and the type check
+  - [x] 7.3 Run the whole suite and the type check
     - **P43:** `npm test`, `tsc --noEmit` and `npm run stats` pass; the only changed existing tests are those named in 6.2. Confirm every constant has a rationale comment.
     - _Requirements: all_
   - [ ] 7.4 Full screen check at 1280x720 against the whole brief
     - Open the Hub and write, item by item for brief items 1 to 11, what the screen now shows, and confirm the must-not-appear list (paragraphs, cards, disclaimers, grey panels) and that nothing scrolls at 1280x720 and on a phone. If it differs from the brief, the task stays open. **(needs human)** if no browser can be opened.
+    - Seen in headless Chrome (`_planning/shots/home-alive-t7-laptop.png` at 1280x720, `home-alive-t7-phone.png` in a 360x640 frame), item by item: **(1) Depth:** the sky runs from violet at the top to near black; stars, the moon, far hills, the schoolhouse and tree, and the near ground and fog are five separate layers (the 24 px shift is tested; not seen with a real pointer); no shooting star or firefly glimpsed in a still frame. **(2) Art:** a moon with craters and a glow; a larger crooked schoolhouse with a bell tower, four lit windows and a door ajar; a bare twisted tree on the right; a leaning fence; four glowing pumpkins; two gravestones; the bat is only seen resting by the moon when still. **(3) Bones:** waving at rest, tricks and bubble seen in the task 3 screenshots. **(4) Ghosts:** two to three small ghosts, one pop and respawn seen in task 3. **(5) Doors:** two arched plank doors with iron hinges and a lantern each; open doors with the leaf swung back, warm light and the live previews seen in task 4. **(6) Arrival:** title letters dropping seen in task 5. **(7) Sound:** the toggle at the top right shows muted; nothing to see or hear. **(8) Pumpkins and bell:** glowing pumpkins, the bell tower in place; hover and ring seen in tests only. **(9) Motion off:** nothing to see in a still. **(10) Keyboard:** the focus ring on a door was seen in task 4. **(11) Performance:** not measured. **Must not appear:** no paragraph, card, disclaimer or grey panel on either screen. **Nothing scrolls:** at 1280x720 everything fits; at 360x640 both doors, Bones, the toggles and About fit with no scroll, and a pumpkin behind About was given a soft dark fill behind the button. Not seen: any moving part with a real pointer, any sound, and 60 fps, so a person must check them. **(needs human)**
     - _Requirements: 12.1, 12.3_
   - [ ] 7.5 Listen, look and measure on real hardware **(needs human)**
     - A person checks on a real laptop and a real phone: the art and motion look good, the creak, pop, rattle and bell sound right and are not annoying, 60 fps holds on a laptop, touch (first tap opens a door, second walks in) works, and Tab and the focus ring work with the real keyboard.
