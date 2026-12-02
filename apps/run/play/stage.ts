@@ -26,6 +26,8 @@ export interface RunStageDeps {
   readonly reducedMotion?: () => boolean;
   readonly raf?: (cb: (nowMs: number) => void) => number;
   readonly caf?: (handle: number) => void;
+  /** False keeps the key hint under the road for screen readers only (the keys are in the lesson's Tools tray and the overlays). Absent: shown. */
+  readonly hintVisible?: boolean;
 }
 
 export interface RunStage {
@@ -41,6 +43,8 @@ export interface RunStage {
   setLabel(text: string | null): void;
   /** Says something in the live region at once. */
   say(text: string): void;
+  /** Gives the road its exact size in CSS pixels (from `runStageLayout`). */
+  setSize(width: number, height: number): void;
   destroy(): void;
 }
 
@@ -73,6 +77,7 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
     hint: RUN_HINT,
     aspect: 16 / 10,
     maxWidth: 1120,
+    ...(deps.hintVisible === false ? { hintVisible: false } : {}),
     raf: deps.raf,
     caf: deps.caf,
     hooks: { ...(deps.onTap ? { onTap: deps.onTap } : {}) },
@@ -148,7 +153,10 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
         const dt = lastMs === null ? 0 : Math.max(0, (nowMs - lastMs) / 1000);
         // Ease towards the real lane (or snap when motion is reduced), never overshooting it.
         const gap = state.lane - visualLane;
-        visualLane = still || Math.abs(gap) <= VISUAL_LANE_RATE * dt ? state.lane : visualLane + Math.sign(gap) * VISUAL_LANE_RATE * dt;
+        // A still frame (the start or end overlay) or a new run (Bones's demo, then the player's run) shows the hero in its own lane at once,
+        // not leaning on from where the last run left it.
+        const fresh = phase !== 'running' || lastMs === null || nowMs - lastMs > 250 || (before === null && events.length === 0 && state.distance === 0);
+        visualLane = still || fresh || Math.abs(gap) <= VISUAL_LANE_RATE * dt ? state.lane : visualLane + Math.sign(gap) * VISUAL_LANE_RATE * dt;
         field.paint((s, w, h) => {
           const placed = fxAt(fx, nowMs, w, h, still);
           paintRun(s, w, h, state, assets, palette(), { effect, guide, visualLane, timeS: nowMs / 1000, reducedMotion: still, phase, sparks: placed.sparks, pops: placed.pops, hud: !demo, canRetry: opts.canRetry === true });
@@ -164,6 +172,9 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
     say(text) {
       live.offer([text]);
       live.flush();
+    },
+    setSize(width, height) {
+      field.setSize(width, height);
     },
     destroy() {
       field.destroy();

@@ -4,8 +4,8 @@
 export const LANES = 3;
 /** Lives at the start of a run. Fixed by the brief. */
 export const START_LIVES = 3;
-/** Starting speed of level 1, in road units per second. A row is visible for ROAD_DEPTH / 3.5 = 3.4 s and arrives every ROW_SPACING / 3.5 = 2.3 s, so a first-time player has time to see it and 2 s between rows. At 6 (the old value) a row came every 1.33 s and all 3 lives were lost in about 6 s. */
-export const SPEED_L1 = 3.5;
+/** Starting speed of level 1, in road units per second. Rows are ROW_SPACING / 3 = 2.7 s apart at the start (Felina's review asks for at least 2.5 s) and a row is in view for ROAD_DEPTH / 3 = 4 s, so a first-time player sees each row well before it arrives. At 6 (the first value) all 3 lives were lost in about 6 s; at 3.5 a life still went about 2 s after Start. */
+export const SPEED_L1 = 3;
 /** Starting speed of level 2: 1.3 times level 1, one clear step up. */
 export const SPEED_L2 = 4.5;
 /** Starting speed of level 3: the old slow value of 6, the first level that plays like the old game. */
@@ -41,7 +41,11 @@ export const CLEAN_MAX_HITS = 1;
 
 /** Seconds after a lost life in which a monster costs nothing. It is longer than the hit zone needs to pass the hero at MAX_SPEED (2 * HIT_Z / 14 = 0.07 s) and shorter than ROW_SPACING / MAX_SPEED = 0.57 s, so it never hides the next row's hit. */
 export const INVULNERABLE_S = 0.5;
-/** How long before a monster arrives the scripted first-time player reacts, in seconds. 0.8 s is a late reaction, slower than the 0.25 to 0.6 s of a typical player, so the pacing is tested against a slow first-time player. */
-export const FIRST_TIME_REACTION_S = 0.8;
+/** How long after a row appears the scripted first-time player moves, in seconds. From Felina's review: 700 ms, a slow but real reaction (a typical one is 250 to 600 ms), so the pacing is tested against a player who is not perfect. */
+export const FIRST_TIME_REACTION_S = 0.7;
 /** Seconds a first-time player must survive at level 1 (from the brief). Used by the pacing test. */
 export const MIN_FIRST_TIME_SURVIVAL_S = 30;
+/** Seconds of "Ready... Go" at the start of a run, with no rows at all. From Felina's review: she lost a life about 2 s after Start without touching anything. Three seconds is the classic count of a race start, long enough to find the keys. */
+export const READY_S = 3;
+/** Seconds after a row reaches the hero in which a lane change still counts (a grace window). From Felina's review: about half a second, so a move made as the row arrives is not a hit. It stays under ROW_SPACING / MAX_SPEED (0.57 s), so the window never reaches the next row. */
+export const GRACE_S = 0.5;

@@ -166,5 +166,13 @@ export const PRE_RUN_HINT = 'Press an arrow key or tap to start';
 export const CAUGHT_TITLE = 'Caught!';
 /** Title of the end overlay when the run was finished. From the brief. */
 export const MADE_IT_TITLE = 'You made it!';
-/** The third line of the end overlay after a run that did not pass, so the player knows how to go again (photo-run-polish Req 13: the generic Try again control is not drawn). Eight words keep the screen inside its word budget. */
-export const TRY_AGAIN_HINT = 'Tap or press an arrow key to try again';
+/** The third line of the end overlay, so the player knows how to go on (photo-run-polish Req 13: the generic Try again control is not drawn). The end overlay stays until a key or tap (Felina's review), then the next run is offered. Eight words keep the screen inside its word budget. */
+export const TRY_AGAIN_HINT = 'Press an arrow key or tap to play again';
+/** Share of the road, at the near end, where a monster is never drawn taller than the hero (Felina's review): at full size it covered the hero and you could not see yourself. 15% of the road is the last 1.8 road units, and the grace window behind the hero. */
+export const MONSTER_CAP_ROAD_FRACTION = 0.15;
+/** The countdown words on the road during "Ready... Go" (READY_S): "Ready..." first, then "Go!" for the last second. */
+export const READY_WORD = 'Ready...';
+/** The last word of the countdown, shown for GO_SHOW_S seconds just before the first row comes. */
+export const GO_WORD = 'Go!';
+/** Seconds "Go!" shows at the end of the countdown: one, so "Ready..." has the first two seconds. */
+export const GO_SHOW_S = 1;

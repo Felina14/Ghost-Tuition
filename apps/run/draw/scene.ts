@@ -5,7 +5,7 @@ import { bandPositions, dashPositions } from './bands';
 import { withAlpha } from './color';
 import {
   BACKDROP_ALPHA, BAND_ALPHA, BAND_DEPTH_UNITS, DASH_LENGTH_UNITS, DIVIDER_ALPHA, DIVIDER_FAR_PX, DIVIDER_NEAR_PX, FADE_IN_FRACTION, HERO_BOB_HZ, HERO_BOB_PX, HERO_HEIGHT_FRACTION,
-  HERO_LEAN_DEG, INVULN_BLINK_ALPHA, INVULN_BLINK_HZ, INVULN_STEADY_ALPHA, MELT_END, MELT_START, MONSTER_HEIGHT_FRACTION, MONSTER_SWAY_DEG, MONSTER_SWAY_HZ, PARALLAX_PX,
+  HERO_LEAN_DEG, MONSTER_CAP_ROAD_FRACTION, INVULN_BLINK_ALPHA, INVULN_BLINK_HZ, INVULN_STEADY_ALPHA, MELT_END, MELT_START, MONSTER_HEIGHT_FRACTION, MONSTER_SWAY_DEG, MONSTER_SWAY_HZ, PARALLAX_PX,
   PHOTO_BAND_BELOW_HORIZON, ROAD_BELOW_BOTTOM, ROAD_EDGE_PX, ROAD_FAR_Z, SHADOW_ALPHA, SHADOW_RX_FRACTION, SHADOW_RY_RATIO, TREASURE_BOB_HZ, TREASURE_BOB_PX, TREASURE_GLOW_BLUR,
   TREASURE_HEIGHT_FRACTION,
 } from './constants';
@@ -20,6 +20,15 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 /** Opacity of a sticker at depth `z`: 0 at the far end of the road, 1 once it is FADE_IN_FRACTION of the road in. Pure. */
 export function fadeIn(z: number): number {
   return clamp((ROAD_DEPTH - z) / (FADE_IN_FRACTION * ROAD_DEPTH), 0, 1);
+}
+
+/**
+ * The drawn height of a monster at depth `z`: its share of the stage shrunk by depth, but within the last MONSTER_CAP_ROAD_FRACTION of the road
+ * (and while it passes the hero in the grace window) never taller than the hero, so the hero is always seen. Pure.
+ */
+export function monsterHeight(z: number, h: number): number {
+  const full = stickerHeight(z, h, MONSTER_HEIGHT_FRACTION);
+  return z <= MONSTER_CAP_ROAD_FRACTION * ROAD_DEPTH ? Math.min(full, stickerHeight(0, h, HERO_HEIGHT_FRACTION)) : full;
 }
 
 /** Layer 1: the night background over the whole stage. */
@@ -60,11 +69,15 @@ export function paintMelt(s: DrawSurface, w: number, h: number, p: Palette): voi
   s.fillRect(0, y1, w, h - y1);
 }
 
-/** Layer 4: the ground, from the horizon to the bottom. */
+/** Layer 4: the ground, from the horizon to the bottom, fading in at its top edge. */
 export function paintGround(s: DrawSurface, w: number, h: number, p: Palette): void {
   const top = horizonY(h);
+  // The ground fades in over the lower half of the melt (horizon to horizon + MELT_END), so the photo, the melt and the ground meet with no
+  // hard line at the horizon (Felina's review).
+  const solid = Math.min(1, (MELT_END * h) / Math.max(1, h - top));
   const g = s.createLinearGradient(0, top, 0, h);
-  g.addColorStop(0, p.groundFar);
+  g.addColorStop(0, withAlpha(p.groundFar, 0));
+  g.addColorStop(solid, p.groundFar);
   g.addColorStop(1, p.groundNear);
   s.fillStyle = g;
   s.fillRect(0, top, w, h - top);
@@ -204,7 +217,7 @@ export function paintRows(s: DrawSurface, w: number, h: number, rows: readonly R
       paintStanding(s, img, p, {
         x: xAhead(i - 1, row.z, w),
         footY: yAhead(row.z, h),
-        height: stickerHeight(row.z, h, isTreasure ? TREASURE_HEIGHT_FRACTION : MONSTER_HEIGHT_FRACTION),
+        height: isTreasure ? stickerHeight(row.z, h, TREASURE_HEIGHT_FRACTION) : monsterHeight(row.z, h),
         alpha: fadeIn(row.z),
         rotateDeg: still || isTreasure ? 0 : MONSTER_SWAY_DEG * Math.sin(TAU * MONSTER_SWAY_HZ * phase),
         lift: still || !isTreasure ? 0 : TREASURE_BOB_PX * scale * (0.5 + 0.5 * Math.sin(TAU * TREASURE_BOB_HZ * phase)),

@@ -2,13 +2,13 @@ import fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BACKDROP_ALPHA, HERO_HEIGHT_FRACTION, MONSTER_HEIGHT_FRACTION, PHOTO_BAND_BELOW_HORIZON, ROAD_BELOW_BOTTOM, SHADOW_ALPHA, TREASURE_HEIGHT_FRACTION } from '../draw/constants';
+import { BACKDROP_ALPHA, HERO_HEIGHT_FRACTION, MONSTER_CAP_ROAD_FRACTION, MONSTER_HEIGHT_FRACTION, PHOTO_BAND_BELOW_HORIZON, ROAD_BELOW_BOTTOM, SHADOW_ALPHA, TREASURE_HEIGHT_FRACTION } from '../draw/constants';
 import { paintRun } from '../draw/render';
 import type { RunAssets, RunView } from '../draw/render';
 import { NO_EFFECT } from '../draw/effects';
-import { fadeIn } from '../draw/scene';
+import { fadeIn, monsterHeight } from '../draw/scene';
 import { horizonY, laneX, projectY, stickerHeight } from '../draw/road';
-import { ROAD_DEPTH } from '../game/constants';
+import { READY_S, ROAD_DEPTH } from '../game/constants';
 import { newRun } from '../game/step';
 import type { Row, RunState } from '../game/types';
 import { bmp, recorder } from './recorder';
@@ -17,7 +17,7 @@ import type { Call, FakeGradient } from './recorder';
 const assets = (photo: ImageBitmap | null = bmp(800, 600)): RunAssets => ({ photo, hero: bmp(100, 200), monster: bmp(150, 100), treasure: bmp(60, 60) });
 const palette = { bg: '#0d0b1e', line: 'LINE', flash: 'FLASH', arrow: 'ARROW', edge: 'EDGE', shadow: 'SHADOW', groundFar: 'GF', groundNear: 'GN', roadFar: 'RF', roadNear: 'RN', danger: 'DANGER', hudOutline: 'OUTLINE' };
 const view = (over: Partial<RunView> = {}): RunView => ({ effect: NO_EFFECT, guide: 'none', visualLane: 0, timeS: 0, reducedMotion: false, phase: 'running', sparks: [], pops: [], hud: false, ...over });
-const withRows = (rows: readonly Row[], lane: -1 | 0 | 1 = 0, over: Partial<RunState> = {}): RunState => ({ ...newRun(1, 'L1'), rows, lane, ...over });
+const withRows = (rows: readonly Row[], lane: -1 | 0 | 1 = 0, over: Partial<RunState> = {}): RunState => ({ ...newRun(1, 'L1'), elapsed: READY_S, rows, lane, ...over });
 const W = 640;
 const H = 400;
 const indexOf = (calls: Call[], pred: (c: Call) => boolean, from = 0): number => calls.findIndex((c, i) => i >= from && pred(c));
@@ -118,9 +118,53 @@ describe('paintRun layer order (T12, T13, Req 5)', () => {
     const { surface, calls } = recorder();
     paintRun(surface, W, H, withRows([{ id: 0, z: 0, cells: ['monster', 'empty', 'treasure'] }]), a, palette, view({ reducedMotion: true }));
     const high = (img: ImageBitmap): number => (calls.find((c) => c.name === 'drawImage' && c.args[0] === img) as Call).args[4] as number;
-    expect(high(a.monster)).toBeCloseTo(0.42 * H, 9);
+    // At the player line the monster is capped at the hero's height (see the next test); its share is 0.42 of the stage before the cap.
+    expect(stickerHeight(0, H, MONSTER_HEIGHT_FRACTION)).toBeCloseTo(0.42 * H, 9);
+    expect(high(a.monster)).toBeCloseTo(0.38 * H, 9);
     expect(high(a.hero)).toBeCloseTo(0.38 * H, 9);
     expect(high(a.treasure)).toBeCloseTo(0.2 * H, 9);
+  });
+
+  it('never draws a monster taller than the hero within the last 15% of the road, so the hero is always seen (Felina\'s review)', () => {
+    const hero = stickerHeight(0, H, HERO_HEIGHT_FRACTION);
+    fc.assert(
+      fc.property(fc.double({ min: -3, max: ROAD_DEPTH, noNaN: true }), (z) => {
+        const m = monsterHeight(z, H);
+        if (z <= MONSTER_CAP_ROAD_FRACTION * ROAD_DEPTH) expect(m).toBeLessThanOrEqual(hero + 1e-9);
+        else expect(m).toBeCloseTo(stickerHeight(z, H, MONSTER_HEIGHT_FRACTION), 9);
+      }),
+    );
+    // And as drawn: a monster in the grace window behind the hero (z below 0) is the hero's height at most.
+    const a = assets(null);
+    const { surface, calls } = recorder();
+    paintRun(surface, W, H, withRows([{ id: 0, z: -0.8, cells: ['empty', 'monster', 'empty'] }]), a, palette, view({ reducedMotion: true }));
+    expect((calls.find((c) => c.name === 'drawImage' && c.args[0] === a.monster) as Call).args[4] as number).toBeLessThanOrEqual(hero + 1e-9);
+    // The hero is drawn after (on top of) the monster.
+    const order = calls.filter((c) => c.name === 'drawImage').map((c) => c.args[0]);
+    expect(order.indexOf(a.hero)).toBeGreaterThan(order.indexOf(a.monster));
+  });
+
+  it('fades the ground in from the horizon, so the photo meets the ground with no hard line', () => {
+    const { surface, calls } = recorder();
+    paintRun(surface, W, H, withRows([]), assets(), { ...palette, groundFar: '#101a3a' }, view());
+    const ground = calls.filter((c) => c.name === 'createLinearGradient')[1] as Call;
+    expect(ground.args[1]).toBeCloseTo(horizonY(H), 9);
+    const g = calls.slice(calls.indexOf(ground)).find((c) => c.name === 'fillRect')?.fill as FakeGradient;
+    expect(g.stops[0]?.[0]).toBe(0);
+    expect(g.stops[0]?.[1]).toBe('rgb(16 26 58 / 0)');
+    expect(g.stops[1]?.[1]).toBe('#101a3a');
+    // The melt is solid at horizon + 8%, where the ground is solid too.
+    expect((g.stops[1]?.[0] as number) * (H - horizonY(H))).toBeCloseTo(0.08 * H, 6);
+  });
+
+  it('draws the lane dividers in white at alpha 0.55, thicker near the player', () => {
+    const { surface, calls } = recorder();
+    paintRun(surface, W, H, withRows([]), assets(null), palette, view({ reducedMotion: true }));
+    const dashes = calls.filter((c) => c.name === 'stroke' && c.stroke === 'LINE');
+    expect(dashes.length).toBeGreaterThan(8);
+    for (const d of dashes) expect(d.alpha).toBe(0.55);
+    const widths = dashes.map((d) => d.width);
+    expect(Math.max(...widths)).toBeGreaterThan(Math.min(...widths) * 2);
   });
 
   it('keeps each sticker\'s shape, stands it on the road at its lane and depth, and draws rows far to near', () => {

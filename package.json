@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && npm --prefix server run typecheck && node scripts/check-boundaries.mjs && vite build",
     "test": "vitest run",
     "stats": "node scripts/stats.mjs",
+    "smoke:run": "node scripts/smoke-run.mjs",
     "check-boundaries": "node scripts/check-boundaries.mjs",
     "postinstall": "npm --prefix server install --no-audit --no-fund",
     "test:server": "npm --prefix server test",

@@ -1,9 +1,9 @@
 import type { DrawSurface } from '../../../skeleton/index';
-import { MAX_SPEED, START_LIVES } from '../game/constants';
+import { MAX_SPEED, READY_S, START_LIVES } from '../game/constants';
 import type { RunState } from '../game/types';
 import {
   CAUGHT_TITLE, HEART_GAP_PX, HEART_PX, HUD_FONT_PX, HUD_MARGIN_PX, HUD_OUTLINE_PX, MADE_IT_TITLE, OVERLAY_ALPHA, OVERLAY_TITLE_PX, POP_FONT_PX, PRE_RUN_HINT, PRE_RUN_TITLE,
-  SPARK_RADIUS_PX, SPEED_BAR_H, SPEED_BAR_W, TRY_AGAIN_HINT,
+  SPARK_RADIUS_PX, SPEED_BAR_H, SPEED_BAR_W, TRY_AGAIN_HINT, GO_SHOW_S, GO_WORD, READY_WORD,
 } from './constants';
 import type { OverlayPhase, Palette, RunView } from './types';
 
@@ -86,10 +86,27 @@ export function overlayLines(phase: OverlayPhase, state: RunState, canRetry = fa
   return [];
 }
 
-/** The dim overlay with its title and second line, before the run and after it. Nothing during the run. */
+/** The countdown word during "Ready... Go" at the start of a run, or null once rows can come. Pure. */
+export function countdownWord(state: RunState): string | null {
+  if (state.status !== 'running' || state.elapsed >= READY_S) return null;
+  return state.elapsed >= READY_S - GO_SHOW_S ? GO_WORD : READY_WORD;
+}
+
+/** The dim overlay with its title and second line, before the run and after it. During the run only the countdown word, with no dim. */
 export function paintOverlay(s: DrawSurface, w: number, h: number, state: RunState, p: Palette, phase: OverlayPhase, canRetry = false): void {
   const lines = overlayLines(phase, state, canRetry);
-  if (lines.length === 0) return;
+  if (lines.length === 0) {
+    const word = phase === 'running' ? countdownWord(state) : null;
+    if (word === null) return;
+    s.save();
+    s.globalAlpha = 1;
+    s.textAlign = 'center';
+    s.textBaseline = 'middle';
+    s.font = font(OVERLAY_TITLE_PX, p);
+    outlinedText(s, word, w / 2, h * 0.3, p);
+    s.restore();
+    return;
+  }
   s.save();
   s.globalAlpha = OVERLAY_ALPHA;
   s.fillStyle = p.bg;

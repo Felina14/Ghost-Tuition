@@ -4,10 +4,10 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CAUGHT_TITLE, HUD_FONT_PX, HUD_OUTLINE_PX, MADE_IT_TITLE, MAX_POPS, OUCH_TEXT, OVERLAY_ALPHA, POP_MS, POP_RISE_PX, PRE_RUN_HINT, PRE_RUN_TITLE, SPARK_COUNT, SPARK_MS } from '../draw/constants';
 import { NO_EFFECT } from '../draw/effects';
-import { heartStates, overlayLines, paintHud, paintOverlay } from '../draw/hud';
+import { countdownWord, heartStates, overlayLines, paintHud, paintOverlay } from '../draw/hud';
 import { paintRun } from '../draw/render';
 import type { OverlayPhase, RunAssets, RunView } from '../draw/render';
-import { START_LIVES } from '../game/constants';
+import { READY_S, START_LIVES } from '../game/constants';
 import { newRun } from '../game/step';
 import type { Row, RunState } from '../game/types';
 import { addFx, fxAt, popText, pruneFx, spawnGrab, spawnHit } from '../play/pops';
@@ -19,7 +19,7 @@ const assets: RunAssets = { photo: bmp(800, 500), hero: bmp(100, 200), monster: 
 const view = (over: Partial<RunView> = {}): RunView => ({ effect: NO_EFFECT, guide: 'none', visualLane: 0, timeS: 0, reducedMotion: false, phase: 'running', sparks: [], pops: [], hud: true, ...over });
 const W = 1120;
 const H = 700;
-const state = (over: Partial<RunState> = {}): RunState => ({ ...newRun(1, 'L1'), ...over });
+const state = (over: Partial<RunState> = {}): RunState => ({ ...newRun(1, 'L1'), elapsed: READY_S, ...over });
 
 describe('pop texts and sparks (T19, T20, Req 7.1 to 7.3)', () => {
   it('T19: says +10, or +10 x<streak> from a streak of 3', () => {
@@ -120,6 +120,20 @@ describe('heads-up display (T21, Req 7.4)', () => {
     const score = calls.findIndex((c) => c.name === 'fillText' && c.args[0] === 'Score: 0');
     const restoreAfterShake = calls.findIndex((c, i) => i > translate && c.name === 'restore' && calls.slice(translate, i).filter((x) => x.name === 'save').length === calls.slice(translate, i).filter((x) => x.name === 'restore').length);
     expect(score).toBeGreaterThan(restoreAfterShake);
+  });
+});
+
+describe('the "Ready... Go" countdown on the road', () => {
+  it('shows "Ready..." then "Go!" in the first READY_S seconds of a run, and nothing after', () => {
+    expect(countdownWord(state({ elapsed: 0 }))).toBe('Ready...');
+    expect(countdownWord(state({ elapsed: READY_S - 1.5 }))).toBe('Ready...');
+    expect(countdownWord(state({ elapsed: READY_S - 0.5 }))).toBe('Go!');
+    expect(countdownWord(state({ elapsed: READY_S }))).toBeNull();
+    const { surface, calls } = recorder();
+    paintOverlay(surface, W, H, state({ elapsed: 0.5 }), palette, 'running');
+    expect(calls.filter((c) => c.name === 'fillText').map((c) => c.args[0])).toEqual(['Ready...']);
+    // No dim layer during the countdown: the road stays in full view.
+    expect(calls.filter((c) => c.name === 'fillRect')).toHaveLength(0);
   });
 });
 

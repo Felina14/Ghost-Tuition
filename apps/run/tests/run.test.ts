@@ -115,11 +115,11 @@ describe('run screen (Req 4.1 to 4.3, 4.6, 4.10)', () => {
     expect(r.screen.state().lane).toBe(1);
   });
 
-  it('announces the first next row, and updates the header as the run goes on', () => {
+  it('announces the first next row once "Ready... Go" is over, and updates the header as the run goes on', () => {
     const r = rig();
-    r.frame(16, 2);
+    // No row before READY_S (3 s): 62 frames of 50 ms.
+    r.frame(50, 62);
     expect(r.root.querySelector('[aria-live="polite"]')?.textContent).toMatch(/^Next row:/);
-    r.frame(50, 30);
     expect(r.root.querySelector('.run-header')?.textContent).toMatch(/Score: [1-9]/);
   });
 

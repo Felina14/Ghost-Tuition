@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { FIRST_TIME_REACTION_S, HIT_Z, INVULNERABLE_S, MAX_SPEED, MAX_STEP_DT, MIN_FIRST_TIME_SURVIVAL_S, ROAD_DEPTH, ROW_SPACING, RUN_GOAL_ROWS } from '../game/constants';
+import { FIRST_TIME_REACTION_S, GRACE_S, READY_S, HIT_Z, INVULNERABLE_S, MAX_SPEED, MAX_STEP_DT, MIN_FIRST_TIME_SURVIVAL_S, ROAD_DEPTH, ROW_SPACING, RUN_GOAL_ROWS } from '../game/constants';
 import { RUN_LEVELS, baseSpeed } from '../game/levels';
 import { toSeed } from '../game/rng';
 import { spawnRow } from '../game/spawn';
@@ -45,7 +45,8 @@ describe('one monster costs one life (P1, Req 2.1, 2.3)', () => {
 /** A state with one row of the given cells about to reach the player. */
 function withRow(cells: readonly ['empty' | 'monster' | 'treasure', 'empty' | 'monster' | 'treasure', 'empty' | 'monster' | 'treasure'], invulnerableFor: number): RunState {
   const base = newRun(1, 'L1');
-  return { ...base, invulnerableFor, nextRowAt: 1e9, rows: [{ id: 0, z: HIT_Z + 0.001, cells }], rowsSpawned: 1 };
+  // Just before the end of its grace window, after "Ready... Go".
+  return { ...base, elapsed: READY_S, invulnerableFor, nextRowAt: 1e9, rows: [{ id: 0, z: HIT_Z - GRACE_S * base.speed + 0.001, cells }], rowsSpawned: 1 };
 }
 
 describe('invulnerability window (Req 2)', () => {
@@ -104,16 +105,20 @@ describe('level pacing (T5, T6, Req 1)', () => {
     }
   });
 
-  it('T5: a first-time player who reacts late survives 30 s at level 1, from five fixed seeds', () => {
+  it('T5: a first-time player who moves 700 ms after a row appears survives 30 s at level 1, from five fixed seeds', () => {
     const dt = 1 / 60;
     for (const seed of [1, 2, 3, 42, 2024]) {
       let s = newRun(seed, 'L1');
       let time = 0;
+      // When each row appeared, and the lane the player decided on for it (one decision per row, made FIRST_TIME_REACTION_S later).
+      const seen = new Map<number, number>();
       while (time < MIN_FIRST_TIME_SURVIVAL_S) {
+        for (const r of s.rows) if (!seen.has(r.id)) seen.set(r.id, time);
         let move = 0;
-        const row = [...s.rows].sort((a, b) => a.z - b.z).find((r) => r.cells[s.lane + 1] === 'monster');
-        if (row !== undefined && (row.z - HIT_Z) / s.speed <= FIRST_TIME_REACTION_S) {
-          const free = ([-1, 0, 1] as Lane[]).filter((l) => row.cells[l + 1] !== 'monster');
+        // The nearest row this player has had time to react to: move one lane a step towards a lane free of monsters in it.
+        const ready = [...s.rows].filter((r) => time - (seen.get(r.id) as number) >= FIRST_TIME_REACTION_S).sort((a, b) => a.z - b.z)[0];
+        if (ready !== undefined && ready.cells[s.lane + 1] === 'monster') {
+          const free = ([-1, 0, 1] as Lane[]).filter((l) => ready.cells[l + 1] !== 'monster');
           const target = free.sort((a, b) => Math.abs(a - s.lane) - Math.abs(b - s.lane))[0] as Lane;
           move = Math.sign(target - s.lane);
         }
@@ -121,8 +126,73 @@ describe('level pacing (T5, T6, Req 1)', () => {
         time += dt;
         expect(s.status).toBe('running');
       }
-      expect(s.lives).toBeGreaterThan(0);
+      expect(s.lives, `seed ${seed}`).toBe(3);
     }
+  });
+
+  it('"Ready... Go": no row at all for READY_S seconds, at every level, and a player who never moves loses no life in that time', () => {
+    for (const level of RUN_LEVELS) {
+      for (const seed of [1, 7, 99]) {
+        let s = newRun(seed, level);
+        for (let t = 0; t < READY_S - 1e-6; t += 0.05) {
+          const r = step(s, { lane: 0 }, 0.05);
+          s = r.state;
+          if (s.elapsed < READY_S) expect(s.rows).toHaveLength(0);
+          expect(s.lives).toBe(3);
+        }
+      }
+    }
+  });
+
+  it('a player who never moves at level 1 loses no life until the first row has come all the way down the road', () => {
+    for (const seed of [1, 2, 3, 42, 2024]) {
+      let s = newRun(seed, 'L1');
+      let t = 0;
+      while (t < READY_S + 3) {
+        s = step(s, { lane: 0 }, 0.05).state;
+        t += 0.05;
+        expect(s.lives).toBe(3);
+      }
+    }
+  });
+
+  it('the first row never has a monster in the hero\'s starting lane, at any level and seed', () => {
+    fc.assert(
+      fc.property(seedArb, levelArb, (seed, level) => {
+        const r = spawnRow(toSeed(seed), level, 0, ROAD_DEPTH);
+        expect(r.row.cells[1]).not.toBe('monster');
+        expect(newRun(seed, level).lane).toBe(0);
+      }),
+    );
+  });
+
+  it('rows are at least 2.5 s apart at the start of level 1', () => {
+    expect(ROW_SPACING / speedAt('L1', 0)).toBeGreaterThanOrEqual(2.5);
+    // The first rows of a run: the speed has hardly risen yet (it gains SPEED_GAIN_PER_UNIT per unit run).
+    expect(ROW_SPACING / speedAt('L1', 2 * ROW_SPACING)).toBeGreaterThanOrEqual(2.2);
+  });
+
+  it('grace window: a lane change made up to GRACE_S after the row reaches the hero still dodges it, and staying is still a hit', () => {
+    const atHero = (): RunState => ({ ...newRun(1, 'L1'), elapsed: READY_S, nextRowAt: 1e9, rows: [{ id: 5, z: HIT_Z, cells: ['empty', 'monster', 'empty'] }], rowsSpawned: 6 });
+    // Move at 0.4 s after arrival.
+    let s = atHero();
+    let lost = 0;
+    for (let t = 0; t < 1.5; t += 0.05) {
+      const r = step(s, { lane: Math.abs(t - 0.4) < 0.025 ? 1 : 0 }, 0.05);
+      lost += hitsIn(r.events);
+      s = r.state;
+    }
+    expect(lost).toBe(0);
+    // Stay put: one hit, and only after the grace window.
+    s = atHero();
+    let hitAt = -1;
+    for (let t = 0; t < 1.5 && hitAt < 0; t += 0.05) {
+      const r = step(s, { lane: 0 }, 0.05);
+      if (hitsIn(r.events) > 0) hitAt = t + 0.05;
+      s = r.state;
+    }
+    expect(hitAt).toBeGreaterThanOrEqual(GRACE_S - 0.051);
+    expect(hitAt).toBeLessThan(GRACE_S + 0.1);
   });
 
   it('P2: every spawned row keeps a safe lane at every level and speed', () => {

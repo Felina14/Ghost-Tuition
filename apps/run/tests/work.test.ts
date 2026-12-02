@@ -122,7 +122,8 @@ describe('work view: choose, tap, Play, demo, overlay, run (Req 5.1, 5.5; photo-
     r.frame(50, 20);
     expect(r.view.phase()).toBe('ready');
     expect(button(r, 'Show me')).toBeUndefined();
-    expect(button(r, 'Start the run')).toBeUndefined();
+    // The run's own button exists under the road but is not shown while the setup is: one primary at a time.
+    expect(button(r, 'Start the run')?.closest('[hidden]') ?? null).not.toBeNull();
   });
 
   it('Play starts Bones\'s opening stretch on the road, labelled "Bones shows you"', async () => {
@@ -230,9 +231,34 @@ describe('work view: it follows what the Interpreter commits', () => {
     expect(s.outcome).not.toBeNull();
     r.update({}, s);
     expect(r.view.phase()).toBe('done');
-    r.update({}, interpreter.resetGesture(s));
+    // The end overlay stays when the lesson gives a fresh attempt by itself, and through many frames, until the player moves on.
+    const fresh = interpreter.resetGesture(s);
+    r.update({}, fresh);
+    r.frame(50, 40);
+    expect(r.view.phase()).toBe('done');
+    expect(button(r, 'Play again')?.closest('[hidden]')).toBeNull();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     expect(r.view.phase()).toBe('overlay');
     expect(live(r)).toBe(READY_TEXT);
+    expect(button(r, 'Start the run')?.closest('[hidden]')).toBeNull();
+  });
+
+  it('(Felina 5) after a run that did not pass, the end overlay stays until a key or tap, which asks the lesson for a fresh attempt and then offers the next run', async () => {
+    const r = await running();
+    const s = withTicks(6000);
+    expect(s.outcome?.kind).toBe('failed');
+    r.update({}, s);
+    r.frame(50, 100);
+    r.update({}, s);
+    expect(r.view.phase()).toBe('done');
+    expect(live(r)).toMatch(/Caught!|You made it!/);
+    expect(live(r)).toContain('Press an arrow key or tap to play again');
+    expect(r.retries).toBe(0);
+    button(r, 'Play again').click();
+    expect(r.retries).toBe(1);
+    // The lesson answers with the fresh attempt: now the start overlay.
+    r.update({}, interpreter.resetGesture(s));
+    expect(r.view.phase()).toBe('overlay');
   });
 
   it('goes back to the overlay when a pause drops the run in progress (a new attempt), so nothing is lost silently', async () => {

@@ -11,6 +11,7 @@ import type { Call } from './recorder';
 import { messagesFor } from '../draw/live';
 import { horizonY, laneX } from '../draw/road';
 import { RUN_LEVELS, guideOf } from '../game/levels';
+import { READY_S } from '../game/constants';
 import { safeLane } from '../game/spawn';
 import { newRun } from '../game/step';
 import type { Cell, Row, RunLevel, RunState } from '../game/types';
@@ -20,7 +21,7 @@ const palette = { bg: '#0d0b1e', line: 'LINE', flash: 'FLASH', arrow: 'ARROW', e
 const view = (guide: GuideKind): RunView => ({ effect: NO_EFFECT, guide, visualLane: 0, timeS: 0, reducedMotion: true, phase: 'running', sparks: [], pops: [], hud: false });
 const W = 640;
 const H = 400;
-const stateWith = (rows: readonly Row[], level: RunLevel): RunState => ({ ...newRun(1, level), rows });
+const stateWith = (rows: readonly Row[], level: RunLevel): RunState => ({ ...newRun(1, level), elapsed: READY_S, rows });
 const cellArb = fc.constantFrom<Cell>('empty', 'monster', 'treasure');
 const rowArb = fc.tuple(cellArb, cellArb, cellArb).filter(([a, b, c]) => !(a === 'monster' && b === 'monster' && c === 'monster')).map(([a, b, c]): Row => ({ id: 0, z: 6, cells: [a, b, c] }));
 

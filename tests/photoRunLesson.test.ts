@@ -159,7 +159,7 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.itemLine()).toBe('Now practising: Run 1');
     // The generic Try again control is not drawn (minimalChrome, photo-run-polish Req 13); the end overlay says how to go again, and a key does it.
     expect(t.by('Try again')?.closest('[hidden]') ?? null).not.toBeNull();
-    expect(t.live()).toContain('Tap or press an arrow key to try again');
+    expect(t.live()).toContain('Press an arrow key or tap to play again');
     t.press('ArrowLeft');
     expect(t.last().outcome).toBeNull();
     expect(t.last().attempt).toBe(1);

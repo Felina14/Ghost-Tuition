@@ -1,4 +1,4 @@
-import { DEMO_ROWS } from './constants';
+import { DEMO_ROWS, READY_S } from './constants';
 import { rowsPassed } from './attempt';
 import { nextRowOfState, safeLane } from './spawn';
 import { newRun, step } from './step';
@@ -11,7 +11,8 @@ export function demoSeed(seed: number): number {
 
 /** A fresh demo run. It is a separate state: it never touches the player's run (Req 5.5). */
 export function newDemo(seed: number, level: RunLevel): RunState {
-  return newRun(demoSeed(seed), level);
+  // Bones needs no "Ready... Go": his stretch starts with rows at once.
+  return { ...newRun(demoSeed(seed), level), elapsed: READY_S };
 }
 
 /** What Bones does now: move one lane towards the safe lane of the next row (no move when already on it or when there is no row yet). Pure. */

@@ -76,5 +76,10 @@ export interface WorkHost {
 /** The App's own work area, drawn from what its Interpreter commits. Output only: it never decides a result. */
 export interface WorkView {
   update(state: WorkState): void;
+  /**
+   * The size of the room the lesson screen gives the work area, in CSS pixels, from the same pure layout the screen uses. Called when the
+   * view is mounted and on every resize, so the view can size its contents to fit without being clipped. Optional.
+   */
+  resize?(width: number, height: number): void;
   destroy(): void;
 }

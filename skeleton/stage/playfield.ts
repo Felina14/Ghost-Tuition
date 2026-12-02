@@ -34,8 +34,10 @@ export interface PlayfieldHooks {
 export interface PlayfieldOptions {
   /** The accessible name of the playfield. */
   readonly label: string;
-  /** Visible text that says which keys and taps work. */
+  /** Text that says which keys and taps work. It names the playfield for screen readers (`aria-describedby`). */
   readonly hint: string;
+  /** False keeps the hint for screen readers only, for a caller that says its keys elsewhere (for example in an info sheet or a tray). Absent: shown. */
+  readonly hintVisible?: boolean;
   readonly hooks: PlayfieldHooks;
   /** Width over height. Defaults to the camera-box fallback of 4:3. */
   readonly aspect?: number;
@@ -52,6 +54,11 @@ export interface PlayfieldOptions {
 
 export interface Playfield {
   readonly element: HTMLElement;
+  /**
+   * Gives the playfield an exact size in CSS pixels (the caller keeps the aspect). From then on its width and height no longer depend on the
+   * page's CSS, so a playfield inside a box whose height is unknown to CSS is never zero or clipped.
+   */
+  setSize(width: number, height: number): void;
   /** Clears the surface and runs `draw` with the width and height in CSS pixels. Does nothing when there is no drawing context. */
   paint(draw: (surface: DrawSurface, width: number, height: number) => void): void;
   /** A colour from the design tokens (`bone`, `accent-warm`, ...). Falls back to the text colour when the token is unset. */
@@ -77,6 +84,7 @@ const STYLE = `
 .playfield canvas{display:block;width:100%;height:auto}
 .playfield:focus-visible{outline:var(--bones-focus-width) solid var(--bones-focus-color);outline-offset:var(--bones-focus-offset)}
 .playfield-hint{max-width:var(--playfield-max);margin:var(--bones-space-2) auto 0;color:var(--bones-text-muted);font-size:1rem}
+.playfield-hint--sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 `;
 
 let nextId = 0;
@@ -106,7 +114,7 @@ export function createPlayfield(doc: Document, root: HTMLElement, options: Playf
   stage.setAttribute('role', 'group');
   stage.setAttribute('aria-label', options.label);
   const hint = doc.createElement('p');
-  hint.className = 'playfield-hint';
+  hint.className = options.hintVisible === false ? 'playfield-hint playfield-hint--sr' : 'playfield-hint';
   hint.id = `playfield-hint-${(nextId += 1)}`;
   hint.textContent = options.hint;
   stage.setAttribute('aria-describedby', hint.id);
@@ -146,14 +154,25 @@ export function createPlayfield(doc: Document, root: HTMLElement, options: Playf
     frame?.(dt, nowMs);
   };
   let frame: ((dtSeconds: number, nowMs: number) => void) | null = null;
+  let fixed: { readonly w: number; readonly h: number } | null = null;
 
   return {
     element: wrap,
+    setSize(width, height) {
+      if (!(width > 0) || !(height > 0)) return;
+      fixed = { w: Math.floor(width), h: Math.floor(height) };
+      wrap.style.setProperty('--playfield-max', `${fixed.w}px`);
+      stage.style.width = `${fixed.w}px`;
+      stage.style.height = `${fixed.h}px`;
+      canvas.style.width = `${fixed.w}px`;
+      canvas.style.height = `${fixed.h}px`;
+    },
     paint(draw) {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      const cssW = canvas.clientWidth || 640;
-      const cssH = Math.round(cssW / aspect);
+      // An exact size wins; otherwise the size the page laid out (jsdom reports 0, so 640 wide).
+      const cssW = fixed?.w ?? (canvas.clientWidth || 640);
+      const cssH = fixed?.h ?? Math.round(cssW / aspect);
       const dpr = Math.min(RENDER_MAX_DPR, doc.defaultView?.devicePixelRatio ?? 1);
       const pw = Math.round(cssW * dpr);
       const ph = Math.round(cssH * dpr);

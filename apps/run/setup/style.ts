@@ -35,4 +35,27 @@ export const SETUP_STYLE = `
 .run-setup .scene-desc{display:block;color:var(--bones-text-muted);font-size:.875rem;margin-top:var(--bones-space-2)}
 .run-setup h2{font-family:var(--bones-font-display,system-ui,sans-serif);font-size:1.25rem;margin:var(--bones-space-3) 0 var(--bones-space-2)}
 .run-setup .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Fitted into the lesson's work area (SetupScreen.layout): no panel, nothing cut, nothing scrolls on a wide room. */
+.run-setup.fit{box-sizing:border-box;height:var(--run-setup-h);max-width:none;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.run-setup.fit h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.run-setup.fit .bubble{background:none;border:0;box-shadow:none;border-radius:0;padding:0;margin:0 0 var(--bones-space-2);font-size:1.125rem;line-height:1.5}
+.run-setup.fit .choose h2{margin:0 0 var(--bones-space-2);font-size:1.125rem}
+.run-setup.fit .scenes{flex-wrap:nowrap;align-items:stretch;margin:0}
+.run-setup.fit .scenes li{flex:1 1 0;max-width:none;min-width:0}
+.run-setup.fit .scene-button img{height:var(--run-thumb-h);object-fit:cover}
+.run-setup.fit .tap-row{display:flex;gap:var(--bones-space-3);align-items:flex-start;flex:1 1 auto;min-height:0}
+.run-setup.fit .stage{flex:0 0 auto;width:auto;max-width:var(--run-photo-w);margin:0}
+.run-setup.fit .stage canvas{width:auto;max-width:var(--run-photo-w);max-height:var(--run-photo-h)}
+.run-setup.fit .tray{flex:0 0 var(--run-tray-w);width:var(--run-tray-w);flex-direction:column;flex-wrap:nowrap;gap:var(--bones-space-2);margin:0}
+.run-setup.fit .tray li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--bones-space-2);align-items:center;padding:var(--bones-space-2)}
+.run-setup.fit .tray li canvas{grid-row:span 3;height:64px;margin:0}
+.run-setup.fit .tray .tap-again{margin:var(--bones-space-1) 0 0}
+.run-setup.fit .tray li > p{margin:0}
+.run-setup.fit.compact{overflow-y:auto}
+.run-setup.fit.compact .scenes{flex-wrap:wrap}
+.run-setup.fit.compact .scenes li{flex:1 1 calc(50% - var(--bones-space-3))}
+.run-setup.fit.compact .scene-desc{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.run-setup.fit.compact .tap-row{flex-direction:column}
+.run-setup.fit.compact .tray{flex-direction:row;width:100%}
 `;

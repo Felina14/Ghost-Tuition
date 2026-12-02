@@ -3,6 +3,7 @@ import type { FallbackReason, StickerResult, StillImageButtons, StillImageChoice
 import { SAMPLE_SCENES, SCENE_HEIGHT, SCENE_WIDTH, sceneTaps } from '../scenes/index';
 import type { SampleScene } from '../scenes/index';
 import { SETUP_STYLE } from './style';
+import { setupLayout } from '../play/layout';
 import { addTap, arrowDirection, currentRole, isComplete, moveCrosshair, promptFor, redoPromptFor, replaceAt, roleLabel, ROLES, tapAgainLabel, tapFromClick, undoLast } from './steps';
 import type { Role } from './steps';
 
@@ -31,6 +32,8 @@ export interface SetupDeps {
    * enable its Play button only when all three are ready and nothing is pending.
    */
   readonly onProgress?: (progress: SetupProgress) => void;
+  /** False leaves out the setup's own Tools button and its Undo (the lesson has one Tools tray, and each sticker has "Tap again"). Absent: shown. */
+  readonly tools?: boolean;
 }
 
 export interface SetupProgress {
@@ -44,6 +47,8 @@ export interface SetupScreen {
   usePhoto(choice: StillImageChoice): void;
   /** Starts with a sample scene and cuts its three default taps one after the other. Resolves when that is finished or stopped. */
   useScene(scene: SampleScene): Promise<void>;
+  /** Fits the setup into a room of `width` by `height` CSS pixels (from `setupLayout`): nothing is cut and nothing scrolls on a wide room. */
+  layout(width: number, height: number): void;
   destroy(): void;
 }
 
@@ -95,6 +100,9 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
   let generation = 0;
   let cross: TapPoint = { x: 0.5, y: 0.5 };
   let destroyed = false;
+  /** The room the setup was last fitted into, so a new photo (with its own shape) is fitted again. */
+  let lastSize: { readonly w: number; readonly h: number } | null = null;
+  let relayout: () => void = () => undefined;
   /** The slot waiting for a new tap ("Tap again"), or null. The other slots stay exactly as they are. */
   let redo: number | null = null;
 
@@ -173,7 +181,10 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     }
   });
 
-  section.append(choose, stageHost, srPos, tray, toolsToggle, toolsPanel);
+  // The photo and its sticker tray side by side on a wide room (stacked on a narrow one).
+  const tapRow = el(doc, 'div', 'tap-row');
+  tapRow.append(stageHost, tray);
+  section.append(choose, tapRow, srPos, ...(deps.tools === false ? [] : [toolsToggle, toolsPanel]));
   root.replaceChildren(section);
 
   let stage: HTMLElement | null = null;
@@ -347,6 +358,7 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
       }
     });
     stageHost.replaceChildren(stage);
+    relayout();
     deps.onPicture?.();
     moveCross(cross);
     srPos.textContent = '';
@@ -401,9 +413,20 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
 
   refresh();
 
-  return {
+  const screen: SetupScreen = {
     usePhoto,
     useScene,
+    layout(width, height) {
+      lastSize = { w: width, h: height };
+      const l = setupLayout(width, height, photo && photo.height > 0 ? photo.width / photo.height : SCENE_WIDTH / SCENE_HEIGHT);
+      section.classList.add('fit');
+      section.classList.toggle('compact', l.compact);
+      section.style.setProperty('--run-setup-h', `${l.setupH}px`);
+      section.style.setProperty('--run-photo-w', `${l.photo.w}px`);
+      section.style.setProperty('--run-photo-h', `${l.photo.h}px`);
+      section.style.setProperty('--run-tray-w', `${l.trayW}px`);
+      section.style.setProperty('--run-thumb-h', `${l.thumbH}px`);
+    },
     destroy: () => {
       destroyed = true;
       generation++;
@@ -415,4 +438,8 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
       root.replaceChildren();
     },
   };
+  relayout = () => {
+    if (lastSize) screen.layout(lastSize.w, lastSize.h);
+  };
+  return screen;
 }

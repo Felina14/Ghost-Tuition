@@ -165,14 +165,14 @@
     - Own photo, three taps, Tap again, Play, demo, run, end. Report what the screen shows at each step at 1280x720 and on a phone viewport.
     - _Requirements: 12_
 
-- [ ] 9. Screen clean-up, docs and final checks
+- [x] 9. Screen clean-up, docs and final checks
   - [x] 9.1 Add `minimalChrome` to the manifest type, parser and printer, with the tests T35
     - A boolean; any other type returns an error naming `minimalChrome`; absent is fine; printer keeps a fixed key order.
     - _Requirements: 13.1, 13.7_
   - [x] 9.2 Hide the generic parts in `skeleton/shell/lessonScreen.ts` when `minimalChrome` is true, with the tests T36, T37, T38
     - Not rendered: the no-demonstration panel, the empty "No camera needed here" box, Retry, Undo, Redo, Ask Bones and Start (including a disabled Start). Kept: top bar, Tools tray toggle, Settings, info sheet, Motion and voice toggles, pause. T37 compares the rendered element list of one other manifest with a stored expectation (unchanged). T38 source scan: no app name or id for the setting in `/skeleton`. Set `"minimalChrome": true` in `apps/run/lesson.json`.
     - _Requirements: 13.2, 13.3, 13.4, 13.5, 13.8_
-  - [ ] 9.3 Make the playfield the first thing after the intro and add the layout tests T39 and T40
+  - [x] 9.3 Make the playfield the first thing after the intro and add the layout tests T39 and T40
     - At 1280x720 and 360x640: no removed item exists, the playfield is the first element after the top bar and covers at least 55% of the area, no scroll container, no horizontal overflow at 320 px, and the ambient keep-out rectangle is the playfield (existing helper). State in the test name that this checks structure, not pixels.
     - _Requirements: 13.6, 14.2, 14.3, 14.4, 14.7_
   - [x] 9.4 Update the README and the Photo Run info sheet text

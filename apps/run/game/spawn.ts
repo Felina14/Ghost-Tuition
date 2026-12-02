@@ -15,12 +15,14 @@ export function limitMonsters(cells: Cells): Cells {
 
 /**
  * Builds one row from the seeded generator. It places `monstersPerRow(level)` monsters in distinct lanes, then, with
- * probability TREASURE_CHANCE, a treasure in a lane that has no monster. It always draws the same number of values, so
+ * probability TREASURE_CHANCE, a treasure in a lane that has no monster. The first row (id 0) keeps the hero's starting lane, the middle, free of
+ * monsters. It always draws the same number of values, so
  * the generator state after a spawn does not depend on the outcome.
  */
 export function spawnRow(rngState: number, level: RunLevel, id: number, z: number): { readonly row: Row; readonly rngState: number } {
   const cells: Cell[] = ['empty', 'empty', 'empty'];
-  const free = [0, 1, 2];
+  // The first row never puts a monster in the middle lane, where the hero starts (Felina's review): monsters go only to the outer lanes.
+  const free = id === 0 ? [0, 2] : [0, 1, 2];
   let state = rngState;
   const take = (): number => {
     const d = nextDraw(state);
@@ -32,6 +34,8 @@ export function spawnRow(rngState: number, level: RunLevel, id: number, z: numbe
     const at = Math.min(free.length - 1, Math.floor(take() * free.length));
     cells[free.splice(at, 1)[0] as number] = 'monster';
   }
+  // A first row at the level with two monsters has filled both outer lanes; the middle lane is free again for a treasure.
+  if (id === 0 && free.length === 0) free.push(1);
   const wantTreasure = take() < TREASURE_CHANCE;
   const slot = Math.min(free.length - 1, Math.floor(take() * free.length));
   if (wantTreasure && free.length > 0) cells[free[slot] as number] = 'treasure';

@@ -232,13 +232,77 @@
   flex: 1 1 auto;
   min-height: 0;
   max-height: calc(100cqh - 120px);
-  /* A size container, so a playfield inside sizes itself to the room the work view really has and is never clipped. */
-  container-type: size;
 }
 
-/* A minimal lesson (manifest minimalChrome): the work area is the whole lesson, so it may use the whole slot. */
+/*
+ * A minimal lesson (manifest minimalChrome): the App's work area is the whole lesson. Wide, the work reaches down to the bottom margin and
+ * the action row is only the cell under Bones' column (leanLayout with minimal). The work slot is not a grey panel: the work area draws
+ * its own surface, and the lesson tells it its size (WorkView.resize) from leanLayout, so nothing depends on content heights.
+ */
+.bones-lean--minimal .bones-lean-work,
+.bones-lean--minimal .bones-lean-work > .bones-panel {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+.bones-lean--minimal .bones-lean-work > .bones-panel > .bones-panel-body {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Empty status lines take no room above the work, so the work area starts at the top of its slot and keeps all of it. */
+.bones-lean--minimal .bones-lean-work .bones-panel-body > p:empty,
+.bones-lean--minimal .bones-lean-work .bones-panel-body > .bones-calibration-host:empty {
+  display: none;
+}
+
+.bones-lean--minimal .bones-lean-work .bones-input-host,
+.bones-lean--minimal .bones-lean-work .bones-work-view {
+  margin: 0;
+  padding: 0;
+}
+
 .bones-lean--minimal .bones-lean-work .bones-work-view {
   max-height: none;
+  overflow: hidden;
+}
+
+/*
+ * The pause card, the tracking banner and a hint card sit over the top middle of the work, so they never push the work out of its slot and
+ * never cover the work area's own controls under it. Narrow enough to leave its top corners (where a game keeps its status) in view.
+ */
+.bones-lean--minimal .bones-lean-work .bones-status-dock {
+  position: absolute;
+  z-index: 3;
+  top: var(--bones-space-6);
+  left: 50%;
+  width: min(60%, 560px);
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 900px) {
+  .bones-lean--minimal {
+    padding-bottom: var(--bones-space-3);
+    grid-template-areas:
+      'bar bar'
+      'work teacher'
+      'work bubble'
+      'work camera'
+      'work tools';
+  }
+
+  .bones-lean--minimal .bones-lean-action {
+    grid-area: tools;
+    justify-self: start;
+  }
+
+  .bones-lean--minimal .bones-lean-tools {
+    justify-self: end;
+  }
 }
 
 .bones-lean-work .bones-work-view canvas {

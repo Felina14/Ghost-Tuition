@@ -13,6 +13,7 @@ import { mountSetup } from '../setup/screen';
 import type { SetupDeps, SetupResult } from '../setup/screen';
 import { RUN_THEME_CSS, RUN_TOKENS_CSS } from '../theme';
 import { canPlay, isSetupStep, nextStep, playReason } from './flow';
+import { runStageLayout } from './layout';
 import type { FlowEvent, FlowStep } from './flow';
 import { createRunStage } from './stage';
 import type { RunStage } from './stage';
@@ -23,6 +24,10 @@ export type WorkPhase = FlowStep;
 export const DEMO_LABEL = 'Bones shows you';
 /** The one primary button after the three stickers (photo-run-polish Req 12.3). */
 export const PLAY_LABEL = 'Play';
+/** The one primary button under the road at the start overlay. */
+export const START_RUN_LABEL = 'Start the run';
+/** The one primary button under the road at the end overlay. */
+export const PLAY_AGAIN_LABEL = 'Play again';
 /** What the live region says at the start overlay: the overlay's own words, because the canvas cannot be read. */
 export const READY_TEXT = `${PRE_RUN_TITLE} ${PRE_RUN_HINT}.`;
 
@@ -48,7 +53,12 @@ const STYLE = `
 .run-work button.primary:disabled{background:transparent}
 .run-work button:focus-visible{outline:var(--bones-focus-width) solid var(--bones-focus-color);outline-offset:var(--bones-focus-offset)}
 .run-work .run-why{color:var(--bones-text-muted);margin:var(--bones-space-2) auto 0;max-width:960px;text-align:center}
-.run-work .run-tools{display:flex;justify-content:flex-end;max-width:960px;margin:var(--bones-space-2) auto 0}
+.run-work{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.run-work .run-stage-area{display:flex;flex-direction:column;align-items:center}
+.run-work .run-row{display:flex;gap:var(--bones-space-3);align-items:center;justify-content:center;width:100%;height:56px;margin-top:var(--bones-space-2)}
+.run-work .run-row .run-sound{position:absolute;right:0}
+.run-work .run-row{position:relative}
+.run-work > .run-actions{flex:0 0 auto;margin:var(--bones-space-2) 0 0;min-height:56px}
 `;
 
 /**
@@ -103,6 +113,8 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
 
   const stage: RunStage = createRunStage(doc, stageHost, {
     assets: () => assets,
+    // The keys are said by the overlays and listed in the lesson's Tools tray, so the line under the road is for screen readers only.
+    hintVisible: false,
     sound,
     reducedMotion: deps.reducedMotion,
     raf: deps.raf,
@@ -114,7 +126,7 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
         return;
       }
       if (phase === 'done') {
-        tryAgain();
+        leaveEnd();
         return;
       }
       if (phase !== 'running') return;
@@ -123,11 +135,22 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
     },
   });
 
-  // A small sound switch (off by default), under the road.
+  // The row directly under the road: the one primary action of the moment (Start the run, then nothing while running, then Play again),
+  // and a small sound switch (off by default).
+  stageHost.className = 'run-stage-area';
   const tools = doc.createElement('div');
-  tools.className = 'run-tools';
+  tools.className = 'run-row';
+  const runButton = doc.createElement('button');
+  runButton.type = 'button';
+  runButton.className = 'primary';
+  runButton.addEventListener('click', () => {
+    if (phase === 'overlay') beginRun();
+    else if (phase === 'done') leaveEnd();
+  });
+  tools.append(runButton);
   const soundButton = doc.createElement('button');
   soundButton.type = 'button';
+  soundButton.className = 'run-sound';
   const paintSound = (): void => {
     soundButton.setAttribute('aria-pressed', String(sound.enabled()));
     soundButton.textContent = sound.enabled() ? 'Sound: on' : 'Sound: off';
@@ -148,6 +171,8 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
     play.disabled = !canPlay(progress.stickers, progress.waiting) || !assets;
     playWhy.textContent = playReason(progress.stickers, progress.waiting);
     playWhy.hidden = playWhy.textContent === '';
+    runButton.hidden = phase !== 'overlay' && phase !== 'done';
+    runButton.textContent = phase === 'done' ? PLAY_AGAIN_LABEL : START_RUN_LABEL;
   };
 
   const go = (event: FlowEvent): void => {
@@ -155,19 +180,36 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
     sync();
   };
 
-  /** True after a run that did not pass: the end overlay says how to try again, and the next key or tap asks the lesson for a fresh attempt. */
-  const canRetry = (): boolean => phase === 'done' && committed?.outcome?.kind === 'failed';
+  /** The last state of the run that just ended. The end overlay is drawn from it until the player moves on, even after the lesson has given a fresh run. */
+  let endState: RunState | null = null;
+  /** True once the player asked to go on and the lesson is giving a fresh attempt. */
+  let awaitingFresh = false;
 
-  /** The road between runs: the start overlay at `overlay`, the end overlay when `done`. */
+  /** The road between runs: the start overlay at `overlay`, the end overlay (from the ended run) when `done`. */
   const draw = (): void => {
-    const p: OverlayPhase = phase === 'done' ? 'after' : phase === 'overlay' ? 'before' : 'running';
-    if (committed) stage.show(null, [], committed.state, frameNow, { phase: p, canRetry: canRetry() });
+    if (phase === 'done' && endState) {
+      stage.show(null, [], endState, frameNow, { phase: 'after', canRetry: true });
+      return;
+    }
+    const p: OverlayPhase = phase === 'overlay' ? 'before' : 'running';
+    if (committed) stage.show(null, [], committed.state, frameNow, { phase: p });
   };
 
-  /** At the end overlay of a run that did not pass: the lesson gives a fresh attempt, which brings the start overlay back. */
-  const tryAgain = (): void => {
-    if (canRetry()) host.retry();
-  };
+  /**
+   * The end overlay stays until a key, a tap or Play again (Felina's review). Then the next run's start overlay: after a run that did not
+   * pass the lesson is asked for a fresh attempt first; after one that passed the lesson has already moved on to the next run.
+   */
+  function leaveEnd(): void {
+    if (phase !== 'done') return;
+    if (committed?.outcome?.kind === 'failed') {
+      awaitingFresh = true;
+      host.retry();
+      return;
+    }
+    endState = null;
+    go({ kind: 'fresh_run' });
+    toOverlay();
+  }
 
   const toOverlay = (): void => {
     stage.say(READY_TEXT);
@@ -198,6 +240,7 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
     prevRun = committed.state;
     shownSig = '';
     go({ kind: 'first_input' });
+    stage.say('Ready... Go!');
     stage.field.focus();
   }
 
@@ -208,13 +251,14 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
   const onKey = (e: KeyboardEvent): void => {
     if (e.repeat || !isGameKey(e.key)) return;
     if (phase === 'overlay') beginRun();
-    else if (phase === 'done') tryAgain();
+    else if (phase === 'done') leaveEnd();
   };
   doc.addEventListener('keydown', onKey);
 
   const screen = mountSetup(doc, setupHost, {
     ...deps.setup,
     onPicture: () => go({ kind: 'picture' }),
+    tools: false,
     onProgress: (p) => {
       progress = p;
       go({ kind: 'progress', stickers: p.stickers, waiting: p.waiting });
@@ -247,13 +291,31 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
 
   return {
     phase: () => phase,
+    resize(width, height) {
+      // The room the lesson gives the work area (its leanLayout work slot). The road takes the largest 16:10 size that leaves its button row
+      // under it; the setup fits above its Play row. Nothing depends on how tall the content happens to be.
+      root.style.width = `${Math.floor(width)}px`;
+      root.style.height = `${Math.floor(height)}px`;
+      const l = runStageLayout(width, height);
+      stage.setSize(l.field.w, l.field.h);
+      screen.layout(width, Math.max(1, height));
+    },
     update(state) {
       if (destroyed) return;
       last = state;
       const c = readCommitted(state.committed);
       committed = c;
-      // Tell the Interpreter which item and level are on the stage, whenever either changes (so a new level starts a fresh run).
       const key = `${state.item?.id ?? ''}|${state.supportLevel}`;
+      // A run that passed moves the lesson on to its next item in the same notification: see the outcome first, so the end overlay shows.
+      if (phase === 'running' && c && c.outcome !== null && assets) {
+        go({ kind: 'run_end' });
+        endState = c.state;
+        awaitingFresh = false;
+        shownSig = '';
+        stage.show(prevRun, c.events, c.state, frameNow, { phase: 'after', canRetry: true });
+        prevRun = c.state;
+      }
+      // Tell the Interpreter which item and level are on the stage, whenever either changes (so a new level starts a fresh run).
       if (state.item && key !== contextKey) {
         contextKey = key;
         host.context();
@@ -266,20 +328,27 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
           toOverlay();
           return;
         }
-        // The run is over once the Interpreter gives an outcome: the end overlay comes with the step's last messages, and says how to try
-        // again after a run that did not pass.
+        // The run is over once the Interpreter gives an outcome: the end overlay comes with the step's last messages and stays until the
+        // player moves on.
         const ended = c.outcome !== null;
-        if (ended) go({ kind: 'run_end' });
+        if (ended) {
+          go({ kind: 'run_end' });
+          endState = c.state;
+          awaitingFresh = false;
+        }
         const sig = `${c.attempt}|${c.state.distance}|${c.state.lane}|${c.state.lives}|${c.state.score}|${ended}`;
         if (sig !== shownSig) {
           shownSig = sig;
-          stage.show(prevRun, c.events, c.state, frameNow, ended ? { phase: 'after', canRetry: canRetry() } : {});
+          stage.show(prevRun, c.events, c.state, frameNow, ended ? { phase: 'after', canRetry: true } : {});
           prevRun = c.state;
         }
         return;
       }
       if (phase === 'done') {
-        if (c.outcome === null) {
+        // A fresh run from the lesson does not end the end overlay by itself; only the player does (or the fresh attempt the player asked for).
+        if (c.outcome === null && awaitingFresh) {
+          awaitingFresh = false;
+          endState = null;
           go({ kind: 'fresh_run' });
           toOverlay();
         }

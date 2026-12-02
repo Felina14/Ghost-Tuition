@@ -1,7 +1,10 @@
 import { createLiveRegion } from '../a11y/liveRegion';
 import { ambientLayer, type AmbientLayer } from '../ambient/layer';
 import type { Rect } from '../stage/rect';
-import { leanLayout } from '../stage/leanLayout';
+import { leanKeepOut, leanLayout } from '../stage/leanLayout';
+
+/** Padding of a lesson panel in px (`--bones-space-4`), taken off the work slot when the lesson tells a work area its room. */
+const LEAN_PANEL_PAD_PX = 24;
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar, readColors } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
@@ -535,7 +538,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
 
     // Bottom_Bar: the coach's speech bubble with the active prompt, the primary action, the transcript and End.
     // On a Look bar screen Bones stands beside the board, so the bubble carries no second head.
-    const bubble = speechBubble(doc, { character: look ? doc.createElement('span') : character.element, coachName });
+    // A minimal lesson shows Bones once, in his column, with one bubble: the bubble carries no second head either.
+    const bubble = speechBubble(doc, { character: look || m.minimalChrome === true ? doc.createElement('span') : character.element, coachName });
     bubble.setText(openingLine(coachName));
     const primary = button(doc, { label: 'Start', variant: 'primary' });
     primary.classList.add('bones-primary-action');
@@ -562,7 +566,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.tray.add('end', endButton);
     } else {
       demo.element.classList.add('bones-demo-panel--lean');
-      demo.body.prepend(instructionBubble.element, bubble.element, ...(minimal ? [] : [askHost, demoView.element]), canvas, itemLine);
+      // A minimal lesson: one bubble (it already carries the instruction), the item line, and no demonstration drawing or coach canvas.
+      demo.body.prepend(...(minimal ? [bubble.element, itemLine] : [instructionBubble.element, bubble.element, askHost, demoView.element, canvas, itemLine]));
       lean.bubble.append(demo.element);
       lean.teacher.append(coachCharacter(doc, coachId, { size: LEAN_PHONE_TEACHER_PX, reducedMotion: reduced.current() }).element);
       lean.setPrimary(primary);
@@ -1592,14 +1597,17 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         relayoutLook(vw, vh);
         return;
       }
-      const l = leanLayout({ vw, vh, airOn: cameraBlockOn });
+      const l = leanLayout({ vw, vh, airOn: cameraBlockOn, minimal });
       if (l.camera) lean.root.style.setProperty('--bones-lean-camera-w', `${l.camera.w}px`);
       else lean.root.style.removeProperty('--bones-lean-camera-w');
+      // The App's own work area is told its room from the same layout (a minimal work slot has no padding; a panel keeps its 24 px padding).
+      const inset = minimal ? 0 : 2 * LEAN_PANEL_PAD_PX;
+      workView?.resize?.(Math.max(1, l.work.w - inset), Math.max(1, l.work.h - inset));
       if (!layer) return;
       const recapOpen = recapFlow.view().phase !== 'Idle' && recapFlow.view().phase !== 'Closed';
-      const rects: Rect[] = [l.work, l.teacher, l.bubble, ...(l.camera ? [l.camera] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
       layer.setBounds({ x: 0, y: 0, w: vw, h: vh });
-      layer.setKeepOut(rects);
+      // Ghosts keep off the title bar, the work, Bones, his bubble and the action row on every screen and in every phase of the work.
+      layer.setKeepOut(leanKeepOut(l, { tray: lean.tray.isOpen(), dialog: recapOpen, vw, vh }));
     };
     const offTray = lean.tray.onChange(() => relayout());
     const offRecapLayout = recapFlow.subscribe(() => relayout());

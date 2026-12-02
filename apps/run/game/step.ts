@@ -1,4 +1,4 @@
-import { HIT_Z, INVULNERABLE_S, MAX_SPEED, MAX_STEP_DT, ROAD_DEPTH, ROW_SPACING, SCORE_PER_UNIT, SPEED_GAIN_PER_UNIT, START_LIVES, TREASURE_POINTS } from './constants';
+import { GRACE_S, HIT_Z, INVULNERABLE_S, MAX_SPEED, READY_S, MAX_STEP_DT, ROAD_DEPTH, ROW_SPACING, SCORE_PER_UNIT, SPEED_GAIN_PER_UNIT, START_LIVES, TREASURE_POINTS } from './constants';
 import { baseSpeed } from './levels';
 import { toSeed } from './rng';
 import { spawnRow } from './spawn';
@@ -12,7 +12,7 @@ export function speedAt(level: RunLevel, distance: number): number {
 /** A fresh run: centre lane, full lives, no rows yet. The seed fixes every row that will ever spawn (Req 3.8). */
 export function newRun(seed: number, level: RunLevel): RunState {
   const s = toSeed(seed);
-  return { seed: s, rngState: s, lane: 0, lives: START_LIVES, invulnerableFor: 0, score: 0, speed: speedAt(level, 0), distance: 0, nextRowAt: 0, rows: [], rowsSpawned: 0, level, status: 'running' };
+  return { seed: s, rngState: s, lane: 0, lives: START_LIVES, invulnerableFor: 0, score: 0, speed: speedAt(level, 0), elapsed: 0, distance: 0, nextRowAt: 0, rows: [], rowsSpawned: 0, level, status: 'running' };
 }
 
 const clampLane = (n: number): Lane => (n < -1 ? -1 : n > 1 ? 1 : n) as Lane;
@@ -41,7 +41,11 @@ export function step(state: RunState, input: RunInput, dt: number): StepResult {
   let rngState = state.rngState;
   let nextRowAt = state.nextRowAt;
   let rowsSpawned = state.rowsSpawned;
-  while (distance >= nextRowAt) {
+  const elapsed = state.elapsed + stepDt;
+  // "Ready... Go": no row spawns in the first READY_S seconds; the first one spawns at the far end as the time is up.
+  if (elapsed < READY_S) nextRowAt = Math.max(nextRowAt, distance + 1e-9);
+  else if (state.elapsed < READY_S) nextRowAt = Math.min(nextRowAt, distance);
+  while (elapsed >= READY_S && distance >= nextRowAt) {
     const spawned = spawnRow(rngState, state.level, rowsSpawned, ROAD_DEPTH - (distance - nextRowAt));
     rows.push(spawned.row);
     rngState = spawned.rngState;
@@ -52,8 +56,10 @@ export function step(state: RunState, input: RunInput, dt: number): StepResult {
   // Resolve each row that reached the player, once, oldest first. It is then removed, so it can never resolve again.
   let lives = state.lives;
   let score = state.score + (Math.floor(distance * SCORE_PER_UNIT) - Math.floor(state.distance * SCORE_PER_UNIT));
-  const due = rows.filter((r) => r.z <= HIT_Z).sort((a, b) => a.id - b.id);
-  rows = rows.filter((r) => r.z > HIT_Z);
+  // A row is judged GRACE_S after it reaches the hero (HIT_Z), in the lane the player is in then: a lane change made as the row arrives still counts.
+  const judgeAt = HIT_Z - GRACE_S * state.speed;
+  const due = rows.filter((r) => r.z <= judgeAt).sort((a, b) => a.id - b.id);
+  rows = rows.filter((r) => r.z > judgeAt);
   for (const row of due) {
     const cell = row.cells[lane + 1];
     if (cell === 'monster') {
@@ -71,7 +77,7 @@ export function step(state: RunState, input: RunInput, dt: number): StepResult {
   const ended = lives === 0;
   if (ended) events.push({ kind: 'ended' });
   return {
-    state: { ...state, rngState, lane, lives, invulnerableFor, score, speed: speedAt(state.level, distance), distance, nextRowAt, rows, rowsSpawned, status: ended ? 'ended' : 'running' },
+    state: { ...state, rngState, lane, lives, invulnerableFor, score, speed: speedAt(state.level, distance), elapsed, distance, nextRowAt, rows, rowsSpawned, status: ended ? 'ended' : 'running' },
     events,
   };
 }

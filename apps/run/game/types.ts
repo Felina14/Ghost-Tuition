@@ -26,6 +26,8 @@ export interface RunState {
   readonly invulnerableFor: number;
   readonly score: number;
   readonly speed: number;
+  /** Seconds the run has been going (the clamped time of every step). No row spawns before READY_S. */
+  readonly elapsed: number;
   readonly distance: number;
   /** Distance at which the next row spawns. */
   readonly nextRowAt: number;

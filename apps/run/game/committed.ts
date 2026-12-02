@@ -29,7 +29,7 @@ export function writeCommitted(c: RunCommitted): Json {
       hits: hitsOf(s),
       outcome: c.outcome === null ? null : c.outcome.kind === 'clean' ? { kind: 'clean' } : { kind: 'failed', reason: c.outcome.reason },
       state: {
-        seed: s.seed, rngState: s.rngState, lane: s.lane, lives: s.lives, invulnerableFor: s.invulnerableFor, score: s.score, speed: s.speed, distance: s.distance, nextRowAt: s.nextRowAt,
+        seed: s.seed, rngState: s.rngState, lane: s.lane, lives: s.lives, invulnerableFor: s.invulnerableFor, score: s.score, speed: s.speed, elapsed: s.elapsed, distance: s.distance, nextRowAt: s.nextRowAt,
         rows: s.rows.map(rowJson), rowsSpawned: s.rowsSpawned, level: s.level, status: s.status,
       },
       events: c.events.map(eventJson),
@@ -83,7 +83,7 @@ export function readCommitted(json: unknown): RunCommitted | null {
     started: r['started'],
     outcome,
     state: {
-      seed: st['seed'], rngState: st['rngState'], lane: lane as Lane, lives: st['lives'], invulnerableFor: num(st['invulnerableFor']) && st['invulnerableFor'] >= 0 ? st['invulnerableFor'] : 0, score: st['score'], speed: st['speed'], distance: st['distance'],
+      seed: st['seed'], rngState: st['rngState'], lane: lane as Lane, lives: st['lives'], invulnerableFor: num(st['invulnerableFor']) && st['invulnerableFor'] >= 0 ? st['invulnerableFor'] : 0, score: st['score'], speed: st['speed'], elapsed: num(st['elapsed']) && st['elapsed'] >= 0 ? st['elapsed'] : 0, distance: st['distance'],
       nextRowAt: st['nextRowAt'], rows: rows as Row[], rowsSpawned: st['rowsSpawned'], level: st['level'] as RunLevel, status: st['status'],
     },
     events: events as RunEvent[],
