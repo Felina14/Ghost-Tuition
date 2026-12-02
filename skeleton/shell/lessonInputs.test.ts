@@ -135,7 +135,7 @@ function mount(o: Opts) {
   mounts.push(m);
   m.start();
   const ws = (): FakeWS | undefined => FakeWS.all[0];
-  const itemLine = (): string => container.querySelector('p:not([role])')?.textContent ?? '';
+  const itemLine = (): string => container.querySelector('.bones-item-line')?.textContent ?? '';
   const by = (text: string): HTMLButtonElement => [...container.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
   const endAndRead = (): string => {
     by('End lesson and see recap').click();

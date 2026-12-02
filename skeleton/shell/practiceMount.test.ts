@@ -64,7 +64,7 @@ function mount(m: LessonManifest, search: string | undefined) {
     input.value = text;
     (input.closest('form') as HTMLFormElement).requestSubmit();
   };
-  return { mounted, container, submit, itemLine: () => container.querySelector('p:not([role])')?.textContent ?? '' };
+  return { mounted, container, submit, itemLine: () => container.querySelector('.bones-item-line')?.textContent ?? '' };
 }
 
 describe('practice-test mode on the lesson screen', () => {
@@ -78,15 +78,15 @@ describe('practice-test mode on the lesson screen', () => {
     }
   });
 
-  it('shows the tally and the three controls at the bottom of the stage when it is on', () => {
+  it('shows the tally and the three controls in the tools tray when it is on', () => {
     const t = mount(manifest({ practiceTest: true }), '?test=1');
     const region = t.container.querySelector('.bones-practice') as HTMLElement;
     expect(region).not.toBeNull();
     expect(region.querySelector('h2')?.textContent).toBe('Practice test');
     expect(region.querySelector('[role="status"]')?.textContent).toBe('Attempts 0, Correct 0, Mistake 0, Uncertain 0');
     expect([...region.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Download CSV', 'Download JSON', 'Clear log']);
-    // It is in the footer with the coach bubble, not in either panel.
-    expect(region.closest('.bones-bottom')).not.toBeNull();
+    // It is in the tools tray, not in either panel.
+    expect(region.closest('.bones-tray')).not.toBeNull();
     expect(region.closest('.bones-panel')).toBeNull();
   });
 

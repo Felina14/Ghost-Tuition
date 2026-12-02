@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { BOARD_BEAM_Y, BOARD_COUNTER_H } from '../constants';
-import { columnAtX, columnCenterX, columnWidth, counterAt, counterPositions, lowerCounterY, upperCounterY } from './layout';
+import { BOARD_BEAM_GAP, BOARD_BEAM_Y, BOARD_COUNTER_H } from '../constants';
+import { columnAtX, columnCenterX, columnWidth, counterAt, counterPositions, counterRects, lowerCounterY, upperCounterY } from './layout';
 import type { CounterColumn } from './types';
 
 const arbColumn: fc.Arbitrary<CounterColumn> = fc.record({ upper: fc.constantFrom(0 as const, 1 as const), lower: fc.constantFrom(0 as const, 1 as const, 2 as const, 3 as const, 4 as const) });
@@ -144,5 +144,67 @@ describe('A6 (layout part): the board layout (Req 5.2, 20.7)', () => {
     const cols: CounterColumn[] = [{ upper: 1, lower: 3 }, { upper: 0, lower: 1 }, { upper: 1, lower: 0 }];
     expect(counterPositions([...cols])).toEqual(counterPositions(cols));
     expect(columnCenterX(3, 0)).toBeGreaterThan(columnCenterX(3, 2));
+  });
+});
+
+describe('the beam gap (lean-ui Req 3.13, 9.10): all 1000 states of a three-rod board', () => {
+  interface Box { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number }
+  /**
+   * An independent reference for the drawn counters, worked out from the design and not from the code under test:
+   * a counter is 0.07 of the board wide per third of a column (70% of 1/3) and 0.09 high (90% of 0.1).
+   * Touch positions: the upper counter is at 0.25 when set (0.1 when away); the lower counter k is at 0.3 + 0.1 (k - 0.5) when raised and
+   * at 1 - 0.1 (4.5 - k) when away. A counter at the beam is drawn BOARD_BEAM_GAP clear of it by moving it that far less 0.005 (the clear
+   * space it already has), away from the beam.
+   */
+  function reference(value: number): Box[] {
+    const digits = [Math.floor(value / 100) % 10, Math.floor(value / 10) % 10, value % 10]; // hundreds, tens, ones
+    const out: Box[] = [];
+    const move = BOARD_BEAM_GAP - 0.005;
+    digits.forEach((d, i) => {
+      const column = 2 - i; // column 0 is the rightmost: the ones
+      const cx = (3 - column - 0.5) / 3;
+      const half = (1 / 3) * 0.7 / 2;
+      const box = (cy: number): Box => ({ top: cy - 0.045, bottom: cy + 0.045, left: cx - half, right: cx + half });
+      const upperSet = d >= 5;
+      out.push(box(upperSet ? 0.25 - move : 0.1));
+      for (let k = 1; k <= 4; k++) out.push(box(k <= d % 5 ? 0.3 + 0.1 * (k - 0.5) + move : 1 - 0.1 * (4.5 - k)));
+    });
+    return out;
+  }
+  const overlap = (a: Box, b: Box): boolean => a.left < b.right - 1e-12 && b.left < a.right - 1e-12 && a.top < b.bottom - 1e-12 && b.top < a.bottom - 1e-12;
+  const columnsOf = (value: number): CounterColumn[] => {
+    const d = [value % 10, Math.floor(value / 10) % 10, Math.floor(value / 100) % 10]; // column 0 first
+    return d.map((x) => ({ upper: x >= 5 ? 1 : 0, lower: (x % 5) as 0 | 1 | 2 | 3 | 4 }));
+  };
+
+  it('draws every counter where the reference says, with no counter touching the beam or another counter', () => {
+    for (let value = 0; value <= 999; value++) {
+      const rects = counterRects(columnsOf(value));
+      const boxes: Box[] = rects.map((r) => ({ top: r.y, bottom: r.y + r.h, left: r.x, right: r.x + r.w }));
+      // The code and the reference list the counters in different orders (by column, then upper first), so compare as sets by column.
+      const want = reference(value);
+      const byColumn = (list: Box[]): string[] => list.map((b) => [b.left, b.top, b.bottom].map((n) => n.toFixed(6)).join(',')).sort();
+      expect(byColumn(boxes), `value ${value}`).toEqual(byColumn(want));
+      for (const b of boxes) {
+        // The beam is the line y = BOARD_BEAM_Y across the board: no counter crosses it, and none is nearer than the gap.
+        const distance = b.bottom <= BOARD_BEAM_Y ? BOARD_BEAM_Y - b.bottom : b.top >= BOARD_BEAM_Y ? b.top - BOARD_BEAM_Y : -1;
+        expect(distance, `value ${value}`).toBeGreaterThanOrEqual(BOARD_BEAM_GAP - 1e-9);
+        expect(b.top).toBeGreaterThanOrEqual(0);
+        expect(b.bottom).toBeLessThanOrEqual(1);
+      }
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(overlap(boxes[i]!, boxes[j]!), `value ${value}: ${i} and ${j}`).toBe(false);
+    }
+  });
+
+  it('has a gap that is a fraction of a counter, so four lower counters still fit the lower deck', () => {
+    expect(BOARD_BEAM_GAP).toBeGreaterThan(0);
+    expect(BOARD_BEAM_GAP).toBeLessThan(BOARD_COUNTER_H);
+    const raisedBottom = BOARD_BEAM_Y + BOARD_BEAM_GAP + 4 * BOARD_COUNTER_H;
+    expect(raisedBottom).toBeLessThan(1);
+  });
+
+  it('keeps the touch positions where they were: the gap only moves what is drawn', () => {
+    near(upperCounterY(true), 0.25);
+    near(lowerCounterY(1, true), 0.35);
   });
 });

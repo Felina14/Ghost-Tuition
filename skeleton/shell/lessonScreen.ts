@@ -1,11 +1,14 @@
 import { createLiveRegion } from '../a11y/liveRegion';
+import { ambientLayer, type AmbientLayer } from '../ambient/layer';
+import type { Rect } from '../stage/rect';
+import { leanLayout } from '../stage/leanLayout';
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar, readColors } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
 import { chantLabel, demoCanvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
 import { gradeability } from '../checker/features';
 import { framesOfRecording } from '../recorder/frames';
-import { MIRRORED_PREVIEW, PEN_KEY, STREAM_ASPECT_FALLBACK, STREAM_ASPECT_MAX, STREAM_ASPECT_MIN, TALK_KEY } from '../constants';
+import { AMBIENT_STAGE_GHOSTS, LEAN_PHONE_TEACHER_PX, MIRRORED_PREVIEW, PEN_KEY, STREAM_ASPECT_FALLBACK, STREAM_ASPECT_MAX, STREAM_ASPECT_MIN, TALK_KEY } from '../constants';
 import { frameRect, type FrameRect } from '../tracker/convention';
 import { DEFAULT_COACH, DEFAULT_PEN_HAND } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
@@ -75,7 +78,8 @@ import { airSwitch } from '../ui/components/airSwitch';
 import type { ZoneGuideView } from '../zones/render';
 import type { AirStatus } from './shell';
 import { renderZoneGuide } from '../zones/render';
-import { stage } from '../ui/components/stage';
+import { leanFrame, type LeanFrame } from '../ui/components/leanFrame';
+import { motionBarControl } from '../ui/components/motionToggle';
 import { topBar } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
 import { boardMode, modeStyle } from '../board/mode';
@@ -186,18 +190,21 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const store = createAttemptStore();
     let airPen: AirPenController | null = null;
     const uid = `bones-lesson-${++lessonCounter}`;
-    // ---- The Stage: the Shell's, or one of our own when mounted alone (visual-design Req 9.1). ----
+    // ---- The lean frame: the Shell's, or one of our own when mounted alone (lean-ui). Every part of the screen goes into one of its slots. ----
     let ownStage: HTMLElement | null = null;
     let chrome: LessonChrome;
-    if (ctx.chrome) chrome = ctx.chrome;
-    else {
-      const st = stage(doc, { view: 'lesson', bottom: true, layout: 'panels' });
+    let lean: LeanFrame;
+    if (ctx.chrome) {
+      chrome = ctx.chrome;
+      lean = ctx.chrome.lean;
+    } else {
+      lean = leanFrame(doc, { view: 'lesson' });
       const bar = topBar(doc, { appName: m.title, controls: [] });
-      st.header.append(bar.element);
-      ctx.container.append(st.root);
-      ownStage = st.root;
-      st.main.setAttribute('aria-label', m.title);
-      chrome = { topBar: bar, main: st.main, footer: st.footer as HTMLElement };
+      lean.bar.append(bar.element);
+      ctx.container.append(lean.root);
+      ownStage = lean.root;
+      lean.work.setAttribute('aria-label', m.title);
+      chrome = { topBar: bar, main: lean.work, footer: lean.tray.panel, lean };
     }
     const wrap = doc.createElement('div');
     wrap.className = 'bones-lesson';
@@ -245,10 +252,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const instructionBubble = speechBubble(doc, { character: coachCharacter(doc, coachId, { size: 56, reducedMotion: reduced.current() }).element, coachName, large: true });
     instructionBubble.setLive('off'); // the bottom bubble and the transcript already announce the same words
     instructionBubble.element.hidden = true;
-    demo.body.append(demoView.element, canvas, itemLine, instructionBubble.element, notesHost, controlsHost);
     // The Item picture (manifest `illustration`), between the item line and the notes. It only shows what the Item and the last result say.
     const illustration: IllustrationView | null = m.items.some((it) => it.illustration !== undefined) ? renderIllustration(doc, demo.body) : null;
-    if (illustration) demo.body.insertBefore(illustration.element, notesHost);
 
     // You_Panel: the dimmed, mirrored camera image behind the learner skeleton, then the learner's own inputs.
     const you = panel(doc, { title: 'You', titleId: `${uid}-you`, tone: 'learner' });
@@ -344,14 +349,18 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let airSw: ReturnType<typeof airSwitch> | null = null;
     let airNotice: string | null = null; // one sentence in the dock when the camera could not start
     let cameraBlockOn = false;
+    let relayout: () => void = () => undefined; // set where the ambient layer is made, below
     const showCameraBlock = (): void => {
       if (cameraBlockOn) return;
       cameraBlockOn = true;
       preview = cameraPreview(doc);
       fillCameraBox();
       watchPreview();
-      you.body.insertBefore(youStack, statusDock);
+      // The camera picture, the zone guide and the skeleton overlay stay together as one box, now in the small corner window (lean-ui Req 4.2).
+      lean.camera.append(youStack);
+      lean.camera.hidden = false;
       statusDock.insertBefore(banner.element, hintCard.element);
+      relayout();
     };
     const hideCameraBlock = (): void => {
       if (!cameraBlockOn) return;
@@ -363,6 +372,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       streamAspect = null;
       youStack.style.removeProperty('aspect-ratio');
       youStack.remove();
+      lean.camera.hidden = true;
+      relayout();
       banner.hide();
       banner.element.remove();
       lostText = null;
@@ -388,14 +399,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       });
     }
     if (airOpt) {
-      // Touch and keys first: the board (inside inputHost) and the hints, then the switch, then the camera block when it is on, then the messages.
+      // Touch and keys first: the board (inside inputHost) and the hints, then the switch, then the messages. The camera block (picture, zones, skeleton) lives in the corner window while the switch is on.
       you.body.append(inputHost, ...(keyHints ? [keyHints] : []), (airSw as NonNullable<typeof airSw>).element, statusDock, calibrationHost, heard, stepLine, stepNotice);
-      chrome.main.classList.add('bones-main--touch-first');
-      chrome.main.append(you.element, demo.element); // the board column first, the coach and the demonstration beside or below it
     } else {
+      // Camera apps show the camera box first. With no camera at all the box holds only the friendly placeholder, which lean.css shrinks to one line.
       you.body.append(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost, ...(keyHints ? [keyHints] : []));
-      chrome.main.append(demo.element, you.element);
     }
+    lean.work.append(you.element);
 
     // Bottom_Bar: the coach's speech bubble with the active prompt, the primary action, the transcript and End.
     const bubble = speechBubble(doc, { character: character.element, coachName });
@@ -407,8 +417,21 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     transcript.className = 'bones-transcript';
     transcript.append(captionPanel.element);
     const endButton = button(doc, { label: 'End lesson and see recap', variant: 'secondary' });
-    wrap.append(bubble.element, primary, transcript, endButton);
-    chrome.footer.append(wrap);
+    // The lean screen (lean-ui Req 3): Bones beside the work (below it on a phone) with his bubble, the result feedback and the ask control under it; the one
+    // primary action; and every other control in the Tools tray. The demonstration drawing sits under the bubble, small, so the words stay in view.
+    const askHost = doc.createElement('div');
+    askHost.className = 'bones-ask-host';
+    demo.element.classList.add('bones-demo-panel--lean');
+    demo.body.prepend(instructionBubble.element, bubble.element, askHost, demoView.element, canvas, itemLine);
+    lean.bubble.append(demo.element);
+    lean.teacher.append(coachCharacter(doc, coachId, { size: LEAN_PHONE_TEACHER_PX, reducedMotion: reduced.current() }).element);
+    lean.setPrimary(primary);
+    lean.tray.add('demo-controls', controlsHost);
+    lean.tray.add('captions', transcript);
+    lean.tray.add('notes', notesHost);
+    lean.tray.add('end', endButton);
+    wrap.className = 'bones-lesson bones-lesson--lean';
+    lean.root.append(wrap); // the live region and the recap panel
     // The bubble repeats the active prompt; while the transcript log is visible, the log is the one that announces it.
     bubble.setLive('off');
 
@@ -495,7 +518,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const practicePanel: PracticePanel | null = practiceLog
       ? renderPracticePanel(doc, { appId: ctx.app.id, log: practiceLog, download: createBrowserDownloader(win, doc), epoch: () => Date.now() })
       : null;
-    if (practicePanel) chrome.footer.append(practicePanel.element);
+    if (practicePanel) lean.tray.add('practice', practicePanel.element);
 
     // The prompt token hears results and skips through a read-only observer. The stage is made later, once the learner's panel exists.
     let promptStage: PromptStage | null = null;
@@ -701,7 +724,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           controller.onStroke(stroke);
         },
       });
-      penControl = renderPenControl(doc, inputHost, airPen);
+      const penHost = doc.createElement('div');
+      penControl = renderPenControl(doc, penHost, airPen);
+      lean.tray.add('pen', penHost);
     }
     if (hasGuides && guideTargets.length > 0) {
       const colors = readColors(win.getComputedStyle ? win.getComputedStyle(canvas) : { getPropertyValue: () => '' });
@@ -717,14 +742,18 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       inputHost.append(guideView.element);
     }
     if (usesTouch || usesAir) {
-      strokeControls = renderStrokeControls(doc, inputHost, {
+      const strokeHost = doc.createElement('div');
+      lean.tray.add('strokes', strokeHost);
+      strokeControls = renderStrokeControls(doc, strokeHost, {
         store,
         showEditing: showsEditing({ hasInterpreter: reg?.interpreter !== undefined, hasStrokeChecker: reg?.strokeChecker !== undefined }),
         onDone: (attempt) => controller.onDone(attempt),
       });
     }
     if (!ownsWork && showsTypedAnswer(m.inputs)) {
-      typed = renderTypedAnswer(doc, inputHost, { language: typedLanguage(m.speechLanguages), currentLanguage: () => stepLanguage ?? typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
+      const typedHost = doc.createElement('div');
+      lean.tray.add('typed', typedHost);
+      typed = renderTypedAnswer(doc, typedHost, { language: typedLanguage(m.speechLanguages), currentLanguage: () => stepLanguage ?? typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
     }
     // The live readout (manifest `readout`): rows fed by the Interpreter's `indicators`.
     const readout: ReadoutView | null = m.readout ? renderReadout(doc, inputHost, m.readout) : null;
@@ -782,7 +811,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       });
       const answers = answerPtt;
       offRelay = client.onMessage((message) => answers.onRelayMessage(message));
-      answerTalk = renderAnswerTalkControl(doc, inputHost, { ptt: answerPtt, languages: m.speechLanguages ?? ['en-US'], explanation: micExplanation(coachName) });
+      const talkHost = doc.createElement('div');
+      lean.tray.add('answer-talk', talkHost);
+      answerTalk = renderAnswerTalkControl(doc, talkHost, { ptt: answerPtt, languages: m.speechLanguages ?? ['en-US'], explanation: micExplanation(coachName) });
     }
     // The progress line, the step's language, and the live-region text when a step is finished (G1, G4). Text only.
     let shownStepKey = '';
@@ -948,7 +979,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The free input (an App's `freeInput`): a field to ask for a one-off practice item, and the card of a pass. It only calls the session controller.
     const freeInputReg = reg?.freeInput;
     freeControl = freeInputReg
-      ? renderFreeInput(doc, inputHost, {
+      ? renderFreeInput(doc, askHost, {
           label: freeInputReg.label,
           hint: freeInputReg.hint,
           idPrefix: `${uid}-free`,
@@ -1051,6 +1082,41 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       { id: 'pause', label: 'Pause', icon: 'pause', onClick: () => pauseManual() },
     ]);
     setCaptions(true);
+
+    // The Motion control in the top bar, and the few ghosts behind the screen (lean-ui Req 5). Both need the page-wide motion setting, which the Shell passes in.
+    let layer: AmbientLayer | null = null;
+    let removeMotionControl: () => void = () => undefined;
+    let offMotion: () => void = () => undefined;
+    if (ctx.motion) {
+      const motion = ctx.motion;
+      removeMotionControl = chrome.topBar.add([motionBarControl(motion)]);
+      offMotion = motion.subscribe(() => {
+        removeMotionControl = chrome.topBar.add([motionBarControl(motion)]);
+      });
+      if (ctx.frames) {
+        layer = ambientLayer(doc, ctx.frames, motion, AMBIENT_STAGE_GHOSTS);
+        // Behind the screen, so a ghost passes behind opaque controls and never hides one.
+        lean.root.parentElement?.insertBefore(layer.element, lean.root);
+      }
+    }
+    // The pure layout of this viewport gives the corner camera its size and the ghosts their keep-out rectangles: the work, Bones, the bubble, the camera,
+    // an open tray and the recap while it is open.
+    relayout = (): void => {
+      const vw = typeof win.innerWidth === 'number' && win.innerWidth > 0 ? win.innerWidth : 1280; // a test's fake window may have no size
+      const vh = typeof win.innerHeight === 'number' && win.innerHeight > 0 ? win.innerHeight : 720;
+      const l = leanLayout({ vw, vh, airOn: cameraBlockOn });
+      if (l.camera) lean.root.style.setProperty('--bones-lean-camera-w', `${l.camera.w}px`);
+      else lean.root.style.removeProperty('--bones-lean-camera-w');
+      if (!layer) return;
+      const recapOpen = recapFlow.view().phase !== 'Idle' && recapFlow.view().phase !== 'Closed';
+      const rects: Rect[] = [l.work, l.teacher, l.bubble, ...(l.camera ? [l.camera] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
+      layer.setBounds({ x: 0, y: 0, w: vw, h: vh });
+      layer.setKeepOut(rects);
+    };
+    const offTray = lean.tray.onChange(() => relayout());
+    const offRecapLayout = recapFlow.subscribe(() => relayout());
+    if (typeof win.addEventListener === 'function') win.addEventListener('resize', relayout);
+    relayout();
 
     // The preview shows the tracker's own stream. It is checked on every frame because the tracker may reopen the
     // camera at a lower resolution (the frame-rate ladder), which gives a new stream.
@@ -1172,6 +1238,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         offPrimary();
         offRecapPrimary();
         offBar();
+        removeMotionControl();
+        offMotion();
+        offTray();
+        offRecapLayout();
+        if (typeof win.removeEventListener === 'function') win.removeEventListener('resize', relayout);
+        layer?.destroy();
+        lean.destroy();
         overlay.destroy();
         banner.destroy();
         hintCard.destroy();

@@ -69,7 +69,7 @@ function mount(reg: Partial<AppRegistration>, gate: () => GateState = () => ACTI
   const m = build(ctx);
   mounts.push(m);
   m.start();
-  return { container, itemLine: () => container.querySelector('p:not([role])')?.textContent ?? '' };
+  return { container, itemLine: () => container.querySelector('.bones-item-line')?.textContent ?? '' };
 }
 
 describe('the work-view hook (stageArt.mountWork)', () => {

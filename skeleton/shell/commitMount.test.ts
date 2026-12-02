@@ -101,7 +101,7 @@ function mount(recap: RecapGenerator) {
   m.start();
   FakeWS.all[0]?.open();
   const press = (k: string): void => void document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
-  return { container, press, ws: () => FakeWS.all[0], dialog: () => container.querySelector('[role="dialog"]') as HTMLElement, line: () => container.querySelector('p:not([role])')?.textContent ?? '' };
+  return { container, press, ws: () => FakeWS.all[0], dialog: () => container.querySelector('[role="dialog"]') as HTMLElement, line: () => container.querySelector('.bones-item-line')?.textContent ?? '' };
 }
 
 describe('steps that take an event result, in the lesson screen (Req 7.8, 11.4 to 11.6)', () => {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { BOARD_BEAM_Y } from '../constants';
-import { counterPositions } from './layout';
+import { counterPositions, counterShift } from './layout';
 import { BOARD_MISTAKE_FLAG, boardName, mistakeColumnFor, renderBoard } from './render';
 import type { BoardMode, BoardState } from './types';
 
@@ -47,7 +47,8 @@ describe('counter board drawing (Req 6.2, 13.2, 17.4, 18.4, 18.6, 18.7)', () => 
       const cx = Number(r.getAttribute('x')) + Number(r.getAttribute('width')) / 2;
       const cy = Number(r.getAttribute('y')) + Number(r.getAttribute('height')) / 2;
       expect(Math.abs(cx - p.x)).toBeLessThan(1e-9);
-      expect(Math.abs(cy - p.y)).toBeLessThan(1e-9);
+      // The counters at the beam are drawn a `BOARD_BEAM_GAP` clear of it (counterShift); every other counter is drawn at its position.
+      expect(Math.abs(cy - (p.y + counterShift(b.columns[p.column]!, p.counter, p.index)))).toBeLessThan(1e-9);
     });
     expect(v.element.querySelectorAll('line.bones-board-rail')).toHaveLength(3);
     expect(Number(v.element.querySelector('line.bones-board-beam')?.getAttribute('y1'))).toBe(BOARD_BEAM_Y);

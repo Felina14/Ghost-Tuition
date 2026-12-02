@@ -173,6 +173,133 @@
   outline-offset: var(--bones-focus-offset);
 }
 
+/* ---- Inside the lean screen: the work, Bones' column and the tray ----------------------------------------- */
+
+/* The work slot is sized by the grid, never by its content, so the board or the road shrinks to fit and is never clipped (Req 3.6). */
+.bones-lean-work {
+  container-type: size;
+}
+
+.bones-lean-work > .bones-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.bones-lean-work > .bones-panel > .bones-panel-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The panel titles still name the panels, but take no room on a screen that has to fit. */
+.bones-lean-work > .bones-panel > .bones-panel-title,
+.bones-lean-bubble > .bones-panel > .bones-panel-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* No camera at all: the camera box is only the placeholder sentence, so it takes one line and no skeleton canvas. */
+.bones-lean-work .bones-you-stack:not(:has(video)) {
+  aspect-ratio: auto;
+  min-height: 0;
+}
+
+.bones-lean-work .bones-you-stack:not(:has(video)) canvas {
+  display: none;
+}
+
+/* The board fits the room the work slot has: the slot's height less the labels, the hints and the status line. */
+.bones-lean-work .bones-board-stack {
+  width: min(100%, 480px, max(160px, calc(100cqh - 260px)));
+}
+
+.bones-lean-work .bones-work-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(100cqh - 120px);
+}
+
+.bones-lean-work .bones-work-view canvas {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.bones-lean-work .bones-key-hints {
+  margin: 0;
+  padding-left: var(--bones-space-3);
+  font-size: 0.95rem;
+}
+
+/* Bones' column: his prompt first, then the result feedback and the ask control, then the small drawing (Req 3.12). */
+.bones-lean-bubble > .bones-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: var(--bones-space-2);
+  overflow: hidden;
+}
+
+.bones-lean-bubble > .bones-panel > .bones-panel-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  min-height: 0;
+  overflow-y: auto; /* a long prompt scrolls inside the column, never the page */
+}
+
+.bones-lean-bubble .bones-demo-canvas,
+.bones-lean-bubble .bones-demo-view {
+  flex: 0 1 auto;
+  max-width: 100%;
+  max-height: 28cqh;
+}
+
+/* One bubble at a time: the large instruction bubble when the coach is not speaking, the small one with the captions when it is. */
+.bones-lean-bubble .bones-bubble--large:not([hidden]) + .bones-bubble {
+  display: none;
+}
+
+.bones-tray > .bones-tool {
+  min-width: 0;
+}
+
+.bones-tray .bones-captions {
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.bones-lean > .bones-lesson--lean {
+  position: absolute;
+  inset: var(--lean-bar) 0 0 0;
+  z-index: 4;
+  pointer-events: none; /* only the recap panel, while it is open, takes the pointer */
+}
+
+.bones-lean > .bones-lesson--lean .bones-recap {
+  pointer-events: auto;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
 /* ---- The Hub on the night scene ---------------------------------------------------------------------------- */
 
 /* The stage sits above the scene and the ghosts, and its text sits on panel surfaces, never straight on the scene (theme.md). */

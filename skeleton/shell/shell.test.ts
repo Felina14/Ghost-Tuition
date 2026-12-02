@@ -404,7 +404,7 @@ describe('Shell screens in the Stage (visual-design 5.4)', () => {
     expect(h.root.querySelector('main section[role="alert"]')).not.toBeNull();
     h.press('Continue without the camera');
     expect(h.root.querySelector('header [data-control="back"]')).not.toBeNull();
-    expect(h.root.querySelector('.bones-stage footer')).not.toBeNull();
+    expect(h.root.querySelector('.bones-lean .bones-lean-action')).not.toBeNull(); // the lesson screen is the lean frame: its action slot holds the one primary button
   });
 
   it('calibration goes into the lesson\u2019s calibration host (the You panel) when the lesson offers one, with the skip path', () => {
@@ -430,7 +430,7 @@ describe('Shell screens in the Stage (visual-design 5.4)', () => {
     expect([...hostEl.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Skip, use the keyboard']);
     cb.onGateEffect({ type: 'ready' }, gate('Active'));
     expect(hostEl.querySelector('section[aria-label="Calibration"]')).toBeNull();
-    expect(root.querySelector('.bones-stage')?.getAttribute('data-view')).toBe('lesson');
+    expect(root.querySelector('.bones-stage, .bones-lean')?.getAttribute('data-view')).toBe('lesson');
     shell.destroy();
   });
 });

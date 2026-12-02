@@ -462,6 +462,18 @@ export const AMBIENT_GHOST_MAX = 4;
 export const AMBIENT_GHOST_SIZE_PX = AMBIENT_SPRITE_MIN_PX;
 /** `localStorage` key of the Motion on/off choice, `on` or `off`. One non-sensitive preference. */
 export const LEAN_MOTION_STORAGE_KEY = 'bones.motion';
+// Counter board drawing (lean-ui): how big the counters are drawn and how far they keep from the beam.
+
+/** Share of a counter slot's width that the drawn counter fills. 70% leaves a visible gap between neighbouring columns. */
+export const BOARD_COUNTER_WIDTH_SHARE = 0.7;
+/** Share of a counter slot's height that the drawn counter fills. 90% leaves a small gap between counters in one column. */
+export const BOARD_COUNTER_HEIGHT_SHARE = 0.9;
+/** Clear space, as a fraction of the board height, between the beam and the nearest drawn counter above it and below it. One third of a counter slot (0.033, about 12 px on a 360 px board): enough that the beam reads as a line between two sections at the smallest board size, small enough that the lower deck still holds four counters. A test checks it in all 1000 states of a three-column board. */
+export const BOARD_BEAM_GAP = BOARD_COUNTER_H / 3;
+/** Share of the bubble slot, from its bottom, that holds the result feedback ("Correct!") and the ask control. The lower half: the prompt keeps the upper half (three lines of 20 px text at the smallest wide bubble), and the control keeps at least a 44 px hit area. */
+export const LEAN_FEEDBACK_FRACTION = 0.5;
+/** Height in px of the ask control at the bottom of the feedback area: the 44 px minimum hit area (accessibility.md). */
+export const LEAN_ASK_PX = 44;
 
 // Reward and feedback.
 

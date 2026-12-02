@@ -239,7 +239,9 @@ describe('P-M16: the board comes first', () => {
     await p.flush();
     expect(before(board, p.q('.bones-you-stack'))).toBe(true);
     expect(before(p.airSwitch(), p.q('.bones-you-stack'))).toBe(true);
-    expect(before(p.q('.bones-you-stack'), p.q('.bones-status-dock'))).toBe(true);
+    // lean-ui: the camera block (picture, zones, skeleton) is now the small corner window, after the work in the page.
+    expect(p.q('.bones-lean-camera .bones-you-stack')).not.toBeNull();
+    expect(p.q('.bones-lean-camera')?.hasAttribute('hidden')).toBe(false);
     // Tab order is DOM order: no positive tabindex anywhere on the page.
     expect(p.root.querySelectorAll('[tabindex]:not([tabindex="-1"]):not([tabindex="0"])').length).toBe(0);
     // The board column comes before the coach column in the page.

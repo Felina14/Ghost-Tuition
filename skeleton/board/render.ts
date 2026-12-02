@@ -1,11 +1,11 @@
 // Drawing the counter board (task 15.5). An SVG for the shapes and a real text list for the labels and numbers, so nothing is told by colour
 // alone. All colours, glow and spacing come from the shared tokens in components.css. Nothing moves except under `MovePlayer`, which is
 // static under Reduced_Motion.
-import { BOARD_BEAM_Y, BOARD_COUNTER_H } from '../constants';
+import { BOARD_BEAM_Y, BOARD_COUNTER_H, BOARD_COUNTER_HEIGHT_SHARE as COUNTER_HEIGHT_SHARE, BOARD_COUNTER_WIDTH_SHARE as COUNTER_WIDTH_SHARE } from '../constants';
 import { h, svgEl } from '../ui/dom';
-import { columnCenterX, columnWidth, counterPositions } from './layout';
+import { columnCenterX, columnWidth, counterPositions, counterShift } from './layout';
 import { modeStyle } from './mode';
-import type { BoardMode, BoardState, CounterPos } from './types';
+import type { BoardColumn, BoardMode, BoardState, CounterPos } from './types';
 
 export interface BoardInput {
   readonly board: BoardState;
@@ -50,8 +50,6 @@ export function boardName(board: BoardState, liveText: string, mistakeColumn: nu
   return [liveText, sel ? `Selected: ${sel.label}.` : '', wrong ? `${BOARD_MISTAKE_FLAG}: ${wrong.label}.` : ''].filter((s) => s !== '').join(' ');
 }
 
-const COUNTER_WIDTH_SHARE = 0.7;
-const COUNTER_HEIGHT_SHARE = 0.9;
 const RAIL_TOP = 0.02;
 const RAIL_BOTTOM = 0.98;
 
@@ -98,7 +96,7 @@ export function renderBoard(doc: Document): BoardView {
       const rect = svgEl(doc, 'rect', {
         class: `bones-board-counter bones-board-counter--${p.counter}${colIn ? '' : ' bones-board-counter--off'}`,
         x: String(p.x - (w * COUNTER_WIDTH_SHARE) / 2),
-        y: String(p.y - (BOARD_COUNTER_H * COUNTER_HEIGHT_SHARE) / 2),
+        y: String(p.y + counterShift(board.columns[own.column] as BoardColumn, own.counter, own.index) - (BOARD_COUNTER_H * COUNTER_HEIGHT_SHARE) / 2),
         width: String(w * COUNTER_WIDTH_SHARE),
         height: String(BOARD_COUNTER_H * COUNTER_HEIGHT_SHARE),
         rx: String(BOARD_COUNTER_H / 3),

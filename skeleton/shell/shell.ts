@@ -8,6 +8,7 @@ import { renderCalibration, renderExplanation, renderUnavailable, unavailableVie
 import type { LandmarkFrame, Side } from '../types/frame';
 import { getAppRegistration, hasNonCameraPath, type AppRegistration } from './appRegistry';
 import { stage, type Stage } from '../ui/components/stage';
+import { leanFrame, type LeanFrame } from '../ui/components/leanFrame';
 import { topBar, type TopBar } from '../ui/components/topbar';
 import type { FrameHost } from '../ambient/layer';
 import type { MotionStore } from '../ambient/motion';
@@ -57,6 +58,9 @@ export interface LessonMountContext {
    * mounted on its own (tests); the lesson screen then draws its own Stage inside `container`.
    */
   readonly chrome?: LessonChrome;
+  /** The page-wide motion setting and the frame scheduler, for the Motion control and the ghosts. Absent in tests that need neither. */
+  readonly motion?: MotionStore;
+  readonly frames?: FrameHost;
   /** The tracker's open camera stream for the decorative preview, or null. Absent on the non-camera path. */
   readonly cameraStream?: () => MediaStream | null;
   /** Goes back to the home screen (the recap's home action). */
@@ -72,8 +76,12 @@ export interface LessonMountContext {
 
 export interface LessonChrome {
   readonly topBar: TopBar;
+  /** The work slot of the lean frame: the calibration checklist and the lesson's board go here. */
   readonly main: HTMLElement;
+  /** The tools tray's panel. Nothing is drawn at the foot of a lean screen. */
   readonly footer: HTMLElement;
+  /** The one-screen frame the lesson fills (lean-ui). */
+  readonly lean: LeanFrame;
 }
 
 export interface LessonMount {
@@ -170,6 +178,18 @@ export function createShell(deps: ShellDeps): Shell {
     return { s, bar };
   };
 
+  /** The one-screen frame of an App's lesson (lean-ui): a top bar with the back control, and the slots the lesson fills. */
+  const leanScreen = (viewName: ShellView, appName: string, appId: string): { readonly lean: LeanFrame; readonly bar: TopBar } => {
+    root.replaceChildren();
+    const lean = leanFrame(doc, { view: viewName });
+    lean.root.dataset['app'] = appId; // the App's theme is scoped to its own screen by this attribute
+    const bar = topBar(doc, { appName, controls: [{ id: 'back', label: 'Back to home', icon: 'back', onClick: () => shell.showHome() }] });
+    lean.bar.append(bar.element);
+    lean.work.setAttribute('aria-label', appName);
+    root.append(lean.root);
+    return { lean, bar };
+  };
+
   function teardown(): void {
     generation++; // an Air mode tracker's callbacks check this, so a left screen hears nothing
     stopAir?.();
@@ -230,15 +250,15 @@ export function createShell(deps: ShellDeps): Shell {
           }
           case 'startTracker': {
             view = 'calibrating';
-            const { s, bar } = frame('calibrating', app.title, { bottom: true, panels: true, appId: app.id });
-            lessonContainer = s.main;
-            const chrome: LessonChrome = { topBar: bar, main: s.main, footer: s.footer as HTMLElement };
-            mount = deps.mountLesson({ app, registration: reg, camera: true, container: s.main, gateState: () => tracker?.state() ?? state, newSession: () => startCamera(app), chrome, cameraStream: () => tracker?.stream?.() ?? null, leave: () => shell.showHome(), setRequiredHands: (hands) => tracker?.setRequiredHands?.(hands) });
+            const { lean, bar } = leanScreen('calibrating', app.title, app.id);
+            lessonContainer = lean.work;
+            const chrome: LessonChrome = { topBar: bar, main: lean.work, footer: lean.tray.panel, lean };
+            mount = deps.mountLesson({ app, registration: reg, camera: true, container: lean.work, ...(deps.motion ? { motion: deps.motion } : {}), ...(deps.frames ? { frames: deps.frames } : {}), gateState: () => tracker?.state() ?? state, newSession: () => startCamera(app), chrome, cameraStream: () => tracker?.stream?.() ?? null, leave: () => shell.showHome(), setRequiredHands: (hands) => tracker?.setRequiredHands?.(hands) });
             // The checklist sits in the You panel beside the camera preview; a mount without one gets a box of its own.
             let host = mount.calibrationHost?.();
             if (!host) {
               host = doc.createElement('div');
-              s.main.prepend(host);
+              lean.work.prepend(host);
             }
             panel = renderCalibration(doc, host, required, offerNonCamera ? { skip: offerNonCamera } : {});
             break;
@@ -247,7 +267,7 @@ export function createShell(deps: ShellDeps): Shell {
             view = 'lesson';
             panel?.destroy();
             panel = null;
-            root.querySelector('.bones-stage')?.setAttribute('data-view', 'lesson');
+            root.querySelector('.bones-stage, .bones-lean')?.setAttribute('data-view', 'lesson');
             break;
           default:
             break;
@@ -263,8 +283,8 @@ export function createShell(deps: ShellDeps): Shell {
     teardown();
     const reg = registrationOf(app.id);
     view = 'lesson';
-    const { s, bar } = frame('lesson', app.title, { bottom: true, panels: true, appId: app.id });
-    const container = s.main;
+    const { lean, bar } = leanScreen('lesson', app.title, app.id);
+    const container = lean.work;
     const runner = createGateRunner({
       mode: app.manifest.normalisation ?? 'body',
       onDeliver: () => undefined,
@@ -357,7 +377,9 @@ export function createShell(deps: ShellDeps): Shell {
       container,
       gateState: airApp ? gateOf : runner.state,
       newSession: () => startNoCamera(app),
-      chrome: { topBar: bar, main: s.main, footer: s.footer as HTMLElement },
+      chrome: { topBar: bar, main: lean.work, footer: lean.tray.panel, lean },
+      ...(deps.motion ? { motion: deps.motion } : {}),
+      ...(deps.frames ? { frames: deps.frames } : {}),
       leave: () => shell.showHome(),
       ...(airApp
         ? {

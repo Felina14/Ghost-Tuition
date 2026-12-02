@@ -214,7 +214,7 @@ describe('the App\'s own lines in the lesson (G6)', () => {
             t.key('keydown', k);
             t.key('keyup', k);
           }
-          const line = t.container.querySelector('p:not([role])')?.textContent ?? '';
+          const line = t.container.querySelector('.bones-item-line')?.textContent ?? '';
           const end = [...t.container.querySelectorAll('button')].find((b) => b.textContent?.includes('End lesson and see recap')) as HTMLButtonElement;
           end.click();
           const out = { line, recap: t.q('.bones-recap-text')?.textContent ?? '' };
@@ -296,7 +296,7 @@ describe('what the camera lost, and hands too close together (G7)', () => {
       t.key('keydown', 'a');
       t.key('keyup', 'a');
     }
-    const line = (t: typeof a): string => t.container.querySelector('p:not([role])')?.textContent ?? '';
+    const line = (t: typeof a): string => t.container.querySelector('.bones-item-line')?.textContent ?? '';
     expect(line(a)).toBe(line(b));
   });
 });

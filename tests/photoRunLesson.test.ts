@@ -93,7 +93,7 @@ function mountLesson() {
     }
   };
   const by = (text: string): HTMLButtonElement => [...container.querySelectorAll('button')].find((b) => b.textContent === text) as HTMLButtonElement;
-  const itemLine = (): string => container.querySelector('p:not([role])')?.textContent ?? '';
+  const itemLine = (): string => container.querySelector('.bones-item-line')?.textContent ?? '';
   const press = (key: string): void => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
   /** Picks the first scene, lets the three cuts finish and Bones's demo play out. */

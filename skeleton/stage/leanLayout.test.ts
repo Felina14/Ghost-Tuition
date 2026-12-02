@@ -123,3 +123,42 @@ describe('leanLayout over random viewports (P7, P8, P9)', () => {
     );
   });
 });
+
+describe('feedback, bubble and ask control stay in view (P6, finding 2, Req 3.12, 9.9)', () => {
+  for (const v of CANONICAL) {
+    for (const airOn of [false, true]) {
+      it(`has them inside ${v.name} with air ${airOn ? 'on' : 'off'}, clear of the work, ${v.vw >= 900 ? 'beside' : 'below'} it`, () => {
+        const l = leanLayout({ vw: v.vw, vh: v.vh, airOn });
+        for (const r of [l.bubble, l.feedback, l.ask]) {
+          expect(inside(v, r)).toBe(true);
+          expect(overlap(r, l.work)).toBe(false);
+          if (v.vw >= 900) expect(r.x).toBeGreaterThanOrEqual(l.work.x + l.work.w - EPS);
+          else expect(r.y).toBeGreaterThanOrEqual(l.work.y + l.work.h - EPS);
+        }
+        expect(l.feedback.y).toBeGreaterThanOrEqual(l.bubble.y - EPS);
+        expect(l.feedback.y + l.feedback.h).toBeLessThanOrEqual(l.bubble.y + l.bubble.h + EPS);
+        expect(l.ask.y).toBeGreaterThanOrEqual(l.feedback.y - EPS);
+        expect(l.ask.y + l.ask.h).toBeLessThanOrEqual(l.feedback.y + l.feedback.h + EPS);
+        expect(l.ask.h).toBeGreaterThanOrEqual(44 - EPS);
+        if (v.vw >= 900) expect(l.bubble.h).toBeGreaterThanOrEqual(LEAN_BUBBLE_MIN_PX);
+      });
+    }
+  }
+
+  it('holds for every viewport from 320x480 to 1920x1080', () => {
+    fc.assert(
+      fc.property(viewport, (v) => {
+        const l = leanLayout(v);
+        for (const r of [l.bubble, l.feedback, l.ask]) {
+          expect(inside(v, r)).toBe(true);
+          expect(overlap(r, l.work)).toBe(false);
+          expect(overlap(r, l.action)).toBe(false);
+          if (l.camera) expect(overlap(r, l.camera)).toBe(false);
+          if (v.vw >= 900) expect(r.x).toBeGreaterThanOrEqual(l.work.x + l.work.w - EPS);
+          else expect(r.y).toBeGreaterThanOrEqual(l.work.y + l.work.h - EPS);
+        }
+        expect(l.ask.h).toBeGreaterThanOrEqual(44 - EPS);
+      }),
+    );
+  });
+});

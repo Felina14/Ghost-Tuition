@@ -15,6 +15,8 @@ export interface ToolsTray {
   open(): void;
   close(): void;
   isOpen(): boolean;
+  /** Calls `fn` after the tray opens or closes (the screen gives the ghosts the new keep-out rectangles). Returns the unsubscribe function. */
+  onChange(fn: (open: boolean) => void): () => void;
 }
 
 let nextId = 0;
@@ -40,6 +42,7 @@ export function toolsTray(doc: Document): ToolsTray {
   toggle.setAttribute('aria-controls', uid);
 
   let opened = false;
+  const listeners = new Set<(open: boolean) => void>();
   const onKey = (e: KeyboardEvent): void => {
     if (e.key !== 'Escape') return;
     e.preventDefault();
@@ -50,6 +53,7 @@ export function toolsTray(doc: Document): ToolsTray {
     panel.hidden = !opened;
     toggle.setAttribute('aria-expanded', String(opened));
     toggle.querySelector('svg')?.replaceWith(iconSvg(doc, opened ? 'tools-open' : 'tools'));
+    for (const fn of [...listeners]) fn(opened);
   };
   function open(): void {
     if (opened) return;
@@ -86,5 +90,11 @@ export function toolsTray(doc: Document): ToolsTray {
     open,
     close,
     isOpen: () => opened,
+    onChange(fn) {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
   };
 }

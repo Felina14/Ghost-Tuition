@@ -77,13 +77,17 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?:
 }
 
 describe('lesson Stage layout', () => {
-  it('has the header, main and footer landmarks, with the two panels titled by the coach and "You"', () => {
+  it('is the lean frame: a header, the work in main, Bones with his bubble, the action row and the tools, with the two panels titled by the coach and "You"', () => {
     const t = mount();
-    const stage = t.q<HTMLElement>('.bones-stage');
-    expect([...stage.children].slice(0, 3).map((c) => c.tagName)).toEqual(['HEADER', 'MAIN', 'FOOTER']);
-    const panels = [...t.q('main').querySelectorAll(':scope > .bones-panel')];
-    expect(panels.map((p) => accessibleName(p))).toEqual(['Bones shows you', 'You']);
-    expect(panels[1]?.classList.contains('bones-panel--learner')).toBe(true);
+    const lean = t.q<HTMLElement>('.bones-lean');
+    expect([...lean.children].map((c) => c.className.split(' ')[0])).toEqual(['bones-lean-bar', 'bones-lean-work', 'bones-lean-teacher', 'bones-lean-bubble', 'bones-lean-action', 'bones-lean-tools', 'bones-lean-camera', 'bones-lesson']); // the last holds the live region and the recap
+    expect(t.q('.bones-lean-bar').tagName).toBe('HEADER');
+    expect(t.q('.bones-lean-work').tagName).toBe('MAIN');
+    const work = [...t.q('main').querySelectorAll(':scope > .bones-panel')];
+    expect(work.map((p) => accessibleName(p))).toEqual(['You']);
+    expect(work[0]?.classList.contains('bones-panel--learner')).toBe(true);
+    const column = [...t.q('.bones-lean-bubble').querySelectorAll(':scope > .bones-panel')];
+    expect(column.map((p) => accessibleName(p))).toEqual(['Bones shows you']);
     expect(t.q('.bones-demo-panel canvas.bones-demo-canvas')).not.toBeNull();
     expect(t.q('.bones-you-panel .bones-you-stack canvas.bones-learner-canvas')).not.toBeNull();
   });
@@ -97,14 +101,16 @@ describe('lesson Stage layout', () => {
     expect(t.q('.bones-bubble:not(.bones-bubble--large)').textContent).not.toContain('Bones');
   });
 
-  it('the footer holds the bubble, one primary action, the transcript and End as a secondary button', () => {
+  it('the bubble column holds the bubble, the action slot holds the one primary action, and the tray holds the transcript and End as a secondary button', () => {
     const t = mount();
-    const footer = t.q<HTMLElement>('footer');
-    expect(footer.querySelector('.bones-bubble')).not.toBeNull();
-    expect(primaryButtons(t.container).filter((b) => !b.closest('[hidden]'))).toHaveLength(1);
-    expect(footer.contains(primaryButtons(t.container)[0] as Node)).toBe(true);
-    expect(footer.querySelector('.bones-transcript [role="log"]')).not.toBeNull();
-    const end = [...footer.querySelectorAll('button')].find((b) => b.textContent === 'End lesson and see recap');
+    const column = t.q<HTMLElement>('.bones-lean-bubble');
+    const tray = t.q<HTMLElement>('.bones-tray');
+    expect(column.querySelector('.bones-bubble')).not.toBeNull();
+    const visiblePrimary = primaryButtons(t.container).filter((b) => !b.closest('[hidden]'));
+    expect(visiblePrimary).toHaveLength(1);
+    expect(t.q('.bones-lean-action').contains(visiblePrimary[0] as Node)).toBe(true);
+    expect(tray.querySelector('.bones-transcript [role="log"]')).not.toBeNull();
+    const end = [...tray.querySelectorAll('button')].find((b) => b.textContent === 'End lesson and see recap');
     expect(end?.classList.contains('bones-btn--secondary')).toBe(true);
   });
 
@@ -116,20 +122,16 @@ describe('lesson Stage layout', () => {
     for (const e of operables(t.container)) expect(accessibleName(e), e.outerHTML.slice(0, 80)).not.toBe('');
   });
 
-  it('tab order: Top_Bar controls, then the panels, then the primary action', () => {
+  it('tab order: Top_Bar controls, then the work, then the primary action, then the tools toggle', () => {
     const t = mount();
     const order = tabbables(t.container);
-    const header = t.q('header');
-    const main = t.q('main');
-    const footer = t.q('footer');
-    const where = order.map((e) => (header.contains(e) ? 'header' : main.contains(e) ? 'main' : footer.contains(e) ? 'footer' : 'other'));
-    const firstMain = where.indexOf('main');
-    const firstFooter = where.indexOf('footer');
-    expect(where.slice(0, firstMain).every((w) => w === 'header')).toBe(true);
-    expect(where.slice(firstMain, firstFooter).every((w) => w === 'main')).toBe(true);
-    expect(where.slice(firstFooter).every((w) => w === 'footer')).toBe(true);
+    const slots = ['.bones-lean-bar', '.bones-lean-work', '.bones-lean-bubble', '.bones-lean-action', '.bones-lean-tools', '.bones-lean-camera', '.bones-lesson'].map((sel) => t.q<HTMLElement>(sel));
+    const where = order.map((e) => slots.findIndex((sl) => sl.contains(e)));
+    expect(where.map((w, i) => (w >= 0 ? '' : order[i]?.outerHTML.slice(0, 80))).filter(Boolean)).toEqual([]);
+    expect([...where].sort((x, y) => x - y)).toEqual(where); // DOM order is the tab order, slot by slot
     expect(order.slice(0, 3).map((e) => e.dataset['control'])).toEqual(['voice', 'captions', 'pause']);
-    expect(order[firstFooter]).toBe(t.q('.bones-primary-action'));
+    expect(order[where.indexOf(3)]).toBe(t.q('.bones-primary-action'));
+    expect(order[where.indexOf(4)]).toBe(t.q('.bones-tray-toggle')); // the toggle comes first in the tools slot, its tools after it
   });
 
   it('without a camera the You panel shows the friendly placeholder and no video', () => {

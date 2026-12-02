@@ -104,7 +104,7 @@ describe('the free input on the lesson screen', () => {
     const t = mount();
     const control = t.q('.bones-free');
     expect(control).not.toBeNull();
-    expect(control?.closest('.bones-you-panel')).not.toBeNull();
+    expect(control?.closest('.bones-demo-panel')).not.toBeNull(); // under Bones' prompt, beside the work and in view (lean-ui Req 3.12)
     document.body.replaceChildren();
     mounts.forEach((m) => m.unmount());
     mounts = [];
@@ -138,7 +138,7 @@ describe('the free input on the lesson screen', () => {
   it('under reduced motion does not play by itself and steps through with the Step forward control', () => {
     const t = mount({ reduced: true });
     t.ask('go 1 3');
-    const status = () => t.q('.bones-demo-panel [aria-live="polite"]')?.textContent ?? '';
+    const status = () => [...t.container.querySelectorAll('.bones-tray [aria-live="polite"]')].map((e) => e.textContent ?? '').join('');
     const forward = t.button('Step forward');
     expect(forward).toBeDefined();
     expect(forward?.getAttribute('aria-disabled')).toBe('false');
@@ -160,7 +160,7 @@ describe('the free input on the lesson screen', () => {
     const submit = t.q<HTMLButtonElement>('.bones-free-form button[type="submit"]');
     expect(submit?.getAttribute('aria-disabled')).toBe('true');
     expect(t.reason()?.textContent).toBe(FREE_TEXT.demoPlaying);
-    t.button('Pause', '.bones-demo-panel')?.click(); // the demonstration's own Pause, not the lesson's
+    t.button('Pause', '.bones-tray')?.click(); // the demonstration's own Pause (in the tray with the other controls), not the lesson's
     expect(submit?.getAttribute('aria-disabled')).toBe('false');
     expect(t.reason()?.hidden).toBe(true);
   });
