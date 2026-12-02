@@ -33,7 +33,7 @@ describe('home screen', () => {
     renderHome(document, root, buildHomeModel(registryOf(), () => false), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
     expect(root.textContent).toContain(NO_APPS_MESSAGE);
     expect(root.textContent).toContain(PRACTICE_NOTICE);
-    expect(root.textContent).toContain('not a replacement for human teachers');
+    expect(root.textContent).toContain('not a replacement for teachers');
     expect(root.querySelector('.bones-app-list')).toBeNull();
     expect(root.querySelector('.bones-problem-list')).toBeNull();
     // visual-design 5.1: the Author Mode entry is now the "Make your own lesson" card.
@@ -50,14 +50,13 @@ describe('home screen', () => {
     const items = [...root.querySelectorAll('.bones-app-list > li.bones-app-item')];
     expect(items.map((li) => li.querySelector('.bones-card-title')?.textContent)).toEqual(['Title a', 'Title b']);
     expect(items[0]?.textContent).toContain('About a');
-    expect([...(items[0] as Element).querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Start Title a with the camera', 'Practise Title a without the camera']);
+    expect([...(items[0] as Element).querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Start Title a with the camera']);
     expect([...(items[1] as Element).querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Start Title b with the camera']);
     expect(items[0]?.querySelector('.bones-card-action')?.textContent).toBe('Start with the camera');
     expect(root.textContent).not.toContain(NO_APPS_MESSAGE);
     (items[0]?.querySelectorAll('button')[0] as HTMLButtonElement).click();
-    (items[0]?.querySelectorAll('button')[1] as HTMLButtonElement).click();
     (items[1]?.querySelector('button') as HTMLButtonElement).click();
-    expect(onSelectApp.mock.calls).toEqual([['a', true], ['a', false], ['b', true]]);
+    expect(onSelectApp.mock.calls).toEqual([['a', true], ['b', true]]);
     (root.querySelector('.bones-card--author') as HTMLButtonElement).click();
     expect(onAuthorMode).toHaveBeenCalledOnce();
   });
@@ -83,7 +82,7 @@ describe('home screen', () => {
     const root = page();
     renderHome(document, root, buildHomeModel(brokenRegistry(), () => true), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
     const buttons = [...root.querySelectorAll('button')];
-    expect(buttons.length).toBe(3);
+    expect(buttons.length).toBe(2);
     for (const b of buttons) {
       expect(b.type).toBe('button');
       expect((b.getAttribute('aria-label') ?? b.textContent ?? '').length).toBeGreaterThan(0);
@@ -99,9 +98,9 @@ describe('home screen', () => {
     renderHome(document, root, buildHomeModel(registryOf(manifest('a')), () => true), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
     const focusable = [...root.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')];
     // The heading takes focus first (tabindex -1, programmatic), then the buttons follow in page order.
-    expect(focusable.map((e) => e.tagName)).toEqual(['H1', 'BUTTON', 'BUTTON', 'BUTTON']);
-    expect(focusable.slice(1, 3).map((e) => e.getAttribute('aria-label'))).toEqual(['Start Title a with the camera', 'Practise Title a without the camera']);
-    expect(focusable[3]?.classList.contains('bones-card--author')).toBe(true);
+    expect(focusable.map((e) => e.tagName)).toEqual(['H1', 'BUTTON', 'BUTTON']);
+    expect(focusable.slice(1, 2).map((e) => e.getAttribute('aria-label'))).toEqual(['Start Title a with the camera']);
+    expect(focusable[2]?.classList.contains('bones-card--author')).toBe(true);
   });
 });
 
@@ -268,12 +267,10 @@ describe('Shell flow: select an App, permission, calibration', () => {
     expect(h.log.rawSeen).toBe(0);
   });
 
-  it('the non-camera entry on the home screen starts the lesson at once', () => {
+  it('the home screen has no separate camera-free button, even for an App with a non-camera path (lean-ui Req 1.8: the choice lives in the App screen)', () => {
     const h = shellHarness({ nonCamera: true });
-    h.press('Practise Title a without the camera');
-    expect(h.shell.view()).toBe('lesson');
+    expect([...h.root.querySelectorAll('button')].some((b) => /without the camera/i.test(b.textContent ?? ''))).toBe(false);
     expect(h.log.configs).toHaveLength(0);
-    expect(h.log.started).toBe(1);
   });
 
   it('Author Mode: a clear note when not available, a mounted screen with Back when it is', () => {
@@ -336,7 +333,7 @@ describe('an App with no landmarkers (Req 1.4, 1.5)', () => {
     const items = [...root.querySelectorAll('.bones-app-list > li.bones-app-item')];
     const labels = items.map((li) => [...li.querySelectorAll('button')].map((b) => b.querySelector('.bones-card-action')?.textContent ?? b.textContent));
     expect(labels).toContainEqual(['Start']);
-    expect(labels).toContainEqual(['Start with the camera', 'Practise without the camera']);
+    expect(labels).toContainEqual(['Start with the camera']);
     const own = items.find((li) => li.textContent?.includes('Title c')) as Element;
     expect(own.querySelector('button')?.getAttribute('aria-label')).toBe('Start Title c');
     expect(own.textContent).not.toMatch(/camera/i);

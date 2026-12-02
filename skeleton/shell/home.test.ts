@@ -58,7 +58,7 @@ describe('home screen layout (visual-design 5.1)', () => {
   it('sits in the Stage: a header with the brand, then main labelled by the tagline', () => {
     const { root } = render(registryOf(manifest('a')));
     const stage = root.querySelector('.bones-stage') as HTMLElement;
-    expect([...stage.children].map((c) => c.tagName)).toEqual(['HEADER', 'MAIN']);
+    expect([...stage.children].map((c) => c.tagName)).toEqual(['HEADER', 'MAIN', 'FOOTER']);
     expect(stage.querySelector('header .bones-brand-name')?.textContent).toBe('Ghost Tuition');
     expect(accessibleName(stage.querySelector('main') as HTMLElement)).toBe(HOME_TAGLINE);
   });
@@ -66,7 +66,7 @@ describe('home screen layout (visual-design 5.1)', () => {
   it('shows the practice-companion notice', () => {
     const { root } = render(registryOf(manifest('a')));
     expect(root.querySelector('.bones-notice')?.textContent).toBe(PRACTICE_NOTICE);
-    expect(PRACTICE_NOTICE).toMatch(/practice companion, not a replacement for human teachers/);
+    expect(PRACTICE_NOTICE).toBe('Ghost Tuition is a practice companion, not a replacement for teachers.');
   });
 
   it('shows one card per App, in registry order, with icon, title, one line and audience', () => {
@@ -84,15 +84,15 @@ describe('home screen layout (visual-design 5.1)', () => {
     expect(desc?.textContent).toBe('About a');
   });
 
-  it('each card is one button, and only the non-camera path adds a second, separate button', () => {
+  it('each card is one button and the only control of its door (the camera-free choice lives in the App screen)', () => {
     const { root, onSelectApp } = render(registryOf(manifest('a')), () => true);
     const li = root.querySelector('li.bones-app-item') as HTMLElement;
     const card = li.querySelector('.bones-card') as HTMLButtonElement;
     expect(card.tagName).toBe('BUTTON');
     expect(card.querySelectorAll('button, a')).toHaveLength(0);
+    expect(li.querySelectorAll('button')).toHaveLength(1);
     card.click();
-    (li.querySelector('.bones-card-alt') as HTMLButtonElement).click();
-    expect(onSelectApp.mock.calls).toEqual([['a', true], ['a', false]]);
+    expect(onSelectApp.mock.calls).toEqual([['a', true]]);
   });
 
   it('the "Make your own lesson" card follows the App cards and opens Author Mode', () => {
@@ -125,7 +125,7 @@ describe('home screen layout (visual-design 5.1)', () => {
     const { root } = render(registryOf(manifest('a'), manifest('b', { order: 2 })), () => true);
     for (const e of operables(root)) expect(accessibleName(e), e.outerHTML).not.toBe('');
     expect(tabbables(root).map((e) => e.getAttribute('aria-label') ?? e.querySelector('.bones-card-title')?.textContent)).toEqual([
-      'Start Title a with the camera', 'Practise Title a without the camera', 'Start Title b with the camera', 'Practise Title b without the camera', 'Make your own lesson',
+      'Start Title a with the camera', 'Start Title b with the camera', 'Make your own lesson',
     ]);
     expect(primaryButtons(root)).toHaveLength(0);
     expect(root.querySelector('h2')?.textContent).toBe(APPS_HEADING);

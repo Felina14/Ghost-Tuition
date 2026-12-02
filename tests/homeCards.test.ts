@@ -68,13 +68,13 @@ describe('home cards (first-run-fixes 1.11, 1.12)', () => {
     expect(occurrences(note)).toBe(1);
   });
 
-  it('the home page keeps its one page-level notice, and Phantom Abacus is the first card and the hero action', () => {
+  it('the home page keeps its one page-level notice, and Phantom Abacus is the first card, with no hero action', () => {
     const root = page();
     const notices = [...root.querySelectorAll('.bones-notice')];
     expect(notices).toHaveLength(1);
     expect(notices[0]?.textContent).toBe(PRACTICE_NOTICE);
     expect((root.querySelector('.bones-app-list .bones-card') as HTMLElement).dataset['app']).toBe('abacus'); // the author card comes last
-    expect(root.querySelector('.bones-hero-action')?.textContent).toContain('Phantom Abacus');
+    expect(root.querySelector('.bones-hero-action')).toBeNull();
   });
 
   it('the full audience stays in the accessible name of the card, and the other lesson notes still show on the lesson screen', () => {

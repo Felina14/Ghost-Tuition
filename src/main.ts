@@ -14,6 +14,7 @@ import { mountAuthorScreen } from '../skeleton/author/screen';
 import { createAvatar } from '../skeleton/avatar/renderer';
 import { createLiveRegion } from '../skeleton/a11y/liveRegion';
 import { watchReducedMotion } from '../skeleton/a11y/reducedMotion';
+import { createMotionStore, type StorageLike } from '../skeleton/ambient/motion';
 import { startRouter } from '../skeleton/shell/route';
 import { watchMotion } from '../skeleton/ui/motion';
 import { HOME_SUBLINE } from '../brand';
@@ -28,9 +29,21 @@ const root = document.getElementById('app');
 /** The app: the Shell with its home screen, lessons and Author Mode. Returns how to take it down. */
 function showApp(root: HTMLElement): () => void {
   const bench = isBenchMode(window.location.search) ? createBenchRecorder() : null;
+  // The one Motion setting: the device's reduced-motion choice plus the learner's own on/off, saved on this device only.
+  let storage: StorageLike | undefined;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = undefined; // storage blocked: the choice stays in memory
+  }
+  const reducedWatch = watchReducedMotion(window, (r) => motion.setReduced(r));
+  const motion = createMotionStore({ reduced: reducedWatch.current(), ...(storage ? { storage } : {}), doc: document });
   const shell = createShell({
     doc: document,
     root,
+    host: window,
+    motion,
+    frames: window,
     registry: discoverRegistry(),
     homeSubline: HOME_SUBLINE,
     mountLesson: createLessonMount({ win: window, doc: document, clock: systemClock, relayUrl: resolveRelayUrl(import.meta.env as Record<string, unknown>) }),
@@ -74,8 +87,11 @@ function showApp(root: HTMLElement): () => void {
         },
       }),
   });
-  shell.showHome();
-  return () => shell.destroy();
+  // The Shell shows the page for the hash on its own (`host` above), so there is no showHome call here.
+  return () => {
+    reducedWatch.stop();
+    shell.destroy();
+  };
 }
 
 if (root) {

@@ -1,14 +1,22 @@
-import { CARD_NOTES_MAX } from '../constants';
+/// <reference types="vite/client" />
+import { ambientLayer, type FrameHost } from '../ambient/layer';
+import type { MotionStore } from '../ambient/motion';
+import { AMBIENT_HUB_GHOSTS, CARD_NOTES_MAX } from '../constants';
+import { diagnostic } from '../diagnostic';
+import type { Rect } from '../stage/rect';
 import { bonesSvg } from '../ui/characters/bones';
-import { button } from '../ui/components/button';
 import { appCard, authorCard } from '../ui/components/card';
 import { panel } from '../ui/components/panel';
 import { stage } from '../ui/components/stage';
+import { motionBarControl } from '../ui/components/motionToggle';
 import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
 import { DEFAULT_ICON, type IconId } from '../ui/icons';
+import { sceneSvg } from '../ui/scene';
 import type { AppFailure, Registry } from './registry';
 
-export const PRACTICE_NOTICE = 'Ghost Tuition is a practice companion, not a replacement for human teachers.';
+/** The one disclaimer line of the Hub, in the footer (lean-ui Req 1.6). Shown once, not on the doors. */
+export const FOOTER_LINE = 'Ghost Tuition is a practice companion, not a replacement for teachers.';
+export const PRACTICE_NOTICE = FOOTER_LINE;
 export const NO_APPS_MESSAGE = 'No apps were found.';
 
 export interface HomeApp {
@@ -70,17 +78,33 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, text?:
   return e;
 }
 
+export interface HomeOptions {
+  readonly reducedMotion?: boolean;
+  /** One polite status line above the doors (the locked-door line for an unknown route, or the line after a failed page). */
+  readonly status?: string;
+  /** The page-wide motion setting. With it the Hub gets the Motion control and the drifting ghosts. */
+  readonly motion?: MotionStore;
+  /** Schedules the ghosts' frames. Needed with `motion`; the browser build passes `window`. */
+  readonly frames?: FrameHost;
+}
+
+export interface HomeView {
+  /** Stops the ghosts and the resize watching. The screen itself is replaced by whoever renders next. */
+  destroy(): void;
+}
+
 /**
- * Draws the home screen into `root` (visual-design Req 11 to 13): the Stage with the brand bar, the hero (Bones waving
- * and the tagline as the page heading), the practice notice, the grid of App cards followed by the "Make your own
- * lesson" card, and a separate panel for Apps that failed to load. Every card is a native button in reading order,
- * so Tab follows the page (Req 23.3, 27.1). The words on a card are the App's own title, description and audience;
- * the Skeleton adds only generic verbs, never App-specific text.
+ * Draws the Hub (lean-ui Req 1): the night scene behind, the hero (Bones waving and the tagline as the page heading),
+ * one door per visible App followed by the "Make your own lesson" door, and the single disclaimer line in the footer.
+ * Every door is a native button in reading order. The words on a door are the App's own title, description and audience;
+ * the Skeleton adds only generic verbs, never App-specific text. No camera control and no load error is on the Hub; in a
+ * development build a collapsed list of Apps that failed to load sits at the bottom, and every failure is reported through `diagnostic`.
  */
-export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, handlers: HomeHandlers, opts: { readonly reducedMotion?: boolean } = {}): void {
+export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, handlers: HomeHandlers, opts: HomeOptions = {}): HomeView {
   root.replaceChildren();
   const s = stage(doc, { view: 'home' });
-  s.header.append(topBar(doc, { appName: PRODUCT_NAME, controls: [] }).element);
+  const bar = topBar(doc, { appName: PRODUCT_NAME, controls: opts.motion ? [motionBarControl(opts.motion)] : [] });
+  s.header.append(bar.element);
 
   const hero = el(doc, 'section', undefined, 'bones-hero');
   const title = el(doc, 'h1', HOME_TAGLINE, 'bones-hero-title');
@@ -91,20 +115,16 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   const art = el(doc, 'div', undefined, 'bones-hero-art');
   art.append(bonesSvg(doc, { expression: 'happy', size: 200, waving: true, ...(opts.reducedMotion !== undefined ? { reducedMotion: opts.reducedMotion } : {}) }));
   const words = el(doc, 'div', undefined, 'bones-hero-words');
-  const notice = el(doc, 'p', model.notice, 'bones-notice');
-  notice.setAttribute('role', 'note');
   words.append(title);
   if (model.subline !== undefined && model.subline.trim() !== '') words.append(el(doc, 'p', model.subline, 'bones-hero-subline'));
-  words.append(notice);
-  // The Hero_Action (Req 22.3, 22.5): the only primary button on the home. It starts the Featured_App exactly as its card does, and only when pressed (Req 22.6).
-  if (model.featured) {
-    const f = model.featured;
-    const hero = button(doc, { label: `Start ${f.title}`, variant: 'primary', ariaLabel: f.cameraless ? `Start ${f.title}` : `Start ${f.title} with the camera`, onClick: () => handlers.onSelectApp(f.id, !f.cameraless) });
-    hero.classList.add('bones-hero-action');
-    words.append(hero);
-  }
   hero.append(art, words);
   s.main.append(hero);
+
+  if (opts.status !== undefined && opts.status.trim() !== '') {
+    const status = el(doc, 'p', opts.status, 'bones-hub-status');
+    status.setAttribute('role', 'status');
+    s.main.append(status);
+  }
 
   const apps = el(doc, 'section', undefined, 'bones-apps');
   apps.setAttribute('aria-labelledby', 'bones-apps-title');
@@ -127,11 +147,6 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     if (app.audience !== null) card.setAttribute('aria-label', `${card.getAttribute('aria-label')}. ${app.audience}`);
     card.querySelector('.bones-card-text')?.append(el(doc, 'span', action, 'bones-card-action'));
     li.append(card);
-    if (app.nonCameraPath && !app.cameraless) {
-      const alt = button(doc, { label: 'Practise without the camera', variant: 'secondary', ariaLabel: `Practise ${app.title} without the camera`, onClick: () => handlers.onSelectApp(app.id, false) });
-      alt.classList.add('bones-card-alt');
-      li.append(alt);
-    }
     grid.append(li);
   }
   const authorLi = el(doc, 'li', undefined, 'bones-author-item');
@@ -140,7 +155,11 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   apps.append(grid);
   s.main.append(apps);
 
-  if (model.failures.length > 0) {
+  // Load errors never reach a learner: they go to the diagnostic log, and a development build also lists them here (Req 1.8).
+  for (const f of model.failures) diagnostic('registry', f.appId, f.errors.map((e) => (e.path === '' ? e.message : `${e.path}: ${e.message}`)).join('; '));
+  if (import.meta.env.DEV && model.failures.length > 0) {
+    const details = el(doc, 'details', undefined, 'bones-dev-details');
+    details.append(el(doc, 'summary', 'Development: apps that failed to load'));
     const problems = panel(doc, { title: 'Apps that could not be loaded', titleId: 'bones-problems-title' });
     const list = el(doc, 'ul', undefined, 'bones-problem-list');
     for (const f of model.failures) {
@@ -152,9 +171,45 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
       list.append(li);
     }
     problems.body.append(list);
-    s.main.append(problems.element);
+    details.append(problems.element);
+    s.main.append(details);
   }
 
-  root.append(s.root);
+  const footer = el(doc, 'footer', undefined, 'bones-hub-footer');
+  const notice = el(doc, 'p', model.notice, 'bones-notice');
+  notice.setAttribute('role', 'note');
+  footer.append(notice);
+  s.root.append(footer);
+
+  root.append(sceneSvg(doc), s.root);
+
+  // The drifting ghosts: behind the content, and kept out of the hero and the doors (Req 5.1, 5.3).
+  let destroyLayer: () => void = () => undefined;
+  const win = doc.defaultView;
+  if (opts.motion && opts.frames) {
+    const layer = ambientLayer(doc, opts.frames, opts.motion, AMBIENT_HUB_GHOSTS);
+    root.append(layer.element);
+    const refresh = (): void => {
+      if (!win) return;
+      layer.setBounds({ x: 0, y: 0, w: win.innerWidth, h: win.innerHeight });
+      const rects: Rect[] = [];
+      for (const e of [hero, ...grid.querySelectorAll<HTMLElement>('li'), footer]) {
+        const r = e.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) rects.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+      }
+      layer.setKeepOut(rects);
+    };
+    refresh();
+    win?.addEventListener('resize', refresh);
+    const motion = opts.motion;
+    const unsub = motion.subscribe(() => bar.add([motionBarControl(motion)]));
+    destroyLayer = () => {
+      win?.removeEventListener('resize', refresh);
+      unsub();
+      layer.destroy();
+    };
+  }
+
   title.focus();
+  return { destroy: destroyLayer };
 }

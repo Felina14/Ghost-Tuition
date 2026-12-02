@@ -131,10 +131,11 @@ describe('18.7: the five generic features name no App (Req 19.6, 22.9)', () => {
     expect(hits).toEqual([]);
   });
 
-  it('takes the words of the hero action and the cards only from the manifest', () => {
+  it('takes the words of the doors only from the manifest (the hero action was removed by lean-ui)', () => {
     const home = stripComments(read(join(root, 'skeleton/shell/home.ts')));
-    const hero = /model\.featured\)\s*\{[\s\S]*?\n  \}/.exec(home)?.[0] ?? '';
-    expect(hero).toContain('Start ${f.title}');
-    expect(hero).not.toMatch(/['"`][A-Z][a-z]+ [A-Z][a-z]+['"`]/);
+    expect(home).not.toContain('model.featured)');
+    const card = /const card = appCard\([^\n]*\n/.exec(home)?.[0] ?? '';
+    expect(card).toContain('title: app.title');
+    expect(card).not.toMatch(/['"`][A-Z][a-z]+ [A-Z][a-z]+['"`]/);
   });
 });

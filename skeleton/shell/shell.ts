@@ -9,8 +9,12 @@ import type { LandmarkFrame, Side } from '../types/frame';
 import { getAppRegistration, hasNonCameraPath, type AppRegistration } from './appRegistry';
 import { stage, type Stage } from '../ui/components/stage';
 import { topBar, type TopBar } from '../ui/components/topbar';
-import { buildHomeModel, renderHome } from './home';
-import type { AppEntry, Registry } from './registry';
+import type { FrameHost } from '../ambient/layer';
+import type { MotionStore } from '../ambient/motion';
+import { UNKNOWN_ROUTE_MESSAGE } from '../constants';
+import { buildHomeModel, renderHome, type HomeView } from './home';
+import { knownRouteIds, type AppEntry, type Registry } from './registry';
+import { parseRoute, routeHash, routeTitle, startHashRouter, type HashRouter, type Route, type RouterHost } from './router';
 
 export type ShellView = 'home' | 'explanation' | 'unavailable' | 'calibrating' | 'lesson' | 'author';
 
@@ -99,6 +103,11 @@ export interface AuthorMountContext {
 
 export type TrackerCallbacks = Pick<TrackerDeps, 'onDeliver' | 'onGateEffect' | 'onRawFrame' | 'onError' | 'onPerformanceMode'>;
 
+/** The window the Shell routes on: a hash that can be set, and its change event. Without one the Shell has no routes (tests). */
+export interface ShellHost extends RouterHost {
+  readonly location: { hash: string };
+}
+
 export interface ShellDeps {
   readonly doc: Document;
   readonly root: HTMLElement;
@@ -112,6 +121,12 @@ export interface ShellDeps {
   readonly mountAuthor?: (ctx: AuthorMountContext) => AuthorMount;
   readonly hasNonCameraPath?: (appId: string) => boolean;
   readonly getRegistration?: (appId: string) => AppRegistration | undefined;
+  /** With a host the Shell shows the page for the hash (`#/`, `#/<app>`, `#/author`) and every door sets the hash, so the browser's Back button works (lean-ui Req 2). */
+  readonly host?: ShellHost;
+  /** The page-wide motion setting. With it, and `frames`, the Hub shows the Motion control and the drifting ghosts. */
+  readonly motion?: MotionStore;
+  /** Schedules the ghosts' frames (the browser build passes `window`). */
+  readonly frames?: FrameHost;
 }
 
 export interface Shell {
@@ -136,6 +151,9 @@ export function createShell(deps: ShellDeps): Shell {
   let panel: CalibrationPanel | null = null;
   let lessonContainer: HTMLElement | null = null;
   let stopAir: (() => void) | null = null; // turns the Air mode tracker of the current lesson off, so no camera outlives its screen
+  let hubView: HomeView | null = null;
+  let router: HashRouter | null = null;
+  const host = deps.host;
   let generation = 0; // bumps on every screen change, so late callbacks from a left App are ignored
 
   /** Draws a fresh Stage with a Top_Bar whose back control goes home (visual-design Req 18.3). */
@@ -164,6 +182,8 @@ export function createShell(deps: ShellDeps): Shell {
     author = null;
     panel = null;
     lessonContainer = null;
+    hubView?.destroy();
+    hubView = null;
   }
 
   function showMessage(appName: string, title: string, message: string, retry: () => void, offerNonCamera: (() => void) | undefined, label?: string): void {
@@ -358,6 +378,30 @@ export function createShell(deps: ShellDeps): Shell {
     else startNoCamera(app);
   }
 
+  /** Leaves the current page for a route: through the hash when the Shell has a host, so history works. */
+  function go(route: Route): void {
+    if (host) host.location.hash = routeHash(route);
+  }
+
+  function renderHub(status?: string): void {
+    teardown();
+    view = 'home';
+    hubView = renderHome(doc, root, buildHomeModel(deps.registry, nonCamera, deps.homeSubline), { onSelectApp: openApp, onAuthorMode: openAuthor }, { ...(status !== undefined ? { status } : {}), ...(deps.motion && deps.frames ? { motion: deps.motion, frames: deps.frames } : {}) });
+  }
+
+  /** A door was chosen. With routes the hash carries the choice; the App's page decides the camera the same way the door did. */
+  function openApp(appId: string, camera: boolean): void {
+    const app = deps.registry.apps.find((a) => a.id === appId);
+    if (!app) return;
+    if (host) go({ kind: 'app', id: app.routeId ?? app.id });
+    else selectApp(appId, camera);
+  }
+
+  function openAuthor(): void {
+    if (host && deps.mountAuthor) go({ kind: 'author' });
+    else showAuthor();
+  }
+
   function showAuthor(): void {
     if (!deps.mountAuthor) {
       const note = root.querySelector('.bones-author-note') ?? doc.createElement('p');
@@ -383,16 +427,57 @@ export function createShell(deps: ShellDeps): Shell {
 
   const shell: Shell = {
     showHome() {
-      teardown();
-      view = 'home';
-      renderHome(doc, root, buildHomeModel(deps.registry, nonCamera, deps.homeSubline), { onSelectApp: selectApp, onAuthorMode: showAuthor });
+      // With routes, going home is the Hub's hash. When the hash already shows the Hub, only the screen is redrawn.
+      if (host) {
+        const kind = parseRoute(host.location.hash, knownRouteIds(deps.registry)).kind;
+        if (kind === 'app' || kind === 'author') {
+          go({ kind: 'hub' });
+          return;
+        }
+      }
+      renderHub();
     },
     view: () => view,
     destroy() {
+      router?.stop();
+      router = null;
       teardown();
       doc.removeEventListener('keydown', onKey);
       root.replaceChildren();
     },
   };
+  if (host) {
+    const appOf = (id: string): AppEntry | undefined => deps.registry.apps.find((a) => (a.routeId ?? a.id) === id);
+    router = startHashRouter(host, () => knownRouteIds(deps.registry), {
+      hub(unknown, error) {
+        doc.title = routeTitle({ kind: 'hub' });
+        renderHub(unknown !== null ? UNKNOWN_ROUTE_MESSAGE : error);
+        return teardown;
+      },
+      app(id) {
+        const app = appOf(id);
+        doc.title = routeTitle({ kind: 'app', id }, app?.title);
+        if (!app) {
+          renderHub(UNKNOWN_ROUTE_MESSAGE);
+          return teardown;
+        }
+        // The door's own rule: a touch-first App (`airOptIn`) or one with no landmarkers opens with no camera; the explanation screen still comes before any permission request.
+        selectApp(app.id, app.manifest.landmarkers.length > 0 && app.manifest.airOptIn !== true);
+        return teardown;
+      },
+      author() {
+        doc.title = routeTitle({ kind: 'author' });
+        if (deps.mountAuthor) showAuthor();
+        else renderHub('Author Mode is not available in this build.');
+        return teardown;
+      },
+      styleguide() {
+        // The host entry owns the styleguide page; the Shell only steps aside.
+        doc.title = routeTitle({ kind: 'styleguide' });
+        teardown();
+        return teardown;
+      },
+    });
+  }
   return shell;
 }

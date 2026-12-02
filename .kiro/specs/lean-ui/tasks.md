@@ -87,20 +87,20 @@
     - _Requirements: 5.2, 5.3, 5.5, 5.7, 9.4_
   - [x] 6.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 7. Hub and routing in the shell
-  - [ ] 7.1 Simplify `renderHome` and the Hub model in `skeleton/shell/home.ts`
+- [x] 7. Hub and routing in the shell
+  - [x] 7.1 Simplify `renderHome` and the Hub model in `skeleton/shell/home.ts`
     - Scene behind, hero (waving Bones, "Ghost Tuition", the tagline), the existing compact `appCard` doors for visible Apps (featured first, then `(order, id)`), the `authorCard`, and the single footer line `FOOTER_LINE` ("Ghost Tuition is a practice companion, not a replacement for teachers."). Set `PRACTICE_NOTICE` to the same string and show it once, in the footer. Remove the hero primary button, the per-card "Practise without the camera" button and the on-page failures panel. Failures go to `diagnostic`, and show in a small dev-only `<details>` only when `import.meta.env.DEV` is true. Add the ambient layer with `AMBIENT_HUB_GHOSTS` ghosts and the Motion control to the Hub top bar.
     - Update only the existing assertions that expect the old footer words or the old four-door Hub (`skeleton/shell/shell.test.ts`, `skeleton/shell/home.test.ts`, and any test that reads the removed hero button or failures panel). Change nothing else in those tests.
     - _Requirements: 1.1 to 1.4, 1.6 to 1.9, 5.1, 6.5_
-  - [ ] 7.2 Wire the hash router into `skeleton/shell/shell.ts`
+  - [x] 7.2 Wire the hash router into `skeleton/shell/shell.ts`
     - Call `startHashRouter` with `knownRouteIds()` and views `hub`, `app`, `author`, `styleguide` that call the existing `showHome`, `selectApp`, `showAuthor` and styleguide code. `app(id)` calls `selectApp(id, camera)` with `camera` true only for an App that declares landmarkers (the existing explanation screen still comes first, so a direct load never opens the camera). Each view returns the existing screen cleanup. Doors, the author card and the top bar back control set `location.hash` with `routeHash`. Set `document.title` with `routeTitle`. Keep `startRouter` in `route.ts` for its current tests.
     - _Requirements: 2.1 to 2.5, 4.1_
-  - [ ] 7.3 Write the Hub and route tests (P1, P2, P3)
+  - [x] 7.3 Write the Hub and route tests (P1, P2, P3)
     - jsdom with the real registry: the doors are Phantom Abacus, Photo Run, then "Make your own lesson"; Bones Sign, Ghost Writer and Air Braille have no door; each door is one focusable element with an accessible name; the footer line appears exactly once; no `video`, camera control or load error on the Hub; the direct route of a hidden App still resolves.
     - Property (fast-check): for random manifest sets (`hidden`, `featured`, `order`) the doors are exactly the non-hidden Apps, featured first then by `(order, id)`.
     - Routes: with a fake host, `#/`, `#/abacus`, `#/run` and `#/author` each build exactly one screen after tearing down the previous one; Back to `#/` shows the Hub; an unknown or reserved hash shows the Hub with `UNKNOWN_ROUTE_MESSAGE`; the title starts with "Ghost Tuition"; the Photo Run route id is `run`; `getUserMedia` is never called by a direct load.
     - _Requirements: 1.1 to 1.4, 1.6, 1.8, 1.9, 2.1 to 2.5, 7.4, 9.1, 9.2_
-  - [ ] 7.4 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 7.4 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 8. Lean App screen: mount existing elements into the slots
   - [ ] 8.1 Move the lesson screen onto `leanFrame` in `skeleton/shell/lessonScreen.ts`

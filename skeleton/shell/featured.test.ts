@@ -155,30 +155,28 @@ function render(reg: Registry) {
   return { root, onSelectApp, onAuthorMode };
 }
 
-describe('A29: hero action (Req 22.3 to 22.7, 22.9, 20.19)', () => {
-  it('shows exactly one primary button, in the hero, "Start <title>", and calls nothing before it is pressed', () => {
+describe('A29: featured door (the hero action was removed by lean-ui Req 1.1, 1.8)', () => {
+  it('shows no hero action and no primary button, and the featured App is started by its own door', () => {
     fc.assert(
       fc.property(arbSpecs.filter((s) => s.some((x) => x.featured === true)), (specs) => {
         const reg = registryOf(specs);
         const lead = specs.filter((s) => s.featured === true).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1))[0] as Spec;
         const { root, onSelectApp, onAuthorMode } = render(reg);
-        const buttons = primaryButtons(root);
-        expect(buttons).toHaveLength(1);
-        const hero = buttons[0] as HTMLButtonElement;
-        expect(root.querySelector('.bones-hero')?.contains(hero)).toBe(true);
-        expect(hero.textContent).toBe(`Start ${lead.title}`);
-        expect(hero.getAttribute('aria-label')).toBe(lead.camera ? `Start ${lead.title} with the camera` : `Start ${lead.title}`);
-        expect(accessibleName(hero)).toBe(hero.getAttribute('aria-label'));
+        expect(root.querySelector('.bones-hero-action')).toBeNull();
+        expect(primaryButtons(root)).toHaveLength(0);
+        const door = root.querySelector(`[data-app="${lead.id}"]`) as HTMLButtonElement;
+        expect(door.getAttribute('aria-label')?.startsWith(`Start ${lead.title}`)).toBe(true);
+        expect(accessibleName(door)).toBe(door.getAttribute('aria-label'));
         expect(onSelectApp).not.toHaveBeenCalled();
         expect(onAuthorMode).not.toHaveBeenCalled();
-        hero.click();
+        door.click();
         expect(onSelectApp).toHaveBeenCalledTimes(1);
         expect(onSelectApp).toHaveBeenCalledWith(lead.id, lead.camera);
       }),
     );
   });
 
-  it('puts the featured card first, and the hero before the first card in the document and in the tab order', () => {
+  it('puts the featured card first, in the document and in the tab order', () => {
     fc.assert(
       fc.property(arbSpecs.filter((s) => s.some((x) => x.featured === true)), (specs) => {
         const reg = registryOf(specs);
@@ -186,11 +184,7 @@ describe('A29: hero action (Req 22.3 to 22.7, 22.9, 20.19)', () => {
         const cards = [...root.querySelectorAll<HTMLElement>('[data-app]')];
         expect(cards.map((c) => c.dataset['app'])).toEqual(reg.apps.map((a) => a.id));
         expect(cards[0]?.dataset['app']).toBe(reg.featuredId);
-        const hero = root.querySelector('.bones-hero-action') as HTMLElement;
-        expect(hero.compareDocumentPosition(cards[0] as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        const tabs = tabbables(root);
-        expect(tabs[0]).toBe(hero);
-        expect(tabs.indexOf(hero)).toBeLessThan(tabs.indexOf(cards[0] as HTMLElement));
+        expect(tabbables(root)[0]).toBe(cards[0]);
         for (const e of operables(root)) expect(accessibleName(e), e.outerHTML).not.toBe('');
       }),
     );
@@ -218,18 +212,16 @@ describe('A29: hero action (Req 22.3 to 22.7, 22.9, 20.19)', () => {
     expect(problems?.querySelector('strong')?.textContent).toBe('Bad');
   });
 
-  it('takes the words only from the manifest: the label is the verb and the manifest title, and the title is not changed', () => {
+  it('takes the words only from the manifest: the door shows the title as text and the title is not changed', () => {
     const odd: Spec = { id: 'x', order: 1, featured: true, title: 'A <b>bold</b> "title" & more', camera: false };
     const { root } = render(registryOf([odd]));
-    const hero = root.querySelector('.bones-hero-action') as HTMLElement;
-    expect(hero.textContent).toBe('Start A <b>bold</b> "title" & more');
-    expect(hero.querySelector('b')).toBeNull();
+    const title = root.querySelector('[data-app="x"] .bones-card-title') as HTMLElement;
+    expect(title.textContent).toBe('A <b>bold</b> "title" & more');
+    expect(title.querySelector('b')).toBeNull();
   });
 
-  it('is at least 56px tall, with the primary style and the shared focus ring', () => {
+  it('keeps the 56px primary style for screens that have one, and the shared focus ring', () => {
     expect(css).toMatch(/\.bones-btn--primary\s*\{[^}]*min-height:\s*56px/);
     expect(base).toMatch(/:focus-visible\s*\{[^}]*outline:[^;}]*var\(--bones-focus-width\)/);
-    const { root } = render(registryOf([{ id: 'x', order: 1, featured: true, title: 'T', camera: true }]));
-    expect(root.querySelector('.bones-hero-action')?.classList.contains('bones-btn--primary')).toBe(true);
   });
 });

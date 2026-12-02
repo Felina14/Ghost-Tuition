@@ -173,6 +173,36 @@
   outline-offset: var(--bones-focus-offset);
 }
 
+/* ---- The Hub on the night scene ---------------------------------------------------------------------------- */
+
+/* The stage sits above the scene and the ghosts, and its text sits on panel surfaces, never straight on the scene (theme.md). */
+.bones-stage[data-view='home'] {
+  position: relative;
+  z-index: 1;
+}
+
+.bones-stage[data-view='home'] .bones-hero,
+.bones-stage[data-view='home'] .bones-hub-status,
+.bones-stage[data-view='home'] .bones-hub-footer .bones-notice {
+  box-sizing: border-box;
+  padding: var(--bones-space-3);
+  background: var(--bones-surface);
+  border-radius: var(--bones-radius-lg);
+  box-shadow: var(--bones-shadow-soft);
+}
+
+.bones-stage[data-view='home'] .bones-apps > h2 {
+  display: inline-block;
+  padding: var(--bones-space-2) var(--bones-space-3);
+  background: var(--bones-surface);
+  border-radius: var(--bones-radius-md);
+}
+
+.bones-hub-footer {
+  margin-top: var(--bones-space-3);
+  text-align: center;
+}
+
 /* ---- Ambient layer and scene ------------------------------------------------------------------------------ */
 
 .bones-ambient,

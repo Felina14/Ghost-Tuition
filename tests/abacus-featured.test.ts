@@ -57,7 +57,7 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     if (r.ok) expect(r.manifest).toMatchObject({ featured: true, order: 1, practiceTest: true });
   });
 
-  it('is the first card and the hero action starts it, even when other Apps have a lower order and none is featured', () => {
+  it('is the first card and its own door starts it (no hero action on the Hub), even when other Apps have a lower order and none is featured', () => {
     const reg = registryWith(other('alpha', { order: 0 }), other('beta', { order: -3 }), other('gamma', { order: 1 }));
     expect(reg.failures).toEqual([]);
     expect(reg.featuredId).toBe('abacus');
@@ -65,13 +65,14 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     expect(reg.diagnostics).toBeUndefined();
     const { root, onSelectApp } = home(reg);
     expect([...root.querySelectorAll<HTMLElement>('[data-app]')][0]?.dataset['app']).toBe('abacus');
-    const buttons = primaryButtons(root);
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0]?.textContent).toBe('Start Phantom Abacus');
-    // camera-mirror-fix 6.4: the abacus opens with touch and keys and the camera off (`airOptIn`), so the hero says "Start" and not "with the camera".
-    expect(buttons[0]?.getAttribute('aria-label')).toBe('Start Phantom Abacus');
+    expect(primaryButtons(root)).toHaveLength(0);
+    expect(root.querySelector('.bones-hero-action')).toBeNull();
+    const door = root.querySelector('[data-app="abacus"]') as HTMLButtonElement;
+    // camera-mirror-fix 6.4: the abacus opens with touch and keys and the camera off (`airOptIn`), so the door says "Start" and not "with the camera".
+    expect(door.getAttribute('aria-label')?.startsWith('Start Phantom Abacus')).toBe(true);
+    expect(door.getAttribute('aria-label')).not.toContain('with the camera');
     expect(onSelectApp).not.toHaveBeenCalled();
-    buttons[0]?.click();
+    door.click();
     expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('abacus', false);
   });
 
@@ -82,15 +83,15 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     expect(reg.diagnostics).toHaveLength(1);
     expect(reg.diagnostics?.[0]).toContain('"zulu"');
     expect(reg.diagnostics?.[0]).toContain('"abacus"');
-    expect(home(reg).root.querySelectorAll('.bones-hero-action')).toHaveLength(1);
+    expect(home(reg).root.querySelectorAll('.bones-hero-action')).toHaveLength(0);
   });
 
-  it('loses to another featured App with a lower order, which then leads and is started by the hero action', () => {
+  it('loses to another featured App with a lower order, which then leads and is started by its own door', () => {
     const reg = registryWith(other('early', { order: 0, featured: true }));
     expect(reg.featuredId).toBe('early');
     expect(reg.apps.map((a) => a.id)).toEqual(['early', 'abacus']);
     const { root, onSelectApp } = home(reg);
-    (root.querySelector('.bones-hero-action') as HTMLButtonElement).click();
+    (root.querySelector('[data-app="early"]') as HTMLButtonElement).click();
     expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('early', false);
   });
 
