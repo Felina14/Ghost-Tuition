@@ -45,6 +45,7 @@ describe('public API surface (8.4)', () => {
         'PLAYBACK_SPEED_MIN', 'PLAYBACK_SPEED_MAX', 'MIN_STROKE_EXTENT', 'MAX_TRANSCRIPT_CHARS', 'MAX_RECAP_CHARS', 'MAX_PUSH_TO_TALK_MS',
         'toDisplayX', 'sideOfRawX', 'sideOfDisplayX', 'zoneIndexAtRawX', 'displayBand', 'frameRect', 'rawXToBoxX', 'zoneAt', 'SIDE_BORDER_TOLERANCE', 'displayIsMirrored', // the one coordinate convention (camera-mirror-fix)
         'cutSticker', 'closeCutter', 'maskVerdict', 'maskCoverage', // tap-to-cut (photo-run)
+        'pickStillImage', 'stillImageButtons', 'showBitmap', 'STILL_IMAGE_ERROR_TEXT', // still pictures (photo-run)
         'BEAT_MIN_BPM', 'BEAT_MAX_BPM', // the tempo range an App's recap may ask for (G3)
       ].sort(),
     );

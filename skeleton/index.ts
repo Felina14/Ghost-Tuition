@@ -99,3 +99,6 @@ export type { DemoSurface, StageArt, UnitRect } from './stage/art';
 export { cutSticker, closeCutter } from './cutout/sticker';
 export { maskVerdict, maskCoverage } from './cutout/verdict';
 export type { CutRecord, FallbackReason, MaskStats, MaskVerdict, StickerResult, TapPoint } from './cutout/types';
+// Choosing a still picture (photo-run Req 2): a plain file input, kept in memory, never uploaded, never the tracking camera. `showBitmap` shows a bitmap as an element without handing out a drawing context.
+export { pickStillImage, stillImageButtons, showBitmap, STILL_IMAGE_ERROR_TEXT } from './stillImage/pick';
+export type { StillImageChoice, StillImageSource, StillImageButtons } from './stillImage/pick';

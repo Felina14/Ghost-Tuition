@@ -339,8 +339,10 @@ describe('constants', () => {
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Tap-to-cut'));
     expect(start).toBeGreaterThan(0);
+    const next = lines.findIndex((l, i) => i > start && l.startsWith('// '));
+    const end = next < 0 ? lines.length : next;
     let count = 0;
-    for (let i = start; i < lines.length; i++) {
+    for (let i = start; i < end; i++) {
       const line = lines[i] as string;
       if (!line.startsWith('export const ')) continue;
       count += 1;
@@ -348,5 +350,13 @@ describe('constants', () => {
       expect(doc.startsWith('/**') && doc.length > 60, line).toBe(true);
     }
     expect(count).toBe(10);
+  });
+
+  it('has the photo size limit with a rationale comment (photo-run Req 2.2)', () => {
+    expect(c.PHOTO_MAX_SIDE_PX).toBe(1280);
+    expect(c.PHOTO_MAX_SIDE_PX).toBeGreaterThan(c.CUT_MAX_SIDE_PX);
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const i = lines.findIndex((l) => l.startsWith('export const PHOTO_MAX_SIDE_PX'));
+    expect((lines[i - 1] ?? '').startsWith('/**') && (lines[i - 1] ?? '').length > 60).toBe(true);
   });
 });

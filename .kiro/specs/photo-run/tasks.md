@@ -47,13 +47,13 @@
     - _Requirements: 1.8, 1.11, 6.5_
 
 - [ ] 2. Still-image picker and tap setup flow
-  - [ ] 2.1 Write the pure helpers for the setup flow
+  - [x] 2.1 Write the pure helpers for the setup flow
     - Step order (hero, monster, treasure), `undoLast`, crosshair movement by `CROSSHAIR_STEP` with clamping to 0..1 (Shift for 5x), and the text prompts. No DOM.
     - _Requirements: 2.3, 2.4_
-  - [ ] 2.2 Write `pickStillImage` in `skeleton/stillImage/` and export it from `skeleton/index.ts`
+  - [x] 2.2 Write `pickStillImage` in `skeleton/stillImage/` and export it from `skeleton/index.ts`
     - Two real buttons, "Take a photo" (file input with `capture`) and "Upload a photo" (file input without). Decode with `createImageBitmap`, downscale to `PHOTO_MAX_SIDE_PX`, drop the File and Blob, return `null` on cancel or decode failure with a visible message. No tracking camera, no landmarkers, no network. Test both paths with a fake input.
     - _Requirements: 2.1, 2.2_
-  - [ ] 2.3 Build the tap setup screen in `apps/run/setup/`
+  - [x] 2.3 Build the tap setup screen in `apps/run/setup/`
     - Three steps with a text prompt each in the speech bubble. Pointer tap and keyboard crosshair (arrow keys, Enter or Space), visible label and focus ring. Show each Sticker in a tray with its fallback note in text. Undo in the Tools tray. One sentence that the photo stays on the device. Close the cutter and bitmaps on leaving.
     - _Requirements: 2.3, 2.4, 2.7, 1.10_
   - [ ] 2.4 Check taking a photo with a real phone camera and uploading from a real device **(needs human)**

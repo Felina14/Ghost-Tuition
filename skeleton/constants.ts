@@ -523,3 +523,8 @@ export const OUTLINE_STEPS = 16;
 export const CROP_FRACTION = 0.28;
 /** Corner radius of the rounded crop as a share of its side. A quarter of the side is clearly rounded and friendly, with no sharp corners. */
 export const CROP_RADIUS_FRACTION = 0.25;
+
+// Still image picker (photo-run Req 2).
+
+/** Longest side, in pixels, of a chosen photo. 1280 is sharp enough for a backdrop on a 1280 px stage, and it bounds memory for a 12-megapixel phone photo. */
+export const PHOTO_MAX_SIDE_PX = 1280;
