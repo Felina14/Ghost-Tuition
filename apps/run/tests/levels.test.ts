@@ -1,13 +1,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { BASE_SPEED_FAST, BASE_SPEED_SLOW } from '../game/constants';
+import { SPEED_L1, SPEED_L2, SPEED_L3, SPEED_L4 } from '../game/constants';
 import { LEVEL_SETTINGS, RUN_LEVELS, baseSpeed, guideOf, monstersPerRow, runLevelOf } from '../game/levels';
 import { toSeed } from '../game/rng';
 import { spawnRow } from '../game/spawn';
 
 describe('level settings (task 7.2, Req 5.3)', () => {
-  it('has L1 and L2 slow, L3 slow, and L4 fast with two monsters per row', () => {
-    expect(RUN_LEVELS.map(baseSpeed)).toEqual([BASE_SPEED_SLOW, BASE_SPEED_SLOW, BASE_SPEED_SLOW, BASE_SPEED_FAST]);
+  it('has speeds that rise from L1 to L4 and two monsters per row only at L4', () => {
+    expect(RUN_LEVELS.map(baseSpeed)).toEqual([SPEED_L1, SPEED_L2, SPEED_L3, SPEED_L4]);
     expect(RUN_LEVELS.map(monstersPerRow)).toEqual([1, 1, 1, 2]);
   });
 

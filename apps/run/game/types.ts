@@ -22,6 +22,8 @@ export interface RunState {
   readonly rngState: number;
   readonly lane: Lane;
   readonly lives: number;
+  /** Seconds left in which a monster costs no life (set after a hit). Part of the state so `step` stays pure and the painter can show it. */
+  readonly invulnerableFor: number;
   readonly score: number;
   readonly speed: number;
   readonly distance: number;

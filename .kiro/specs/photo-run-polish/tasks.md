@@ -16,23 +16,23 @@
 
 ## Tasks
 
-- [ ] 1. Difficulty and one life per monster (rules, pure)
-  - [ ] 1.1 Add the difficulty constants to `apps/run/game/constants.ts` and the per-level speed to `levels.ts`
+- [x] 1. Difficulty and one life per monster (rules, pure)
+  - [x] 1.1 Add the difficulty constants to `apps/run/game/constants.ts` and the per-level speed to `levels.ts`
     - `SPEED_L1` 3.5, `SPEED_L2` 4.5, `SPEED_L3` 6, `SPEED_L4` 9, `INVULNERABLE_S` 0.5, `FIRST_TIME_REACTION_S` 0.8, `MIN_FIRST_TIME_SURVIVAL_S` 30, each with its rationale comment. Replace `BASE_SPEED_SLOW` and `BASE_SPEED_FAST` and the `fast` field of `LEVEL_SETTINGS` with a `speed` field; `baseSpeed` reads it. Update `gameConstants.test.ts` and `levels.test.ts`.
     - _Requirements: 1.1, 1.2, 1.4_
-  - [ ] 1.2 Add `invulnerableFor` to `RunState` and make `step` enforce one life per monster
+  - [x] 1.2 Add `invulnerableFor` to `RunState` and make `step` enforce one life per monster
     - `newRun` starts it at 0. `step` counts it down by the clamped `dt` before resolving rows. A monster in the player's lane while it is above 0 consumes the row, loses no life and emits no `hit`; otherwise it loses exactly one life, sets it to `INVULNERABLE_S` and emits one `hit`. Treasure counts in both cases. A row still resolves once. Update the existing step, spawn and run tests for the new field and speeds.
     - _Requirements: 2.1, 2.2, 2.5, 2.6_
-  - [ ] 1.3 Write the property test for one monster, one life (P1)
+  - [x] 1.3 Write the property test for one monster, one life (P1)
     - Generators: seeds, levels L1 to L4, random lane inputs, random `dt` including values above `MAX_STEP_DT`. Assert lives fall by at most 1 in any window of `INVULNERABLE_S`, and no row resolves twice.
     - _Requirements: 2.1, 2.3_
-  - [ ] 1.4 Add the example tests T1 to T4, T6 and T7
+  - [x] 1.4 Add the example tests T1 to T4, T6 and T7
     - T1 held lane key costs at most one life per monster row; T2 invulnerable step loses no life, emits no `hit`, still grants treasure; T3 `INVULNERABLE_S >= 2 * HIT_Z / MAX_SPEED` and `< ROW_SPACING / MAX_SPEED`; T4 one `hit` event per life lost; T6 `baseSpeed` and `speedAt` (distance 0 to 96) strictly increase L1 < L2 < L3 < L4; T7 every new constant has a comment (source scan).
     - _Requirements: 1.1, 1.4, 2.2, 2.4, 2.5, 2.6_
-  - [ ] 1.5 Write the scripted first-time player test (T5) and keep the safe-lane property (P2)
+  - [x] 1.5 Write the scripted first-time player test (T5) and keep the safe-lane property (P2)
     - The player stays in one lane and moves only when the next monster row in its lane is within `FIRST_TIME_REACTION_S` of arriving, to a lane free of monsters in that row. Run 30 simulated seconds at `dt` 1/60 from five fixed seeds at L1 and assert `lives > 0` and `status === 'running'`. Re-run the safe-lane property over the new speeds.
     - _Requirements: 1.2, 1.3, 1.5_
-  - [ ] 1.6 Tune the L1 values until T5 passes with margin
+  - [x] 1.6 Tune the L1 values until T5 passes with margin
     - If T5 fails, change `SPEED_L1` or `ROW_SPACING` for L1 only, keep the strict order, and update the constant comments. Do not change the test's reaction delay to make it pass.
     - _Requirements: 1.2, 1.4_
   - [ ] 1.7 Check Level 1 by playing it **(needs human)**

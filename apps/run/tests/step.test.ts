@@ -249,7 +249,7 @@ describe('step: speed (R7)', () => {
         expect(speedAt(level, hi)).toBeLessThanOrEqual(MAX_SPEED);
       }),
     );
-    expect(speedAt('L1', 0)).toBe(6);
+    expect(speedAt('L1', 0)).toBe(3.5);
     expect(speedAt('L4', 0)).toBe(9);
     expect(speedAt('L1', 1e6)).toBe(MAX_SPEED);
   });

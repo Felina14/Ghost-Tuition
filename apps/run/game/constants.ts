@@ -4,10 +4,14 @@
 export const LANES = 3;
 /** Lives at the start of a run. Fixed by the brief. */
 export const START_LIVES = 3;
-/** Starting speed, in road units per second, for levels 1 to 3. At a road depth of 12 a row takes about two seconds to arrive, slow enough for a child to see the arrow and move. */
-export const BASE_SPEED_SLOW = 6;
-/** Starting speed for level 4: 1.5 times the slow base, so the last level is clearly faster without being unfair. */
-export const BASE_SPEED_FAST = 9;
+/** Starting speed of level 1, in road units per second. A row is visible for ROAD_DEPTH / 3.5 = 3.4 s and arrives every ROW_SPACING / 3.5 = 2.3 s, so a first-time player has time to see it and 2 s between rows. At 6 (the old value) a row came every 1.33 s and all 3 lives were lost in about 6 s. */
+export const SPEED_L1 = 3.5;
+/** Starting speed of level 2: 1.3 times level 1, one clear step up. */
+export const SPEED_L2 = 4.5;
+/** Starting speed of level 3: the old slow value of 6, the first level that plays like the old game. */
+export const SPEED_L3 = 6;
+/** Starting speed of level 4: the old fast value of 9, 1.5 times level 3, so the last level is clearly faster without being unfair. */
+export const SPEED_L4 = 9;
 /** Speed gained per road unit run: about 2 units per second for every 100 units, so speed rises slowly. */
 export const SPEED_GAIN_PER_UNIT = 0.02;
 /** Highest speed, in units per second. Above this a row would give the player under one second to react, so the rise stops here. */
@@ -32,3 +36,12 @@ export const DEMO_ROWS = 4;
 export const RUN_GOAL_ROWS = 12;
 /** Most hits a run may take and still count as clean. One mistake is allowed so a first slip does not cost the top result. */
 export const CLEAN_MAX_HITS = 1;
+
+// One life per monster and the first-time player (photo-run-polish Req 1, 2).
+
+/** Seconds after a lost life in which a monster costs nothing. It is longer than the hit zone needs to pass the hero at MAX_SPEED (2 * HIT_Z / 14 = 0.07 s) and shorter than ROW_SPACING / MAX_SPEED = 0.57 s, so it never hides the next row's hit. */
+export const INVULNERABLE_S = 0.5;
+/** How long before a monster arrives the scripted first-time player reacts, in seconds. 0.8 s is a late reaction, slower than the 0.25 to 0.6 s of a typical player, so the pacing is tested against a slow first-time player. */
+export const FIRST_TIME_REACTION_S = 0.8;
+/** Seconds a first-time player must survive at level 1 (from the brief). Used by the pacing test. */
+export const MIN_FIRST_TIME_SURVIVAL_S = 30;

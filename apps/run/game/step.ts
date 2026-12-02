@@ -1,4 +1,4 @@
-import { HIT_Z, MAX_SPEED, MAX_STEP_DT, ROAD_DEPTH, ROW_SPACING, SCORE_PER_UNIT, SPEED_GAIN_PER_UNIT, START_LIVES, TREASURE_POINTS } from './constants';
+import { HIT_Z, INVULNERABLE_S, MAX_SPEED, MAX_STEP_DT, ROAD_DEPTH, ROW_SPACING, SCORE_PER_UNIT, SPEED_GAIN_PER_UNIT, START_LIVES, TREASURE_POINTS } from './constants';
 import { baseSpeed } from './levels';
 import { toSeed } from './rng';
 import { spawnRow } from './spawn';
@@ -12,7 +12,7 @@ export function speedAt(level: RunLevel, distance: number): number {
 /** A fresh run: centre lane, full lives, no rows yet. The seed fixes every row that will ever spawn (Req 3.8). */
 export function newRun(seed: number, level: RunLevel): RunState {
   const s = toSeed(seed);
-  return { seed: s, rngState: s, lane: 0, lives: START_LIVES, score: 0, speed: speedAt(level, 0), distance: 0, nextRowAt: 0, rows: [], rowsSpawned: 0, level, status: 'running' };
+  return { seed: s, rngState: s, lane: 0, lives: START_LIVES, invulnerableFor: 0, score: 0, speed: speedAt(level, 0), distance: 0, nextRowAt: 0, rows: [], rowsSpawned: 0, level, status: 'running' };
 }
 
 const clampLane = (n: number): Lane => (n < -1 ? -1 : n > 1 ? 1 : n) as Lane;
@@ -31,7 +31,9 @@ export function step(state: RunState, input: RunInput, dt: number): StepResult {
   const lane = clampLane(state.lane + moveOf(input.lane));
   if (lane !== state.lane) events.push({ kind: 'lane', lane });
 
-  const advance = state.speed * clampDt(dt);
+  const stepDt = clampDt(dt);
+  const advance = state.speed * stepDt;
+  let invulnerableFor = Math.max(0, state.invulnerableFor - stepDt);
   const distance = state.distance + advance;
 
   // Move the rows towards the player, then spawn the ones that are due.
@@ -55,7 +57,10 @@ export function step(state: RunState, input: RunInput, dt: number): StepResult {
   for (const row of due) {
     const cell = row.cells[lane + 1];
     if (cell === 'monster') {
+      // Inside the window the monster costs nothing: the row is already consumed, so it cannot resolve again.
+      if (invulnerableFor > 0) continue;
       lives = Math.max(0, lives - 1);
+      invulnerableFor = INVULNERABLE_S;
       events.push({ kind: 'hit', rowId: row.id });
       if (lives === 0) break;
     } else if (cell === 'treasure') {
@@ -66,7 +71,7 @@ export function step(state: RunState, input: RunInput, dt: number): StepResult {
   const ended = lives === 0;
   if (ended) events.push({ kind: 'ended' });
   return {
-    state: { ...state, rngState, lane, lives, score, speed: speedAt(state.level, distance), distance, nextRowAt, rows, rowsSpawned, status: ended ? 'ended' : 'running' },
+    state: { ...state, rngState, lane, lives, invulnerableFor, score, speed: speedAt(state.level, distance), distance, nextRowAt, rows, rowsSpawned, status: ended ? 'ended' : 'running' },
     events,
   };
 }
