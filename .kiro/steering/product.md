@@ -2,7 +2,7 @@
 
 Ghost Tuition is free after-school lessons from a skeleton who never goes home. Pitch: **a skeleton that teaches from a trusted source**. Its main teacher is Bones, the skeleton tutor, and the apps below carry the lessons. It is built for the Kiroween 2026 hackathon, Skeleton Crew category: a lean template that powers several distinct apps.
 
-**Current scope: two apps on the hub, Phantom Abacus (hero) and Bones Sign.** Bones Sign is aimed at Indian Sign Language; until recordings from a trusted ISL source exist, its lessons stay as cited in `lesson.json` (see sign-accuracy.md). Ghost Writer and Air Braille are experimental: their code and tests stay, they are marked `hidden` in `lesson.json`, they are not on the hub, and they are not part of the current release. Their direct routes still work for development.
+**Current scope: one skeleton, two apps on the hub.** Phantom Abacus (learn, hero) and Photo Run (play). The idea they share: **Bones shows it, you try it, code checks it, the help fades.** Bones Sign, Ghost Writer and Air Braille are hidden and experimental: their code and tests stay, they are marked `hidden` in `lesson.json`, they are not on the hub, and they are not part of the current release. Their direct routes still work for development. Bones Sign is aimed at Indian Sign Language; until recordings from a trusted ISL source exist, its lessons stay as cited in `lesson.json` (see sign-accuracy.md).
 
 ## Why Ghost Tuition exists
 
@@ -25,17 +25,18 @@ A webcam sees the learner as a skeleton (MediaPipe Holistic in the browser: body
 
 ## Template and apps
 
-- The template (`/skeleton`) does the watching, judging, teaching and talking.
+- The template (`/skeleton`) does the showing, watching, judging, teaching and talking, and fades the help.
 - Each app (`/apps/*`) only says what to teach: a lesson file (`lesson.json`), a checker rule, and its styling.
 
 ## Apps
 
-| App | Depth | Summary |
+| App | Status | Summary |
 |---|---|---|
-| Phantom Abacus (`/apps/abacus`) | deep | Move soroban beads in mid-air with real soroban technique (thumb sets/raises lower beads, index removes lower beads and moves the upper bead). Each level the abacus fades until the learner calculates on an imagined "phantom abacus" (anzan). In invisible mode the learner gives an explicit answer. |
-| Bones Sign (`/apps/sign`) | deep | Learn ~20 everyday ASL signs by copying Bones's full-body skeleton (handshape, location, movement, face). |
-| Ghost Writer (`/apps/ghostwriter`) | experimental, hidden from the hub | Children aged 4-8 write letters and short words in English and Tamil with a finger on touch or in the air, then say them. The coach skin is a friendly ghost. |
-| Air Braille (`/apps/braille`) | experimental, hidden from the hub | Tap fingers down for Braille dots using the Perkins mapping (left index/middle/ring = dots 1/2/3, right = dots 4/5/6). Dots light up and Bones speaks the letter. Keyboard fallback F/D/S J/K/L. Teaches the Braille code and writing, not tactile reading. |
+| Phantom Abacus (`/apps/abacus`) | hub, learn (hero) | Move soroban beads with real soroban technique (thumb sets/raises lower beads, index removes lower beads and moves the upper bead), by touch, keyboard or optional Air mode. Each level the abacus fades until the learner calculates on an imagined "phantom abacus" (anzan) and gives an explicit answer. "Ask Bones any sum" turns a typed or spoken sum into a one-off practice item. Sources in `apps/abacus/SOURCES.md`. |
+| Photo Run (`/apps/run`) | hub, play | Tap a hero, a monster and a treasure in your own photo or one of three original Halloween SVG scenes, then run a 3-lane endless runner on it. Touch or keyboard, no camera. The help fades by level. The photo stays on the device. |
+| Bones Sign (`/apps/sign`) | experimental, hidden | ASL signs copied from Bones's full-body skeleton. Single isolated signs only. |
+| Ghost Writer (`/apps/ghostwriter`) | experimental, hidden | Children aged 4-8 write letters and short words in English and Tamil, then say them. The coach skin is a friendly ghost. |
+| Air Braille (`/apps/braille`) | experimental, hidden | Perkins-mapped Braille dots by finger taps or keys F D S J K L. Teaches the code and writing, not tactile reading. |
 
 ## Principles
 

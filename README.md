@@ -4,71 +4,42 @@
 
 > To change the GitHub repository link, edit the single `repository` field in `package.json`. No other file hard-codes it.
 
-Ghost Tuition is taught by Bones, a friendly skeleton tutor. Your webcam sees you as a skeleton (body, hands and face, tracked in the browser). Bones shows a movement by replaying a recorded skeleton, watches you copy it, names the exact mistake ("your left hand should be at your chin, not your cheek"), lets you retry, and adapts the next exercise. Bones can talk to you through Amazon Nova Sonic, and every spoken prompt is also captioned.
-
-Built for the Kiroween 2026 hackathon, Skeleton Crew category: one lean template that powers several apps.
+Ghost Tuition is a Kiroween 2026 entry in the Skeleton Crew category: **one skeleton, two apps.** Bones, a friendly skeleton tutor, teaches both. The idea they share is the same: **Bones shows it, you try it, code checks it, the help fades.**
 
 > **Ghost Tuition is a practice companion, not a replacement for human teachers.** It gives quick, specific feedback while you practise. It does not replace a teacher who can see the whole picture.
 
-Friendly-spooky, never scary: the look is a dark page with bone-white skeletons and soft glows, with rounded shapes and a warm voice. Children are among the users.
+Friendly-spooky, never scary: a dark page with bone-white skeletons and soft glows, rounded shapes and a warm voice. Children are among the users.
 
-## How it is organised
+## The two apps
+
+| App | Route | What you do |
+|---|---|---|
+| **Phantom Abacus** (learn) | `#/abacus` | Move the beads of a soroban, the Japanese abacus. Bones demonstrates on the board, you copy, the code checks the beads and the answer, and the abacus fades level by level until you calculate on an imagined one. "Ask Bones any sum" turns a sum you type or say into a one-off practice item. The method and what is not yet confirmed with a teacher are in [apps/abacus/SOURCES.md](apps/abacus/SOURCES.md). See also the [app README](apps/abacus/README.md). |
+| **Photo Run** (play) | `#/run` | Tap a hero, a monster and a treasure in your own photo, or in one of three original Halloween SVG scenes (Haunted House Hill, Graveyard Gate, Moonlit Pumpkin Patch). Each tap becomes a sticker, and the photo becomes the backdrop of a 3-lane endless runner: dodge the monster, grab the treasure. The help fades by level. Your photo stays on the device. |
+
+Both open on a board you can use by touch or keyboard with no camera. Phantom Abacus also has an optional "Air mode (beta)" switch, off by default, that asks for the camera so Bones can follow your hand.
+
+## How the skeleton is shared
 
 ```
 skeleton/   the template: tracker, recorder and player, checkers, lesson engine, avatar, voice client, shell
-apps/       each app is a lesson.json, a checker or interpreter, and a theme (Phantom Abacus and Photo Run on the hub; Bones Sign, Ghost Writer and Air Braille hidden)
+apps/       each app is a lesson.json, a checker or interpreter, and a theme
 server/     the Node WebSocket relay to Amazon Nova Sonic (see server/README.md)
 src/        the host entry that starts the shell
 scripts/    the boundary check and the code-size report
 ```
 
-The template does the watching, judging, teaching and talking. An app only says what to teach. Apps use `skeleton/index.ts` and nothing else; `npm run build` runs a boundary check that fails if an app reaches around it, if `/skeleton` names an app, or if AWS strings appear in `/skeleton`.
+The skeleton does the showing, watching, judging, teaching and talking. An app only says what to teach: a `lesson.json` manifest, a checker or interpreter, and a theme. Apps import `skeleton/index.ts` and nothing else. `npm run build` runs a boundary check that fails if an app reaches around that entry, if `/skeleton` names an app, or if AWS strings appear in `/skeleton`. The line counts below show how little each app adds to the skeleton.
 
-### Correctness
+**Correctness.** Every judgement (is this right, which bead moved, did the runner hit the monster, what is the answer) is deterministic, unit-tested code. The voice model only phrases feedback from a structured event. It never decides whether something is correct. Losing the camera, or a low-confidence frame, pauses the lesson and is never counted as a mistake or as correct.
 
-Every judgement (is this right, which bead moved, what is the answer) is deterministic, unit-tested code. The voice model only phrases feedback from a structured mistake event. It never decides whether something is correct, and nothing it says feeds back into a judgement. Losing the camera, or a low-confidence frame, pauses the lesson: it is never counted as a mistake and never as correct.
+**Help that fades.** An app lists support levels in `lesson.json`. The skeleton shows full help, then less, then none, and moves the learner on only from what the checker recorded.
 
-## More ways to answer, two coaches, and a recap
+**Voice.** Bones can talk through Amazon Nova Sonic via the relay. Without the relay, everything works with on-screen captions only.
 
-An app declares what it needs in `lesson.json`; the template does the rest. None of this lets an app touch the camera, microphone, canvas or network.
+## Run and test
 
-### Input slots
-
-`inputs` lists how the learner answers. An app that uses only `touch` or `voice` needs no camera and starts without one.
-
-- **`touch`**: draw a letter or shape on a canvas with a finger, a stylus or a mouse. Keyboard alternatives to the canvas are provided, and there are Clear, Undo-last-stroke and Done controls.
-- **`air`**: write in the air with a fingertip tracked by the camera (`penHand` is `left` or `right`; the other hand controls the pen). It needs `hands` in the app's landmarkers. A stroke is only taken while the hand is clearly visible.
-- **`voice`**: answer by speaking, with push-to-talk (at most 8 seconds). Every spoken answer can also be typed.
-
-A stroke or a transcript is only an input. The app's own checker or interpreter, which is deterministic code, decides whether it is right. Tracking loss and a paused lesson never count as a mistake.
-
-### Keys, a pad and a readout
-
-An app that needs several keys held together, or an on-screen pad, declares them in `lesson.json`. All of it is generic: the template names no app and no key set.
-
-- **`keys`**: single characters the app's Interpreter hears, as key down (with a repeat mark), key up, and a key up for every held key when the window loses focus. Keys typed into a text field, and keys with Ctrl, Meta or Alt, are never delivered.
-- **`pad`**: large on-screen buttons (at least 64 px) in a grid, each acting as one declared key. Several can be held at once with several fingers; Space, Enter or a screen reader toggles one down or up. Shown below 900 px, and on wider screens after a "Show" control. A pad button is down when it shows a filled shape, a check mark and the word "down".
-- **`readout`**: named on or off indicators in the "You" panel, fed by the Interpreter's `indicators`, each with a shape, a label and the word "down" or "up", and a polite line for what changed.
-- **`items[].illustration`**: a small picture of labelled dots for an Item. A part that a mistake names (by its `bodyPart`) gets an outline and a text label.
-- **Steps** may wait for an App event (`slot: "event"`), take more than one kind of answer (`accepts`), and commit their own result (`commit`), so an Item can be written and then read, each with its own result.
-- **`promptFor` and `noticeFor`**: an app may word its own step lines and event notices. They are said and captioned, and never decide anything: a hook that returns nothing usable falls back to the lesson's text.
-- **What the camera lost:** the pause card names a lost hand ("I lost your left hand. Hold it up in front of the camera."), and an app in hand mode that needs both hands hears a hint when they are too close together.
-
-### Speech languages
-
-Spoken answers are transcribed by Amazon Transcribe streaming in the language the learner chose, with no automatic language detection. The four languages are `en-IN`, `en-US`, `ta-IN` and `hi-IN`, listed per app in `speechLanguages`.
-
-**Tamil needs the right Region.** Transcribe streaming does not offer `ta-IN` in `af-south-1`, `ap-northeast-1`, `ap-southeast-5`, `ap-southeast-7` and `cn-northwest-1`. In one of those Regions the relay answers a Tamil request with "unavailable" and the typed answer stays available. Set `TRANSCRIBE_REGION` (see `server/README.md`) to a Region outside that list, such as `us-east-1`. The list comes from the AWS documentation and is only an early exit; the service error is the final guard.
-
-### Coach skins
-
-`coach` in `lesson.json` is `bones` (default) or `ghost`. Both are drawn from the same landmarks, in the same bone-white, with the same pause, mistake and success signals. A skin changes the drawing, the name shown in captions and the persona line the relay uses, and nothing else: lesson state is identical with either skin.
-
-### Session recap
-
-At the end of a lesson Bones shows a short recap. The plain recap is built on the device from the lesson's own results and is always shown first. If the relay and a Bedrock model are available, a short creative version (a rhyme or a tiny story, in the learner's language) replaces it only if it arrives within 8 seconds; a late reply is dropped so the text does not change while a child is reading. If the relay is stopped, not configured, or refuses, the plain recap stays. The recap is display text only: it is never parsed, never stored in the lesson state and never used to judge anything. It is shown and announced to screen readers, not spoken.
-
-## Commands
+### Commands
 
 | Command | What it does |
 |---|---|
@@ -76,8 +47,8 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 | `npm run dev` | Starts the Vite dev server. |
 | `npm test` | Runs every test: the property tests (at least 100 cases each), unit tests, the jsdom screens and the relay tests. No test needs a camera, microphone or network. |
 | `npm run build` | Typechecks the app and the relay, runs the boundary check, then builds. |
-| `npm run sign:release-check` | Bones Sign release check. Exits 1 while any sign lacks a citation, takes or a signer's review. |
-| `npm run sign:confusion` | Compares Bones Sign's recorded signs and warns about pairs that could be mixed up. |
+| `npm run sign:release-check` | Experimental Bones Sign release check. Exits 1 while any sign lacks a citation, takes or a signer's review. |
+| `npm run sign:confusion` | Experimental Bones Sign: compares Bones Sign's recorded signs and warns about pairs that could be mixed up. |
 | `npm run stats` | Prints lines of code in `/skeleton` and in each `/apps/*` as a markdown table. `npm run stats -- --write` also refreshes the table below. |
 
 ### Line counts
@@ -174,34 +145,11 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 - Speech recognition can mishear, especially for young children's voices and for Tamil and Hindi. The typed answer is always available as a fallback.
 - The relay protects the AWS bill with an origin allow-list, size and rate limits, a connection cap and a session limit. It has no user accounts.
 
-## Apps
-
-<!-- apps:start -->
-| App | Folder | Depth |
-|---|---|---|
-<!-- apps:end -->
-
-Ghost Tuition is **a skeleton that teaches from a trusted source**. Two apps are on the hub: **Phantom Abacus** (hero, learn) and **Photo Run** (play). Bones Sign is hidden from the hub too (`"hidden": true`) until its signs are recorded and reviewed; its direct route still works. Ghost Writer and Air Braille are in `apps/` but are experimental: hidden from the hub (`"hidden": true` in `lesson.json`) and not part of the current release.
-
-- **Phantom Abacus** (`apps/abacus`, see its [README](apps/abacus/README.md)) opens on a big board you can tap or drive from the keyboard, with the key hints on screen. Touch and the keyboard are the main way to play and need no camera.
-- **Air mode (beta)** is an optional switch on that page, off by default: turning it on asks for the camera so Bones can follow your hand in the air. Everywhere, the preview is mirrored, your right hand is on the right, and the ones rod is your right (one convention, in `.kiro/steering/tech.md`).
-- **Photo Run** (`apps/run`, spec `.kiro/specs/photo-run`) turns a photo into a three-lane running game. Pick one of three Halloween scenes drawn for this project (Haunted House Hill, Graveyard Gate, Moonlit Pumpkin Patch), or take or upload your own photo, then tap a hero, a monster to dodge and a treasure to grab. Each tap becomes a white-outlined sticker and the photo becomes the backdrop of the road. **Your photo stays on your device and is never uploaded**: it is read with a plain file input, cut out in the browser with the MediaPipe interactive segmenter, and kept in memory only. Before a sticker is made, the cut-out is cleaned: only the region under your tap (or nearest to it) is kept, loose bits are dropped, small holes are filled and the edge is smoothed. If the cut fails, or the cleaned mask is tiny, nearly the whole photo, a bounding box over 40% of the photo, or too ragged at the edge, Photo Run uses a rounded crop around your tap instead, with the same white outline, and says why in words under the sticker. Each sticker has a **Tap again** button that redoes just that one (Escape keeps the old one). After the three stickers, one **Play** button starts Bones's opening stretch on the road, then a "Run, monster, run!" screen waits for your first arrow key or tap. Every run starts with a 3-second "Ready... Go" with no monsters, the first row never puts a monster in the hero's starting lane, and a lane change up to half a second after a row arrives still counts. There are four support levels: L1 is slow (rows at least 2.5 s apart at the start; a first-time player who moves 700 ms after a row appears keeps all lives for 30 seconds, checked by a test) with a glowing "Safe lane" arrow, L2 is a little faster with a faint arrow, L3 has no arrow, and L4 is fastest with two monsters per row (every row always keeps a safe lane, and the speeds rise strictly from L1 to L4). A monster costs exactly one life, followed by half a second in which nothing can cost another. Move with the left and right arrow keys or `A` and `D`, or tap the left or right half of the road; no camera is needed. Hits are judged by deterministic code from the lane and the row, never from the picture. Hearts, the score and a speed bar are drawn on the road; the same status is in a hidden header and a live region for screen readers. Short beeps (off until you turn sound on) each have a caption, and reduced motion turns off the bob, sway, lean, sparks, shake and sliding bands (pop texts fade in place). The lesson's generic Start, Retry, Undo, Redo and Ask controls and its placeholder panels are not drawn on this screen (the generic manifest setting `minimalChrome`); the end screen stays until a key, a tap or **Play again**, and a monster is never drawn taller than the hero near him. Photo Run is a game and a practice companion, not a replacement for teachers.
-- **Bones Sign** (`apps/sign`, see its README) checks single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign must come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers.** Today no sign is recorded or reviewed, so `npm run sign:release-check` fails, and a signer must review it before release.
-- **Ghost Writer** (`apps/ghostwriter`, see its [README](apps/ghostwriter/README.md)) helps children aged 4 to 8 practise writing single letters and short words in English and Tamil, and saying them. It checks one letter at a time against a small set of authored Templates, never free handwriting or spelling. It is a practice companion, not a replacement for a teacher. The Templates are unreviewed drafts and no accuracy has been measured yet.
-- **Air Braille** (`apps/braille`, see its [README](apps/braille/README.md)) teaches the Braille code and Braille writing: the 26 uncontracted English letters, chorded with six fingers in the air, on the keys `F D S J K L` or on six on-screen dots, and read back by voice or typing. It does not teach reading by touch, numbers, capitals, punctuation or contractions. It is a practice companion, not a replacement for a teacher. The letter table and the wording have not been reviewed by a Braille teacher, the tap thresholds are first guesses, and no accuracy has been measured yet.
-
 ## The screens (Look bar)
 
-Ghost Tuition is two apps on one skeleton: **Phantom Abacus** (learn) and **Photo Run** (play). Bones Sign, Ghost Writer and Air Braille are experimental: hidden from the hub, their code and tests kept, and their direct routes (`#/sign`, `#/ghostwriter`, `#/braille`) still open for development.
+Every screen follows the **Look bar** in `.kiro/steering/theme.md` (spec `screens-look`): the thing you play with fills the screen, at most 25 words show at rest outside Bones's speech bubble, there is no grey panel around the work, every touch gets a visible and audible response at once, an inactive part is a dimmer shade of its colour, and nothing scrolls at 1280x720 or on a phone. The Home screen (`#/`) is a moonlit night with two doors, Phantom Abacus and Photo Run. Disclaimers, sources and key lists live in the info sheet (About on Home, the info icon in a lesson).
 
-Every screen follows the **Look bar** in `.kiro/steering/theme.md` (spec `screens-look`): the thing you play with fills the screen, at most 25 words show at rest outside Bones's speech bubble, there is no grey panel around the work, every touch gets a visible and audible response at once, an inactive part is a dimmer shade of its colour (never grey), and nothing scrolls at 1280x720 or on a phone.
-
-- **Home (`#/`)**: a night place you can poke (spec `home-alive`). Five layers of original SVG (stars, moon with bats, far hills, a crooked schoolhouse with a bell and a bare tree, and the near ground with a leaning fence, two gravestones, glowing pumpkins and drifting fog) shift a little with the pointer (at most 24 px). Bones follows the pointer with his eyes and head, waves when it comes near, and on a click or Enter does one of four tricks (a head spin, falling apart and rebuilding, juggling his skull, tipping a hat) with a line in his speech bubble. Ghosts slip away from the pointer and pop with a puff and "boo" when clicked. Pumpkins glow brighter on hover and the bell rings. The title and one line sit above two wooden doors with iron hinges and a lantern each: on hover or focus a door swings open about 30 degrees, warm light spills out, and a small live preview runs in the gap (flick the abacus beads, or steer the Photo Run sticker with Left and Right or a tap). A click or Enter on a door zooms into the doorway and opens the app. The first load of a visit plays a 1.5 second arrival (the title letters drop in, Bones climbs out of the ground, the lanterns light). A small **About** link in the corner opens the info sheet.
-- **Home keyboard, motion and sound.** Tab reaches Bones, both doors, the bell, the Motion toggle, the sound toggle and About, each with a visible focus ring. With Reduced motion or Motion off there is no parallax, drift, trick animation, zoom or arrival, hover states change at once, and everything still works. Sound is off by default and starts only after the first click or key and with the sound toggle on: soft night ambience, a creak, a pop, a rattle and a bell, all synthesised with Web Audio (there are no audio files), each with something to see as well. A hidden tab pauses all animation and sound. **Honest limits:** 60 fps on a laptop has not been measured on real hardware (the tests check one animation loop, small budgets and that only `transform` and `opacity` animate), the sounds have not been reviewed by ear, and the art and motion need a person's look in a real browser.
-- **Phantom Abacus (`#/abacus`)**: one wooden soroban in the middle with its value above it and the rod labels under it, Bones and one speech bubble beside it, and one amber **Check** button with the "Ask Bones a sum" pill. Demonstrations play on the same board with a translucent bone hand. Everything else (voice, Air mode, typed answer, speed, keyboard help, pause, motion) is in one **Tools** tray.
-- **Disclaimers, sources and key lists live in the info sheet**, opened by the info icon on a lesson screen and by About on the Home screen. They are not on the screens.
-
-The layouts are pure functions (`skeleton/stage/lookLayout.ts`, `skeleton/stage/hubLayout.ts`) that the tests check at 1280x720 and 360x640 and over random sizes, with DOM tests for each screen's must-not-appear list and its word count. **Honest limits:** the repository has no browser test runner, so "nothing scrolls" is checked on the layout functions and the stylesheet, plus a person's look in a real browser. How the wood, the beads, the click and the ghosts look and sound still needs that look. `/styleguide` shows every new part. Photo Run's game canvas is covered by its own spec (`photo-run-polish`).
+The layouts are pure functions (`skeleton/stage/lookLayout.ts`, `skeleton/stage/hubLayout.ts`) that the tests check at 1280x720 and 360x640. **Honest limit:** the repository has no browser test runner, so "nothing scrolls" is checked on the layout functions and the stylesheet, plus a person's look.
 
 ## Design
 
@@ -224,6 +172,16 @@ The look is set by `.kiro/steering/theme.md` and built in `skeleton/ui/` (spec `
 ## Accessibility
 
 Every control is a native element in reading order with a visible focus outline. Every spoken prompt has a caption. Colour is never the only signal: states use an icon, a label or an outline as well. `prefers-reduced-motion` stops every loop and pulse and replaces the success fade with a steady glow plus a check icon and text, and stops demonstrations from playing by themselves. Text colours meet WCAG AA against the dark background (a test computes the contrast). Pause, resume, mistake and success are announced through a polite live region. Every feature has a non-camera or non-voice path where one is feasible.
+
+## Experimental apps
+
+These three are hidden from the hub (`"hidden": true` in `lesson.json`). Their code and tests are kept, their direct routes still open for development, and they are not part of the current release.
+
+- **Bones Sign** (`apps/sign`, `#/sign`): ASL signs, copying Bones's skeleton. It checks single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign must come from a recording made against an authoritative ASL dictionary, cited in `lesson.json` with the variant named; until then it does not ship. **Bones Sign is a practice companion, not a replacement for Deaf teachers.**
+- **Ghost Writer** (`apps/ghostwriter`, [README](apps/ghostwriter/README.md), `#/ghostwriter`): children aged 4 to 8 practise single letters and short words in English and Tamil, checked against a small set of authored Templates, never free handwriting or spelling. It is a practice companion, not a replacement for a teacher. The Templates are unreviewed and no accuracy has been measured yet.
+- **Air Braille** (`apps/braille`, [README](apps/braille/README.md), `#/braille`): the 26 uncontracted English Braille letters, chorded in the air or on the keys `F D S J K L`. It teaches the code and writing and does not teach reading by touch. It is a practice companion, not a replacement for a teacher. It has not been reviewed by a Braille teacher and no accuracy has been measured yet.
+
+Each has its own README in its folder.
 
 ## Licence
 
