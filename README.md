@@ -85,7 +85,7 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 57668 |
+| `skeleton` | 58844 |
 | `apps/abacus` | 7188 |
 | `apps/braille` | 5425 |
 | `apps/ghostwriter` | 5279 |
@@ -97,7 +97,7 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 The browser app reads one optional setting, in a Vite env file that is not committed:
 
 - `VITE_VOICE_RELAY_URL`: the `ws://` or `wss://` address of the relay. Without it, Bones runs with local captions only (text-only mode).
-- `VITE_MP_WASM_BASE_URL`, `VITE_MP_POSE_MODEL_URL`, `VITE_MP_HAND_MODEL_URL`, `VITE_MP_FACE_MODEL_URL`: optional addresses for self-hosting the MediaPipe files. Otherwise they download from the pinned public locations. Video never leaves the browser.
+- `VITE_MP_WASM_BASE_URL`, `VITE_MP_POSE_MODEL_URL`, `VITE_MP_HAND_MODEL_URL`, `VITE_MP_FACE_MODEL_URL`, `VITE_MP_SEGMENTER_MODEL_URL`: optional addresses for self-hosting the MediaPipe files. Otherwise they download from the pinned public locations. Video never leaves the browser.
 
 There are no AWS credentials anywhere in the browser code. The relay holds the only AWS access, through an IAM role in the cloud or your own profile on your machine; see `server/README.md`.
 

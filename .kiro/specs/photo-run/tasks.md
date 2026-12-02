@@ -18,28 +18,28 @@
 ## Tasks
 
 - [ ] 1. Tap-to-cut (Cutter, fallback rules, dev-only check page)
-  - [ ] 1.1 Add the cutter constants to `skeleton/constants.ts`
+  - [x] 1.1 Add the cutter constants to `skeleton/constants.ts`
     - `MASK_PIXEL_THRESHOLD`, `MASK_MIN_COVERAGE`, `MASK_MAX_COVERAGE`, `CUT_MAX_SIDE_PX`, `STICKER_MAX_SIDE_PX`, `STICKER_PAD_PX`, `OUTLINE_PX`, `OUTLINE_STEPS`, `CROP_FRACTION`, `CROP_RADIUS_FRACTION`, each with its rationale comment. Extend `skeleton/constants.test.ts` so each has a comment and a value in its documented range (coverage thresholds in 0..1 with min below max).
     - _Requirements: 1.8_
-  - [ ] 1.2 Define the cutter types in `skeleton/cutout/`
+  - [x] 1.2 Define the cutter types in `skeleton/cutout/`
     - `TapPoint`, `FallbackReason`, `MaskVerdict`, `MaskStats`, `CutRecord`, `StickerResult`, `SegmenterLike`, `CutDeps`. Readonly, no `any`.
     - _Requirements: 1.3_
-  - [ ] 1.3 Write the pure helpers `maskCoverage`, `maskVerdict`, `cropRect`, `outlineOffsets` and the mask-to-alpha helper
+  - [x] 1.3 Write the pure helpers `maskCoverage`, `maskVerdict`, `cropRect`, `outlineOffsets` and the mask-to-alpha helper
     - `maskVerdict(null)` gives `failure`; coverage below `MASK_MIN_COVERAGE` gives `tiny`; above `MASK_MAX_COVERAGE` gives `whole_photo`; otherwise `use_mask`. `cropRect` stays inside the image and is clamped for taps near an edge. `outlineOffsets` returns `OUTLINE_STEPS` points at distance `OUTLINE_PX`. The helpers need no canvas or browser.
     - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 6.5_
-  - [ ] 1.4 Write the property tests R8, R9, R10 and R11
+  - [x] 1.4 Write the property tests R8, R9, R10 and R11
     - R8 compares `maskVerdict` with an independent reference written as explicit interval checks in the test, including boundary values, `null` and total 0. R9 checks coverage is in [0, 1] and equals foreground over total. R10 checks `cropRect` lies inside the image and contains or is clamped to the tap. R11 checks the ring points are `OUTLINE_PX` from the origin (within 1e-9) and deterministic.
     - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.9, 6.2, 6.5_
-  - [ ] 1.5 Add the segmenter model entry and loader
+  - [x] 1.5 Add the segmenter model entry and loader
     - Add `segmenter` to `ModelUrls` and `DEFAULT_MODEL_URLS` in `skeleton/tracker/config.ts`, read `VITE_MP_SEGMENTER_MODEL_URL` in `resolveModelUrls`, and add `loadSegmenter()` to `skeleton/tracker/landmarkers.ts` sharing the existing fileset promise. Extend the existing config and landmarker tests. The model URL is unverified until the check page runs (see 1.8).
     - _Requirements: 1.1, 1.2_
-  - [ ] 1.6 Write `cutSticker` and `closeCutter` with the injected segmenter
+  - [x] 1.6 Write `cutSticker` and `closeCutter` with the injected segmenter
     - Scale to `CUT_MAX_SIDE_PX`, call the segmenter in try/catch, count foreground pixels, ask `maskVerdict`, then build the Sticker from the mask bounds or the Rounded_Crop. Both go through one `drawOutline`, so the white outline is identical. Release the segmenter and bitmaps on close. Nothing is sent to a server.
     - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 1.9, 1.10_
-  - [ ] 1.7 Write the property test R20 for `cutSticker` with a fake segmenter
+  - [x] 1.7 Write the property test R20 for `cutSticker` with a fake segmenter
     - A throwing segmenter, a null mask, an all-zero mask and an all-one mask give `usedFallback: true` with reasons `failure`, `failure`, `tiny`, `whole_photo`. A medium blob gives `usedFallback: false`.
     - _Requirements: 1.3, 1.4, 1.5, 1.6, 1.7, 6.2_
-  - [ ] 1.8 Build the dev-only check page `skeleton/cutout/devCheck.ts` at `#/dev/cutout`
+  - [x] 1.8 Build the dev-only check page `skeleton/cutout/devCheck.ts` at `#/dev/cutout`
     - Include it only when `import.meta.env.DEV` is true; do not link it from the hub or list it in the registry. Load two or three generated SVG fixtures (no third-party image) and fixed tap points. Show for each: the original with the tap marked, the mask in grey scale, the Sticker on a checkerboard, and text for `used fallback: yes/no`, the reason, and the coverage next to both thresholds. Keyboard-reachable "Run again" and "Use my image" controls. Add a test that the production module graph does not include the page.
     - _Requirements: 1.11, 6.5_
   - [ ] 1.9 Judge the cut-outs on the check page and fix the thresholds **(needs human)**

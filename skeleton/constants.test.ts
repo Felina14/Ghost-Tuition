@@ -326,4 +326,27 @@ describe('constants', () => {
     expect(c.MAX_SOURCE_FIELD_CHARS).toBe(300);
     expect(c.MAX_SOURCE_FIELD_CHARS).toBeGreaterThan(150);
   });
+  it('has the tap-to-cut constants with documented values and ranges (photo-run Req 1.8)', () => {
+    expect([c.MASK_PIXEL_THRESHOLD, c.MASK_MIN_COVERAGE, c.MASK_MAX_COVERAGE]).toEqual([0.5, 0.01, 0.85]);
+    expect([c.CUT_MAX_SIDE_PX, c.STICKER_MAX_SIDE_PX, c.STICKER_PAD_PX, c.OUTLINE_PX, c.OUTLINE_STEPS]).toEqual([512, 256, 8, 4, 16]);
+    expect([c.CROP_FRACTION, c.CROP_RADIUS_FRACTION]).toEqual([0.28, 0.25]);
+    expect(c.MASK_MIN_COVERAGE).toBeGreaterThan(0);
+    expect(c.MASK_MIN_COVERAGE).toBeLessThan(c.MASK_MAX_COVERAGE);
+    expect(c.MASK_MAX_COVERAGE).toBeLessThan(1);
+    // The pad must hold the outline, and the ring needs enough steps to leave no gap on a solid edge (2*pi*r/steps < 2 px).
+    expect(c.STICKER_PAD_PX).toBeGreaterThanOrEqual(c.OUTLINE_PX);
+    expect((2 * Math.PI * c.OUTLINE_PX) / c.OUTLINE_STEPS).toBeLessThan(2);
+    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
+    const start = lines.findIndex((l) => l.startsWith('// Tap-to-cut'));
+    expect(start).toBeGreaterThan(0);
+    let count = 0;
+    for (let i = start; i < lines.length; i++) {
+      const line = lines[i] as string;
+      if (!line.startsWith('export const ')) continue;
+      count += 1;
+      const doc = lines[i - 1] ?? '';
+      expect(doc.startsWith('/**') && doc.length > 60, line).toBe(true);
+    }
+    expect(count).toBe(10);
+  });
 });

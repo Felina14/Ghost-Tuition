@@ -99,6 +99,8 @@ describe('model URLs', () => {
     expect(resolveModelUrls({})).toEqual(DEFAULT_MODEL_URLS);
     const o = resolveModelUrls({ VITE_MP_WASM_BASE_URL: '/self/wasm', VITE_MP_POSE_MODEL_URL: ' /m/pose.task ', VITE_MP_FACE_MODEL_URL: '', VITE_MP_HAND_MODEL_URL: 5 });
     expect(o).toEqual({ ...DEFAULT_MODEL_URLS, wasmBase: '/self/wasm', pose: '/m/pose.task' });
+    expect(resolveModelUrls({ VITE_MP_SEGMENTER_MODEL_URL: ' /m/seg.tflite ' }).segmenter).toBe('/m/seg.tflite');
+    expect(DEFAULT_MODEL_URLS.segmenter).toContain('interactive_segmenter');
   });
 });
 
@@ -122,6 +124,22 @@ describe('MediaPipe options passed by the real factory', () => {
     };
     return { seen, load: async () => pkg as unknown as typeof import('@mediapipe/tasks-vision') };
   }
+
+  it('creates the interactive segmenter from the pinned model URL with confidence masks and the shared fileset (photo-run Req 1.1, 1.2)', async () => {
+    let options: Options | undefined;
+    let filesets = 0;
+    const pkg = {
+      FilesetResolver: { forVisionTasks: async () => (filesets++, {}) },
+      InteractiveSegmenterLegacy: { createFromOptions: async (_f: unknown, o: Options) => ((options = o), { close: () => undefined }) },
+      HandLandmarker: { createFromOptions: async () => ({ close: () => undefined }) },
+    };
+    const load = async () => pkg as unknown as typeof import('@mediapipe/tasks-vision');
+    const factory = createMediaPipeFactory(DEFAULT_MODEL_URLS, load);
+    await factory.createSegmenter('CPU');
+    await factory.createHands('CPU');
+    expect(options).toEqual({ baseOptions: { modelAssetPath: DEFAULT_MODEL_URLS.segmenter, delegate: 'CPU' }, outputConfidenceMasks: true, outputCategoryMask: false });
+    expect(filesets).toBe(1);
+  });
 
   it('gives hands their own named options', async () => {
     const { seen, load } = fakePackage();

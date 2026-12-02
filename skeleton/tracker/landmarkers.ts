@@ -104,6 +104,27 @@ export async function createLandmarkers(declared: readonly LandmarkerName[], fac
 
 type TasksVision = typeof import('@mediapipe/tasks-vision');
 
+/** The slice of the interactive segmenter that tap-to-cut reads (photo-run). `segment` calls back synchronously and the mask data is only valid inside the callback. */
+export interface InteractiveSegmenterLike {
+  segment(image: TexImageSource, roi: { keypoint: { x: number; y: number } }, callback: (result: { confidenceMasks?: readonly MaskLike[] }) => void): void;
+  close(): void;
+}
+export interface MaskLike {
+  readonly width: number;
+  readonly height: number;
+  hasFloat32Array(): boolean;
+  getAsFloat32Array(): Float32Array;
+  hasUint8Array(): boolean;
+  getAsUint8Array(): Uint8Array;
+  close(): void;
+}
+
+/** The landmarker factory plus the interactive segmenter, which shares the same wasm fileset. */
+export interface MediaPipeFactory extends LandmarkerFactory {
+  /** Creates the interactive segmenter (photo-run Req 1.1, 1.2). It uses the model URL `urls.segmenter`. */
+  createSegmenter(delegate: Delegate): Promise<InteractiveSegmenterLike>;
+}
+
 /**
  * The real factory. Options follow @mediapipe/tasks-vision 1.2.3 (checked against the package's
  * type definitions and Google's Web docs): runningMode "VIDEO", one pose, HAND_NUM_HANDS hands, one
@@ -114,7 +135,7 @@ type TasksVision = typeof import('@mediapipe/tasks-vision');
  * docs findings and the reasons are in .kiro/specs/hand-overlap-tracking/design.md, "MediaPipe docs
  * findings". Pose and face keep the shared MP_MIN_* defaults.
  */
-export function createMediaPipeFactory(urls: ModelUrls, load: () => Promise<TasksVision> = () => import('@mediapipe/tasks-vision')): LandmarkerFactory {
+export function createMediaPipeFactory(urls: ModelUrls, load: () => Promise<TasksVision> = () => import('@mediapipe/tasks-vision')): MediaPipeFactory {
   let fileset: Promise<Awaited<ReturnType<TasksVision['FilesetResolver']['forVisionTasks']>>> | undefined;
   const resolver = async () => {
     const mp = await load();
@@ -122,6 +143,15 @@ export function createMediaPipeFactory(urls: ModelUrls, load: () => Promise<Task
     return { mp, fs: await fileset };
   };
   return {
+    async createSegmenter(delegate) {
+      const { mp, fs } = await resolver();
+      // Checked against @mediapipe/tasks-vision 1.2.3: InteractiveSegmenterLegacy takes a keypoint ROI and returns confidence masks.
+      return mp.InteractiveSegmenterLegacy.createFromOptions(fs, {
+        baseOptions: { modelAssetPath: urls.segmenter, delegate },
+        outputConfidenceMasks: true,
+        outputCategoryMask: false,
+      }) as unknown as Promise<InteractiveSegmenterLike>;
+    },
     async createPose(delegate) {
       const { mp, fs } = await resolver();
       return mp.PoseLandmarker.createFromOptions(fs, {

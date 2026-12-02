@@ -500,3 +500,26 @@ export const STATUS_CARD_MAX_HEIGHT_RATIO = 0.15;
 export const BOARD_MIN_WIDTH_RATIO = 2 / 3;
 /** Most keyboard hint lines (`keyHints`) a manifest can list under the board. A key map of four to six lines fits beside a board without scrolling on a phone; a longer list is a manual and belongs in the app's own help. */
 export const MAX_KEY_HINTS = 6;
+
+// Tap-to-cut (photo-run Req 1). Starting values from design.md; the coverage and pixel thresholds are fixed after the dev-only check page is judged by eye.
+
+/** A mask pixel counts as foreground when its confidence is at least this. One half is the natural boundary of a binary choice; raise it if masks look fat on the check page. */
+export const MASK_PIXEL_THRESHOLD = 0.5;
+/** A mask covering less than this share of the photo is a speck. 1% of a 512 px cut is about 2,600 pixels, a patch near 50 by 50 px, too small to be recognisable as a character. */
+export const MASK_MIN_COVERAGE = 0.01;
+/** A mask covering more than this share means the model took the background or the whole scene, so a sticker would just be the photo. 85% still allows a close-up subject that fills much of the frame. */
+export const MASK_MAX_COVERAGE = 0.85;
+/** Longest side, in pixels, of the image the segmenter sees. Not far above the model's own input size (the magic-touch model works near 512 px), and small enough for a low-end phone to cut in about a second. */
+export const CUT_MAX_SIDE_PX = 512;
+/** Longest side, in pixels, of a finished sticker without its outline. A sticker is drawn at most about 200 px tall on the near end of the road, so 256 stays sharp and keeps three bitmaps small. */
+export const STICKER_MAX_SIDE_PX = 256;
+/** Transparent margin, in pixels, around a sticker so the outline is never clipped by the sticker's edge. It must be at least the outline width. */
+export const STICKER_PAD_PX = 8;
+/** Width of the white outline in pixels. 4 px stays visible when a sticker is drawn at about a third of its size, and white on a dark photo is well above 3:1 contrast. */
+export const OUTLINE_PX = 4;
+/** Number of offsets in the outline ring. Sixteen offsets around a 4 px radius leave no gaps in the outline of a solid shape. */
+export const OUTLINE_STEPS = 16;
+/** Side of the rounded crop as a share of the photo's shorter side. 28% is big enough to hold a typical subject held at arm's length and small enough to stay a single thing. */
+export const CROP_FRACTION = 0.28;
+/** Corner radius of the rounded crop as a share of its side. A quarter of the side is clearly rounded and friendly, with no sharp corners. */
+export const CROP_RADIUS_FRACTION = 0.25;
