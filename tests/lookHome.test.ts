@@ -128,10 +128,15 @@ describe('the Home screen: what it shows (P25, Req 3.2 to 3.6, 3.10, 3.14)', () 
   });
 
   it('opens a door with one click (Enter on a link is a click)', () => {
+    // home-alive: with motion the door first zooms into its doorway (at most 600 ms), then the app opens.
+    vi.useFakeTimers();
     const opened: string[] = [];
     const { root } = hub(LAPTOP, { onSelectApp: (id) => void opened.push(id) });
     (root.querySelector('a.bones-door[data-app="run"]') as HTMLAnchorElement).click();
+    expect(opened).toEqual([]);
+    vi.advanceTimersByTime(600);
     expect(opened).toEqual(['run']);
+    vi.useRealTimers();
   });
 
   it('has the live pictures on the doors: a counter board and a road with a sticker, both decorative (P27)', () => {

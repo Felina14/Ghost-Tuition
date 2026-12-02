@@ -4,6 +4,7 @@
 import { registerApp } from '../../skeleton/index';
 import { interpreter } from './checker';
 import { mountWork } from './play/work';
+import { doorPreview } from './doorPreview';
 import { recapGenerator } from './recap';
 import { noticeFor, onAppEvent } from './rules';
 
@@ -15,5 +16,7 @@ registerApp('run', {
   recap: recapGenerator,
   stageArt: { mountWork: (host) => mountWork(host) },
   // The game needs no camera and no microphone: keys and taps are enough (Req 4.3).
+  // The live, playable preview inside this App's door on the Hub.
+  doorPreview,
   nonCameraPath: true,
 });

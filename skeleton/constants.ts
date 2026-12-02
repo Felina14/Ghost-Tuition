@@ -839,3 +839,5 @@ export const HOME_PHONE_H_PX = LOOK_PHONE_H_PX;
 export const HOME_DOOR_AREA_MIN_FRACTION = 0.55;
 /** Time constant in ms with which a layer eases toward its parallax target, so the scene follows the pointer smoothly instead of jumping. Short enough to feel direct. */
 export const HOME_PARALLAX_EASE_MS = 120;
+/** Height in px of the lantern zone above a door on a wide screen: a chain, a cap and the lantern itself. With the 300 px door the group is 400 px, 55.6% of 720, so it clears `HOME_DOOR_AREA_MIN_FRACTION` with a margin. */
+export const HOME_LANTERN_PX = 100;

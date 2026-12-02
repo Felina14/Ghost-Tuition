@@ -6,8 +6,12 @@ import { diagnostic } from '../diagnostic';
 import { hubLayout, type HubLayout } from '../stage/hubLayout';
 import type { Rect } from '../stage/rect';
 import type { DoorArt } from '../types/lesson';
+import type { DoorPreviewFactory } from '../types/doorPreview';
+import { getAppRegistration } from './appRegistry';
 import { button } from '../ui/components/button';
 import { doorArt } from '../ui/components/doorArt';
+import { createDoor, doorGroupRect, type Door } from '../home/doorFrame';
+import { createWalkIn } from '../home/doorWalkIn';
 import { infoSheet } from '../ui/components/infoSheet';
 import { motionBarControl } from '../ui/components/motionToggle';
 import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
@@ -37,6 +41,8 @@ export interface HomeApp {
   readonly route: string;
   /** The picture on the door, from the manifest's `doorArt`. Absent: the plain icon. */
   readonly doorArt?: DoorArt;
+  /** The App's live preview for its door, from its registration. Absent: the door shows its picture only. */
+  readonly doorPreview?: DoorPreviewFactory;
   /** Who it is for, exactly as the manifest says, or null for no audience line. */
   readonly audience: string | null;
   /** The App offers a way to practise without the camera (Req 23.4). */
@@ -68,7 +74,7 @@ export interface HomeModel {
 
 /** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
 export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean, subline?: string): HomeModel {
-  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, route: (a.routeId ?? a.manifest.route ?? a.id).toLowerCase(), title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, ...(a.manifest.doorArt !== undefined ? { doorArt: a.manifest.doorArt } : {}), audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 || a.manifest.airOptIn === true, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
+  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, route: (a.routeId ?? a.manifest.route ?? a.id).toLowerCase(), title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, ...(a.manifest.doorArt !== undefined ? { doorArt: a.manifest.doorArt } : {}), ...(getAppRegistration(a.id)?.doorPreview !== undefined ? { doorPreview: getAppRegistration(a.id)?.doorPreview as DoorPreviewFactory } : {}), audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 || a.manifest.airOptIn === true, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
   const lead = registry.featuredId === undefined ? undefined : apps.find((a) => a.id === registry.featuredId);
   const featured = lead ? { id: lead.id, title: lead.title, cameraless: lead.cameraless } : null;
   return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, ...(subline !== undefined ? { subline } : {}), emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
@@ -143,7 +149,8 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   // The five-layer night scene (home-alive Req 1, 2): decorative, behind everything. The crooked schoolhouse and its bell live in it.
   const scene = sceneLayers(doc);
   // One motion gate for the whole Hub: the device setting, the Motion toggle and the tab's visibility (home-alive, "Motion gate").
-  const motion = opts.motion ?? createMotionStore({ reduced: opts.reducedMotion === true });
+  // No page-wide motion store means the host did not ask for motion: the Hub then stands still (no zoom, no tricks, no drift), as before.
+  const motion = opts.motion ?? createMotionStore({ reduced: true });
   const gate = createMotionGate(motion, doc);
   const random = opts.random ?? Math.random;
   // Bones is one button: his head and eyes follow the pointer, he waves when it is near, and a click or Enter does a trick and a line in the bubble (Req 3).
@@ -156,25 +163,15 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   const grid = el(doc, 'ul', undefined, 'bones-hub-doors');
   grid.setAttribute('aria-labelledby', doorsTitle.id);
   const doorEls: HTMLElement[] = [];
+  const doors: Door[] = [];
+  const walk = createWalkIn({ gate, win: doc.defaultView });
   for (const app of model.apps) {
-    const li = el(doc, 'li', undefined, 'bones-hub-door-item');
-    const door = el(doc, 'a', undefined, 'bones-door');
-    door.href = `#/${app.route}`;
-    door.dataset['app'] = app.id;
-    // A door: an arched wooden frame, the doorway inside it with the App's little picture and a warm light at its edges, and the name on a plaque.
-    const inside = el(doc, 'span', undefined, 'bones-door-inside');
-    const pic = el(doc, 'span', undefined, 'bones-door-pic');
-    pic.append(doorArt(doc, app.doorArt, app.icon));
-    inside.append(pic);
-    door.append(inside, el(doc, 'span', app.title, 'bones-door-title bones-door-plaque'));
-    // One click or Enter opens it. The link goes to the route either way; the handler lets the Shell open the App without a page reload.
-    door.addEventListener('click', (e) => {
-      e.preventDefault();
-      handlers.onSelectApp(app.id, !app.cameraless);
-    });
-    li.append(door);
-    grid.append(li);
-    doorEls.push(li);
+    // A door (home-alive Req 5): planks on iron hinges in an arched frame, a lantern above, the App's live preview in the doorway. One click or
+    // Enter walks in; the link goes to the route either way, and the handler lets the Shell open the App without a page reload.
+    const door = createDoor({ doc, gate, walk }, { id: app.id, title: app.title, href: `#/${app.route}`, art: doorArt(doc, app.doorArt, app.icon), preview: app.doorPreview, onEnter: () => handlers.onSelectApp(app.id, !app.cameraless) });
+    doors.push(door);
+    grid.append(door.item);
+    doorEls.push(door.item);
   }
   // The bell on the schoolhouse tower: a button laid over the drawn bell (Req 8).
   const drawnBell = scene.root.querySelector('.bones-home-bell');
@@ -246,7 +243,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     relayout();
     ghosts.setBounds({ x: 0, y: 0, w: size().w, h: size().h });
     const full = { x: 0, y: 0, w: size().w, h: size().h };
-    ghosts.setKeepOut([layout.bar, layout.title, layout.line, layout.teacher, bubbleKeepOut(bubbleRect(size().w, size().h, layout.wide, layout.teacher, layout.doors[0] ?? null, layout.about)), bell.rect(), ...layout.doors, layout.about, ...(sheet.isOpen() ? [full] : [])]);
+    ghosts.setKeepOut([layout.bar, layout.title, layout.line, layout.teacher, bubbleKeepOut(bubbleRect(size().w, size().h, layout.wide, layout.teacher, layout.doors[0] ?? null, layout.about)), bell.rect(), ...layout.doors.map((d) => doorGroupRect(d, layout.wide)), layout.about, ...(sheet.isOpen() ? [full] : [])]);
   };
   refresh();
   win?.addEventListener('resize', refresh);
@@ -303,6 +300,8 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
       unsubMotion();
       gate.destroy();
       bones.destroy();
+      doors.forEach((d) => d.destroy());
+      walk.destroy();
       bell.destroy();
       ghosts.destroy();
       sheet.destroy();

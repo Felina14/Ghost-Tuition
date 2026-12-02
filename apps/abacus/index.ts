@@ -5,6 +5,7 @@ import { registerApp } from '../../skeleton/index';
 import './theme.css';
 import { checker, targetFor } from './checker';
 import { demonstrate } from './demonstration';
+import { doorPreview } from './doorPreview';
 import { interpreter } from './interpreter';
 import { recapGenerator } from './recap';
 import { ASK_HINT, ASK_LABEL } from './messages';
@@ -23,5 +24,7 @@ registerApp('abacus', {
   // An animated bead board for every item, from the lesson data, since no hand recording exists (first-run-fixes).
   demonstrate,
   // Touch and the keyboard work without the camera (Req 6.5).
+  // The live, playable preview inside this App's door on the Hub.
+  doorPreview,
   nonCameraPath: true,
 });

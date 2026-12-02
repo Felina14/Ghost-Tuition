@@ -101,31 +101,32 @@
     - _Requirements: 3.1, 4.1, 8.1_
 
 - [ ] 4. Doors and live previews (look and interaction)
-  - [ ] 4.1 Write `home/doorFrame.ts` and the door part of `ui/home.css`
+  - [x] 4.1 Write `home/doorFrame.ts` and the door part of `ui/home.css`
     - Wooden planks, iron hinges, arched top, lantern above, one `<a href="#/<route>">` named by the app title. Hover and focus set `--door-angle` to 30 degrees (tolerance 5) over `HOME_DOOR_OPEN_MS`, and warm light (`--accent-warm`, blur at most 12 px) spills from the opening. The preview mounts in the opening; the app factory is started when the door opens and stopped when it closes; an app with no factory keeps the existing `doorArt` picture. A factory that throws falls back to `doorArt`.
     - **P17:** one link per door named by the title; planks, hinges, arch and lantern present; open angle on hover and focus is 30 within tolerance; light present when open.
     - **P18:** `start` on open, `stop` on close, no pending timer or frame while closed, `dispose` releases; the factory receives only the opening and a motion flag.
     - **P21:** keys and taps inside an open preview do not navigate; Enter on the link and a click on the frame do; Esc in the preview returns focus to the link.
     - _Requirements: 5.2, 5.3, 5.4, 5.7, 5.9, 5.10, 10.6_
-  - [ ] 4.2 Write `home/doorWalkIn.ts`
+  - [x] 4.2 Write `home/doorWalkIn.ts`
     - With motion: add the zoom class (scale `HOME_WALK_IN_SCALE`) and navigate after `HOME_WALK_IN_MS`. Without motion: navigate at once. A second activation during the walk is ignored. The zoom state is cleared on `pageshow`.
     - **P22:** with motion the zoom class is set and `navigate` is called after at most 600 ms; without motion it is called at once with no zoom class; no double navigation.
     - _Requirements: 5.8, 9.2_
-  - [ ] 4.3 Write the Phantom Abacus door preview in `apps/abacus/doorPreview.ts` and register it
+  - [x] 4.3 Write the Phantom Abacus door preview in `apps/abacus/doorPreview.ts` and register it
     - Three rods (hundreds, tens, ones from left to right, ones at the learner's right), one upper and four lower beads each, flicked by pointer or keys, using the app's own pure abacus state functions and the public `DoorPreviewFactory` type only. The number shown is computed from the state. Resets after idle. No checker, no camera, no deep import.
     - **P19 (property):** over random flick sequences the shown number equals the sum computed by a reference function in the test; rod 0 is the learner's right.
     - _Requirements: 5.5, 5.7_
-  - [ ] 4.4 Write the Photo Run door preview in `apps/run/doorPreview.ts` and register it
+  - [x] 4.4 Write the Photo Run door preview in `apps/run/doorPreview.ts` and register it
     - A small three-lane road and a looping sticker; Left and Right keys or a tap on the left or right half change the lane with a plain clamp; the loop stops on `stop()`. No game canvas, no scoring, no camera.
     - **P20 (property):** for random key and tap sequences the lane equals the reference clamp written in the test; the loop runs only while open.
     - **P42 (apps part):** `apps/boundary.test.ts` shows neither preview imports `@mediapipe/*`, `getUserMedia`, `AudioContext`, `WebSocket`, `/server` or a deep `skeleton/<internal>` path.
     - _Requirements: 5.6, 5.7_
-  - [ ] 4.5 Mount the two doors in `shell/home.ts` in the layout from the design
+  - [x] 4.5 Mount the two doors in `shell/home.ts` in the layout from the design
     - Side by side at 1280x720, door group at least `HOME_DOOR_AREA_MIN_FRACTION` of the height; on the phone both visible. Doors follow the registry (non-hidden apps only).
     - **P41:** at 1280x720 the two door groups are side by side and at least 55% of the viewport height; on 360x640 both are visible and at least 44 px in their smallest dimension.
     - _Requirements: 5.2, 12.4_
   - [ ] 4.6 Screen check at 1280x720 against brief item 5 (DOORS ARE REAL DOORS)
     - Write item by item: wooden planks, iron hinges, arched top, a lantern above each; on hover or focus the door opens about 30 degrees with warm light; Phantom Abacus: flick the three rods' beads and the number updates; Photo Run: the sticker runs and Left, Right or a tap change its lane; click or Enter zooms into the doorway and then the app opens. The two doors are the main thing. Must-not-appear list. **(needs human)** if no browser can be opened.
+    - Done so far: headless Chrome screenshots at 1280x720 (`_planning/shots/home-alive-t4-*.png`) show two shut doors (planks, iron hinges, arched top, a lantern above each), and each door opened with the leaf swung back, warm light, and its preview in the gap: Phantom Abacus with rods flicked to 253 and a dashed marker on the chosen rod, Photo Run with the road and the sticker moved to the right lane. The walk-in zoom, the creak of the swing, a real pointer hover and real touch were checked only in tests and stylesheet scans, so a person must try them. **(needs human)**
     - _Requirements: 5.1, 12.1_
 
 - [ ] 5. Arrival, sound, motion rules and performance

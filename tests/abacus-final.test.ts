@@ -135,7 +135,8 @@ describe('18.7: the five generic features name no App (Req 19.6, 22.9)', () => {
     const home = stripComments(read(join(root, 'skeleton/shell/home.ts')));
     expect(home).not.toContain('model.featured)');
     // screens-look: a door is a link whose name is the App's own title from the manifest.
-    const door = /door\.append\([^\n]*\n/.exec(home)?.[0] ?? '';
+    // home-alive: the door is built by createDoor, which is given the title, route and picture from the manifest.
+    const door = /createDoor\([^\n]*\n/.exec(home)?.[0] ?? '';
     expect(door).toContain('app.title');
     expect(door).not.toMatch(/['"`][A-Z][a-z]+ [A-Z][a-z]+['"`]/);
   });

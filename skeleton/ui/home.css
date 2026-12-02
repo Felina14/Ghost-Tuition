@@ -252,6 +252,160 @@
   white-space: nowrap;
 }
 
+/* ---- Doors (home-alive Req 5): an arched frame, a plank leaf on iron hinges that swings open to 30 degrees on hover or focus, warm light spilling out,
+   the App's live preview in the gap, and a lantern above. The leaf is decoration; the link is the frame. ---- */
+
+.bones-hub-door-item {
+  z-index: 1;
+}
+
+.bones-hub-door-item--walking {
+  z-index: 6;
+}
+
+/* The warm glow stays within 12 px of blur (HOME_GLOW_BLUR_MAX_PX); the spill itself is a gradient, not a blur. */
+.bones-door {
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--bones-accent-warm) 30%, transparent);
+}
+
+.bones-door[data-open='true'] {
+  box-shadow: 0 0 12px 4px color-mix(in srgb, var(--bones-accent-warm) 60%, transparent);
+}
+
+.bones-door-inside {
+  position: relative;
+  overflow: hidden;
+}
+
+/* The doorway shows the preview in the gap the open leaf leaves. Shut, nothing shows and nothing can be reached. */
+.bones-door-pic {
+  position: absolute;
+  top: var(--bones-space-5);
+  right: var(--bones-space-2);
+  bottom: var(--bones-space-2);
+  left: auto;
+  z-index: 1;
+  width: 46%;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.bones-door[data-open='true'] .bones-door-pic {
+  visibility: visible;
+  opacity: 1;
+}
+
+.bones-door-light {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 75% at 70% 100%, color-mix(in srgb, var(--bones-accent-warm) 60%, transparent), transparent 78%);
+}
+
+.bones-door[data-open='true'] .bones-door-light {
+  opacity: 1;
+}
+
+/* The leaf turns about its left (hinge) edge by --door-angle, which the door sets to 0deg shut and 30deg open. A positive rotateY swings the free edge away from the viewer, into the room. */
+.bones-door-leaf {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--bones-radius-arch);
+  background: var(--bones-wood-dark);
+  transform-origin: 0 50%;
+  transform: perspective(260px) rotateY(var(--door-angle, 0deg));
+}
+
+.bones-door-plank {
+  flex: 1 1 0;
+  background: linear-gradient(180deg, var(--bones-wood-light), var(--bones-wood-dark));
+  box-shadow: inset -3px 0 0 var(--bones-wood-dark);
+}
+
+.bones-door-plank--2 {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bones-wood-light) 85%, var(--bones-wood-dark)), var(--bones-wood-dark));
+}
+
+.bones-door-plank--3 {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bones-wood-light) 70%, var(--bones-wood-dark)), var(--bones-wood-dark));
+}
+
+.bones-door-plank--4 {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bones-wood-light) 92%, var(--bones-wood-dark)), var(--bones-wood-dark));
+}
+
+.bones-door-hinge {
+  position: absolute;
+  left: 0;
+  width: 30px;
+  height: 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--bones-border) 60%, var(--bones-bg));
+  box-shadow: inset 0 0 0 1px var(--bones-border-control);
+}
+
+.bones-door-hinge--top {
+  top: 26%;
+}
+
+.bones-door-hinge--bottom {
+  top: 72%;
+}
+
+.bones-door-knob {
+  position: absolute;
+  right: 14px;
+  top: 58%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bones-brass);
+}
+
+/* The lantern hangs above the door (HOME_LANTERN_PX is 100): lit by default; the arrival lights it. */
+.bones-door-lantern {
+  position: absolute;
+  left: 50%;
+  top: -100px;
+  width: 56px;
+  height: 100px;
+  margin-left: -28px;
+  pointer-events: none;
+}
+
+.bones-door-lantern-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bones-door-lantern[data-lit='true'] .bones-door-lantern-glass {
+  filter: drop-shadow(0 0 8px var(--bones-flame));
+}
+
+.bones-door-lantern:not([data-lit='true']) .bones-door-lantern-glass {
+  opacity: 0.35;
+}
+
+@media (max-width: 899px) {
+  /* A phone has no room above the doors: the lantern hangs at the corner of the frame. */
+  .bones-door-lantern {
+    top: 6px;
+    left: auto;
+    right: 18px;
+    z-index: 3;
+    width: 28px;
+    height: 50px;
+    margin-left: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-motion='on'] .bones-home-star--twinkle {
     animation: bones-home-twinkle 3.2s ease-in-out infinite; /* HOME_STAR_TWINKLE_MS */
@@ -371,6 +525,34 @@
       transform: translate(14px, -10px);
     }
   }
+  /* The door swings and the light comes up smoothly only with motion; otherwise they change at once. */
+  html[data-motion='on'] .bones-door-leaf {
+    transition: transform 350ms ease-out; /* HOME_DOOR_OPEN_MS */
+  }
+
+  html[data-motion='on'] .bones-door-light,
+  html[data-motion='on'] .bones-door-pic {
+    transition: opacity 350ms ease-out;
+  }
+
+  /* Walking in: the door zooms into its doorway and the rest of the Hub fades (HOME_WALK_IN_MS is 500, HOME_WALK_IN_SCALE is 2.2). */
+  html[data-motion='on'] .bones-door.bones-door--walking {
+    transform: scale(2.2);
+    transition: transform 500ms ease-in;
+  }
+
+  html[data-motion='on'] .bones-hub--walking .bones-hub-bar,
+  html[data-motion='on'] .bones-hub--walking .bones-hub-title,
+  html[data-motion='on'] .bones-hub--walking .bones-hub-line,
+  html[data-motion='on'] .bones-hub--walking .bones-hub-teacher,
+  html[data-motion='on'] .bones-hub--walking .bones-hub-about,
+  html[data-motion='on'] .bones-hub--walking .bones-hub-bubble,
+  html[data-motion='on'] .bones-hub--walking .bones-home-bell-wrap,
+  html[data-motion='on'] .bones-hub--walking .bones-hub-door-item:not(.bones-hub-door-item--walking) {
+    opacity: 0;
+    transition: opacity 400ms ease-in;
+  }
+
   /* Bones' tricks (Req 3.4). Each runs for under HOME_TRICK_MS (2.4 s) and animates transform and opacity only. */
   html[data-motion='on'] .bones-trick--spin [data-part='head'] {
     transform-origin: 60px 44px;
