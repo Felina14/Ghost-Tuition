@@ -12,13 +12,19 @@ export interface MotionGate {
   allowed(): boolean;
   /** Calls `fn` after every change of `allowed()`. Returns the unsubscribe function. */
   subscribe(fn: (allowed: boolean) => void): () => void;
+  /**
+   * The frame rate stayed too low: ambient motion goes off until the learner switches Motion on again (the performance governor, Req 11.5). A change
+   * of the Motion toggle clears it, since that is the learner's own choice.
+   */
+  setSlow(slow: boolean): void;
   /** Stops listening to the store and the document. */
   destroy(): void;
 }
 
 /** One boolean for the whole Home (home-alive design, "Motion gate"): every piece asks it and none decides motion on its own. */
 export function createMotionGate(store: MotionStore, doc: VisibilityDoc): MotionGate {
-  const compute = (): boolean => store.get() === 'on' && doc.visibilityState !== 'hidden';
+  let slow = false;
+  const compute = (): boolean => store.get() === 'on' && doc.visibilityState !== 'hidden' && !slow;
   let last = compute();
   const listeners = new Set<(allowed: boolean) => void>();
   const update = (): void => {
@@ -27,10 +33,17 @@ export function createMotionGate(store: MotionStore, doc: VisibilityDoc): Motion
     last = now;
     [...listeners].forEach((fn) => fn(now));
   };
-  const offStore = store.subscribe(update);
+  const offStore = store.subscribe(() => {
+    slow = false;
+    update();
+  });
   doc.addEventListener('visibilitychange', update);
   return {
     allowed: compute,
+    setSlow(v) {
+      slow = v;
+      update();
+    },
     subscribe(fn) {
       listeners.add(fn);
       return () => {

@@ -77,3 +77,22 @@ describe('motion gate (P33, P31 gate part)', () => {
     expect(shouldArrive(storage, gate.allowed())).toBe(false);
   });
 });
+
+describe('the performance governor on the gate (task 5.3; Req 11.5)', () => {
+  it('setSlow turns motion off, tells subscribers once, and a change of the Motion toggle (the learner own choice) clears it', () => {
+    const store = createMotionStore({ reduced: false });
+    const gate = createMotionGate(store, fakeDoc('visible'));
+    const seen: boolean[] = [];
+    gate.subscribe((a) => seen.push(a));
+    gate.setSlow(true);
+    gate.setSlow(true);
+    expect(gate.allowed()).toBe(false);
+    expect(seen).toEqual([false]);
+    store.setUser(false);
+    store.setUser(true);
+    expect(gate.allowed()).toBe(true);
+    expect(seen).toEqual([false, true]);
+    gate.setSlow(false);
+    expect(seen).toEqual([false, true]);
+  });
+});

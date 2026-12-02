@@ -79,12 +79,13 @@ describe('home screen (screens-look: two doors, the title, one line and an About
     const root = page();
     renderHome(document, root, buildHomeModel(registryOf(manifest('a')), () => true), { onSelectApp: vi.fn(), onAuthorMode: vi.fn() });
     const focusable = [...root.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')].filter((e) => e.closest('dialog') === null);
-    expect(focusable.map((e) => e.tagName)).toEqual(['H1', 'BUTTON', 'A', 'BUTTON', 'BUTTON']);
-    // home-alive: Bones' button first, then the doors, then the bell, then About.
+    expect(focusable.map((e) => e.tagName)).toEqual(['H1', 'BUTTON', 'A', 'BUTTON', 'BUTTON', 'BUTTON']);
+    // home-alive: Bones' button first, then the doors, then the bell, then the sound toggle, then About.
     expect(focusable[1]?.getAttribute('aria-label')).toBe('Bones, activate for a trick');
     expect(focusable[2]?.textContent).toBe('Title a');
     expect(focusable[3]?.getAttribute('aria-label')).toBe('Ring the bell');
-    expect(focusable[4]?.textContent).toBe('About');
+    expect(focusable[4]?.getAttribute('aria-label') ?? focusable[4]?.textContent).toContain('Sound');
+    expect(focusable[5]?.textContent).toBe('About');
   });
 });
 

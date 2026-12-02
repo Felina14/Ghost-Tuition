@@ -5,7 +5,7 @@ import { button } from './button';
 /** The product's name. Not a coach name and not an App name. */
 export const PRODUCT_NAME = 'Ghost Tuition';
 
-export type BarControlId = 'voice' | 'sound' | 'captions' | 'info' | 'pause' | 'motion' | 'tools' | 'back';
+export type BarControlId = 'voice' | 'sound' | 'captions' | 'info' | 'pause' | 'motion' | 'ambience' | 'tools' | 'back';
 
 export interface BarControl {
   readonly id: BarControlId;
@@ -34,7 +34,7 @@ export interface TopBar {
   setPressed(id: BarControlId, pressed: boolean): void;
   /**
    * Adds controls a screen owns (the lesson adds voice, captions and pause to the Shell's back control). Every control
-   * goes to its place in the fixed order voice, sound, captions, info, pause, motion, tools, back, so DOM order stays the tab order. A control id
+   * goes to its place in the fixed order voice, sound, captions, info, pause, motion, ambience, tools, back, so DOM order stays the tab order. A control id
    * that is already present is replaced. Returns a function that removes what was added.
    */
   add(controls: readonly BarControl[]): () => void;
@@ -45,7 +45,7 @@ export interface TopBar {
   setIconOnly(on: boolean): void;
 }
 
-const ORDER: readonly BarControlId[] = ['voice', 'sound', 'captions', 'info', 'pause', 'motion', 'tools', 'back'];
+const ORDER: readonly BarControlId[] = ['voice', 'sound', 'captions', 'info', 'pause', 'motion', 'ambience', 'tools', 'back'];
 
 /** The header: logo and app name on the left, small icon-and-label controls on the right (Req 5.5, 5.6). */
 export function topBar(doc: Document, opts: TopBarOptions): TopBar {

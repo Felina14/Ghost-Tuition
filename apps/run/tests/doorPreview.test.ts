@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DoorPreviewHost } from '../../../skeleton/index';
 import type { Lane } from '../game/types';
 import { createRunPreview, laneX, moveLane, tapDelta } from '../doorPreview';
+import { DIVIDER_ALPHA, SHADOW_ALPHA } from '../draw/constants';
+import { RUN_TOKENS } from '../theme';
 
 /** Independent reference: a plain clamp to the three lanes -1, 0, 1. */
 const refClamp = (n: number): number => (n < -1 ? -1 : n > 1 ? 1 : n);
@@ -145,5 +147,58 @@ describe('the Photo Run door preview (P20; Req 5.6)', () => {
     expect(Math.abs(x() - laneX(1))).toBeLessThan(1);
     preview.dispose();
     vi.useRealTimers();
+  });
+});
+
+describe("the Photo Run door preview looks like the game (Felina's browser review after task 4)", () => {
+  it("has a filled road in the game's purple (far to near), amber edges, white lane dashes at the game's opacity, and a ground under the horizon", () => {
+    const { svg } = make(false);
+    const road = svg.querySelector('.bones-run-road') as SVGElement;
+    expect(road.tagName.toLowerCase()).toBe('path');
+    const gradId = /url\(#([^)]+)\)/.exec(road.getAttribute('fill') ?? '')?.[1] as string;
+    const stops = [...svg.querySelectorAll(`#${gradId} stop`)].map((x) => x.getAttribute('style'));
+    expect(stops).toEqual([`stop-color:${RUN_TOKENS['--run-road-far']}`, `stop-color:${RUN_TOKENS['--run-road-near']}`]);
+    // The road is a filled shape, not three outlines: it has a fill and no stroke of its own.
+    expect(road.getAttribute('stroke')).toBeNull();
+    const edges = [...svg.querySelectorAll('.bones-run-edge')];
+    expect(edges).toHaveLength(2);
+    for (const e of edges) expect(e.getAttribute('style')).toContain('stroke:var(--bones-accent-warm)');
+    const dashes = [...svg.querySelectorAll('.bones-run-dash')];
+    expect(dashes.length).toBeGreaterThanOrEqual(18); // nine on each of the two dividers
+    for (const d of dashes) {
+      expect(d.getAttribute('style')).toContain('stroke:var(--bones-bone)');
+      expect(d.getAttribute('style')).toContain(`stroke-opacity:${DIVIDER_ALPHA}`);
+    }
+    // The ground: a gradient from the game's far to near ground tokens.
+    const groundId = /url\(#([^)]+)\)/.exec(svg.querySelector('rect')?.getAttribute('fill') ?? '')?.[1] as string;
+    expect([...svg.querySelectorAll(`#${groundId} stop`)].map((x) => x.getAttribute('style'))).toEqual([`stop-color:${RUN_TOKENS['--run-ground-far']}`, `stop-color:${RUN_TOKENS['--run-ground-near']}`]);
+  });
+
+  it("puts a flat dark ground shadow at the sticker's feet, under it, at the game's opacity, following the lane", () => {
+    const { host, preview, svg } = make(false);
+    const shadow = svg.querySelector('.bones-run-shadow') as SVGElement;
+    const sticker = svg.querySelector('.bones-run-sticker') as SVGElement;
+    expect(shadow.getAttribute('style')).toContain(`fill:${RUN_TOKENS['--run-shadow']}`);
+    expect(shadow.getAttribute('style')).toContain(`fill-opacity:${SHADOW_ALPHA}`);
+    expect(Number(shadow.getAttribute('rx'))).toBeGreaterThan(Number(shadow.getAttribute('ry')) * 3); // flat, seen from a low angle
+    const order = [...svg.children];
+    expect(order.indexOf(shadow)).toBeLessThan(order.indexOf(sticker));
+    expect(Number(shadow.getAttribute('cx'))).toBeCloseTo(laneX(0), 1);
+    key(host, 'ArrowRight');
+    expect(Number(shadow.getAttribute('cx'))).toBeCloseTo(laneX(1), 1);
+    expect(preview.lane()).toBe(1);
+  });
+
+  it('the dashes run with the loop and stand still without it', () => {
+    const { preview, f, svg } = make(true);
+    const first = (): string => svg.querySelector('.bones-run-dash')?.getAttribute('y1') ?? '';
+    const start = first();
+    preview.start();
+    for (let t = 16; t <= 480; t += 16) f.run(t);
+    expect(first()).not.toBe(start);
+    preview.stop();
+    const stopped = first();
+    for (let t = 500; t <= 700; t += 16) f.run(t);
+    expect(first()).toBe(stopped);
   });
 });

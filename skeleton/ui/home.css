@@ -252,6 +252,40 @@
   white-space: nowrap;
 }
 
+/* The Motion and sound toggles, at the top right. They follow the main part in the document so the Tab order is right; the screen shows them in the bar. */
+.bones-hub-controls {
+  position: absolute;
+  top: 0;
+  right: var(--bones-space-5);
+  z-index: 2;
+  height: 56px; /* LOOK_BAR_PX */
+  pointer-events: auto;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 899px) {
+  .bones-hub-controls {
+    right: var(--bones-space-3);
+  }
+}
+
+/* ---- The title, the arrival and the paused tab (home-alive Req 6, 11.3). The title is drawn letter by letter; its one label is on the heading. ---- */
+
+.bones-hub-title-letter {
+  display: inline-block;
+}
+
+.bones-hub-title-space {
+  white-space: pre;
+}
+
+/* A hidden tab pauses every CSS animation of the Home at once; the loop and the sound are stopped in code. */
+.bones-home-paused *,
+.bones-home-paused *::before,
+.bones-home-paused *::after {
+  animation-play-state: paused !important;
+}
+
 /* ---- Doors (home-alive Req 5): an arched frame, a plank leaf on iron hinges that swings open to 30 degrees on hover or focus, warm light spilling out,
    the App's live preview in the gap, and a lantern above. The leaf is decoration; the link is the frame. ---- */
 
@@ -525,6 +559,20 @@
       transform: translate(14px, -10px);
     }
   }
+  /* The arrival, once per visit and only with motion (Req 6.2): the title letters drop in one by one (each letter's delay is set on it), Bones rises
+     out of the ground, and the lanterns light (the lit state is set in code). About 1.5 s in all (HOME_ARRIVAL_MS). */
+  html[data-motion='on'] .bones-hub[data-arrival='running'] .bones-hub-title-letter {
+    animation: bones-arrive-letter 300ms ease-out both;
+  }
+
+  html[data-motion='on'] .bones-hub[data-arrival='running'] .bones-hub-teacher {
+    animation: bones-arrive-rise 900ms ease-out 300ms both;
+  }
+
+  html[data-motion='on'] .bones-door-lantern-glass {
+    transition: opacity 150ms ease-out;
+  }
+
   /* The door swings and the light comes up smoothly only with motion; otherwise they change at once. */
   html[data-motion='on'] .bones-door-leaf {
     transition: transform 350ms ease-out; /* HOME_DOOR_OPEN_MS */
@@ -602,6 +650,30 @@
 
   html[data-motion='on'] .bones-home-bell--ring {
     animation: bones-home-ring 1.2s ease-in-out both; /* HOME_BELL_RING_MS */
+  }
+
+  @keyframes bones-arrive-letter {
+    from {
+      opacity: 0;
+      transform: translateY(-48px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes bones-arrive-rise {
+    from {
+      opacity: 0;
+      transform: translateY(90px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   @keyframes bones-trick-spin {

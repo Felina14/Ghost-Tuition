@@ -14,7 +14,7 @@ import { createDoor, doorGroupRect, type Door } from '../home/doorFrame';
 import { createWalkIn } from '../home/doorWalkIn';
 import { infoSheet } from '../ui/components/infoSheet';
 import { motionBarControl } from '../ui/components/motionToggle';
-import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
+import { PRODUCT_NAME, topBar, type BarControl } from '../ui/components/topbar';
 import { DEFAULT_ICON, type IconId } from '../ui/icons';
 import { bellCentre, sceneLayers, sliceToScreen } from '../ui/sceneLayers';
 import { bubbleKeepOut, bubbleRect, createBonesPlay, createHomeBubble } from '../home/bonesPlay';
@@ -22,7 +22,9 @@ import { createGhostField } from '../home/ghostsPlay';
 import { createBell } from '../home/pumpkinsBell';
 import { applyParallax, easeOffsets, layerOffsets } from '../home/layers';
 import { createHomeLoop } from '../home/homeLoop';
-import { createMotionGate } from '../home/motionGate';
+import { applyGate, createMotionGate } from '../home/motionGate';
+import { ARRIVAL_STEPS, arrivalEndMs, shouldArrive, type ArrivalStorage } from '../home/arrival';
+import { createHomeSound, type HomeSound } from '../home/homeSound';
 import type { Point } from '../home/parallax';
 import type { AppFailure, Registry } from './registry';
 
@@ -106,6 +108,10 @@ export interface HomeOptions {
   readonly frames?: FrameHost;
   /** The random source for Bones' tricks and the ghosts' new places. `Math.random` unless a test forces it. */
   readonly random?: () => number;
+  /** The Hub's sounds. The browser build makes its own; a test passes a stand-in. */
+  readonly sound?: HomeSound;
+  /** Where the arrival is remembered for the visit. `sessionStorage` unless a test passes one. */
+  readonly storage?: ArrivalStorage;
 }
 
 export interface HomeView {
@@ -130,12 +136,34 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   const hub = el(doc, 'div', undefined, 'bones-hub');
   hub.dataset['view'] = 'home';
   const header = el(doc, 'header', undefined, 'bones-hub-bar');
-  const bar = topBar(doc, { appName: PRODUCT_NAME, controls: opts.motion ? [motionBarControl(opts.motion)] : [] });
+  // The Hub's sounds (home-alive Req 7): nothing plays until the first click or key, and then only with the sound toggle on. Off by default.
+  const sound = opts.sound ?? createHomeSound();
+  // The sound toggle changes in place (`setPressed`), so keyboard focus stays on it: `aria-pressed` and the icon change together, not colour alone.
+  const soundControl = (): BarControl => ({ id: 'ambience', label: 'Sound', icon: 'voice-on', offIcon: 'voice-off', pressed: sound.isOn(), onClick: () => { sound.setOn(!sound.isOn()); bar.setPressed('ambience', sound.isOn()); } });
+  const bar = topBar(doc, { appName: PRODUCT_NAME, controls: [...(opts.motion ? [motionBarControl(opts.motion)] : []), soundControl()] });
   bar.setIconOnly(true);
   header.append(bar.element);
+  // The toggles are moved out of the header into their own group, which comes after the main part in the document. The header (the product's name) stays first,
+  // and the Tab order is Bones, the doors, the bell, then the Motion and sound toggles, then About (Req 10.2). The group is placed at the top right by home.css.
+  const controls = el(doc, 'div', undefined, 'bones-topbar bones-topbar--icons bones-hub-controls');
+  const toggles = bar.element.querySelector('.bones-bar-controls');
+  if (toggles) controls.append(toggles);
 
   const main = el(doc, 'main', undefined, 'bones-hub-main');
-  const title = el(doc, 'h1', PRODUCT_NAME, 'bones-hub-title');
+  // The title is one label for screen readers; its letters are drawn one by one so they can drop in (Req 6.5).
+  const title = el(doc, 'h1', undefined, 'bones-hub-title');
+  title.setAttribute('aria-label', PRODUCT_NAME);
+  let letterIndex = 0;
+  for (const ch of PRODUCT_NAME) {
+    const part = el(doc, 'span', ch, ch.trim() === '' ? 'bones-hub-title-space' : 'bones-hub-title-letter');
+    part.setAttribute('aria-hidden', 'true');
+    if (ch.trim() !== '') {
+      const step = ARRIVAL_STEPS.filter((x) => x.what === 'letter')[letterIndex];
+      if (step) part.style.animationDelay = `${step.at}ms`;
+      letterIndex += 1;
+    }
+    title.append(part);
+  }
   title.id = 'bones-home-title';
   title.tabIndex = -1;
   main.setAttribute('aria-labelledby', title.id);
@@ -155,7 +183,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   const random = opts.random ?? Math.random;
   // Bones is one button: his head and eyes follow the pointer, he waves when it is near, and a click or Enter does a trick and a line in the bubble (Req 3).
   const bubble = createHomeBubble(doc);
-  const bones = createBonesPlay({ doc, random, gate, say: bubble.say, ...(opts.reducedMotion !== undefined ? { reducedMotion: opts.reducedMotion } : {}) });
+  const bones = createBonesPlay({ doc, random, gate, say: bubble.say, onTrick: () => sound.play('rattle'), ...(opts.reducedMotion !== undefined ? { reducedMotion: opts.reducedMotion } : {}) });
   const teacher = el(doc, 'div', undefined, 'bones-hub-teacher');
   teacher.append(bones.element);
   const doorsTitle = el(doc, 'h2', DOORS_HEADING, 'bones-sr-only');
@@ -168,14 +196,14 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   for (const app of model.apps) {
     // A door (home-alive Req 5): planks on iron hinges in an arched frame, a lantern above, the App's live preview in the doorway. One click or
     // Enter walks in; the link goes to the route either way, and the handler lets the Shell open the App without a page reload.
-    const door = createDoor({ doc, gate, walk }, { id: app.id, title: app.title, href: `#/${app.route}`, art: doorArt(doc, app.doorArt, app.icon), preview: app.doorPreview, onEnter: () => handlers.onSelectApp(app.id, !app.cameraless) });
+    const door = createDoor({ doc, gate, walk }, { id: app.id, title: app.title, href: `#/${app.route}`, art: doorArt(doc, app.doorArt, app.icon), preview: app.doorPreview, onOpen: () => sound.play('creak'), onEnter: () => handlers.onSelectApp(app.id, !app.cameraless) });
     doors.push(door);
     grid.append(door.item);
     doorEls.push(door.item);
   }
   // The bell on the schoolhouse tower: a button laid over the drawn bell (Req 8).
   const drawnBell = scene.root.querySelector('.bones-home-bell');
-  const bell = createBell({ doc, gate, bell: drawnBell ?? doc.createElement('span') });
+  const bell = createBell({ doc, gate, bell: drawnBell ?? doc.createElement('span'), onRing: () => sound.play('bell') });
   main.append(title, line, teacher, doorsTitle, grid, bell.element);
 
   // The one disclaimer lives in the info sheet, opened by a small About link in the corner (Look bar).
@@ -199,7 +227,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     sheet.setSections([{ heading: PRODUCT_NAME, body: [model.notice] }, { heading: 'Apps that could not be loaded', body: [list] }]);
   }
 
-  hub.append(header, main, bubble.element, about, sheet.element);
+  hub.append(header, main, controls, bubble.element, about, sheet.element);
   root.append(scene.root, hub);
 
   // Every slot at its rectangle of the pure layout, so the screen fits and never scrolls (Look bar).
@@ -237,7 +265,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   relayout();
 
   // Ghosts (Req 4): the Hub's own, over everything, kept off the top bar, the title, Bones, the bubble, the doors, the bell and the About link.
-  const ghosts = createGhostField({ doc, random, gate, count: LOOK_HOME_GHOSTS, seed: 1 });
+  const ghosts = createGhostField({ doc, random, gate, count: LOOK_HOME_GHOSTS, seed: 1, onPop: () => sound.play('pop') });
   root.append(ghosts.element);
   const refresh = (): void => {
     relayout();
@@ -272,7 +300,8 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
           bones.update(pointer);
           ghosts.step(dt, pointer);
         },
-        onSlow: () => undefined,
+        // The frame rate stayed under 20 fps for 2 s: ambient motion goes off (Req 11.5). The Hub stays complete and usable, as with Motion off.
+        onSlow: () => gate.setSlow(true),
       })
     : null;
   const onMove = (e: PointerEvent): void => loop?.setPointer({ x: e.clientX, y: e.clientY });
@@ -289,9 +318,70 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   }
   if (!gate.allowed()) shiftScene(still);
 
+  // The Home root says whether motion is allowed, for the stylesheet and for tests (Req 9.2).
+  applyGate(root, gate.allowed());
+  const offRoot = gate.subscribe((allowed) => applyGate(root, allowed));
+
+  // Hidden tab (Req 11.3): the loop has already stopped with the gate; the CSS animations are paused and the sound is suspended. Visible again: all three come back.
+  const onVisibility = (): void => {
+    const hidden = doc.visibilityState === 'hidden';
+    root.classList.toggle('bones-home-paused', hidden);
+    if (hidden) sound.suspend();
+    else sound.resume();
+  };
+  doc.addEventListener('visibilitychange', onVisibility);
+  onVisibility();
+
+  // The sound gate (Req 7.2): the first click or key of the visit. The listeners go in the capture phase so the gate is open before any button's own handler.
+  const openSoundGate = (): void => {
+    doc.removeEventListener('pointerdown', openSoundGate, true);
+    doc.removeEventListener('keydown', openSoundGate, true);
+    sound.openGate();
+  };
+  doc.addEventListener('pointerdown', openSoundGate, true);
+  doc.addEventListener('keydown', openSoundGate, true);
+
+  // The arrival (Req 6): once per visit, only with motion. The title letters drop in, Bones climbs out of the ground, the lanterns light, in about 1.5 s.
+  // The final state is the normal one, so without motion nothing is staged and nothing waits.
+  const arrivalTimers: ReturnType<typeof setTimeout>[] = [];
+  const lanterns = [...grid.querySelectorAll<HTMLElement>('.bones-door-lantern')];
+  const finishArrival = (): void => {
+    arrivalTimers.forEach((t) => clearTimeout(t));
+    arrivalTimers.length = 0;
+    delete hub.dataset['arrival'];
+    lanterns.forEach((l) => (l.dataset['lit'] = 'true'));
+  };
+  let storage: ArrivalStorage;
+  try {
+    storage = opts.storage ?? (win ? win.sessionStorage : { getItem: () => '1', setItem: () => undefined });
+  } catch {
+    // Storage is blocked: count the arrival as seen.
+    storage = { getItem: () => '1', setItem: () => undefined };
+  }
+  if (shouldArrive(storage, gate.allowed())) {
+    hub.dataset['arrival'] = 'running';
+    lanterns.forEach((l) => (l.dataset['lit'] = 'false'));
+    for (const step of ARRIVAL_STEPS) {
+      if (step.what === 'lanterns') arrivalTimers.push(setTimeout(() => void (lanterns[step.index] && (lanterns[step.index]!.dataset['lit'] = 'true')), step.at));
+    }
+    arrivalTimers.push(setTimeout(finishArrival, arrivalEndMs(ARRIVAL_STEPS)));
+  }
+  const offArrival = gate.subscribe((allowed) => {
+    if (!allowed) finishArrival();
+  });
+
   title.focus();
   return {
     destroy: () => {
+      doc.removeEventListener('pointerdown', openSoundGate, true);
+      doc.removeEventListener('keydown', openSoundGate, true);
+      doc.removeEventListener('visibilitychange', onVisibility);
+      finishArrival();
+      offArrival();
+      offRoot();
+      delete root.dataset['motion'];
+      root.classList.remove('bones-home-paused');
+      sound.destroy();
       win?.removeEventListener('resize', refresh);
       win?.removeEventListener('pointermove', onMove);
       doc.documentElement.removeEventListener('pointerleave', onLeave);

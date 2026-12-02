@@ -130,33 +130,34 @@
     - _Requirements: 5.1, 12.1_
 
 - [ ] 5. Arrival, sound, motion rules and performance
-  - [ ] 5.1 Write the arrival DOM in `shell/home.ts` and `ui/home.css`
+  - [x] 5.1 Write the arrival DOM in `shell/home.ts` and `ui/home.css`
     - The title is `<h1 aria-label="Ghost Tuition">` with `aria-hidden` letter spans that drop in one by one, Bones rises from the ground, the two lanterns light; about 1.5 s; once per Visit using `sessionStorage` key `HOME_ARRIVAL_STORAGE_KEY`; the final state shows at once without motion; focus is never blocked.
     - **P25:** the title has the exact label and `aria-hidden` letters; controls are focusable and present during the Arrival.
     - _Requirements: 6.2, 6.4, 6.5, 6.6_
-  - [ ] 5.2 Write `home/homeSound.ts` and the sound toggle
+  - [x] 5.2 Write `home/homeSound.ts` and the sound toggle
     - `openGate`, `setOn`, `play('creak' | 'pop' | 'rattle' | 'bell')`, `suspend`, `resume`. The audio context is created only after the first click or key and with the toggle on; ambience, creak, pop, rattle and bell are oscillators and filtered noise through one master gain at `HOME_SOUND_MASTER_GAIN`; any failure makes it a silent no-op. The toggle has `aria-pressed`, an icon that changes shape and a visible label; default off. Wire creak to the door opening, pop to ghosts, rattle to Bones' tricks and bell to the bell.
     - **P26:** before any click or key the context factory is never called; gate open with toggle off still plays nothing; toggle on plays.
     - **P27:** only oscillators and noise (no `fetch`, `Audio` or file URL); master gain at most 0.25; default off with `aria-pressed` following it.
     - **P28:** a throwing or missing context is a silent no-op with no error; hidden suspends, visible resumes.
     - **P29:** a table pairs every cue with a visible effect and covers every cue.
     - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8_
-  - [ ] 5.3 Wire the one loop, visibility pause and FPS governor in `shell/home.ts`
+  - [x] 5.3 Wire the one loop, visibility pause and FPS governor in `shell/home.ts`
     - One `requestAnimationFrame` loop for parallax, ghost flee, fireflies and Bones' head; on hidden: stop the loop, add the `.paused` class (`animation-play-state: paused`) and suspend the sound; on visible reverse them. The governor turns ambient motion off after 2 s under 20 fps, using the existing governor.
     - **P36 (mounted part):** the mounted Home has exactly one loop; hidden cancels it, pauses CSS animation and suspends sound; visible restores all three.
     - _Requirements: 11.2, 11.3, 11.4, 11.5_
-  - [ ] 5.4 Reduced motion and Motion off across the Home
+  - [x] 5.4 Reduced motion and Motion off across the Home
     - Parallax 0, no drift of ghosts, fireflies, fog or stars, no trick animation, no walk-in zoom, no Arrival, hover and focus states change at once, the door still opens to 30 degrees and its preview stays playable, Bones' click still shows its line. The OS flag, the Motion toggle and live changes are all covered.
     - **P31:** with the OS flag and with the toggle off, every item above holds, the root has `data-motion="off"`, and `home.css` has every `animation` and `transition` inside `[data-motion="on"]`.
     - **P32:** usability with motion off (Bones line, door angle and playable preview, no transition on hover and focus).
     - _Requirements: 9.2, 9.3, 9.4, 9.6_
-  - [ ] 5.5 Keyboard and focus
+  - [x] 5.5 Keyboard and focus
     - DOM order is Bones, door 1, door 2, bell, Motion toggle, sound toggle, About, and nothing else has `tabindex`. `:focus-visible` shows the 3 px `--focus-ring` outline with 3 px offset. Every control has an accessible name and a 44 px hit area; toggles use `aria-pressed`.
     - **P34:** the focusable-order helper over the mounted Home equals `HOME_TAB_ORDER`; ghosts and pumpkins are not focusable.
     - **P35:** the `:focus-visible` rule exists with no unreplaced `outline: none`; every control is named and at least 44 px; toggles use `aria-pressed`.
     - _Requirements: 10.2, 10.3, 10.4, 10.5_
   - [ ] 5.6 Screen check at 1280x720 against brief items 6, 7, 9, 10 and 11
     - Write item by item: title letters drop in one by one, Bones climbs out of the ground, lanterns light, about 1.5 s, only once per visit; no sound before the first click or key, then soft night ambience, a creak for doors, a pop for ghosts, a rattle for Bones, only with the sound toggle on **(needs human to listen)**; with Reduced motion or Motion off none of parallax, drift, tricks, zoom or arrival, and everything still works; Tab reaches Bones, both doors, the bell, the motion and sound toggles and About with a visible focus ring; 60 fps on a laptop **(needs human to measure)**; animation pauses when the tab is hidden. Must-not-appear list. **(needs human)** if no browser can be opened.
+    - Done so far: a headless Chrome screenshot at 1280x720 (`_planning/shots/home-alive-t5-arrival.png`) 0.5 s into the arrival shows the title letters dropping in ("Gho"), the lanterns dark and Bones not yet risen; the earlier screenshots show the end state with both lanterns lit and the Motion and sound toggles at the top right (`home-alive-t5-run.png`). Not seen: the rest of the arrival, any sound, parallax and the other moving parts with a real pointer, 60 fps, the pause when the tab is hidden, and the Tab ring on a real keyboard, so a person must try them. **(needs human)**
     - _Requirements: 6.1, 7.1, 9.1, 10.1, 11.1_
 
 - [ ] 6. Content and docs

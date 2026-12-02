@@ -35,7 +35,8 @@ export function createHomeLoop(deps: HomeLoopDeps): HomeLoop {
   let wanted = false;
   let id: number | null = null;
   let last: number | null = null;
-  let windowStart = 0;
+  // The start of the current frame-rate window, on the frames' own clock (a frame's timestamp may be on a different clock from `now`).
+  let windowStart: number | null = null;
   let frames = 0;
   let pointer: Point | null = null;
 
@@ -49,6 +50,7 @@ export function createHomeLoop(deps: HomeLoopDeps): HomeLoop {
     const t = typeof stamp === 'number' && Number.isFinite(stamp) ? stamp : deps.now();
     const dt = last === null ? 0 : t - last;
     last = t;
+    if (windowStart === null) windowStart = t;
     frames += 1;
     if (t - windowStart >= HOME_FPS_WINDOW_MS) {
       const fps = (frames * 1000) / (t - windowStart);
@@ -63,7 +65,7 @@ export function createHomeLoop(deps: HomeLoopDeps): HomeLoop {
     if (id !== null || !wanted || !deps.gate.allowed()) return;
     // A fresh clock after a pause, so the gap while hidden is not read as slow frames.
     last = null;
-    windowStart = deps.now();
+    windowStart = null;
     frames = 0;
     schedule();
   };

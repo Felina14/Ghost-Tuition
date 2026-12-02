@@ -95,10 +95,10 @@ describe('the Home screen (screens-look Req 3)', () => {
     expect(root.querySelector('.bones-hub-main')?.textContent).not.toContain('Malformed');
   });
 
-  it('every control has a name, the tab order is Bones, the doors, the bell, then About, and there is no primary button', () => {
+  it('every control has a name, the tab order is Bones, the doors, the bell, the sound toggle, then About, and there is no primary button', () => {
     const { root } = render(registryOf(manifest('a'), manifest('b', { order: 2 })), () => true);
     for (const e of operables(root)) expect(accessibleName(e), e.outerHTML).not.toBe('');
-    expect(tabbables(root).filter((e) => e.closest('dialog') === null).map((e) => accessibleName(e))).toEqual(['Bones, activate for a trick', 'Title a', 'Title b', 'Ring the bell', ABOUT_LABEL]);
+    expect(tabbables(root).filter((e) => e.closest('dialog') === null).map((e) => accessibleName(e))).toEqual(['Bones, activate for a trick', 'Title a', 'Title b', 'Ring the bell', 'Sound', ABOUT_LABEL]);
     expect(primaryButtons(root)).toHaveLength(0);
     expect(root.querySelector('h2')?.textContent).toBe(APPS_HEADING);
     expect(root.querySelector('h2')?.classList.contains('bones-sr-only')).toBe(true);

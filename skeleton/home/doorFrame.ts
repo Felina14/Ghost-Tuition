@@ -22,6 +22,8 @@ export interface DoorSpec {
   readonly preview?: DoorPreviewFactory | undefined;
   /** The learner walked in (a click on the frame, or Enter on the link). The Shell opens the App here. */
   readonly onEnter: () => void;
+  /** The door has just opened (the creak is asked for here). */
+  readonly onOpen?: (() => void) | undefined;
 }
 
 export interface DoorDeps {
@@ -147,6 +149,7 @@ export function createDoor(deps: DoorDeps, spec: DoorSpec): Door {
     link.dataset['open'] = String(open);
     link.style.setProperty('--door-angle', `${open ? HOME_DOOR_OPEN_DEG : 0}deg`);
     if (open) {
+      spec.onOpen?.();
       ensurePreview();
       try {
         preview?.start();
