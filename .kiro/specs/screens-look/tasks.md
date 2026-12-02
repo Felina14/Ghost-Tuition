@@ -1,0 +1,164 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). No App names or App ids in `/skeleton`. No `any` in the public API types. Do not touch Photo Run's game canvas, any checker, gate, lesson engine or abacus engine.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/screens-look/requirements.md`: Requirement n, acceptance criterion m. `P<n>` refers to the numbered Correctness Properties in this spec's `design.md` (P1 to P32).
+- Each property is one fast-check test (or an exhaustive loop where the input space is small), in a file next to the module it tests, run with at least 100 cases. The `numRuns` value is already set by `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test. Independent references are written in the test file, never the function under test.
+- Pure logic is written and tested first. Canvas, DOM and sound code sits behind the thin interfaces named in `design.md` (fake canvas context, fake `Sound`, fake clock, fake `matchMedia`) so tests run in Node with no camera, microphone, network or AWS call.
+- Every named constant is added to `skeleton/constants.ts` with a rationale comment from the design's constants table (correctness.md). Colours come only from tokens in `skeleton/ui/tokens.css`; no component hard-codes a colour, radius, font or shadow.
+- Existing code is changed only where `design.md` says so. Keep all existing tests passing after every task. The only existing tests that may change are the Hub and abacus-screen expectations listed in P32, and each such edit is named in the task that makes it.
+- **A look task is done only when the screen matches its brief at 1280x720.** Each look task ends with a **screen check**: open the screen in a real browser at 1280x720, and write item by item, against the brief word for word, what the screen shows (what fills it, sizes, colours, motion), including the must-not-appear list. If the written check differs from the brief, the task stays open. If no browser can be opened, report "tests pass, screen check needs human" and leave the screen-check sub-task open. Passing tests are not enough.
+- Use Context7 for current canvas 2D, fast-check and Vitest APIs before writing code that depends on them, as `tech.md` requires.
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a person looking at the screen or listening. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task. Never put credentials or secrets in files.
+
+## Tasks
+
+- [ ] 1. Steering: the Look bar
+  - [ ] 1.1 Add a section "Look bar" to `.kiro/steering/theme.md`
+    - Seven rules, each as one line: the thing you play with fills at least 55% of the screen; at rest a screen shows at most 25 words outside Bones's speech bubble; no bordered grey panel around the work object; every touch gets a visible and audible response within 100 ms; an inactive part is a dimmer shade of its colour, never grey; disclaimers, key lists and sources live in the info sheet, not on the screen; nothing scrolls at 1280x720 or on a phone.
+    - State that the section wins over older lines that conflict.
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8_
+  - [ ] 1.2 Edit only the conflicting older lines in `theme.md`
+    - Name and adjust: the four-door Hub and the "Make your own lesson" door, the Hub hero paragraph, the "at most two large buttons" stage rule for board apps, the per-stage "You" and "Bones shows you" labels, and the one-footer-disclaimer line (it moves to the info sheet). Change no other steering file unless a cross reference becomes wrong.
+    - _Requirements: 1.9, 1.10_
+  - [ ] 1.3 Add `tests/lookSteering.test.ts` (P1)
+    - Reads `theme.md` and asserts the section title, each of the seven rules, the numbers 55, 25, 100 ms and 1280x720, and the names of the overridden lines.
+    - _Requirements: 1.1 to 1.10_
+
+- [ ] 2. Constants and pure logic
+  - [ ] 2.1 Add the `LOOK_*` constants to `skeleton/constants.ts`
+    - All constants in the design's table, each with its rationale comment. `LOOK_BAR_PX` equals `LEAN_BAR_PX`; `LOOK_HOME_GHOSTS` equals `AMBIENT_HUB_GHOSTS`. Extend `skeleton/constants.test.ts` so every new constant has a comment and the brief's value (56, 14, 18, 64 by 40, 6, 150, 1200, 220, 260, 22, 64, 360 by 300).
+    - _Requirements: 4.5, 2.2, 2.3, 2.4, 2.5, 2.6, 2.9, 2.11, 3.5_
+  - [ ] 2.2 Add the decorative tokens to `skeleton/ui/tokens.css`
+    - `--bones-wood-light`, `--bones-wood-dark`, `--bones-board-dark`, `--bones-brass`, `--bones-pumpkin`, `--bones-bead-hi`. Extend the token test so they exist and the contrast test is unchanged (they carry no text).
+    - _Requirements: 2.3, 2.4_
+  - [ ] 2.3 Write `stage/lookLayout.ts` (pure) and its tests
+    - `lookLayout(vw, vh)` returns bar, readout, frame, labels, teacher, bubble, action and `scrolls`, all inside the viewport, positive, with the frame disjoint from every other rectangle.
+    - P3: at 1280x720 the bar is 56 high, the frame is within 2 px of 768 by 504, the readout is above and right-aligned to the frame, the labels are under it, the teacher is 220 tall, nothing scrolls.
+    - P4 (fast-check): vw 320 to 1920 and vh 480 to 1080 give positive, in-viewport, disjoint rectangles, content height at most `vh`, and the frame at least 55% of the middle zone.
+    - P5: at 360x640 the same properties hold, the Check button is `LOOK_CHECK_PX` tall and Bones is in the corner.
+    - _Requirements: 2.1, 2.2, 2.3, 2.9, 2.11, 2.21, 2.22, 3.8_
+  - [ ] 2.4 Write `board/lozenge.ts`, `board/shade.ts`, `board/slide.ts` and their tests
+    - P7: `lozengePath(64, 40)` has six points, is symmetric, lies inside its box, and has its left and right points at mid height.
+    - P8 (fast-check): `shade(rgb, 0.55)` scales brightness by 0.55 within 1 per channel, keeps the channel ratios (hue), and never gives equal r, g and b for the amber token; a resting bead has at least 3:1 contrast against `--board-dark`.
+    - P12 (fast-check): `beadSlide` is `from` at 0, `to` at `LOOK_BEAD_SLIDE_MS` and after, monotonic between; with reduced motion it returns `to` at once.
+    - _Requirements: 2.4, 2.6, 2.18, 2.26_
+  - [ ] 2.5 Write `board/look.ts` (`lookGeometry`) and its tests
+    - P6 (fast-check, random board states): every active bead is exactly `LOOK_BEAD_BEAM_GAP_PX * scale` from the beam edge, no bead rectangle intersects the beam, and at the reference size the gap is 6 px. The reference computes positions from raw rectangles in the test.
+    - P10: rod labels read 100s, 10s, 1s left to right, column 0 (ones) is the rightmost rod through the `convention.ts` helpers (no new `x` flip), and the beam dot is on the ones rod.
+    - P9 helper: a pure `isActive(bead)` that matches the counter model, used by the drawing test in task 3.
+    - _Requirements: 2.3, 2.4, 2.5, 2.7_
+  - [ ] 2.6 Write the small pure helpers and their tests
+    - `fx/sparks.ts` `sparkPositions(seed, rect)`: `LOOK_SPARK_COUNT` positions inside the rect, deterministic for a seed (fast-check).
+    - `ui/characters` `poseFor(eventType)`: `correct` gives `nod`, `mistake` gives `tilt`, `uncertain` and tracking loss give none (exhaustive over the event types).
+    - `a11y/wordCount.ts` `visibleWords(root, excludeSelector)` and P20's table test: hidden nodes, `aria-hidden` decoration, a closed tray, a closed sheet and the bubble are not counted; `aria-label`, `placeholder` and `alt` of rendered elements are.
+    - Value sum: a pure `boardValue(board)` summing in-use column values, with P11's fast-check against an independent sum in the test.
+    - _Requirements: 2.8, 2.10, 2.15, 2.19, 3.9, 4.4_
+  - [ ] 2.7 Add the `doorArt` manifest field (pure parser change) and its tests
+    - Optional `doorArt` in `lesson.json`: `board` or `road`. An unknown value is an error naming the field path and value. The printer keeps the round trip (fixed key order). Export the type through `skeleton/index.ts` only.
+    - P26 (fast-check, manifest part): random manifest sets give doors for exactly the non-hidden apps (featured first, then `(order, id)`), `doorArt` passes through, and a hidden app has no door while its direct route still resolves.
+    - _Requirements: 3.5, 3.10, 3.17_
+  - [ ] 2.8 Add the generic `click` sound cue and its test
+    - Add `click` to `SoundCueName`, `SOUND_CUE_NAMES`, `CUE_TONES` (1200 Hz, 25 ms) and its caption. Extend `sound/sound.test.ts`. No audio file.
+    - _Requirements: 2.6, 2.25_
+
+- [ ] 3. Checkpoint: pure logic complete
+  - Run `npm test` and `tsc --noEmit`. All new pure tests pass, P1 to P12, P20 (table part) and P26 (manifest part) are present, and every existing test passes.
+  - _Requirements: 4.4, 4.5, 4.7_
+
+- [ ] 4. The soroban look (canvas, UI)
+  - [ ] 4.1 Write `board/draw.ts` and delegate `board/render.ts` to it
+    - Wooden frame (14 px, radius 18, warm gradient, one soft inner shadow of at most 12 px blur), darker board, thin brass rods, thick bone-white beam with a small dot on the ones rod, lozenge beads with the amber-to-pumpkin gradient and a highlight. An active bead is bright with a soft glow; a resting bead uses `shade`. Canvas size comes from the layout rectangle times a capped `devicePixelRatio`. If no 2D context exists, return without drawing and keep the `aria-label`. Hit-testing keeps using `counterAt`; the hit area is at least the drawn bead and at least 44 px tall on a phone.
+    - P9 (fake canvas context): a bead is drawn active exactly when it touches the beam, with the counter model as the independent reference.
+    - _Requirements: 2.3, 2.4, 2.5, 2.26, 2.31_
+  - [ ] 4.2 Add `ui/look.css` rules for the board host
+    - No border and no panel background around the board host or its ancestors up to the stage. Add the P21 stylesheet test (no literal colours, no `--bg-panel` on the host).
+    - _Requirements: 2.20, 4.3_
+  - [ ] 4.3 Add the board look to the styleguide
+    - A section with the board at rest, with one active bead and with a mistake rod, without a camera, voice or network, and without app names.
+    - _Requirements: 2.3, 2.4, 2.31_
+  - [ ] 4.4 Screen check at 1280x720 **(needs human)**
+    - Write item by item against Requirement 2 criteria 3, 4, 5, 6 and 7 (wooden frame, 14 px, 18 px corners, soft inner shadow, darker board, thin brass rods, thick bone-white beam with the dot on the ones rod, lozenge beads about 64 by 40 px, amber-to-pumpkin with highlight, active bright with glow, resting about 55% brightness and never grey, a clear 6 px gap, 150 ms slide with a soft wooden click, rod labels 100s, 10s, 1s) what the screen shows. Mark the task done only if every item matches.
+    - _Requirements: 2.3, 2.4, 2.5, 2.6, 2.7_
+
+- [ ] 5. The Phantom Abacus screen (layout, UI)
+  - [ ] 5.1 Build the one-screen layout from `lookLayout`
+    - `shell/lessonScreen.ts` mounts the existing elements into the slots by moving them, not rewriting them: top bar (56 px, logo left, `sound`, `captions`, `info`, `back` icon buttons only, each with an accessible name, a 44 px hit area and a tooltip; `aria-pressed` on the toggles); the board at the centre; the value readout above the frame on the right (`ui/components/valueReadout.ts`, `role="status"`); rod labels under the frame; Bones about 220 px tall right of the board with ONE speech bubble (22 px, two-line clamp, `aria-live="polite"`, full text in `title` and the captions sheet); bottom centre one amber Check button 64 px tall with the pill input "Ask Bones a sum". Add `sound` and `info` to `BarControlId`.
+    - Screen root uses `100dvh` and `overflow: hidden`; the tray and sheets scroll inside themselves.
+    - _Requirements: 2.1, 2.2, 2.3, 2.7, 2.8, 2.9, 2.11, 2.19, 2.21, 2.22, 2.24, 2.29, 2.30_
+  - [ ] 5.2 Move everything else into the one Tools tray and the Info sheet
+    - One Tools button (`aria-expanded`, `aria-controls`) opens the existing `toolsTray` with voice, air mode, typed answer, speed, keyboard help, Motion, Pause, Retry, Undo, Redo and the demonstration controls. The tray never covers the board; Esc closes it and returns focus. The disclaimer, sources and key list move to the Info sheet, opened by the `info` icon. No control is deleted from the product.
+    - _Requirements: 2.12, 2.17, 2.23_
+  - [ ] 5.3 Remove the must-not-appear items from the screen and update the existing tests
+    - The cards "You" and "Bones shows you", a second small abacus, Pen up, Done, Type your answer, Say your answer, the Start, Retry, Undo, Redo row, the step back, play, speed row, the keyboard key list, and the disclaimer and sources lines are not in the screen DOM with the tray closed. Update only the abacus-screen expectations in existing shell tests that assert these items (P32), and list each edit in the task notes.
+    - _Requirements: 2.17, 2.23, 4.7_
+  - [ ] 5.4 DOM tests `shell/lookAbacus.test.ts`
+    - P17 (must-not-appear, texts written as plain strings from the brief), P18 (must-appear: four icon buttons with names, one board, one bubble with `aria-live`, one primary button named Check, the pill input with "Ask Bones a sum", one Tools button), P19 (tray holds the rest, Esc returns focus, tray never intersects the frame rectangle), P20 (word limit with the tray closed, bubble excluded, at most `LOOK_WORD_LIMIT`), P30 (info sheet holds the disclaimer, sources and key list).
+    - _Requirements: 2.2, 2.11, 2.12, 2.17, 2.19, 2.23, 2.24, 4.1_
+  - [ ] 5.5 No-scroll tests
+    - P22: `look.css` has `100dvh` and `overflow: hidden` on the screen root; `lookLayout` reports no scroll at 1280x720, 360x640 and the fast-check range, with the tray closed and open.
+    - _Requirements: 2.1, 2.22, 4.3_
+  - [ ] 5.6 Screen check at 1280x720 **(needs human)**
+    - Write item by item against Requirement 2 criteria 1, 2, 3, 8, 9, 11, 12 and 17 what the screen shows: one screen with no scroll; 56 px top bar with the logo left and only four icon buttons right; ONE soroban about 60% by 70%, with no grey panel; the value above the frame on the right; Bones about 220 px with one bubble of at most two lines at 22 px; the amber Check, 64 px tall, centred with the pill input beside it; one tools button. Then every item of the must-not-appear list, one by one. Also check a 360x640 window for no scroll. Mark done only if every item matches.
+    - _Requirements: 2.1, 2.2, 2.3, 2.8, 2.9, 2.11, 2.12, 2.17, 2.22_
+
+- [ ] 6. Abacus motion, demonstration and feedback (UI)
+  - [ ] 6.1 Bead slide and click
+    - On a bead commit, in one event turn: update the board model and the value readout, start the 150 ms slide, set the glow, and call `sound.play('click')`. With sound off the cue is skipped and the visible response still shows. Under Reduced_Motion the bead is drawn at its target at once.
+    - P13 test `shell/lookResponse.test.ts`: the visible update and the cue happen in the same synchronous turn (fake clock shows 0 ms), and with sound off only the visible update happens.
+    - _Requirements: 2.6, 2.18, 2.25_
+  - [ ] 6.2 Correct and mistake feedback
+    - `ui/components/popBanner.ts`: "Correct!" with a check icon for `LOOK_BANNER_MS`, `role="status"`, no focus, no pointer events, restarts instead of stacking. Beads glow mint (`--accent-learner`) with `LOOK_SPARK_COUNT` sparks as small star shapes. Bones nods on `correct` and tilts on `mistake` (CSS pose classes from `poseFor`, `aria-hidden`). A wrong rod, found with `mistakeColumnFor`, shakes once, gets a `--danger` outline and the text label `BOARD_MISTAKE_FLAG`. `uncertain` and tracking loss draw nothing as wrong, no pose, no banner, and commit nothing (correctness.md). A `mistake` whose `bodyPart` maps to no rod marks no rod.
+    - P14 and P15 in `shell/lookFeedback.test.ts` (fake timers).
+    - _Requirements: 2.10, 2.15, 2.16, 2.28_
+  - [ ] 6.3 Demonstration on the same board
+    - `demo/handOverlay.ts`: a translucent bone-white hand layer over the board canvas (`pointer-events: none`), moving to each bead in the demo player's steps; the method-name caption goes to the speech bubble per step; at the end the board resets to its start state and the bubble says "Your turn". A small replay button sits on the bubble. Check is disabled with a text reason while it plays. The overlay never writes `BoardState`. Escape, a board touch, the tray opening or a hidden tab stops it and resets the board.
+    - P23 in `demo/handOverlay.test.ts` and `shell/lookAbacus.test.ts`: order of beads, captions, final state equals start state, bubble "Your turn", replay repeats the sequence, the interpreter spy sees no call from the overlay.
+    - _Requirements: 2.13, 2.14, 2.27_
+  - [ ] 6.4 Reduced motion in `ui/look.css`
+    - Everything that moves (slide, hand slide, banner pop, sparks, shake, nod, tilt, door transitions) is behind `--motion-ok`; under Reduced_Motion states change at once and the glow is steady. Add P16 in `shell/lookFeedback.test.ts` and `ui/look.css.test.ts` (loop periods of 3 s or more, no flash over 3 per second).
+    - _Requirements: 2.18, 3.11, 3.12, 3.16_
+  - [ ] 6.5 Screen check at 1280x720 **(needs human)**
+    - With the camera off and the keyboard and mouse only, write item by item against Requirement 2 criteria 6, 10, 13, 14, 15, 16 and 18 what the screen shows: the 150 ms slide and soft wooden click; the demonstration with a translucent bone hand moving each bead on the same board, the method-name caption in the bubble, the reset and "Your turn", the replay button on the bubble; a correct answer with mint glow, the "Correct!" banner for about 1.2 s, a few sparks and Bones nodding; a wrong answer with one shake, the outline and the label on the wrong rod and Bones tilting his head; and with motion off no slide, sparks or shake. Repeat the must-not-appear list during the demonstration. Mark done only if every item matches.
+    - _Requirements: 2.6, 2.10, 2.13, 2.14, 2.15, 2.16, 2.17, 2.18_
+
+- [ ] 7. The Home screen (UI), content and docs
+  - [ ] 7.1 Write `ui/components/doorArt.ts` and its test
+    - `doorArt('board')`: a small inline-SVG soroban whose beads tick through a fixed sequence on a 3 s loop. `doorArt('road')`: a small road with a sticker running along it on a 4 s loop. Both `aria-hidden`, token fills, no game canvas or Photo Run code. Under Reduced_Motion both are in a fixed pose with no animation. An absent `doorArt` gives the plain manifest icon.
+    - P27 in `ui/components/doorArt.test.ts`.
+    - _Requirements: 3.5, 3.11, 3.12, 3.13_
+  - [ ] 7.2 Add the crooked schoolhouse to `ui/scene.ts`
+    - One inline-SVG silhouette with token fills, `aria-hidden`, next to the moon, hills and fog. Extend `ui/scene.test.ts` (P5 of lean-ui still holds, and the schoolhouse is present).
+    - _Requirements: 3.2_
+  - [ ] 7.3 Rebuild the Hub in `shell/home.ts`
+    - Night scene fills the screen; title "Ghost Tuition" large in the display font; one line "Bones shows you. You try. The help fades." (host copy through the existing `subline`); Bones about 260 px, waving; two doors side by side, each about 360 by 300 px, one focusable link with the app title as its accessible name and the `doorArt` preview; hover and focus lift and glow, one click or Enter opens it; 2 or 3 slowly drifting ghosts with keep-out rectangles for the title, Bones, both doors and the About button; one small "About" button in a corner that opens the existing Info sheet (the practice-companion line moves there). Remove "Make your own lesson" (its `#/author` route still works by direct link), the hero paragraph, the per-door description and audience lines, and the footer disclaimer. No app UI, camera control or load error on the Hub. On the phone the doors stack and shrink so the screen fits.
+    - Update only the Hub expectations in existing tests (door count, footer, "Make your own lesson", `shell.test.ts`, `home.test.ts`, `leanHub.test.ts`) and list each edit in the task notes (P32).
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.14, 3.15, 3.16, 3.17_
+  - [ ] 7.4 Hub DOM tests `shell/lookHome.test.ts`
+    - P24 (must-not-appear: "Make your own lesson", Bones Sign, Ghost Writer and Air Braille doors with names scanned from the real manifests, any `<p>` outside the Info sheet, the footer disclaimer, camera controls, load errors), P25 (must-appear: title, one line, scene, 2 or 3 ghosts, Bones at 260 px, exactly two doors that are focusable links to `#/abacus` and `#/run`, doors 360 by 300 at 1280 wide, one About button), P26 (DOM part), P28 stylesheet checks (`:hover` and `:focus-visible` rules, 3 px ring, reduced motion keeps outline and shadow), P29 (ambient keep-out for random seeds and steps, count within 2 to 3), P30 (About opens the Info sheet with the notice), P20 (word limit for the Hub), and the no-scroll check at 1280x720 and 360x640.
+    - _Requirements: 3.1, 3.2, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.13, 3.14, 3.15, 3.16, 4.2, 4.3_
+  - [ ] 7.5 Screen check at 1280x720 **(needs human)**
+    - Write item by item against Requirement 3 criteria 1 to 7 what the screen shows: one screen with no scroll and no paragraphs; the night scene with a moon, a crooked schoolhouse and two or three slowly drifting ghosts; "Ghost Tuition" large in the display font with the one line under it; Bones about 260 px, waving; two doors about 360 by 300 px, the soroban with ticking beads and the road with a running sticker; hover and focus lift and glow, one click or Enter opens each; then the must-not-appear list one by one ("Make your own lesson", the Bones Sign card, any paragraph, disclaimers other than the small About link). Check motion off, and a 360x640 window. Mark done only if every item matches.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.16_
+  - [ ] 7.6 Content: lesson data and manifests
+    - `apps/abacus/lesson.json`: `"doorArt": "board"` and rod labels `100s`, `10s`, `1s`; `apps/run/lesson.json`: `"doorArt": "road"`. Keep every other field. The abacus `theme.css` overrides only `--accent-warm` and decoration. Photo Run's game code and canvas are not edited. Add the new look sections (board, doors, banner, hand overlay, Hub scene) to the styleguide, with no app names.
+    - _Requirements: 2.7, 2.31, 3.5, 3.17_
+  - [ ] 7.7 Docs
+    - README: describe the Look bar, the two screens, that disclaimers, sources and key lists live in the info sheet, and the honest limits (no browser runner, so no-scroll is checked by the layout function, the stylesheet and a human look). Keep the practice-companion statement. Add a one-line note to `apps/abacus/README.md` where the on-screen disclaimer text used to be. Do not add scope.
+    - _Requirements: 1.7, 4.8_
+
+- [ ] 8. Final checks
+  - [ ] 8.1 Run `npm test`, `tsc --noEmit` and `npm run build`
+    - All property tests run at least 100 cases. P1 to P32 are present and map to the requirements in `design.md`. The existing suite passes with only the edits listed in P32. Nothing needs a camera, microphone, network or AWS call.
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
+  - [ ] 8.2 Run the boundary check
+    - `/skeleton` has no app names (the name-scan covers the new directories) and no AWS strings; `/apps` has no camera, MediaPipe, audio, WebSocket or deep-import use; no file under `skeleton/` imports from `apps/`; `skeleton/index.ts` exports are unchanged except the manifest type; no credential pattern in any file; no judging file changed.
+    - _Requirements: 2.31, 3.17_
+  - [ ] 8.3 Clean up
+    - No temporary files, scripts or screenshots left in the workspace. No git, deployment or AWS resource was used.
+    - _Requirements: 4.8_
+  - [ ] 8.4 Final screen check of both screens at 1280x720 and 360x640 **(needs human)**
+    - Open `#/` and `#/abacus` and write, item by item against Requirements 2 and 3, what each screen shows, including both must-not-appear lists, the no-scroll rule, the word limit at rest, the keyboard path (Tab order, visible focus, Esc closes the tray and sheets), reduced motion, and that Photo Run's own screen is unchanged. Listen once for the wooden click (sound on) and look once for its visible response with sound off.
+    - _Requirements: 4.8, 2.1, 2.17, 2.22, 3.1, 3.7_
