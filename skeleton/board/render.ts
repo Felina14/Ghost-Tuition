@@ -4,6 +4,7 @@
 import { LOOK_DPR_MAX, BOARD_BEAM_Y, BOARD_COUNTER_H, BOARD_COUNTER_HEIGHT_SHARE as COUNTER_HEIGHT_SHARE, BOARD_COUNTER_WIDTH_SHARE as COUNTER_WIDTH_SHARE } from '../constants';
 import { h, svgEl } from '../ui/dom';
 import { DEFAULT_LOOK_COLORS, paintBoard, readLookColors, type Draw2D, type LookColors } from './draw';
+import { lookGeometry } from './look';
 import { columnCenterX, columnWidth, counterPositions, counterShift } from './layout';
 import { modeStyle } from './mode';
 import type { BoardColumn, BoardMode, BoardState, CounterPos } from './types';
@@ -116,12 +117,20 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
     const { board, mode, liveText } = current;
     const mistake = current.mistakeColumn !== undefined && current.mistakeColumn !== null && current.mistakeColumn >= 0 && current.mistakeColumn < board.columns.length ? current.mistakeColumn : null;
     const style = modeStyle(mode);
-    root.className = `bones-board bones-board--${mode}`;
+    root.className = `bones-board bones-board--${mode}${canvas ? ' bones-board--look' : ''}`;
     root.dataset['mode'] = mode;
     (canvas ?? svg).setAttribute('aria-label', boardName(board, liveText, mistake));
     svg.replaceChildren();
     labels.replaceChildren();
-    if (canvas) paintLook(current, mistake);
+    if (canvas) {
+      // The labels sit under the board's own columns, wherever they are in the frame.
+      if (size !== null && size.w > 0 && size.h > 0) {
+        const g = lookGeometry({ x: 0, y: 0, w: size.w, h: size.h }, board);
+        labels.style.marginLeft = `${Math.round(g.group.x)}px`;
+        labels.style.width = `${Math.round(g.group.w)}px`;
+      }
+      paintLook(current, mistake);
+    }
     if (!style.drawn) return;
     const n = board.columns.length;
     const w = columnWidth(n);
@@ -160,17 +169,19 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
         svg.append(svgEl(doc, 'rect', { class: `bones-board-${which}`, x: String(x - w / 2 + 0.01), y: '0.01', width: String(w - 0.02), height: '0.98', rx: '0.02', 'data-column': String(c) }));
       }
     }
+    const textFlags = !canvas || ctx === null; // with a drawn board the outline and tag say it; with no 2D context the words do
     board.columns.forEach((col, c) => {
       const li = h(doc, 'li', 'bones-board-label');
       li.style.order = String(n - 1 - c); // column 0 is the rightmost label
       li.append(h(doc, 'span', 'bones-board-name', col.label));
       if (style.numbers && !canvas) li.append(h(doc, 'span', 'bones-board-value', String(col.value)));
+      // The look view draws the outline and the "Check here" tag itself, and the accessible name says selected and mistake, so its labels stay one short line.
       const flags: string[] = [];
       if (c >= board.inUse) flags.push('off');
       if (board.selected === c) flags.push('Selected');
       if (board.highlight === c && board.selected !== c) flags.push('Just moved');
-      if (flags.length > 0) li.append(h(doc, 'span', 'bones-board-flag', flags.join(', ')));
-      if (mistake === c) li.append(h(doc, 'span', 'bones-board-flag bones-board-flag--mistake', BOARD_MISTAKE_FLAG));
+      if (textFlags && flags.length > 0) li.append(h(doc, 'span', 'bones-board-flag', flags.join(', ')));
+      if (textFlags && mistake === c) li.append(h(doc, 'span', 'bones-board-flag bones-board-flag--mistake', BOARD_MISTAKE_FLAG));
       labels.append(li);
     });
   };

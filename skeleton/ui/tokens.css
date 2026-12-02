@@ -109,8 +109,8 @@
   --bones-scrim: rgb(13 11 30 / 0.78); /* the page background at 78% behind text near the scene; text on it is checked in tokens.test.ts */
 
   /* Look bar board (screens-look): decorative fills for the counter board. No text sits on them. A resting counter (amber at 55%) keeps 3:1 against --bones-board-dark (tested). */
-  --bones-wood-light: #8a5a34; /* frame gradient, light end */
-  --bones-wood-dark: #4e2f1a; /* frame gradient, dark end */
+  --bones-wood-light: #b27a46; /* frame gradient, light end */
+  --bones-wood-dark: #55331b; /* frame gradient, dark end */
   --bones-board-dark: #1a110c; /* the board inside the frame */
   --bones-brass: #c9a14a; /* column lines */
   --bones-pumpkin: #ff7a1a; /* counter gradient, lower end (the upper end is --bones-accent-warm) */

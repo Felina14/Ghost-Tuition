@@ -30,9 +30,9 @@
   height: 100%;
 }
 
-/* The labels under the frame: small, one line. Padding equals the frame thickness (LOOK_FRAME_THICK_PX, 14) so a label sits under its column line. */
+/* The labels under the frame: small, one line. The view sets their left margin and width in px so each sits under its own column line. */
 .bones-board--look .bones-board-labels {
-  padding-inline: 14px;
+  padding: 0;
   font-size: 1rem;
   line-height: 1.5;
   color: var(--bones-text-muted);

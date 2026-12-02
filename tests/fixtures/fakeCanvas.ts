@@ -18,6 +18,8 @@ export interface FakeCanvas {
   readonly texts: { text: string; fillStyle: string }[];
   readonly strokes: { strokeStyle: string; lineWidth: number; dash: number[] }[];
   readonly calls: string[];
+  /** Every linear gradient made: its two end points and its colour stops. */
+  readonly gradients: { x0: number; y0: number; x1: number; y1: number; stops: string[] }[];
   readonly maxBlur: () => number;
 }
 
@@ -26,6 +28,7 @@ export function fakeCanvas(): FakeCanvas {
   const texts: { text: string; fillStyle: string }[] = [];
   const strokes: { strokeStyle: string; lineWidth: number; dash: number[] }[] = [];
   const calls: string[] = [];
+  const gradients: { x0: number; y0: number; x1: number; y1: number; stops: string[] }[] = [];
   let path: { x: number; y: number }[] = [];
   let dash: number[] = [];
   let blurMax = 0;
@@ -65,10 +68,11 @@ export function fakeCanvas(): FakeCanvas {
     fillText: (text) => void texts.push({ text, fillStyle: String(state.fillStyle) }),
     setLineDash: (d) => { dash = d; },
     setTransform: () => void calls.push('setTransform'),
-    createLinearGradient: () => {
-      const g = { stops: [] as string[], addColorStop(_o: number, c: string) { g.stops.push(c); } };
+    createLinearGradient: (x0, y0, x1, y1) => {
+      const g = { x0, y0, x1, y1, stops: [] as string[], addColorStop(_o: number, c: string) { g.stops.push(c); } };
+      gradients.push(g);
       return g;
     },
   };
-  return { ctx, fills, texts, strokes, calls, maxBlur: () => blurMax };
+  return { ctx, fills, texts, strokes, calls, gradients, maxBlur: () => blurMax };
 }

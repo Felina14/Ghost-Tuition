@@ -400,12 +400,12 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
   for (const [caption, board, mistakeColumn] of boardSamples) {
     const view = renderBoard(doc, { look: true });
     const box = h(doc, 'div', 'bones-sg-board-box');
-    box.style.width = '480px';
+    box.style.width = '640px';
     box.style.maxWidth = '100%';
-    box.style.height = '340px';
+    box.style.height = '450px';
     box.append(view.element);
     view.update({ board, mode: 'visible', liveText: caption, mistakeColumn });
-    view.resize(480, 300, doc.defaultView?.devicePixelRatio ?? 1);
+    view.resize(640, 420, doc.defaultView?.devicePixelRatio ?? 1);
     boards.append(figure(doc, box, caption));
   }
 

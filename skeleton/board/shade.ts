@@ -10,6 +10,13 @@ export function shade(rgb: Rgb, factor: number): Rgb {
   return [ch(rgb[0]), ch(rgb[1]), ch(rgb[2])];
 }
 
+/** A lighter shade: each channel moved `amount` (0 to 1) of the way to white. For highlights and bevels. */
+export function lighten(rgb: Rgb, amount: number): Rgb {
+  const a = Math.min(1, Math.max(0, amount));
+  const ch = (v: number): number => Math.round(v + (255 - v) * a);
+  return [ch(rgb[0]), ch(rgb[1]), ch(rgb[2])];
+}
+
 /** The colour of a resting counter: the active colour at `LOOK_REST_BRIGHTNESS`. */
 export function restShade(rgb: Rgb): Rgb {
   return shade(rgb, LOOK_REST_BRIGHTNESS);

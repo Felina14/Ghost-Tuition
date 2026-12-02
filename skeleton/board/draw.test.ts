@@ -11,6 +11,8 @@ import type { BoardState } from './types';
 
 const tokens = parseTokens(readFileSync(new URL('../ui/tokens.css', import.meta.url), 'utf8'));
 const FRAME = { x: 0, y: 0, w: 768, h: LOOK_REF_FRAME_H_PX };
+/** A frame just wide enough for two columns, so there are no spare columns. */
+const NARROW = { x: 0, y: 0, w: 180, h: LOOK_REF_FRAME_H_PX };
 const AMBER = toHex(parseHex(DEFAULT_LOOK_COLORS.amber) as Rgb);
 const REST_AMBER = toHex(restShade(parseHex(DEFAULT_LOOK_COLORS.amber) as Rgb));
 
@@ -28,10 +30,19 @@ describe('drawBoard (screens-look P9)', () => {
       fc.property(boardArb(1, 5), (board) => {
         const f = fakeCanvas();
         paintBoard(f.ctx, FRAME, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS });
-        const drawn = lozenges(f);
-        expect(drawn).toHaveLength(board.columns.length * 5);
-        // The counter model, written out here: left to right the columns are n-1 .. 0; top to bottom the counters are the upper one, then lower 1 to 4.
+        const all = lozenges(f);
         const n = board.columns.length;
+        // The board's own columns are the rightmost n; any spare columns to their left are at rest and dim.
+        expect(all.length % 5).toBe(0);
+        expect(all.length).toBeGreaterThanOrEqual(n * 5);
+        const idle = all.slice(0, all.length - n * 5);
+        const drawn = all.slice(all.length - n * 5);
+        for (const d of idle) {
+          expect(d.fill.shadowBlur).toBe(0);
+          expect(d.fill.stops?.[0]).toBe(REST_AMBER);
+          expect(d.fill.alpha).toBe(LOOK_OFF_ALPHA);
+        }
+        // The counter model, written out here: left to right the columns are n-1 .. 0; top to bottom the counters are the upper one, then lower 1 to 4.
         drawn.forEach((d, i) => {
           const colIndex = n - 1 - Math.floor(i / 5);
           const k = i % 5; // 0 = upper, 1..4 = lower
@@ -85,10 +96,10 @@ describe('drawBoard (screens-look P9)', () => {
   it('draws the frame with the wood gradient, the beam bone-white, and shakes only the named column', () => {
     const board: BoardState = { columns: [{ upper: 0, lower: 1, value: 1, label: '1s' }, { upper: 0, lower: 1, value: 10, label: '10s' }], inUse: 2, selected: null, highlight: null };
     const still = fakeCanvas();
-    paintBoard(still.ctx, FRAME, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS });
+    paintBoard(still.ctx, NARROW, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS });
     expect(still.fills[0]?.stops).toEqual([DEFAULT_LOOK_COLORS.woodLight, DEFAULT_LOOK_COLORS.woodDark]);
     const shaken = fakeCanvas();
-    paintBoard(shaken.ctx, FRAME, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS, shakeColumn: 0, shakeDx: 9 });
+    paintBoard(shaken.ctx, NARROW, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS, shakeColumn: 0, shakeDx: 9 });
     const a = lozenges(still);
     const b = lozenges(shaken);
     const minX = (d: (typeof a)[number]): number => Math.min(...d.fill.points.map((p) => p.x));
@@ -97,6 +108,36 @@ describe('drawBoard (screens-look P9)', () => {
       // Left to right: column 1 is first (index 0..4), column 0 second (5..9).
       expect(moved).toBeCloseTo(i >= 5 ? 9 : 0, 6);
     });
+  });
+});
+
+describe('drawBoard, the frame, the beam and the dot (review of the first drawing)', () => {
+  const board: BoardState = { columns: [{ upper: 0, lower: 1, value: 1, label: '1s' }, { upper: 0, lower: 0, value: 0, label: '10s' }, { upper: 0, lower: 0, value: 0, label: '100s' }], inUse: 3, selected: null, highlight: null };
+  const f = fakeCanvas();
+  const g = paintBoard(f.ctx, FRAME, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS });
+
+  it('gives the frame a warm gradient from light at the top left to dark at the bottom right', () => {
+    const wood = f.gradients[0];
+    expect(wood?.stops).toEqual([DEFAULT_LOOK_COLORS.woodLight, DEFAULT_LOOK_COLORS.woodDark]);
+    expect((wood?.x1 ?? 0) > (wood?.x0 ?? 0) && (wood?.y1 ?? 0) > (wood?.y0 ?? 0)).toBe(true);
+  });
+
+  it('shades the beam from bone-white at the top to a darker bone at the bottom, as a bevel', () => {
+    const beam = f.gradients.find((x) => x.y0 === g.beam.y && x.x0 === 0 && x.x1 === 0);
+    expect(beam?.stops[0]).toBe(DEFAULT_LOOK_COLORS.bone);
+    expect(beam?.stops[1]).not.toBe(beam?.stops[0]);
+    expect(beam?.y1).toBe(g.beam.y + g.beam.h);
+  });
+
+  it('draws the dot dark, on the beam, at the ones column', () => {
+    const dot = f.fills.find((x) => x.fillStyle === DEFAULT_LOOK_COLORS.boardDark && x.points.length === 1 && Math.abs((x.points[0]?.x ?? 0) - g.beamDot.x) < 1e-9);
+    expect(dot).toBeDefined();
+    expect(dot?.points[0]?.y).toBeCloseTo(g.beamDot.y, 9);
+  });
+
+  it('draws spare columns as brass lines too', () => {
+    const lines = f.strokes.filter((x) => x.strokeStyle === DEFAULT_LOOK_COLORS.brass);
+    expect(lines).toHaveLength(g.idleLines.length + g.lines.length);
   });
 });
 

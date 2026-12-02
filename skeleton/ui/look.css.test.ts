@@ -1,12 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LOOK_FRAME_THICK_PX } from '../constants';
 
 const dir = import.meta.dirname;
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const css = strip(readFileSync(join(dir, 'look.css'), 'utf8'));
-const raw = readFileSync(join(dir, 'look.css'), 'utf8');
 
 /** The declarations of the first rule whose selector list contains `selector` exactly. */
 function rule(source: string, selector: string): string {
@@ -38,9 +36,8 @@ describe('look.css, the board host (screens-look P21)', () => {
     expect(css).not.toMatch(/@keyframes|animation:|transition:/);
   });
 
-  it('pads the labels by the frame thickness so each sits under its column line', () => {
-    expect(rule(css, '.bones-board--look .bones-board-labels')).toContain(`padding-inline: ${LOOK_FRAME_THICK_PX}px`);
-    expect(raw).toContain('LOOK_FRAME_THICK_PX');
+  it('leaves the label placement to the view: no padding, so each label sits under its own column line', () => {
+    expect(rule(css, '.bones-board--look .bones-board-labels')).toMatch(/padding:\s*0/);
   });
 
   it('is loaded by the app entry', () => {

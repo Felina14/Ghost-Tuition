@@ -5,7 +5,7 @@ import { GLOW_BLUR_PX, LOOK_OFF_ALPHA, LOOK_ROD_PX } from '../constants';
 import { lookGeometry, type CounterBox, type LookGeometry } from './look';
 import { lozengePath } from './lozenge';
 import { modeStyle } from './mode';
-import { parseHex, restShade, shade, toHex, type Rgb } from './shade';
+import { lighten, parseHex, restShade, shade, toHex, type Rgb } from './shade';
 import type { BoardMode, BoardState } from './types';
 
 /** The part of a 2D canvas context the board uses. A real `CanvasRenderingContext2D` fits. */
@@ -57,8 +57,8 @@ export interface LookColors {
 
 /** The same values as tokens.css. Used when a custom property cannot be read (a test checks they match). */
 export const DEFAULT_LOOK_COLORS: LookColors = {
-  woodLight: '#8a5a34',
-  woodDark: '#4e2f1a',
+  woodLight: '#b27a46',
+  woodDark: '#55331b',
   boardDark: '#1a110c',
   brass: '#c9a14a',
   bone: '#f4efe4',
@@ -96,9 +96,9 @@ export interface DrawOptions {
   readonly shakeDx?: number;
 }
 
-/** A vertical gradient from `a` to `b`, or the plain colour `a` when the context gives no gradient (a minimal or stubbed context). */
-function vertical(ctx: Draw2D, y0: number, y1: number, a: string, b: string): unknown {
-  const g = ctx.createLinearGradient(0, y0, 0, y1) as { addColorStop(o: number, c: string): void } | undefined;
+/** A linear gradient from `a` to `b`, or the plain colour `a` when the context gives no gradient (a minimal or stubbed context). */
+function linear(ctx: Draw2D, x0: number, y0: number, x1: number, y1: number, a: string, b: string): unknown {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1) as { addColorStop(o: number, c: string): void } | undefined;
   if (!g) return a;
   g.addColorStop(0, a);
   g.addColorStop(1, b);
@@ -140,7 +140,7 @@ function drawCounter(ctx: Draw2D, b: CounterBox, o: DrawOptions, alpha: number, 
     ctx.shadowColor = o.celebrate === true ? o.colors.mint : o.colors.amber;
   }
   if (filled) {
-    ctx.fillStyle = vertical(ctx, y, y + h, toHex(top), toHex(bottom));
+    ctx.fillStyle = linear(ctx, 0, y, 0, y + h, toHex(top), toHex(bottom));
     ctx.fill();
     ctx.shadowBlur = 0;
     // The highlight: a small light ellipse on the upper half, dimmer when resting.
@@ -166,11 +166,16 @@ export function drawBoard(ctx: Draw2D, g: LookGeometry, board: BoardState, o: Dr
   if (!style.drawn) return;
   ctx.save();
   ctx.globalAlpha = style.strength;
-  // The wooden frame: a warm brown gradient, rounded corners.
+  // The wooden frame: a warm brown gradient, lighter at the top left and darker at the bottom right, with rounded corners and a light edge on the outside.
   roundRectPath(ctx, out.x, out.y, out.w, out.h, g.radius);
-  ctx.fillStyle = vertical(ctx, out.y, out.y + out.h, o.colors.woodLight, o.colors.woodDark);
+  ctx.fillStyle = linear(ctx, out.x, out.y, out.x + out.w, out.y + out.h, o.colors.woodLight, o.colors.woodDark);
   ctx.fill();
-  // The darker board inside, with a soft inner shadow made by stroking the inner edge inside a clip.
+  const edge = Math.max(1, 2 * g.scale);
+  ctx.strokeStyle = toHex(lighten(rgbOf(o.colors.woodLight, [178, 122, 70]), 0.3));
+  ctx.lineWidth = edge;
+  roundRectPath(ctx, out.x + edge / 2, out.y + edge / 2, out.w - edge, out.h - edge, g.radius - edge / 2);
+  ctx.stroke();
+  // The darker board inside, with a soft inner shadow onto it: a wide dark stroke of the inner edge, blurred, clipped to the board.
   const innerR = Math.max(0, g.radius - (g.inner.x - out.x));
   roundRectPath(ctx, g.inner.x, g.inner.y, g.inner.w, g.inner.h, innerR);
   ctx.fillStyle = o.colors.boardDark;
@@ -180,27 +185,36 @@ export function drawBoard(ctx: Draw2D, g: LookGeometry, board: BoardState, o: Dr
   ctx.shadowColor = o.colors.shadow;
   ctx.shadowBlur = 12;
   ctx.strokeStyle = o.colors.shadow;
-  ctx.lineWidth = Math.max(2, 8 * g.scale);
+  ctx.lineWidth = Math.max(4, 22 * g.scale);
   roundRectPath(ctx, g.inner.x, g.inner.y, g.inner.w, g.inner.h, innerR);
   ctx.stroke();
   ctx.restore();
-  // Columns: thin brass lines.
+  // Column lines: thin brass, the board's own and the spare ones.
   ctx.strokeStyle = o.colors.brass;
   ctx.lineWidth = Math.max(1, LOOK_ROD_PX * g.scale);
-  for (const l of g.lines) {
+  for (const l of [...g.idleLines, ...g.lines]) {
     ctx.beginPath();
     ctx.moveTo(l.x, l.y0);
     ctx.lineTo(l.x, l.y1);
     ctx.stroke();
   }
-  // The beam: a thick bone-white bar, with a small darker dot on the ones column.
-  ctx.fillStyle = o.colors.bone;
+  // The beam: a thick bone-white bar with a bevel (lighter top, darker bottom and a dark lower edge) and a soft shadow, so it reads as a solid bar.
+  const bone = rgbOf(o.colors.bone, [244, 239, 228]);
+  ctx.save();
+  ctx.shadowColor = o.colors.shadow;
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = linear(ctx, 0, g.beam.y, 0, g.beam.y + g.beam.h, toHex(bone), toHex(shade(bone, 0.78)));
   ctx.fillRect(g.beam.x, g.beam.y, g.beam.w, g.beam.h);
-  ctx.fillStyle = toHex(shade(rgbOf(o.colors.bone, [244, 239, 228]), 0.85));
+  ctx.restore();
+  ctx.fillStyle = toHex(shade(bone, 0.55));
+  ctx.fillRect(g.beam.x, g.beam.y + g.beam.h - Math.max(1, 2 * g.scale), g.beam.w, Math.max(1, 2 * g.scale));
+  // The dot on the ones column: dark and clearly visible on the beam.
+  ctx.fillStyle = o.colors.boardDark;
   ctx.beginPath();
   ctx.arc(g.beamDot.x, g.beamDot.y, g.beamDot.r, 0, Math.PI * 2);
   ctx.fill();
   // Counters. A column that is not in use is dimmer (never grey: only its alpha drops).
+  for (const b of g.idleCounters) drawCounter(ctx, b, o, LOOK_OFF_ALPHA, style.filled, 0);
   for (const b of g.counters) {
     const inUse = b.column < board.inUse;
     const dx = o.shakeColumn === b.column ? (o.shakeDx ?? 0) : 0;
@@ -213,7 +227,7 @@ export function drawBoard(ctx: Draw2D, g: LookGeometry, board: BoardState, o: Dr
     [o.mistakeColumn, o.colors.danger, [3, 4]],
   ];
   const n = board.columns.length;
-  const pitch = n > 0 ? g.inner.w / n : g.inner.w;
+  const pitch = n > 0 ? g.group.w / n : g.inner.w;
   for (const [c, color, dash] of marks) {
     if (c === null || c === undefined || c < 0 || c >= n) continue;
     const line = g.lines.find((l) => l.column === c);
@@ -232,10 +246,13 @@ export function drawBoard(ctx: Draw2D, g: LookGeometry, board: BoardState, o: Dr
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = o.colors.boardDark;
-      roundRectPath(ctx, line.x + dx - 52 * g.scale, g.inner.y + 10 * g.scale, 104 * g.scale, 26 * g.scale, 13 * g.scale);
+      // A tag on the top edge of the frame, above the column, so it covers no counter.
+      const tagH = 22 * g.scale;
+      const tagTop = g.inner.y - 17 * g.scale;
+      roundRectPath(ctx, line.x + dx - 52 * g.scale, tagTop, 104 * g.scale, tagH, tagH / 2);
       ctx.fill();
       ctx.fillStyle = color;
-      ctx.fillText(o.mistakeLabel, line.x + dx, g.inner.y + 23 * g.scale);
+      ctx.fillText(o.mistakeLabel, line.x + dx, tagTop + tagH / 2);
       ctx.restore();
     }
   }

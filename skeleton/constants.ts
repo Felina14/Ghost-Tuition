@@ -597,9 +597,9 @@ export const LOOK_REF_FRAME_H_PX = 504;
 export const LOOK_FRAME_THICK_PX = 14;
 /** Corner radius in px of the wooden frame at the reference size. The brief: 18 px. */
 export const LOOK_FRAME_RADIUS_PX = 18;
-/** Thickness in px of the beam at the reference size. The brief asks for a thick bar; the same as the frame, so the board reads as one made thing. */
-export const LOOK_BEAM_THICK_PX = 14;
-/** Diameter in px of the dot on the ones column line, at the reference size. Small enough to be a mark, large enough to see at 1280 wide. */
+/** Thickness in px of the beam at the reference size. The brief asks for a thick bone-white bar; 16 px (a little thicker than the 14 px frame) reads clearly as a solid bar, and review of the first drawing found 14 px too thin on screen. */
+export const LOOK_BEAM_THICK_PX = 16;
+/** Diameter in px of the dark dot on the beam at the ones column, at the reference size. The review asked for about 6 px, but 6 px was hard to see in the first look at the screen, so 8 px; a dark dot on the light beam is then easy to see. */
 export const LOOK_BEAM_DOT_PX = 8;
 /** Width in px of a column line (a thin brass line) at the reference size. */
 export const LOOK_ROD_PX = 3;
@@ -609,6 +609,8 @@ export const LOOK_BEAD_W_PX = 64;
 export const LOOK_BEAD_H_PX = 40;
 /** How far in from the left and right, as a share of the counter width, the top and bottom edges of the lozenge start. A quarter makes a flattened hexagon with a clear flat top and bottom. */
 export const LOOK_LOZENGE_INSET = 0.25;
+/** Clear gap in px between the counters of neighbouring columns, at the reference size. Review asked for 8 to 12 px so the counters nearly fill the space like a real counter board; 10 is the middle. Column spacing is the counter width plus this. */
+export const LOOK_COLUMN_GAP_PX = 10;
 /** Clear gap in px between a counter and the beam (and between a resting counter and the frame edge), at the reference size. The brief: always a clear 6 px. */
 export const LOOK_BEAD_BEAM_GAP_PX = 6;
 /** Brightness of a resting counter compared with an active one. The brief: about 55%. Applied to each colour channel, so the hue stays and the counter is never grey. */

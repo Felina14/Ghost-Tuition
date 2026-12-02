@@ -73,7 +73,7 @@ describe('lookGeometry beam gap (screens-look P6)', () => {
     expect(g.inner.x - g.outer.x).toBe(14);
     expect(g.inner.y - g.outer.y).toBe(14);
     expect(g.radius).toBe(18);
-    expect(g.beam.h).toBe(14);
+    expect(g.beam.h).toBe(16); // thick: a little more than the frame
   });
 });
 
@@ -138,5 +138,65 @@ describe('touch and drawing share one coordinate system (screens-look 2.4, 2.31)
     const { BOARD_COUNTER_H } = await import('../constants');
     const g = lookGeometry(REF, three([{ upper: 0, lower: 0 }]));
     expect(BOARD_COUNTER_H * g.inner.h).toBeGreaterThanOrEqual(40);
+  });
+});
+
+describe('review fixes: spacing, spare columns, beam, dot (screens-look 2.3, 2.4)', () => {
+  const g = lookGeometry(REF, three([{ upper: 0, lower: 0 }, { upper: 0, lower: 0 }, { upper: 0, lower: 0 }]));
+  const all = [...g.idleLines, ...g.lines];
+
+  it('spaces columns a counter plus 10 px apart, so neighbouring counters leave a 10 px gap', () => {
+    const xs = all.map((l) => l.x).sort((a, b) => a - b);
+    for (let i = 1; i < xs.length; i++) expect((xs[i] as number) - (xs[i - 1] as number)).toBeCloseTo(74, 6);
+    const first = g.counters.find((c) => c.column === 0) as { rect: Rect };
+    const second = g.counters.find((c) => c.column === 1) as { rect: Rect };
+    expect(first.rect.x - (second.rect.x + second.rect.w)).toBeCloseTo(10, 6);
+  });
+
+  it('fills the frame with columns, so there is no wide empty field: less than one spare column of room is left', () => {
+    const room = g.inner.w - all.length * 74;
+    expect(room).toBeGreaterThanOrEqual(-1e-6);
+    expect(room).toBeLessThan(74);
+    expect(g.idleLines.length).toBeGreaterThan(0);
+    // The board's own columns are the rightmost ones, with the ones column last.
+    const maxIdleX = Math.max(...g.idleLines.map((l) => l.x));
+    expect(Math.min(...g.lines.map((l) => l.x))).toBeGreaterThan(maxIdleX);
+    expect(g.lines.find((l) => l.column === 0)?.x).toBe(Math.max(...all.map((l) => l.x)));
+  });
+
+  it('draws spare columns at rest and gives them no label', () => {
+    for (const c of g.idleCounters) expect(c.active).toBe(false);
+    for (const l of g.idleLines) expect(l.label).toBe('');
+    expect(g.idleCounters.length).toBe(g.idleLines.length * 5);
+  });
+
+  it('puts the labels group over the board\'s own columns only', () => {
+    expect(g.group.w).toBeCloseTo(3 * 74, 6);
+    const own = g.lines.map((l) => l.x);
+    expect(Math.min(...own)).toBeCloseTo(g.group.x + 37, 6);
+    expect(Math.max(...own)).toBeCloseTo(g.group.x + g.group.w - 37, 6);
+  });
+
+  it('keeps every counter, spare ones too, inside the board and clear of the beam', () => {
+    fc.assert(
+      fc.property(frameArb, boardArb(1, 8), (frame, board) => {
+        const geo = lookGeometry(frame, board);
+        for (const b of [...geo.counters, ...geo.idleCounters]) {
+          expect(intersects(b.rect, geo.beam)).toBe(false);
+          expect(b.rect.x).toBeGreaterThanOrEqual(geo.inner.x - 1e-6);
+          expect(b.rect.x + b.rect.w).toBeLessThanOrEqual(geo.inner.x + geo.inner.w + 1e-6);
+        }
+        // Columns never overlap each other.
+        const xs = [...geo.idleLines, ...geo.lines].map((l) => l.x).sort((a, b) => a - b);
+        for (let i = 1; i < xs.length; i++) expect((xs[i] as number) - (xs[i - 1] as number)).toBeGreaterThan(0);
+      }),
+    );
+  });
+
+  it('has a 16 px beam (scaled) and a dark dot of 8 px on the beam at the ones column', () => {
+    expect(g.beam.h).toBe(16);
+    expect(g.beamDot.r * 2).toBe(8);
+    expect(g.beamDot.y).toBeCloseTo(g.beam.y + g.beam.h / 2, 9);
+    expect(g.beamDot.x).toBe(g.lines.find((l) => l.column === 0)?.x);
   });
 });
