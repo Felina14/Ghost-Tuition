@@ -108,6 +108,45 @@ describe('styleguide page (visual-design 6.2)', () => {
     expect(s('cards').querySelector('.bones-card--author')).not.toBeNull();
   });
 
+  it('shows the lean-ui samples: the Hub scene and doors, the lean screen, the corner camera and the ghosts (lean-ui Req 8)', () => {
+    const root = render();
+    const s = (id: string): HTMLElement => root.querySelector(`section[aria-labelledby="bones-sg-${id}"]`) as HTMLElement;
+    for (const t of ['Hub scene and doors', 'Lean screen', 'Corner camera', 'Ghosts']) expect([...STYLEGUIDE_SECTIONS]).toContain(t);
+    const hub = s('hub-scene-and-doors');
+    expect(hub.querySelector('svg.bones-scene[aria-hidden="true"]')).not.toBeNull();
+    expect(hub.querySelectorAll('.bones-card:not(.bones-card--author)')).toHaveLength(2);
+    expect(hub.querySelector('.bones-card--author')).not.toBeNull();
+    expect(hub.querySelector('.bones-notice')?.textContent).toBe('Ghost Tuition is a practice companion, not a replacement for teachers.');
+    const lean = s('lean-screen');
+    const captions = [...lean.querySelectorAll('figcaption')].map((c) => c.textContent);
+    expect(captions[0]).toContain('1280 by 720');
+    expect(captions[1]).toContain('390 by 844');
+    expect(captions[0]).toContain('beside');
+    expect(captions[1]).toContain('below');
+    expect([...lean.querySelectorAll('.bones-sg-legend')].every((l) => l.textContent?.includes('Work area') && l.textContent.includes('Primary action'))).toBe(true);
+    const frames = [...lean.querySelectorAll('.bones-lean')];
+    expect(frames).toHaveLength(2);
+    expect(frames.map((f) => f.querySelector('.bones-tray')?.hasAttribute('hidden'))).toEqual([true, false]); // closed, then open
+    expect(frames.map((f) => f.querySelector('.bones-tray-toggle')?.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+    for (const f of frames) expect(f.querySelectorAll('.bones-lean-action .bones-btn--primary')).toHaveLength(1);
+    const corner = s('corner-camera');
+    expect(corner.querySelector('.bones-lean-camera [role="img"]')?.getAttribute('aria-label')).toContain('Placeholder');
+    expect(corner.querySelector('video')).toBeNull();
+    const ghosts = s('ghosts');
+    expect(ghosts.querySelectorAll('.bones-sg-ghost-box')).toHaveLength(2);
+    for (const box of ghosts.querySelectorAll('.bones-sg-ghost-box')) {
+      expect(box.querySelector('.bones-ambient')?.getAttribute('aria-hidden')).toBe('true');
+      expect(box.querySelectorAll('.bones-ambient-ghost').length).toBeGreaterThan(0);
+    }
+    expect(root.querySelector('video')).toBeNull();
+  });
+
+  it('the lean-ui samples are keyboard-reachable, named, and use no network', () => {
+    const root = render();
+    for (const e of operables(root)) expect(accessibleName(e), e.outerHTML.slice(0, 80)).not.toBe('');
+    for (const [name, spy] of Object.entries(spies)) expect(spy, name).not.toHaveBeenCalled();
+  });
+
   it('touches no camera, microphone, audio, socket or network API', () => {
     render();
     for (const [name, spy] of Object.entries(spies)) expect(spy, name).not.toHaveBeenCalled();

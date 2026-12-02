@@ -1,3 +1,5 @@
+Experimental: hidden from the hub and not part of the current release.
+
 # Bones Sign
 
 Bones Sign is a practice companion, not a replacement for Deaf teachers.

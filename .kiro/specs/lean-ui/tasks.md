@@ -127,18 +127,18 @@
     - _Requirements: 3.1 to 3.5, 3.11 to 3.13, 4.2 to 4.4, 5.4 to 5.6_
   - [x] 8.7 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 9. Styleguide, content and docs
-  - [ ] 9.1 Add the new sections to `skeleton/shell/styleguide.ts`
+- [x] 9. Styleguide, content and docs
+  - [x] 9.1 Add the new sections to `skeleton/shell/styleguide.ts`
     - "Hub scene and doors", "Lean screen" (a `leanFrame` at 1280x720 and 390x844 with placeholder work, Bones, bubble, one primary action, the tray closed and open), "Corner camera" (the slot with a placeholder image, no camera), "Ghosts" (the layer in a bordered sample box, once with motion and once static). Add them to `STYLEGUIDE_SECTIONS`. Fixed sample data; no camera, voice or network; keyboard-navigable; no App names.
     - Extend the styleguide test: every new heading exists, no `video` and no network call, no App name in the output.
     - _Requirements: 8.1, 8.2_
-  - [ ] 9.2 Mark Bones Sign experimental in `apps/sign/README.md`
+  - [x] 9.2 Mark Bones Sign experimental in `apps/sign/README.md`
     - Add one line at the very top: "Experimental: hidden from the hub and not part of the current release." Keep the practice-companion statement, the citations table and all other text unchanged. Do not edit `apps/sign/lesson.json` (it already sets `hidden: true`).
     - _Requirements: 1.3, 1.5_
-  - [ ] 9.3 Update the root README
+  - [x] 9.3 Update the root README
     - One short section: Ghost Tuition is Phantom Abacus and Photo Run; the Hub shows two Apps; the other three are experimental and reachable by direct route for development; the lean one-screen layout, the Corner_Camera in Air mode, the ghosts and the Motion toggle. Keep the practice-companion statement (`tests/final-checks.test.ts` reads it).
     - _Requirements: 1.3, 1.6, 5.6_
-  - [ ] 9.4 Hub hero names only the two Apps (browser-test finding 4)
+  - [x] 9.4 Hub hero names only the two Apps (browser-test finding 4)
     - In `brand.ts` (host copy, outside `/skeleton`) set `HOME_SUBLINE` to "Abacus and Photo Run, taught by Bones, for anyone your hands can learn." Check `index.html`, the README and the Hub for any other line that names sign, writing or Braille next to the hero, and fix only those.
     - Test (jsdom, in `skeleton/shell/leanHub.test.ts` and a host test for `brand.ts`): the hero sub-line equals the sentence; the Hub's text and attributes contain no title or id of any App whose manifest sets `hidden: true`, with the list read from the real manifests through `discoverRegistry`; and no door, icon or status line for such an App.
     - _Requirements: 1.10, 1.11, 9.11_

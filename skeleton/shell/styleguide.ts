@@ -1,4 +1,11 @@
 /// <reference types="vite/client" />
+import { ambientLayer, type FrameHost } from '../ambient/layer';
+import { createMotionStore } from '../ambient/motion';
+import { leanLayout } from '../stage/leanLayout';
+import { leanFrame, type LeanFrame } from '../ui/components/leanFrame';
+import { sceneSvg } from '../ui/scene';
+import { iconSvg } from '../ui/icons';
+import { FOOTER_LINE } from './home';
 import { calibrationChecklist } from '../ui/components/checklist';
 import { bonesSvg } from '../ui/characters/bones';
 import { EXPRESSIONS, type Expression } from '../ui/characters/expression';
@@ -34,6 +41,10 @@ export const STYLEGUIDE_SECTIONS = [
   'Paused card',
   'Pause banner',
   'Cards',
+  'Hub scene and doors',
+  'Lean screen',
+  'Corner camera',
+  'Ghosts',
 ] as const;
 
 export const STYLEGUIDE_TITLE = `${PRODUCT_NAME} styleguide`;
@@ -139,6 +150,49 @@ function tokenTable(doc: Document, rows: readonly TokenRow[], caption: string, s
 function figure(doc: Document, art: Element, caption: string): HTMLElement {
   const f = h(doc, 'figure', 'bones-sg-figure');
   f.append(art, h(doc, 'figcaption', undefined, caption));
+  return f;
+}
+
+/** The size of a ghost sample box and the work area ghosts keep out of (fixed sample data, in px). */
+const GHOST_BOX = { w: 480, h: 200, work: { x: 120, y: 50, w: 240, h: 100 } } as const;
+
+/** Diagram scale: a quarter, so a 1280 wide screen is a 320 wide picture. */
+const DIAGRAM_SCALE = 0.25;
+
+/**
+ * The pure layout of one viewport as a picture (lean-ui Req 8.1): each slot is a box at its scaled place, and a list says the same in words, so the
+ * picture is never the only way to read it.
+ */
+function layoutDiagram(doc: Document, vw: number, vh: number): HTMLElement {
+  const l = leanLayout({ vw, vh, airOn: true });
+  const entries: ReadonlyArray<readonly [string, { x: number; y: number; w: number; h: number }]> = [
+    ['Top bar', l.bar],
+    ['Work area', l.work],
+    ['Bones', l.teacher],
+    ['Bubble', l.bubble],
+    ['Result feedback', l.feedback],
+    ['Ask control', l.ask],
+    ['Primary action', l.action],
+    ...(l.camera ? ([['Corner camera', l.camera]] as const) : []),
+    ['Tools tray (when open)', l.tray],
+  ];
+  const frame = h(doc, 'div', 'bones-sg-box-frame bones-sg-diagram');
+  frame.style.width = `${Math.round(vw * DIAGRAM_SCALE)}px`;
+  frame.style.height = `${Math.round(vh * DIAGRAM_SCALE)}px`;
+  frame.setAttribute('aria-hidden', 'true'); // the list below says the same
+  for (const [name, r] of entries) {
+    const box = h(doc, 'div', `bones-sg-rect${name.startsWith('Tools') ? ' bones-sg-rect--tray' : ''}`);
+    box.style.left = `${Math.round(r.x * DIAGRAM_SCALE)}px`;
+    box.style.top = `${Math.round(r.y * DIAGRAM_SCALE)}px`;
+    box.style.width = `${Math.max(1, Math.round(r.w * DIAGRAM_SCALE))}px`;
+    box.style.height = `${Math.max(1, Math.round(r.h * DIAGRAM_SCALE))}px`;
+    if (r.h * DIAGRAM_SCALE >= 20 && r.w * DIAGRAM_SCALE >= 60) box.textContent = name;
+    frame.append(box);
+  }
+  const words = h(doc, 'ul', 'bones-sg-legend');
+  for (const [name, r] of entries) words.append(h(doc, 'li', undefined, `${name}: ${Math.round(r.w)} by ${Math.round(r.h)} at ${Math.round(r.x)}, ${Math.round(r.y)}`));
+  const f = h(doc, 'figure', 'bones-sg-figure');
+  f.append(frame, h(doc, 'figcaption', undefined, `Layout at ${vw} by ${vh} pixels, ${l.wide ? 'Bones beside the work' : 'Bones below the work'}, with Air mode on.`), words);
   return f;
 }
 
@@ -314,11 +368,91 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
   grid.append(one, two);
   add('Cards').append(grid);
 
+  // Hub scene and doors (lean-ui Req 1, 8.1): the night scene, two sample doors, the author door and the one footer line.
+  const hub = h(doc, 'div', 'bones-sg-box-frame bones-sg-scene-box');
+  hub.append(sceneSvg(doc));
+  const hubInner = h(doc, 'div', 'bones-sg-box-inner');
+  const doors = h(doc, 'ul', 'bones-card-grid');
+  for (const [title, line] of [[SAMPLE.title, SAMPLE.line], ['Sample game', SAMPLE.line]] as const) {
+    const li = h(doc, 'li');
+    li.append(appCard(doc, { title, description: line, audience: SAMPLE.audience, icon: 'star', onStart: noop }));
+    doors.append(li);
+  }
+  const authorLi = h(doc, 'li');
+  authorLi.append(authorCard(doc, { onOpen: noop }));
+  doors.append(authorLi);
+  hubInner.append(doors, h(doc, 'p', 'bones-notice', FOOTER_LINE));
+  hub.append(hubInner);
+  add('Hub scene and doors').append(hub);
+
+  // Lean screen: the pure layout of two viewports as diagrams, and the real frame with the tray closed and open.
+  const lean = add('Lean screen');
+  const liveFrames: LeanFrame[] = [];
+  for (const [vw, vh] of [[1280, 720], [390, 844]] as const) lean.append(layoutDiagram(doc, vw, vh));
+  for (const open of [false, true]) {
+    const box = h(doc, 'div', 'bones-sg-box-frame bones-sg-lean-live');
+    const f = leanFrame(doc, { view: 'styleguide' });
+    liveFrames.push(f);
+    f.bar.append(topBar(doc, { appName: SAMPLE.title, controls: [{ id: 'back', label: 'Back to home', icon: 'back', onClick: noop }] }).element);
+    f.work.append(h(doc, 'p', 'bones-sg-placeholder', 'The board or the road goes here, the biggest thing on the screen.'));
+    f.teacher.append(bonesSvg(doc, { expression: 'happy', size: 72, reducedMotion: reduced }));
+    const sample = speechBubble(doc, { character: bonesSvg(doc, { expression: 'happy', size: 48, reducedMotion: reduced }), coachName: 'Bones' });
+    sample.setText(SAMPLE.prompt);
+    sample.setLive('off');
+    f.bubble.append(sample.element);
+    f.setPrimary(button(doc, { label: 'Start', variant: 'primary', onClick: noop }));
+    f.tray.add('sample', button(doc, { label: 'Undo', variant: 'secondary', onClick: noop }));
+    f.tray.add('sample-off', button(doc, { label: 'Redo', variant: 'secondary' }), 'Nothing to redo yet.');
+    if (open) f.tray.open();
+    // A page has one main landmark (the styleguide's own), so the sample's work slot becomes a plain box of the same look.
+    const plainWork = h(doc, 'div', f.work.className);
+    plainWork.append(...f.work.childNodes);
+    f.work.replaceWith(plainWork);
+    box.append(figure(doc, f.root, open ? 'The lean screen with the Tools tray open (an overlay: the work does not move).' : 'The lean screen with the Tools tray closed.'));
+    lean.append(box);
+  }
+
+  // Corner camera: the slot with a placeholder picture and no camera.
+  const corner = h(doc, 'div', 'bones-sg-box-frame bones-sg-corner-box');
+  const slot = h(doc, 'div', 'bones-lean-camera');
+  const picture = h(doc, 'div', 'bones-sg-camera-picture');
+  picture.setAttribute('role', 'img');
+  picture.setAttribute('aria-label', 'Placeholder for the small camera picture, mirrored, with your skeleton drawn over it');
+  picture.append(iconSvg(doc, 'camera'));
+  slot.append(picture);
+  corner.append(h(doc, 'p', 'bones-sg-placeholder', 'The work is here. The camera picture is the small window in the corner, and only while Air mode is on.'), slot);
+  add('Corner camera').append(corner);
+
+  // Ghosts: the layer in a bordered box, once following the device's motion setting and once always still.
+  const ghostLayers: Array<{ destroy(): void }> = [];
+  const frames: FrameHost = view?.requestAnimationFrame ? { requestAnimationFrame: (cb) => view.requestAnimationFrame(cb), cancelAnimationFrame: (id) => view.cancelAnimationFrame(id) } : { requestAnimationFrame: () => 0, cancelAnimationFrame: () => undefined };
+  const ghosts = add('Ghosts');
+  for (const [label, still] of [['Motion on (still if your device asks for less motion)', false], ['Motion off', true]] as const) {
+    const box = h(doc, 'div', 'bones-sg-box-frame bones-sg-ghost-box');
+    const store = createMotionStore({ reduced: still || reduced });
+    const layer = ambientLayer(doc, frames, store, 3);
+    layer.setBounds({ x: 0, y: 0, w: GHOST_BOX.w, h: GHOST_BOX.h });
+    layer.setKeepOut([GHOST_BOX.work]);
+    const work = h(doc, 'p', 'bones-sg-placeholder bones-sg-ghost-work', 'The work: ghosts never cover it.');
+    box.append(layer.element, work);
+    ghosts.append(figure(doc, box, label));
+    ghostLayers.push({
+      destroy() {
+        layer.destroy();
+      },
+    });
+  }
+
   root.append(s.root);
   title.focus();
   return {
     element: s.root,
     destroy() {
+      for (const l of ghostLayers) l.destroy();
+      for (const f of liveFrames) {
+        f.tray.close();
+        f.destroy();
+      }
       paused.destroy();
       banner.destroy();
       s.root.remove();

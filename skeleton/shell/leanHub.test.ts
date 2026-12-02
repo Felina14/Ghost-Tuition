@@ -118,3 +118,36 @@ describe('doors follow the manifests (P3)', () => {
     );
   });
 });
+
+describe('the hero names only the visible Apps, and no hidden App shows anywhere on the Hub (Req 1.10, 1.11, 9.11)', () => {
+  const reg = discoverRegistry();
+  const hidden = reg.apps.filter((a) => a.manifest.hidden === true);
+  const sentence = 'Abacus and Photo Run, taught by Bones, for anyone your hands can learn.';
+
+  it('reads the hidden Apps from the real manifests', () => {
+    expect(hidden.length).toBeGreaterThanOrEqual(3);
+    for (const id of ['sign', 'ghostwriter', 'braille']) expect(hidden.some((a) => a.id === id), id).toBe(true);
+  });
+
+  it('puts the two-App sentence under the tagline and says nothing about sign, writing or Braille', () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    const root = document.getElementById('app') as HTMLElement;
+    renderHome(document, root, buildHomeModel(reg, () => false, sentence), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
+    const line = root.querySelector('.bones-hero-subline');
+    expect(line?.textContent).toBe(sentence);
+    expect(root.querySelector('.bones-hero')?.textContent).not.toMatch(/\b(sign|writing|braille)\b/i);
+  });
+
+  it('has no title, id, icon, door or status line of a hidden App in the text or in any attribute', () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    const root = document.getElementById('app') as HTMLElement;
+    renderHome(document, root, buildHomeModel(reg, () => false, sentence), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true, status: 'That door is locked. Pick another one.' });
+    const everything = [root.textContent ?? '', ...[...root.querySelectorAll('*')].flatMap((e) => [...e.attributes].map((a) => a.value))].join('\n');
+    for (const a of hidden) {
+      expect(everything, `title of ${a.id}`).not.toContain(a.title);
+      expect(everything, `id of ${a.id}`).not.toMatch(new RegExp(`\\b${a.id}\\b`, 'i'));
+      expect(root.querySelector(`[data-app="${a.id}"]`), `door of ${a.id}`).toBeNull();
+      if (a.manifest.icon !== undefined) expect(root.querySelector(`.bones-card[data-app="${a.id}"] svg`), `icon of ${a.id}`).toBeNull();
+    }
+  });
+});
