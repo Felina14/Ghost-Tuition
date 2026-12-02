@@ -1,0 +1,190 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). No app names or app ids in `/skeleton`. No `any` in the public API types. Do not touch any checker, gate, lesson engine, abacus engine or Photo Run's game rules. Only the Hub changes.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/home-alive/requirements.md`: Requirement n, criterion m. `P<n>` refers to the numbered Correctness Properties in `design.md` (P1 to P43). Each requirement's criterion 1 is Felina's brief word for word and is the acceptance test.
+- Each property is one fast-check test (or an exhaustive loop where the input space is small), in a file next to the module it tests, run with at least 100 cases. The `numRuns` value is already set by `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test. Independent references are written in the test file, never the function under test (correctness.md).
+- Order: pure logic first (task 1), then UI and interaction (tasks 2 to 5), then content and docs (task 6), then final checks (task 7). Canvas-free DOM, timer, audio and storage code sits behind the thin interfaces named in `design.md` (motion gate, injectable `random`, fake clock, fake `matchMedia`, fake `sessionStorage`, fake audio context factory, fake `requestAnimationFrame`) so tests run in Node with no browser, camera, microphone, network or AWS call.
+- Every named constant is added to `skeleton/constants.ts` with a rationale comment from the design's constants table. Colours come only from tokens in `skeleton/ui/tokens.css`; no component or app hard-codes a colour, radius, font or shadow. All art is original inline SVG. Sounds are Web Audio, no audio file.
+- Existing code is changed only where `design.md` says so. Keep all existing tests passing after every task. The only existing tests that may change are the Hub expectations listed in P43, and each edit is named in the task that makes it.
+- **A look task is done only when the screen matches its brief at 1280x720.** Each look task ends with a **screen check**: open the Hub in a real browser at 1280x720, and write item by item, against the brief word for word, what the screen shows (what fills it, sizes, colours, motion) and what must NOT appear (paragraphs, cards, disclaimers, grey panels). If the written check differs from the brief, the task stays open. If no browser can be opened, report "tests pass, screen check needs human" and leave that sub-task open. Passing tests are not enough.
+- Use Context7 for current Vitest, fast-check, Web Audio and CSS APIs before writing code that depends on them, as `tech.md` requires.
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a person looking at the screen, listening, or a real laptop or phone. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task. Never put credentials or secrets in files.
+
+## Tasks
+
+- [ ] 1. Constants and pure logic
+  - [ ] 1.1 Add the `HOME_*` constants to `skeleton/constants.ts`
+    - Every constant in the design's constants table, each with a rationale comment. Extend `skeleton/constants.test.ts` so each has a comment and a value in its documented range (for example `HOME_PARALLAX_MAX_PX` is 24, `HOME_SOUND_MASTER_GAIN` is at most `HOME_SOUND_MASTER_GAIN_MAX` (0.25), `HOME_TRICK_MS` is at most 2500, `HOME_WALK_IN_MS` is at most 600, `HOME_ARRIVAL_MS` is within 1200 to 1800, `HOME_LAYER_DEPTHS` has five increasing values at most 1).
+    - _Requirements: 1.3, 3.6, 5.8, 6.2, 7.5, 11.4_
+  - [ ] 1.2 Write `home/parallax.ts` and `home/layers.ts` (pure parts)
+    - `parallaxOffset(pointer, viewport, depth)`: normalise, invert, scale, clamp each axis to `HOME_PARALLAX_MAX_PX`; non-finite input gives 0. `applyParallax` only sets `transform`, and sets 0 when motion is not allowed.
+    - **P1 (property):** for random pointers (including far outside the window, NaN, infinity) and every depth, both axes are within 24 px, and the summed offsets of all five layers stay within 24 px. The reference `Math.min` is written in the test.
+    - **P2:** direction is opposite the pointer, a nearer layer moves at least as far as a farther one, pointer at centre gives 0.
+    - _Requirements: 1.2, 1.3, 9.2_
+  - [ ] 1.3 Write `home/motionGate.ts`
+    - `createMotionGate(store, doc)`: allowed only when the OS does not ask for reduced motion, the Motion toggle is on and the document is visible; subscribers are told of changes with no reload; the toggle can turn motion off but never on against the OS.
+    - **P33:** table test over (OS reduced, toggle, visibility) giving the expected boolean, and a subscriber-notified test.
+    - **P31 (gate part):** with the gate false, `data-motion="off"` is set on the root and every piece asks the gate (a spy-gate test over the pure pieces).
+    - _Requirements: 9.2, 9.5, 9.6, 11.3_
+  - [ ] 1.4 Write `home/tricks.ts`
+    - `TRICKS`, `pickTrick(random)`, `trickLine(trick, random)`; the four tricks are `spin`, `collapse`, `juggle`, `hat`.
+    - **P8 (property):** with a forced random source each trick is reachable; for random values the result is always one of the four and each has at least 15% of 1000 draws; the result is a pure function of the random value.
+    - **P9:** every line has 1 to `HOME_TRICK_LINE_MAX_WORDS` (8) words.
+    - _Requirements: 3.4, 3.5_
+  - [ ] 1.5 Write the pure parts of `home/bonesPlay.ts`
+    - `headAngle`, `eyeShift`, `isNear`.
+    - **P10 (property):** `headAngle` is within ±15 degrees for all pointers; `eyeShift` length is at most `HOME_EYE_SHIFT_PX`; `isNear` is true under 160 px and false from 160 px (reference: Euclidean distance in the test).
+    - _Requirements: 3.2, 3.3_
+  - [ ] 1.6 Write the pure parts of `home/ghostsPlay.ts`
+    - `fleeStep`, `respawnPosition` (20 tries, then a free corner, then skip).
+    - **P13 (property):** `fleeStep` increases the distance when the pointer is within 120 px and returns the same point when it is not or the pointer is null.
+    - **P15 (property):** for random keep-out rectangles and seeds, `respawnPosition` is never inside a keep-out rectangle (with `AMBIENT_KEEP_OUT_MARGIN_PX`), is inside the bounds and differs from the old position.
+    - _Requirements: 4.2, 4.3, 4.5_
+  - [ ] 1.7 Write `home/arrival.ts`
+    - `shouldArrive(storage, motionAllowed)` and `ARRIVAL_STEPS`. The key is set on the first call even without motion; a storage that throws returns false.
+    - **P23:** first call true and sets the key; second false, including after a simulated back navigation; throwing storage false; motion off false.
+    - **P24:** the steps contain letters, Bones rising and lanterns, one letter step per non-space letter of the title (12), and end within `HOME_ARRIVAL_MIN_MS` to `HOME_ARRIVAL_MAX_MS`.
+    - _Requirements: 6.2, 6.3, 6.4_
+  - [ ] 1.8 Write the pure parts of `home/homeLoop.ts` and `home/tabOrder.ts`
+    - `createHomeLoop` with injected `raf`, `caf`, `now`, `doc`, `gate`: one loop, stops when hidden and when the gate is false, restarts on visible; a rolling frame-time window calls `onSlow` when the average stays under `HOME_FPS_FLOOR` for `HOME_FPS_WINDOW_MS`. `HOME_TAB_ORDER` constant.
+    - **P36 (loop part):** exactly one `raf` request per frame; hidden cancels it and nothing runs while hidden; visible resumes.
+    - **P37 (governor part):** a sequence of slow frames over 2 s calls `onSlow`; a sequence of fast frames does not.
+    - **P38 (frame part):** the frame callback calls no layout read (spies over `getBoundingClientRect` and `offsetWidth` are not called per frame).
+    - _Requirements: 1.7, 11.2, 11.3, 11.5_
+  - [ ] 1.9 Define the generic `DoorPreview`, `DoorPreviewHost` and `DoorPreviewFactory` types and the optional registration field `doorPreview`
+    - In `skeleton/types/doorPreview.ts`, exported from `skeleton/index.ts`. No `any`. The host gives only the opening element and a motion flag.
+    - **P42 (types part):** `publicApi.test.ts` shows the existing exports unchanged except these types and the registration field; no `any`.
+    - _Requirements: 5.4, 5.7_
+
+- [ ] 2. Scene: depth and richer art (look)
+  - [ ] 2.1 Write `ui/sceneLayers.ts`: five inline SVG layers
+    - Stars (at most 60, opacity at most 0.5), moon with five soft craters and a glow, far hills, crooked schoolhouse with a bell tower, four flickering lit windows and a door ajar, a bare twisted tree, a leaning fence, four pumpkins, exactly two gravestones, two fog bands, at most 6 fireflies, and the bat. All original, token fills, `aria-hidden`, `pointer-events: none` except the interactive items.
+    - **P3:** exactly five layer groups in the brief's order, with the `HOME_LAYER_DEPTHS` values.
+    - **P4:** sky gradient from `--bg-night-2` to `--bg-night` by token; star and firefly budgets.
+    - **P5:** the art inventory is complete (including exactly two gravestones), no `<img>`, no external `href`.
+    - **P6:** decorative items are `aria-hidden` and `pointer-events: none`.
+    - _Requirements: 1.1, 1.4, 1.5, 1.6, 2.2, 2.4, 2.5, 2.6_
+  - [ ] 2.2 Write `ui/home.css` (scene part)
+    - Twinkle, shooting star (gap `HOME_SHOOTING_STAR_GAP_MS`), fog drift, firefly pulse, window flicker (`HOME_WINDOW_FLICKER_MS`), bat crossing on the existing ambient bat timer. Every loop and transition is inside `[data-motion="on"]`; loops are 3 s or more except the flicker; only `transform` and `opacity` are animated; glow blur at most 12 px.
+    - **P7:** the flicker period is at least 333 ms, one bat at a time with a 20 s gap using the fake clock, loop periods at least 3 s.
+    - **P38 (stylesheet part):** only `transform`, `opacity` and `--door-angle` are animated; no literal colours.
+    - _Requirements: 1.5, 1.7, 2.3, 9.2_
+  - [ ] 2.3 Mount the layers in `shell/home.ts` and wire the pointer to `applyParallax` through the one loop
+    - Replace the current scene and doors markup in `home.ts` only where the design says. Existing Hub tests that check the old scene are edited here and named in the task notes (P43).
+    - _Requirements: 1.2, 1.3, 11.2_
+  - [ ] 2.4 Screen check at 1280x720 against brief items 1 (DEPTH) and 2 (RICHER ART)
+    - Write item by item: five layers shifting by the pointer and never more than 24 px; violet to near black sky; twinkling stars; a shooting star now and then; slow fog; a few fireflies; moon with craters and glow with bats about every 20 s; larger crooked schoolhouse with bell tower, flickering lit windows and a door ajar; bare twisted tree; leaning fence; 3 or 4 glowing pumpkins; two gravestones. Nothing scrolls. No paragraph, card, disclaimer or grey panel. **(needs human)** if no browser can be opened.
+    - _Requirements: 1.1, 2.1, 12.1_
+
+- [ ] 3. Bones, ghosts, pumpkins and bell (look and interaction)
+  - [ ] 3.1 Write the DOM parts of `home/bonesPlay.ts` and extend `ui/characters/bones.ts` with the trick parts
+    - Head group, eye pupils, hat, detachable skull and bone pieces, in the existing bone-white style with `--glow-bone`. Bones is one `<button>` named "Bones, activate for a trick", 44 px or larger. Click, Enter and Space run one trick from `pickTrick(random)` with an injected `random`; further activation is ignored during the trick; the line goes to the existing bubble (`aria-live="polite"`) and the rattle is requested. With motion off no trick class is applied and the line still shows. Eyes and head follow the pointer and he waves within 160 px, only with motion allowed.
+    - **P11:** click, Enter and Space start one trick and show its line; a second activation during the trick is ignored; the trick ends within `HOME_TRICK_MS`; accessible name is exact.
+    - **P12:** the module imports no checker, gate, lesson engine or interpreter, and tricks call none (spies).
+    - _Requirements: 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 3.9_
+  - [ ] 3.2 Write the DOM parts of `home/ghostsPlay.ts`
+    - 2 to 4 ghosts on the existing ambient layer, fleeing within 120 px. Click pops with a puff and "boo" in a live region (a visible "boo" beside the puff), then a new ghost fades in at a different position outside the keep-out rectangles of the doors, Bones and the title. Without motion: no flee, no fade, instant replacement. Ghosts are not focusable.
+    - **P14:** pop removes the ghost, shows "boo", and after `HOME_GHOST_POP_MS` a new ghost fades in elsewhere; the count returns and stays within 2 to 4.
+    - **P16:** with motion off, ghosts do not flee and replacement is instant with no fade class.
+    - _Requirements: 4.2, 4.3, 4.4, 4.5, 4.6, 10.3_
+  - [ ] 3.3 Write `home/pumpkinsBell.ts`
+    - Pumpkin `:hover` brightens the glow and the fill (larger glow and brighter fill, not colour alone), at once. The bell is a `<button aria-label="Ring the bell">` that swings for `HOME_BELL_RING_MS` and requests the bell sound; without motion it shows a fixed tilt and "Ding" for `HOME_DING_TEXT_MS`.
+    - **P30:** hover applies the bright class and larger glow; the bell is named "Ring the bell"; Enter, Space and click ring it; no motion shows "Ding" for 1 s.
+    - _Requirements: 8.2, 8.3, 8.4, 8.5_
+  - [ ] 3.4 Screen check at 1280x720 against brief items 3 (BONES REACTS), 4 (GHOSTS REACT) and 8
+    - Write item by item: Bones' eyes and head follow the pointer; he waves when it comes near; click or Enter does one of the four tricks (head spins round, falls into a pile and rebuilds, juggles his skull, tips a hat) with a line in the speech bubble; ghosts drift away from the pointer; clicking one pops with a "boo" and a puff, and a new one fades in elsewhere; pumpkins glow brighter on hover; clicking the bell rings it. Must-not-appear list. **(needs human)** if no browser can be opened.
+    - _Requirements: 3.1, 4.1, 8.1_
+
+- [ ] 4. Doors and live previews (look and interaction)
+  - [ ] 4.1 Write `home/doorFrame.ts` and the door part of `ui/home.css`
+    - Wooden planks, iron hinges, arched top, lantern above, one `<a href="#/<route>">` named by the app title. Hover and focus set `--door-angle` to 30 degrees (tolerance 5) over `HOME_DOOR_OPEN_MS`, and warm light (`--accent-warm`, blur at most 12 px) spills from the opening. The preview mounts in the opening; the app factory is started when the door opens and stopped when it closes; an app with no factory keeps the existing `doorArt` picture. A factory that throws falls back to `doorArt`.
+    - **P17:** one link per door named by the title; planks, hinges, arch and lantern present; open angle on hover and focus is 30 within tolerance; light present when open.
+    - **P18:** `start` on open, `stop` on close, no pending timer or frame while closed, `dispose` releases; the factory receives only the opening and a motion flag.
+    - **P21:** keys and taps inside an open preview do not navigate; Enter on the link and a click on the frame do; Esc in the preview returns focus to the link.
+    - _Requirements: 5.2, 5.3, 5.4, 5.7, 5.9, 5.10, 10.6_
+  - [ ] 4.2 Write `home/doorWalkIn.ts`
+    - With motion: add the zoom class (scale `HOME_WALK_IN_SCALE`) and navigate after `HOME_WALK_IN_MS`. Without motion: navigate at once. A second activation during the walk is ignored. The zoom state is cleared on `pageshow`.
+    - **P22:** with motion the zoom class is set and `navigate` is called after at most 600 ms; without motion it is called at once with no zoom class; no double navigation.
+    - _Requirements: 5.8, 9.2_
+  - [ ] 4.3 Write the Phantom Abacus door preview in `apps/abacus/doorPreview.ts` and register it
+    - Three rods (hundreds, tens, ones from left to right, ones at the learner's right), one upper and four lower beads each, flicked by pointer or keys, using the app's own pure abacus state functions and the public `DoorPreviewFactory` type only. The number shown is computed from the state. Resets after idle. No checker, no camera, no deep import.
+    - **P19 (property):** over random flick sequences the shown number equals the sum computed by a reference function in the test; rod 0 is the learner's right.
+    - _Requirements: 5.5, 5.7_
+  - [ ] 4.4 Write the Photo Run door preview in `apps/run/doorPreview.ts` and register it
+    - A small three-lane road and a looping sticker; Left and Right keys or a tap on the left or right half change the lane with a plain clamp; the loop stops on `stop()`. No game canvas, no scoring, no camera.
+    - **P20 (property):** for random key and tap sequences the lane equals the reference clamp written in the test; the loop runs only while open.
+    - **P42 (apps part):** `apps/boundary.test.ts` shows neither preview imports `@mediapipe/*`, `getUserMedia`, `AudioContext`, `WebSocket`, `/server` or a deep `skeleton/<internal>` path.
+    - _Requirements: 5.6, 5.7_
+  - [ ] 4.5 Mount the two doors in `shell/home.ts` in the layout from the design
+    - Side by side at 1280x720, door group at least `HOME_DOOR_AREA_MIN_FRACTION` of the height; on the phone both visible. Doors follow the registry (non-hidden apps only).
+    - **P41:** at 1280x720 the two door groups are side by side and at least 55% of the viewport height; on 360x640 both are visible and at least 44 px in their smallest dimension.
+    - _Requirements: 5.2, 12.4_
+  - [ ] 4.6 Screen check at 1280x720 against brief item 5 (DOORS ARE REAL DOORS)
+    - Write item by item: wooden planks, iron hinges, arched top, a lantern above each; on hover or focus the door opens about 30 degrees with warm light; Phantom Abacus: flick the three rods' beads and the number updates; Photo Run: the sticker runs and Left, Right or a tap change its lane; click or Enter zooms into the doorway and then the app opens. The two doors are the main thing. Must-not-appear list. **(needs human)** if no browser can be opened.
+    - _Requirements: 5.1, 12.1_
+
+- [ ] 5. Arrival, sound, motion rules and performance
+  - [ ] 5.1 Write the arrival DOM in `shell/home.ts` and `ui/home.css`
+    - The title is `<h1 aria-label="Ghost Tuition">` with `aria-hidden` letter spans that drop in one by one, Bones rises from the ground, the two lanterns light; about 1.5 s; once per Visit using `sessionStorage` key `HOME_ARRIVAL_STORAGE_KEY`; the final state shows at once without motion; focus is never blocked.
+    - **P25:** the title has the exact label and `aria-hidden` letters; controls are focusable and present during the Arrival.
+    - _Requirements: 6.2, 6.4, 6.5, 6.6_
+  - [ ] 5.2 Write `home/homeSound.ts` and the sound toggle
+    - `openGate`, `setOn`, `play('creak' | 'pop' | 'rattle' | 'bell')`, `suspend`, `resume`. The audio context is created only after the first click or key and with the toggle on; ambience, creak, pop, rattle and bell are oscillators and filtered noise through one master gain at `HOME_SOUND_MASTER_GAIN`; any failure makes it a silent no-op. The toggle has `aria-pressed`, an icon that changes shape and a visible label; default off. Wire creak to the door opening, pop to ghosts, rattle to Bones' tricks and bell to the bell.
+    - **P26:** before any click or key the context factory is never called; gate open with toggle off still plays nothing; toggle on plays.
+    - **P27:** only oscillators and noise (no `fetch`, `Audio` or file URL); master gain at most 0.25; default off with `aria-pressed` following it.
+    - **P28:** a throwing or missing context is a silent no-op with no error; hidden suspends, visible resumes.
+    - **P29:** a table pairs every cue with a visible effect and covers every cue.
+    - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8_
+  - [ ] 5.3 Wire the one loop, visibility pause and FPS governor in `shell/home.ts`
+    - One `requestAnimationFrame` loop for parallax, ghost flee, fireflies and Bones' head; on hidden: stop the loop, add the `.paused` class (`animation-play-state: paused`) and suspend the sound; on visible reverse them. The governor turns ambient motion off after 2 s under 20 fps, using the existing governor.
+    - **P36 (mounted part):** the mounted Home has exactly one loop; hidden cancels it, pauses CSS animation and suspends sound; visible restores all three.
+    - _Requirements: 11.2, 11.3, 11.4, 11.5_
+  - [ ] 5.4 Reduced motion and Motion off across the Home
+    - Parallax 0, no drift of ghosts, fireflies, fog or stars, no trick animation, no walk-in zoom, no Arrival, hover and focus states change at once, the door still opens to 30 degrees and its preview stays playable, Bones' click still shows its line. The OS flag, the Motion toggle and live changes are all covered.
+    - **P31:** with the OS flag and with the toggle off, every item above holds, the root has `data-motion="off"`, and `home.css` has every `animation` and `transition` inside `[data-motion="on"]`.
+    - **P32:** usability with motion off (Bones line, door angle and playable preview, no transition on hover and focus).
+    - _Requirements: 9.2, 9.3, 9.4, 9.6_
+  - [ ] 5.5 Keyboard and focus
+    - DOM order is Bones, door 1, door 2, bell, Motion toggle, sound toggle, About, and nothing else has `tabindex`. `:focus-visible` shows the 3 px `--focus-ring` outline with 3 px offset. Every control has an accessible name and a 44 px hit area; toggles use `aria-pressed`.
+    - **P34:** the focusable-order helper over the mounted Home equals `HOME_TAB_ORDER`; ghosts and pumpkins are not focusable.
+    - **P35:** the `:focus-visible` rule exists with no unreplaced `outline: none`; every control is named and at least 44 px; toggles use `aria-pressed`.
+    - _Requirements: 10.2, 10.3, 10.4, 10.5_
+  - [ ] 5.6 Screen check at 1280x720 against brief items 6, 7, 9, 10 and 11
+    - Write item by item: title letters drop in one by one, Bones climbs out of the ground, lanterns light, about 1.5 s, only once per visit; no sound before the first click or key, then soft night ambience, a creak for doors, a pop for ghosts, a rattle for Bones, only with the sound toggle on **(needs human to listen)**; with Reduced motion or Motion off none of parallax, drift, tricks, zoom or arrival, and everything still works; Tab reaches Bones, both doors, the bell, the motion and sound toggles and About with a visible focus ring; 60 fps on a laptop **(needs human to measure)**; animation pauses when the tab is hidden. Must-not-appear list. **(needs human)** if no browser can be opened.
+    - _Requirements: 6.1, 7.1, 9.1, 10.1, 11.1_
+
+- [ ] 6. Content and docs
+  - [ ] 6.1 Hub copy and the About sheet
+    - The visible text is only the title, the tagline, the two door names, the control labels, the speech bubble, "boo" and "Ding". The practice-companion line lives only in the info sheet opened by About. Add the new Hub strings in one place (the existing root `brand.ts`), not inline.
+    - **P39:** the mounted Home has no `<p>`, no card, panel or disclaimer class, no `--bg-panel` background except the speech bubble and the open About sheet, and its visible words (via `visibleWords`) are within the list and at most `LOOK_WORD_LIMIT` outside the bubble.
+    - _Requirements: 12.2, 12.5, 12.6_
+  - [ ] 6.2 Update existing Hub tests named in P43
+    - Edit only the Hub expectations that the new scene, door markup and Tab order change (`shell/lookHome.test.ts`, `shell/home.test.ts`, `ui/scene.test.ts`, `ambient/sprites.test.ts` where it counts ghosts). List each edited test in the task notes. Nothing else changes.
+    - _Requirements: 12.5_
+  - [ ] 6.3 Docs: one README paragraph and the door-preview note
+    - Add to the README a short "Home" note: what the home does, the keyboard and Motion off behaviour, that sounds are synthesised with no audio files, and the limits (not measured at 60 fps on real hardware; sounds not reviewed by ear). Add a short section on the optional `doorPreview` factory and its limits (no camera, audio or deep imports) to the README's app-authoring notes; if the `create-bones-app` skill exists under `power/` by then, add the same note there, and do not create `power/` for this. No other doc changes. Keep the practice-companion wording.
+    - _Requirements: 5.4, 5.7_
+  - [ ] 6.4 Read the README and the skill note as a new contributor **(needs human)**
+    - A person who has not seen this spec follows the `doorPreview` note and adds a preview to a scaffolded app. Record any step that was unclear.
+    - _Requirements: 5.4_
+
+- [ ] 7. Final checks
+  - [ ] 7.1 No scroll and must-not-appear, as tests
+    - **P40:** `home.css` has `height: 100dvh` and `overflow: hidden` on the root and no oversized fixed child; `hubLayout` reports `scrolls: false` and every rectangle inside the viewport at 1280x720, at 360x640 and (property) for random viewports from 320x480 to 1920x1080.
+    - **P39 (final):** the must-not-appear scan passes at both viewports.
+    - _Requirements: 12.2, 12.3, 12.4_
+  - [ ] 7.2 Boundary, scope and secrets
+    - **P42:** no file under `skeleton/` imports from `apps/`; no app name or app id in `skeleton/home/` (name scan); no judging file changed; `skeleton/index.ts` exports unchanged except the preview types and registration field; no credential pattern in any file.
+    - _Requirements: 5.7, 12.2_
+  - [ ] 7.3 Run the whole suite and the type check
+    - **P43:** `npm test`, `tsc --noEmit` and `npm run stats` pass; the only changed existing tests are those named in 6.2. Confirm every constant has a rationale comment.
+    - _Requirements: all_
+  - [ ] 7.4 Full screen check at 1280x720 against the whole brief
+    - Open the Hub and write, item by item for brief items 1 to 11, what the screen now shows, and confirm the must-not-appear list (paragraphs, cards, disclaimers, grey panels) and that nothing scrolls at 1280x720 and on a phone. If it differs from the brief, the task stays open. **(needs human)** if no browser can be opened.
+    - _Requirements: 12.1, 12.3_
+  - [ ] 7.5 Listen, look and measure on real hardware **(needs human)**
+    - A person checks on a real laptop and a real phone: the art and motion look good, the creak, pop, rattle and bell sound right and are not annoying, 60 fps holds on a laptop, touch (first tap opens a door, second walks in) works, and Tab and the focus ring work with the real keyboard.
+    - _Requirements: 5.3, 7.4, 10.1, 11.1_
