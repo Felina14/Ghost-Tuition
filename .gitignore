@@ -7,3 +7,6 @@ _planning/
 *.log
 coverage/
 .claude/
+
+# Review screenshots saved by the Cowork assistant (not part of the product)
+Claude outputs/
