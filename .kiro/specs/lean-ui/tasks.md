@@ -26,15 +26,15 @@
     - _Requirements: 3.9, 5.3, 9.3_
   - [x] 1.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 2. Pure logic: `leanLayout`
-  - [ ] 2.1 Write `skeleton/stage/leanLayout.ts`
+- [x] 2. Pure logic: `leanLayout`
+  - [x] 2.1 Write `skeleton/stage/leanLayout.ts`
     - `leanLayout({vw, vh, airOn})` returns `bar`, `work`, `teacher`, `bubble`, `action`, `camera` (or `null`), `tray`, `wide` and `contentHeight`, by the algorithm in `design.md` (wide beside the work at `STAGE_WIDE_MIN_PX` and up, phone below; wide camera at the bottom of the teacher column; phone camera in the action row; tray over the teacher column, or the teacher and action rows on a phone). Pure, total over 320x480 and up, deterministic, sizes clamped positive.
     - _Requirements: 3.2 to 3.5, 3.8, 3.9, 4.2, 4.3_
-  - [ ] 2.2 Write the layout tests (P6, P7, P8, P9)
+  - [x] 2.2 Write the layout tests (P6, P7, P8, P9)
     - Exhaustive: both canonical viewports (1280x720 and 390x844, named constants with a comment on why), air off and on: every slot inside the viewport, `contentHeight <= vh`, the work rect is the largest slot, the bubble is at least `LEAN_BUBBLE_MIN_PX` high on the wide viewport.
     - Property: for random `vw` 320 to 1920, `vh` 480 to 1080 and `airOn`: all slots have positive size; none intersects the work rect or another slot (the tray may cover the teacher column but never the work); work sides are at least `LEAN_WORK_MIN_PX`; `wide` equals `vw >= STAGE_WIDE_MIN_PX` (recomputed in the test); teacher and bubble are right of the work at 900 and up and below it under 900; the camera is `null` when air is off, and with air on its width is at most 25% of `vw`, its height at most 25% of `vh`, and it does not intersect the work; the function is deterministic.
     - _Requirements: 3.1 to 3.5, 3.8, 3.9, 3.10, 4.1 to 4.3, 9.3_
-  - [ ] 2.3 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 2.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 3. Pure logic: motion setting
   - [ ] 3.1 Write `skeleton/ambient/motion.ts`
