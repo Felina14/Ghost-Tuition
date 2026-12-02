@@ -36,15 +36,15 @@
     - _Requirements: 3.1 to 3.5, 3.8, 3.9, 3.10, 4.1 to 4.3, 9.3_
   - [x] 2.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 3. Pure logic: motion setting
-  - [ ] 3.1 Write `skeleton/ambient/motion.ts`
+- [x] 3. Pure logic: motion setting
+  - [x] 3.1 Write `skeleton/ambient/motion.ts`
     - `resolveMotion(reducedMotion, userOn)` and `createMotionStore({ reduced, storage? })` with `get`, `subscribe`, `setUser`, `setReduced`, `userOn`, `canTurnOn`. The store sets `html[data-motion]`, calls the existing `applyMotion`, and saves the choice under `LEAN_MOTION_STORAGE_KEY`. A storage error is ignored.
     - _Requirements: 5.5, 5.6_
-  - [ ] 3.2 Write the motion tests (P11)
+  - [x] 3.2 Write the motion tests (P11)
     - Exhaustive: all four input combinations (`resolveMotion` is `off` whenever `reducedMotion` is true).
     - Property: over random event sequences (`setUser`, `setReduced`, subscribe and unsubscribe) the state is `off` whenever reduced motion is true, `canTurnOn()` is false while it is, the user can always turn motion off, `data-motion` follows the state, and a throwing storage never throws out of the store.
     - _Requirements: 5.6, 9.4_
-  - [ ] 3.3 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 3.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 4. Pure logic: ghost placement and movement
   - [ ] 4.1 Write `skeleton/ambient/sprites.ts`
