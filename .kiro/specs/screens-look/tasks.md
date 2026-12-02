@@ -64,7 +64,7 @@
     - Add `click` to `SoundCueName`, `SOUND_CUE_NAMES`, `CUE_TONES` (1200 Hz, 25 ms) and its caption. Extend `sound/sound.test.ts`. No audio file.
     - _Requirements: 2.6, 2.25_
 
-- [ ] 3. Checkpoint: pure logic complete
+- [x] 3. Checkpoint: pure logic complete
   - Run `npm test` and `tsc --noEmit`. All new pure tests pass, P1 to P12, P20 (table part) and P26 (manifest part) are present, and every existing test passes.
   - _Requirements: 4.4, 4.5, 4.7_
 
