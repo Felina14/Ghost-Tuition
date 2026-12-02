@@ -143,14 +143,14 @@
     - Test (jsdom, in `skeleton/shell/leanHub.test.ts` and a host test for `brand.ts`): the hero sub-line equals the sentence; the Hub's text and attributes contain no title or id of any App whose manifest sets `hidden: true`, with the list read from the real manifests through `discoverRegistry`; and no door, icon or status line for such an App.
     - _Requirements: 1.10, 1.11, 9.11_
 
-- [ ] 10. Final checks
-  - [ ] 10.1 Run `npm test`, `npm run build` and `tsc --noEmit`
+- [x] 10. Final checks
+  - [x] 10.1 Run `npm test`, `npm run build` and `tsc --noEmit`
     - All property tests run at least 100 cases; P1 to P18 are present and map to the requirements in `design.md`; every existing test passes; no test needs a camera, microphone, network or AWS call.
     - _Requirements: 6.5, 9.1 to 9.7_
-  - [ ] 10.2 Write the manifest and scope test (P4, P16)
+  - [x] 10.2 Write the manifest and scope test (P4, P16)
     - In the host `tests/` folder: every real `apps/*/lesson.json` loads through `discoverRegistry` with no failures; `apps/sign/lesson.json`, `apps/ghostwriter/lesson.json` and `apps/braille/lesson.json` set `hidden: true`; `apps/sign/README.md` starts with the experimental line and still has its practice-companion sentence. Extend the existing name-scan and import-boundary tests to `skeleton/ambient/`, `skeleton/stage/leanLayout.ts`, `skeleton/stage/rect.ts` and `skeleton/ui/scene.ts`: no App names, no import from `apps/`. Check `skeleton/index.ts` exports are unchanged and no new file contains a credential pattern.
     - _Requirements: 1.3, 1.5, 6.3, 6.4, 9.6_
-  - [ ] 10.3 Run the boundary check
+  - [x] 10.3 Run the boundary check
     - Confirm `/skeleton` has no App names, `/apps` imports only the skeleton public API, and no file under `server/`, `power/` or the Apps was changed except `apps/sign/README.md`.
     - _Requirements: 6.2, 6.3_
   - [ ] 10.4 Final accessibility and look pass **(needs human)**
