@@ -5,7 +5,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { BOARD_BEAM_Y } from '../constants';
 import { counterPositions } from './layout';
-import { boardName, renderBoard } from './render';
+import { BOARD_MISTAKE_FLAG, boardName, mistakeColumnFor, renderBoard } from './render';
 import type { BoardMode, BoardState } from './types';
 
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -166,7 +166,11 @@ describe('counter board drawing (Req 6.2, 13.2, 17.4, 18.4, 18.6, 18.7)', () => 
     expect(c.length).toBeGreaterThan(500);
     expect(c).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(c).not.toMatch(/\b(?:rgb|rgba|hsl|hsla)\(/);
-    expect(c).not.toMatch(/--bones-danger|--bones-label-mistake/);
+    // The danger colour is only for a column a mistake names (an outline and a "Check here" label), never for anything else on the board, so a pause or an
+    // uncertain result can never look like a mistake (app-abacus Req 4.6). Every rule that uses it must be one of the two mistake rules.
+    const rules = [...c.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((r) => ({ selector: (r[1] ?? '').trim(), body: r[2] ?? '' }));
+    const danger = rules.filter((r) => /--bones-danger|--bones-label-mistake/.test(r.body)).map((r) => r.selector);
+    expect(danger).toEqual(['.bones-board-mistake', '.bones-board-flag--mistake']);
     expect(c).not.toMatch(/font-family:\s*(?!\s|var\()/);
     expect(c).not.toMatch(/\b(?:animation|@keyframes|transition)\b/);
     const tokens = new Set([...strip(readFileSync(join(import.meta.dirname, '../ui/tokens.css'), 'utf8')).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
@@ -176,5 +180,53 @@ describe('counter board drawing (Req 6.2, 13.2, 17.4, 18.4, 18.6, 18.7)', () => 
   it('draws nothing that moves by itself: the shapes are static under Reduced_Motion because only the move player changes them', () => {
     const src = readFileSync(join(import.meta.dirname, 'render.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     expect(src).not.toMatch(/setInterval|setTimeout|requestAnimationFrame|animate\(/);
+  });
+});
+
+describe('the column a mistake names', () => {
+  const draw = (mistakeColumn: number | null | undefined, mode: BoardMode = 'visible') => {
+    const v = renderBoard(document);
+    document.body.append(v.element);
+    v.update({ board: board(), mode, liveText: 'Total 63.', ...(mistakeColumn !== undefined ? { mistakeColumn } : {}) });
+    const outline = v.element.querySelectorAll('rect.bones-board-mistake');
+    const flags = [...v.element.querySelectorAll('.bones-board-flag--mistake')].map((e) => e.textContent);
+    const name = v.element.querySelector('svg')?.getAttribute('aria-label') ?? '';
+    v.destroy();
+    return { outline, flags, name };
+  };
+
+  it('gets an outline with its own dash and a text label, and is named in the accessible name', () => {
+    const d = draw(1);
+    expect(d.outline).toHaveLength(1);
+    expect(d.outline[0]?.getAttribute('data-column')).toBe('1');
+    expect(d.flags).toEqual([BOARD_MISTAKE_FLAG]);
+    expect(d.name).toBe(`Total 63. ${BOARD_MISTAKE_FLAG}: Column 1, second.`);
+  });
+
+  it('draws no outline and no label without a mistake column, or for one that is not on the board', () => {
+    for (const c of [undefined, null, -1, 3, 99]) {
+      const d = draw(c);
+      expect(d.outline, String(c)).toHaveLength(0);
+      expect(d.flags, String(c)).toEqual([]);
+      expect(d.name).toBe('Total 63.');
+    }
+  });
+
+  it('finds the column whose label is exactly the mistake body part, and no other', () => {
+    expect(mistakeColumnFor(board(), 'Column 2, third')).toBe(2);
+    expect(mistakeColumnFor(board(), 'column 2, third')).toBeNull();
+    expect(mistakeColumnFor(board(), 'rods')).toBeNull();
+    expect(mistakeColumnFor(board(), null)).toBeNull();
+    fc.assert(
+      fc.property(fc.string(), (part) => {
+        const at = mistakeColumnFor(board(), part);
+        if (at !== null) expect(board().columns[at]?.label).toBe(part);
+      }),
+    );
+  });
+
+  it('keeps the old accessible name when there is no mistake', () => {
+    expect(boardName(board(), 'Total 0.')).toBe('Total 0.');
+    expect(boardName(board(), 'Total 0.', null)).toBe('Total 0.');
   });
 });

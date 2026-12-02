@@ -12,6 +12,24 @@ export interface BoardInput {
   readonly mode: BoardMode;
   /** The text that describes the board, for assistive technology. Becomes the accessible name. */
   readonly liveText: string;
+  /**
+   * Optional. The column a mistake names (see `mistakeColumnFor`), or null. It gets a `--danger` outline with its own dash, and the label "Check here" in the
+   * labels and the accessible name, so the mistake is never told by colour alone. Output only: the board never decides anything.
+   */
+  readonly mistakeColumn?: number | null;
+}
+
+/** The text label of a column a mistake names. Shown in the labels and said in the accessible name. */
+export const BOARD_MISTAKE_FLAG = 'Check here';
+
+/**
+ * The column a mistake names: the one whose label is exactly the mistake's `bodyPart`. Null when no column has that label, so a mistake about something else
+ * (a finger, the whole board) marks no column.
+ */
+export function mistakeColumnFor(board: BoardState, bodyPart: string | null): number | null {
+  if (bodyPart === null) return null;
+  const at = board.columns.findIndex((c) => c.label === bodyPart);
+  return at < 0 ? null : at;
 }
 
 export interface BoardView {
@@ -26,9 +44,10 @@ export interface BoardView {
 }
 
 /** What assistive technology is told: the live text, and which column is selected. */
-export function boardName(board: BoardState, liveText: string): string {
+export function boardName(board: BoardState, liveText: string, mistakeColumn: number | null = null): string {
   const sel = board.selected === null ? undefined : board.columns[board.selected];
-  return [liveText, sel ? `Selected: ${sel.label}.` : ''].filter((s) => s !== '').join(' ');
+  const wrong = mistakeColumn === null ? undefined : board.columns[mistakeColumn];
+  return [liveText, sel ? `Selected: ${sel.label}.` : '', wrong ? `${BOARD_MISTAKE_FLAG}: ${wrong.label}.` : ''].filter((s) => s !== '').join(' ');
 }
 
 const COUNTER_WIDTH_SHARE = 0.7;
@@ -51,10 +70,11 @@ export function renderBoard(doc: Document): BoardView {
   const draw = (): void => {
     if (current === null) return;
     const { board, mode, liveText } = current;
+    const mistake = current.mistakeColumn !== undefined && current.mistakeColumn !== null && current.mistakeColumn >= 0 && current.mistakeColumn < board.columns.length ? current.mistakeColumn : null;
     const style = modeStyle(mode);
     root.className = `bones-board bones-board--${mode}`;
     root.dataset['mode'] = mode;
-    svg.setAttribute('aria-label', boardName(board, liveText));
+    svg.setAttribute('aria-label', boardName(board, liveText, mistake));
     svg.replaceChildren();
     labels.replaceChildren();
     if (!style.drawn) return;
@@ -88,7 +108,7 @@ export function renderBoard(doc: Document): BoardView {
       shapes.append(rect);
     }
     // The outlines of the selected and the highlighted column: drawn with different dashes, and also written in the labels below.
-    for (const [which, c] of [['selected', board.selected], ['highlight', board.highlight]] as const) {
+    for (const [which, c] of [['selected', board.selected], ['highlight', board.highlight], ['mistake', mistake]] as const) {
       if (c === null) continue;
       const x = columnCenterX(n, c);
       svg.append(svgEl(doc, 'rect', { class: `bones-board-${which}`, x: String(x - w / 2 + 0.01), y: '0.01', width: String(w - 0.02), height: '0.98', rx: '0.02', 'data-column': String(c) }));
@@ -103,6 +123,7 @@ export function renderBoard(doc: Document): BoardView {
       if (board.selected === c) flags.push('Selected');
       if (board.highlight === c && board.selected !== c) flags.push('Just moved');
       if (flags.length > 0) li.append(h(doc, 'span', 'bones-board-flag', flags.join(', ')));
+      if (mistake === c) li.append(h(doc, 'span', 'bones-board-flag bones-board-flag--mistake', BOARD_MISTAKE_FLAG));
       labels.append(li);
     });
   };

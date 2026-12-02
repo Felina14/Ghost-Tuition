@@ -37,3 +37,7 @@ export function correctDifferentMessage(methods: readonly Method[]): string {
 export function wrongValueMessage(rod: RodIndex, actual: number, expected: number): string {
   return `Your ${ROD_NAMES[rod]} rod shows ${actual}, I expected ${expected}. Try again, or reset to the start.`;
 }
+
+/** The label of the "Ask Bones a sum" control and field, and its example text (abacus-solver Req 5.1). */
+export const ASK_LABEL = 'Ask Bones a sum';
+export const ASK_HINT = 'Try 47 + 38 or 120 - 45';

@@ -95,3 +95,22 @@ describe('asked-sum rules, properties', () => {
     );
   });
 });
+
+describe('the mistake names a rod the board can outline (task 8.3)', () => {
+  it('uses exactly the label of that rod in the committed board, for every rod', async () => {
+    const { interpreter } = await import('../interpreter');
+    const sum: Sum = { start: 123, operator: '+', operand: 111 }; // answer 234
+    const item = askItem(sum);
+    for (const wrong of [134, 224, 233]) {
+      const r = judge(end(stateOf(wrong), []), item);
+      expect(r?.status).toBe('mistake');
+      if (r?.status !== 'mistake') continue;
+      const committed = interpreter.committed({ ...interpreter.initial(), beads: stateOf(wrong), rods: 3 }) as { board: { columns: readonly { label: string }[] } };
+      // The Skeleton outlines the column whose label is exactly the mistake's body part.
+      const at = committed.board.columns.findIndex((c) => c.label === r.mistake.bodyPart);
+      expect(at, r.mistake.bodyPart).not.toBe(-1);
+      // The highest rod that differs: hundreds for 134, tens for 224, ones for 233.
+      expect(at).toBe(wrong === 134 ? 2 : wrong === 224 ? 1 : 0);
+    }
+  });
+});

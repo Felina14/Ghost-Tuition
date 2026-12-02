@@ -122,15 +122,15 @@
     - _Requirements: 9.3_
 
 - [ ] 8. UI: Tools tray control, demonstration and captions
-  - [ ] 8.1 Render the free-input control in the Tools tray
+  - [x] 8.1 Render the free-input control in the Tools tray
     - A visible label (`freeInput.label`), hint text, a text field and a submit button, in the existing Tools tray (collapsed by default, `aria-expanded` and `aria-controls`, Esc closes and returns focus). Operable by keyboard and touch, visible `:focus-visible`, accessible names, 44px hit areas, errors in a polite live region. Built with `createElement` and text nodes only, never `innerHTML`. Shown only when the app registers `freeInput`. Disabled with a text reason while a demonstration is playing.
     - Registration in `apps/abacus/index.ts` supplies the label "Ask Bones a sum" and a hint such as "Try 47 + 38 or 120 - 45".
     - _Requirements: 5.1, 5.4, 5.5, 9.4, 9.5, 9.12_
-  - [ ] 8.2 Check the demonstration player for the asked sum
+  - [x] 8.2 Check the demonstration player for the asked sum
     - The demo is labelled "Bones shows you", captions show whether voice is on or off, pause and repeat work by keyboard, Reduced_Motion or Motion off steps through Digit_Steps with static highlights and a "Next" control. Fix only the generic player where a gap appears, with no App names.
     - Add jsdom tests for the control (keyboard submit, error text in the live region, disabled reason) and for reduced-motion stepping.
     - _Requirements: 5.7, 5.8, 5.9, 9.6, 9.7, 9.8, 9.9_
-  - [ ] 8.3 Show the verdicts
+  - [x] 8.3 Show the verdicts
     - Correct with the same path: "Correct!" with a check icon. Correct with a different path: the Method_Note, no `--danger` outline. Mistake: the first differing rod outlined with `--danger` and a text label, retry and reset available with no limit. Uncertain: the existing tracking-loss banner, nothing counted. Every state pairs colour with text, icon or shape.
     - _Requirements: 6.3, 6.5, 6.7, 6.9, 6.12, 9.7_
   - [ ] 8.4 Check an asked sum by camera, touch and a spoken sum **(needs human)**

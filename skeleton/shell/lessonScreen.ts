@@ -12,6 +12,7 @@ import { diagnostic } from '../diagnostic';
 import { demonstrationFor } from '../demo/model';
 import { instructionText } from '../demo/instruction';
 import { createDemoPlayer, type DemoPlayer } from '../demo/player';
+import { renderFreeInput, type FreeInputControl } from '../freePractice/control';
 import { createDemoView } from '../demo/view';
 import { createPlayer, type Player } from '../player/player';
 import { bindChecker, bindInterpreter, createSessionController, type SessionController } from '../session/controller';
@@ -58,6 +59,7 @@ import { citationParagraph, noteList, takePicker } from './notesView';
 import type { LessonChrome, LessonMount, LessonMountContext } from './shell';
 import type { GateState } from '../gate/gate';
 import type { SessionView } from '../session/controller';
+import { mistakeColumnFor } from '../board/render';
 import { coachCharacter, demoPanelTitle } from '../ui/characters/coach';
 import { speechBubble } from '../ui/components/bubble';
 import { pauseBanner } from '../ui/components/banner';
@@ -538,7 +540,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.strokeChecker!.targetFor(item, ctx) : reg.strokeChecker!.targetFor(item)) } } : {}),
       ...(reg?.transcriptChecker ? { transcriptChecker: { checker: reg.transcriptChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.transcriptChecker!.targetFor(item, ctx) : reg.transcriptChecker!.targetFor(item)) } } : {}),
       ...(reg?.onAppEvent ? { onAppEvent: reg.onAppEvent } : {}),
+      ...(reg?.freeInput ? { freeInput: reg.freeInput } : {}),
     });
+    /** The item on the stage: the free-practice item during a pass, otherwise the lesson's current item. The lesson's own state never changes for a pass. */
+    const shownItem = (v: SessionView = controller.view()): Item | null => v.free?.item ?? v.currentItem;
+    /** The support level the stage uses: the first (most support) during a pass, so the board is always there to repeat on; otherwise the lesson's. */
+    const shownSupport = (v: SessionView = controller.view()): string => m.supportLevels[v.free ? 0 : v.lesson.supportLevel] ?? '';
 
     // ---- The input slots (task 15.1). Every stroke, Done and Transcript goes through the controller to the slot router. ----
     const gateActive = (): boolean => gateState().phase === 'Active';
@@ -552,6 +559,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       stepNotice.textContent = text;
     };
     let typed: TypedAnswer | null = null;
+    let freeControl: FreeInputControl | null = null;
     let answerPtt: AnswerPushToTalk | null = null;
     let answerTalk: AnswerTalkControl | null = null;
     let offRelay: (() => void) | null = null;
@@ -618,8 +626,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         return;
       }
       board.element.hidden = false;
-      const mode = boardMode(m.supportLevels[controller.view().lesson.supportLevel]);
-      board.update({ board: c.board, mode, liveText: c.liveText });
+      const mode = boardMode(shownSupport());
+      // A mistake that names a column (its label) outlines that column with the danger colour and a "Check here" label.
+      const mistakePart = lastResult?.status === 'mistake' ? lastResult.mistake.bodyPart : null;
+      board.update({ board: c.board, mode, liveText: c.liveText, mistakeColumn: mistakeColumnFor(c.board, mistakePart) });
       // Say what the board shows once per change, in every mode but the one where nothing is drawn.
       if (lastLive !== null && lastLive !== c.liveText && c.liveText !== '' && modeStyle(mode).announce) live.announce(c.liveText);
       lastLive = c.liveText;
@@ -634,7 +644,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         invalidPromptReported = true;
         diagnostic('lesson', ctx.app.id, 'the prompt the Interpreter committed is not valid, so no new ghost is drawn');
       }
-      promptStage.sync(c.prompt, controller.view().currentItem?.id ?? null);
+      promptStage.sync(c.prompt, shownItem()?.id ?? null);
     };
     refreshPrompt();
     const offPrompt = controller.subscribe(refreshPrompt);
@@ -796,7 +806,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let playerItem: string | null = null;
     let controls: LessonControls | null = null;
     let appliedSupport = controller.view().lesson.supportLevel;
+    let offDemoPlayer: (() => void) | null = null;
     const loadPlayer = (item: Item | null, pick = 0, changedByLearner = false): void => {
+      offDemoPlayer?.();
+      offDemoPlayer = null;
       controls?.destroy();
       controlsHost.replaceChildren();
       player = null;
@@ -831,7 +844,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       const demonstration = item === null ? null : demonstrationFor({ item, manifest: m, coachName, coachId, appId: ctx.app.id, recordingLoaded: player !== null, ...(reg?.demonstrate ? { hook: reg.demonstrate } : {}) });
       if (demonstration?.kind === 'generated') {
         demoPlayer = createDemoPlayer(demonstration.steps, { clock, reducedMotion: reduced.current(), onStep: () => refreshInstruction() });
-        demoPlayer.setSpeed(demoSpeedFor(m, controller.view().lesson.supportLevel));
+        demoPlayer.setSpeed(demoSpeedFor(m, controller.view().free ? 0 : controller.view().lesson.supportLevel));
+        offDemoPlayer = demoPlayer.subscribe(() => freeControl?.update());
         demoView.showGenerated(demonstration.steps, demoPlayer);
         demoPlayer.autoplay();
       } else if (demonstration?.kind === 'placeholder') demoView.showPlaceholder(demonstration.text);
@@ -862,8 +876,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let instructionKey = '';
     const refreshInstruction = (): void => {
       const v = controller.view();
-      const item = v.currentItem;
-      const index = v.step?.index ?? 0;
+      const item = shownItem(v);
+      const index = v.free ? 0 : v.step?.index ?? 0;
       const demoStep = demoPlayer?.frameIndex() ?? 0;
       const key = `${item?.id ?? ''}#${index}#${demoStep}#${v.lesson.supportLevel}`;
       const speaking = client.mode() === 'Voice' && voiceOn;
@@ -872,7 +886,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       if (key !== instructionKey) {
         instructionKey = key;
         changed = true;
-        const text = item === null ? '' : instructionText({ item, coachName, appId: ctx.app.id, demoStep, ctx: { step: index, steps: item.steps?.length ?? 1, slot: item.steps?.[index]?.slot ?? 'event', sessionMistakes: sessionMistakes(v.lesson), support: m.supportLevels[v.lesson.supportLevel] ?? '' }, ...(reg?.promptFor ? { promptFor: reg.promptFor } : {}) });
+        const text = item === null ? '' : instructionText({ item, coachName, appId: ctx.app.id, demoStep, ctx: { step: index, steps: item.steps?.length ?? 1, slot: item.steps?.[index]?.slot ?? 'event', sessionMistakes: sessionMistakes(v.lesson), support: shownSupport(v) }, ...(reg?.promptFor ? { promptFor: reg.promptFor } : {}) });
         instructionBubble.setText(text);
       }
       instructionBubble.element.hidden = !visible;
@@ -888,6 +902,21 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       offInstructionView();
       offInstructionVoice();
     };
+    // The free input (an App's `freeInput`): a field to ask for a one-off practice item, and the card of a pass. It only calls the session controller.
+    const freeInputReg = reg?.freeInput;
+    freeControl = freeInputReg
+      ? renderFreeInput(doc, inputHost, {
+          label: freeInputReg.label,
+          hint: freeInputReg.hint,
+          idPrefix: `${uid}-free`,
+          ask: (text) => controller.askFree(text),
+          retry: () => controller.retry(),
+          leave: () => controller.leaveFree(),
+          view: () => controller.view(),
+          demoPlaying: () => demoPlayer?.state() === 'Playing',
+        })
+      : null;
+    const offFree = freeControl ? controller.subscribe(() => freeControl?.update()) : () => undefined;
     const showItemNotes = (item: Item | null): void => {
       itemNotesHost.replaceChildren();
       const list = noteList(doc, itemNoticeRows(item), 'bones-item-notice-list');
@@ -991,13 +1020,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
 
     const refreshItem = (): void => {
       const v = controller.view();
-      itemLine.textContent = v.currentItem ? `Now practising: ${v.currentItem.label}` : v.lesson.complete ? 'All done. Well played!' : '';
-      if ((v.currentItem?.id ?? null) !== playerItem) {
+      const item = shownItem(v);
+      itemLine.textContent = item ? `Now practising: ${item.label}` : v.lesson.complete ? 'All done. Well played!' : '';
+      if ((item?.id ?? null) !== playerItem) {
         avatar.clearResult();
         setDockHint(null); // a hint belongs to the item it was for
         store.clear(); // writing for the last item is not the answer to the next one
-        loadPlayer(v.currentItem);
-        showItemNotes(v.currentItem);
+        loadPlayer(item);
+        showItemNotes(item);
         refreshInstruction();
         // Only the hands this item needs can pause the lesson (first-run-fixes). Called once per item change, and for the first item at mount.
         if (v.currentItem) ctx.setRequiredHands?.(v.currentItem.requiredHands ?? m.requiredHands);
@@ -1121,6 +1151,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         answerTalk?.destroy();
         answerPtt?.dispose();
         typed?.destroy();
+        offFree();
+        offDemoPlayer?.();
+        freeControl?.destroy();
         strokeControls?.destroy();
         penControl?.destroy();
         airPen?.destroy();

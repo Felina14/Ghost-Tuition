@@ -7,6 +7,8 @@ import { checker, targetFor } from './checker';
 import { demonstrate } from './demonstration';
 import { interpreter } from './interpreter';
 import { recapGenerator } from './recap';
+import { ASK_HINT, ASK_LABEL } from './messages';
+import { resolveAsk } from './ask';
 import { noticeFor, onAppEvent } from './rules';
 
 registerApp('abacus', {
@@ -14,6 +16,8 @@ registerApp('abacus', {
   onAppEvent: (event, item) => onAppEvent(event, item),
   // The method note for a right value reached by a different legal path (abacus-solver). Output only.
   noticeFor: (event, item) => noticeFor(event, item),
+  // "Ask Bones any sum" (abacus-solver): typed or spoken sums become a one-off practice item; the Skeleton runs the pass and never counts it in the lesson.
+  freeInput: { label: ASK_LABEL, hint: ASK_HINT, resolve: resolveAsk },
   transcriptChecker: { checker, targetFor },
   recap: recapGenerator,
   // An animated bead board for every item, from the lesson data, since no hand recording exists (first-run-fixes).
