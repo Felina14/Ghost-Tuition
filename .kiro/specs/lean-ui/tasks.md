@@ -78,14 +78,14 @@
     - _Requirements: 3.7, 3.8, 7.1, 7.2_
   - [x] 5.7 Checkpoint: run the full test suite and `tsc --noEmit`.
 
-- [ ] 6. Ambient layer (DOM)
-  - [ ] 6.1 Write `skeleton/ambient/layer.ts`
+- [x] 6. Ambient layer (DOM)
+  - [x] 6.1 Write `skeleton/ambient/layer.ts`
     - `ambientLayer(doc, win, motion, count)` returns `element` (`aria-hidden="true"`, `pointer-events: none`, no focusable child), `setKeepOut(rects)`, `setBounds(rect)`, `destroy()`. Ghosts are the existing `ghostSvg`, moved with `transform: translate3d`, no layout reads in the loop. `count` is `min(AMBIENT_HUB_GHOSTS or AMBIENT_STAGE_GHOSTS, AMBIENT_GHOST_MAX)`. The loop uses `requestAnimationFrame` limited to `AMBIENT_FRAME_MS`, runs only while motion is `on` and the tab is visible, cancels on `visibilitychange` to hidden and resumes on visible only if motion is `on`. When motion is `off` it places ghosts once at `staticSpots` and runs no loop. It grows every keep-out rect by `AMBIENT_KEEP_OUT_MARGIN_PX`.
     - _Requirements: 5.2 to 5.5, 5.7_
-  - [ ] 6.2 Write the layer tests (P12, P15)
+  - [x] 6.2 Write the layer tests (P12, P15)
     - jsdom with fake `requestAnimationFrame`, `matchMedia`, `visibilityState` and `localStorage`: the layer is decorative (attributes, no focusable descendant); under reduced motion or the toggle off it schedules no frame and ghosts sit at `staticSpots` and do not move; the toggle cannot turn motion on against the OS setting; hidden tab cancels the frame, visible resumes only when motion is `on`; `destroy` removes listeners and the element; after `setKeepOut` with a rect covering a ghost, the ghost is moved or hidden before the next frame.
     - _Requirements: 5.2, 5.3, 5.5, 5.7, 9.4_
-  - [ ] 6.3 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 6.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 7. Hub and routing in the shell
   - [ ] 7.1 Simplify `renderHome` and the Hub model in `skeleton/shell/home.ts`
