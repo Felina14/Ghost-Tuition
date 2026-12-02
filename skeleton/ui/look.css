@@ -12,6 +12,9 @@
 
 .bones-board .bones-board-stack.bones-board-stack--look {
   flex: 1 1 auto;
+  align-self: stretch; /* the full width of the work: the drawing, the hand and the touch surface are all this box */
+  width: 100%;
+  box-sizing: border-box;
   min-height: 0;
   max-width: none;
   margin: 0;
@@ -25,9 +28,27 @@
 .bones-board-canvas {
   position: absolute;
   inset: 0;
+  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
+  pointer-events: none; /* the drawing never takes the pointer: the touch surface above it does */
+}
+
+/* The touch surface: over the whole drawing and above every overlay, so a tap anywhere on the board reaches it. */
+.bones-board-stack--look > .bones-touch-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 /* The labels under the frame: small, one line. The view sets their left margin and width in px so each sits under its own column line. */
@@ -182,7 +203,7 @@
   height: 100%;
 }
 
-/* One speech bubble, at most two lines at 22 px (LOOK_BUBBLE_FONT_PX, LOOK_BUBBLE_LINES). The full text is in the captions log. */
+/* One speech bubble: the whole caption always shows. It grows (and Bones moves down) or the words get smaller, from 22 px to 16 px. */
 .bones-lean--look > .bones-lean-bubble {
   overflow: visible;
   font-size: 22px;
@@ -205,13 +226,10 @@
 }
 
 .bones-lean--look .bones-lean-bubble .bones-bubble-text {
-  font-size: 22px;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  font-size: 22px; /* the screen sets the size that fits the whole caption (lookColumn), from 22 px down to 16 px */
+  line-height: 1.35; /* LOOK_BUBBLE_LINE_HEIGHT */
+  max-height: 100%;
+  overflow-y: auto; /* only when even 16 px does not fit: the bubble scrolls inside itself, never the page, and nothing is cut off */
 }
 
 /* The tail points down at Bones, who stands under the bubble. */
@@ -396,6 +414,9 @@
 .bones-board-stack--look > .bones-hand-overlay {
   position: absolute;
   inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 

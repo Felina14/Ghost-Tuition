@@ -254,6 +254,12 @@ describe('counters on one column touch or leave 2 px, never overlap (screens-loo
         const stack = 2 * g.scale;
         for (const column of [0, 1, 2]) {
           const own = g.counters.filter((c) => c.column === column).sort((a, b) => a.rect.y - b.rect.y);
+          // A counter at the beam keeps exactly the 6 px gap (scaled) to the beam bar, above it or below it (Felina's review).
+          for (const c of own.filter((k) => k.active)) {
+            const space = c.counter === 'upper' ? g.beam.y - (c.rect.y + c.rect.h) : c.rect.y - (g.beam.y + g.beam.h);
+            if (c.counter === 'upper' || c.index === 1) expect(space, `value ${v} column ${column} ${c.counter}`).toBeCloseTo(6 * g.scale, 9);
+            else expect(space).toBeGreaterThan(6 * g.scale);
+          }
           expect(own).toHaveLength(5);
           for (let i = 1; i < own.length; i++) {
             const a = own[i - 1] as (typeof own)[number];

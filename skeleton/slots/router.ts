@@ -96,6 +96,18 @@ export function deliverDone(ctx: SlotContext, attempt: readonly Stroke[], t: num
 }
 
 /**
+ * The learner ended the attempt with a button that is not about strokes (the Check of a board screen, screens-look Req 2.11): the App's Interpreter gets the
+ * end-of-attempt input, with no strokes to normalise and nothing for a stroke Checker. Nothing happens outside `Active` or outside a stroke step.
+ */
+export function deliverAttemptEnd(ctx: SlotContext, t: number): SlotOutcome {
+  if (ctx.phase !== 'Active') return nothing(ctx, 'gate');
+  if (ctx.step && ctx.step.slot !== 'stroke') return nothing(ctx, null, 'say-now');
+  if (ctx.host === null) return nothing(ctx, 'no-slot');
+  const { host, events } = toHost(ctx, { kind: 'attempt-end', t });
+  return { host, result: null, events, notice: null, ignored: null };
+}
+
+/**
  * A Transcript, spoken or typed, goes to the App's transcript Checker and/or Interpreter and nowhere else
  * (Req 9.1). With neither registered it is discarded and a diagnostic names the App (Req 9.2). Nothing is
  * judged in `Paused` or `Calibrating` (Req 9.7).

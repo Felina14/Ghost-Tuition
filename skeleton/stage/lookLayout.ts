@@ -8,16 +8,20 @@ import {
   LOOK_BAR_PX,
   LOOK_BOARD_HEIGHT_FRACTION,
   LOOK_BOARD_WIDTH_FRACTION,
+  LOOK_BUBBLE_CHROME_PX,
   LOOK_BUBBLE_H_PX,
+  LOOK_BUBBLE_SIDE_PX,
   LOOK_CAMERA_MIN_PX,
   LOOK_DOCK_MIN_PX,
   LOOK_LABEL_STRIP_PX,
   LOOK_MARGIN_PX,
   LOOK_READOUT_STRIP_PX,
   LOOK_READOUT_W_PX,
+  LOOK_TEACHER_MIN_PX,
   LOOK_TEACHER_PX,
   STAGE_WIDE_MIN_PX,
 } from '../constants';
+import { bubbleFit } from '../ui/components/bubbleFit';
 import type { Rect } from './rect';
 
 export interface LookLayout {
@@ -103,4 +107,37 @@ export function lookLayout(vw: number, vh: number, airOn = false): LookLayout {
   const all = [bar, readout, frame, labels, teacher, bubble, action, tray, ...(camera ? [camera] : [])];
   const scrolls = all.some((r) => r.x < 0 || r.y < 0 || r.x + r.w > vw || r.y + r.h > vh);
   return { wide, bar, readout, frame, labels, teacher, bubble, action, camera, dock, tray, scrolls };
+}
+
+export interface LookColumn {
+  readonly bubble: Rect;
+  readonly teacher: Rect;
+  readonly dock: Rect;
+  /** The bubble's font size, and whether the whole text fits at it (when not, the bubble scrolls inside itself). */
+  readonly fontPx: number;
+  readonly fits: boolean;
+}
+
+/**
+ * The column beside the board for a given bubble text (Felina's review after task 6): the bubble grows so the whole text shows, taking the largest font that
+ * fits; Bones moves down under it and shrinks if he must (never below `LOOK_TEACHER_MIN_PX`); the dock takes what is left. On a phone the bubble keeps its row
+ * and only the font changes. Pure.
+ */
+export function lookColumn(l: LookLayout, text: string): LookColumn {
+  const innerW = Math.max(1, l.bubble.w - LOOK_BUBBLE_SIDE_PX);
+  if (!l.wide) {
+    const fit = bubbleFit(text, innerW, Math.max(1, l.bubble.h - LOOK_BUBBLE_CHROME_PX));
+    return { bubble: l.bubble, teacher: l.teacher, dock: l.dock, fontPx: fit.fontPx, fits: fit.fits };
+  }
+  const bottom = l.camera ? l.camera.y - LEAN_PAD_PX : l.labels.y + l.labels.h; // Bones and the bubble stay above the camera
+  const maxText = Math.max(1, bottom - l.bubble.y - LEAN_PAD_PX - LOOK_TEACHER_MIN_PX - LOOK_BUBBLE_CHROME_PX);
+  const fit = bubbleFit(text, innerW, maxText);
+  const bubbleH = Math.max(l.bubble.h, Math.min(fit.heightPx, maxText) + LOOK_BUBBLE_CHROME_PX);
+  const bubble = rect(l.bubble.x, l.bubble.y, l.bubble.w, bubbleH);
+  const tTop = bubble.y + bubble.h + LEAN_PAD_PX;
+  const size = px(Math.max(LOOK_TEACHER_MIN_PX, Math.min(LOOK_TEACHER_PX, bottom - tTop)));
+  const teacher = rect(l.teacher.x, tTop, size, size);
+  const dockTop = (l.camera ? l.camera.y + l.camera.h : teacher.y + teacher.h) + LEAN_PAD_PX;
+  const dock = rect(l.dock.x, dockTop, l.dock.w, Math.max(1, l.labels.y + l.labels.h - dockTop));
+  return { bubble, teacher, dock, fontPx: fit.fontPx, fits: fit.fits };
 }

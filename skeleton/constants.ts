@@ -685,3 +685,17 @@ export const LOOK_SHAKE_PX = 8;
 export const LOOK_POSE_MS = 600;
 /** How opaque the bone hand of the demonstration is (0 to 1). The brief: a translucent bone hand, so the counter under it stays visible. */
 export const LOOK_HAND_ALPHA = 0.45;
+/** Blur in px of the glow round a counter at the beam on the Look bar board, at the reference size. Below the 6 px beam gap, so the glow never reaches the beam and a counter never looks as if it touched it (Felina's review). */
+export const LOOK_GLOW_BLUR_PX = 4;
+/** The font sizes the speech bubble may use, largest first: the brief's 22 px, then smaller steps, never under the 16 px body minimum (theme.md). A long caption takes the largest that fits. */
+export const LOOK_BUBBLE_FONTS_PX: readonly number[] = [22, 20, 18, 16];
+/** Average width of one character as a share of the font size, for the bubble's fit. On the wide side for Noto Sans (about 0.5), so a caption never overflows. */
+export const LOOK_CHAR_EM = 0.56;
+/** Line height of the bubble text, as a share of the font size. */
+export const LOOK_BUBBLE_LINE_HEIGHT = 1.35;
+/** What the bubble adds round its text, in px: 16 px padding above and below and a 2 px border. */
+export const LOOK_BUBBLE_CHROME_PX = 36;
+/** What the bubble takes off the width for its text, in px: padding (16 left, 60 right for the replay button) and the border. */
+export const LOOK_BUBBLE_SIDE_PX = 80;
+/** Smallest Bones in px when a long caption makes the bubble tall. Bones gives way to the words, never the other way round. */
+export const LOOK_TEACHER_MIN_PX = 96;

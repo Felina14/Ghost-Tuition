@@ -18,7 +18,7 @@ import type { Stroke } from '../types/stroke';
 import type { Transcript } from '../types/transcript';
 import { noticeText, promptText } from './appText';
 import { DEFAULT_STEP_NOUN, INITIAL_STEP_STATE, reduceStep, stepContext, stepDoneText, stepProgressText, stepRules, stepSlots, type StepState } from './steps';
-import { deliverDone, deliverStroke, deliverTranscript, type SlotApp, type SlotContext, type SlotOutcome } from '../slots/router';
+import { deliverAttemptEnd, deliverDone, deliverStroke, deliverTranscript, type SlotApp, type SlotContext, type SlotOutcome } from '../slots/router';
 
 /** What the session needs from the Voice_Coach. */
 export interface CoachLike {
@@ -164,6 +164,8 @@ export interface SessionController {
    * given to the Interpreter as the end of the attempt. Returns what the controls need to tell the learner.
    */
   onDone(attempt: readonly Stroke[]): Pick<SlotOutcome, 'notice' | 'ignored'>;
+  /** The learner ended the attempt with a button that is not about strokes (a board screen's Check): the Interpreter gets the end of the attempt. */
+  endAttempt(): Pick<SlotOutcome, 'notice' | 'ignored'>;
   /** A spoken or typed answer. It reaches the App's transcript Checker or Interpreter and nothing else (Req 9.1). */
   onTranscript(transcript: Transcript): Pick<SlotOutcome, 'ignored'> & Partial<Pick<SlotOutcome, 'notice'>>;
   /**
@@ -527,6 +529,12 @@ export function createSessionController(deps: SessionDeps): SessionController {
 
     onDone(attempt) {
       const out = deliverDone(slotContext(), attempt, deps.now());
+      applyOutcome(out);
+      return { notice: out.notice, ignored: out.ignored };
+    },
+
+    endAttempt() {
+      const out = deliverAttemptEnd(slotContext(), deps.now());
       applyOutcome(out);
       return { notice: out.notice, ignored: out.ignored };
     },

@@ -161,6 +161,8 @@ export function renderFreeInput(doc: Document, root: HTMLElement, deps: FreeInpu
     // The reason and the message are said in the speech bubble (`notify`); here they are for screen readers only, so the screen shows no extra words.
     reason.classList.add('bones-sr-only');
     message.classList.add('bones-sr-only');
+    // The pass's verdict is said in the bubble too, so on the card it is for screen readers only: the message shows once (Felina's review after task 6).
+    status.classList.add('bones-sr-only');
     deps.inline.detail.append(reason, message, card);
   } else section.append(toggle, body, card);
   root.append(section);

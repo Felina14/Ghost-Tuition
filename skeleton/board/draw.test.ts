@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { fakeCanvas } from '../../tests/fixtures/fakeCanvas';
 import { boardArb } from '../../tests/fixtures/boardArb';
-import { GLOW_BLUR_PX, LOOK_OFF_ALPHA, LOOK_REF_FRAME_H_PX } from '../constants';
+import { LOOK_BEAD_BEAM_GAP_PX, LOOK_GLOW_BLUR_PX, LOOK_OFF_ALPHA, LOOK_REF_FRAME_H_PX } from '../constants';
 import { parseTokens } from '../ui/contrast';
 import { DEFAULT_LOOK_COLORS, drawBoard, paintBoard, readLookColors } from './draw';
 import { lookGeometry } from './look';
@@ -69,7 +69,7 @@ describe('drawBoard (screens-look P9)', () => {
         paintBoard(f.ctx, FRAME, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS, celebrate });
         expect(f.maxBlur()).toBeLessThanOrEqual(12);
         for (const d of lozenges(f)) if (d.fill.shadowBlur > 0) {
-          expect(d.fill.shadowBlur).toBe(GLOW_BLUR_PX);
+          expect(d.fill.shadowBlur).toBe(LOOK_GLOW_BLUR_PX);
           expect(d.fill.shadowColor).toBe(celebrate ? DEFAULT_LOOK_COLORS.mint : DEFAULT_LOOK_COLORS.amber);
         }
       }),
@@ -206,5 +206,11 @@ describe('spare columns are clearly dimmer than the board (review of the abacus 
     // One outline around the board's own columns.
     expect(f.strokes.filter((x) => x.strokeStyle === DEFAULT_LOOK_COLORS.bone)).toHaveLength(1);
     expect(LOOK_OFF_ALPHA).toBeLessThan(0.6); // clearly dimmer
+  });
+});
+
+describe('(c) a counter at the beam never looks as if it touched it (Felina\'s review)', () => {
+  it('the glow is smaller than the beam gap', () => {
+    expect(LOOK_GLOW_BLUR_PX).toBeLessThan(LOOK_BEAD_BEAM_GAP_PX);
   });
 });

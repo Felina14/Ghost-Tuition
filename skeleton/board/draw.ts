@@ -1,7 +1,7 @@
 // Drawing the counter board in the Look bar style (screens-look, design "Drawing"): wooden frame, darker board, thin brass lines for the columns,
 // a thick bone-white beam with a dot on the ones column, lozenge counters in an amber-to-pumpkin gradient. 2D canvas, behind a small interface so
 // tests use a fake context. This file only draws; it decides nothing (correctness.md).
-import { GLOW_BLUR_PX, LOOK_GROUP_OUTLINE_PX, LOOK_OFF_ALPHA, LOOK_ROD_PX } from '../constants';
+import { LOOK_GLOW_BLUR_PX, LOOK_GROUP_OUTLINE_PX, LOOK_OFF_ALPHA, LOOK_ROD_PX } from '../constants';
 import { lookGeometry, type CounterBox, type LookGeometry } from './look';
 import { lozengePath } from './lozenge';
 import { modeStyle } from './mode';
@@ -136,7 +136,7 @@ function drawCounter(ctx: Draw2D, b: CounterBox, o: DrawOptions, alpha: number, 
   pts.forEach((p, i) => (i === 0 ? ctx.moveTo(x + dx + p.x, y + p.y) : ctx.lineTo(x + dx + p.x, y + p.y)));
   ctx.closePath();
   if (active) {
-    ctx.shadowBlur = GLOW_BLUR_PX; // a soft glow, at most 12 px (theme.md)
+    ctx.shadowBlur = LOOK_GLOW_BLUR_PX; // a soft glow, smaller than the beam gap so it never reaches the beam
     ctx.shadowColor = o.celebrate === true ? o.colors.mint : o.colors.amber;
   }
   if (filled) {

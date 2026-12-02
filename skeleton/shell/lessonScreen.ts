@@ -97,7 +97,7 @@ import { popBanner, type PopBanner } from '../ui/components/popBanner';
 import { poseFor } from '../ui/characters/pose';
 import { LOOK_BANNER_MS, LOOK_BEAD_SLIDE_MS, LOOK_POSE_MS, LOOK_REF_FRAME_H_PX } from '../constants';
 import type { DemoStep } from '../demo/model';
-import { lookLayout } from '../stage/lookLayout';
+import { lookColumn, lookLayout } from '../stage/lookLayout';
 import { visibleWords } from '../a11y/wordCount';
 import { promptText } from '../session/appText';
 import { valueReadout, type ValueReadout } from '../ui/components/valueReadout';
@@ -705,7 +705,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const sessionAvatar: AvatarLike = {
       showResult: (r) => {
         avatar.showResult(r);
-        setDockHint(r.status === 'mistake' && !isDrawablePart(r.mistake.bodyPart) ? r.mistake.hint : null);
+        // On a Look bar screen the mistake is said once, in the bubble (Felina's review after task 6); the column keeps its outline and label.
+        setDockHint(!look && r.status === 'mistake' && !isDrawablePart(r.mistake.bodyPart) ? r.mistake.hint : null);
         lastResult = r.status === 'uncertain' ? null : r;
         lastResultItem = r.status === 'uncertain' ? null : controller.view().currentItem?.id ?? null;
         if (look) lookFeedback(r);
@@ -1335,7 +1336,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       if (look && lookAction) {
         if (!lookAction.enabled) return;
         if (lookAction.kind === 'check') {
-          controller.onDone(store.state().strokes); // the end of the attempt: the App's Interpreter judges what the board shows
+          // The end of the attempt: the App's Interpreter judges what the board shows. Not `onDone`: a board answer has no strokes to normalise, and an
+          // empty stroke attempt is refused ("write bigger"), which made a mouse click on Check do nothing (Felina's review after task 6).
+          controller.endAttempt();
           store.clear();
         } else recapFlow.endSession(controller.view().lesson);
         return;
@@ -1432,6 +1435,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       if (doc.visibilityState === 'hidden') stopDemo();
     };
     let offTrayDemo: () => void = () => undefined;
+    // Every new bubble text fits the bubble again: a long caption grows it (and moves Bones), a short one gives the room back.
+    const bubbleText = look ? (lean.bubble.querySelector('.bones-bubble-text') as HTMLElement | null) : null;
+    const bubbleWatch = look && bubbleText && typeof win.MutationObserver === 'function' ? new win.MutationObserver(() => relayout()) : null;
+    if (bubbleWatch && bubbleText) bubbleWatch.observe(bubbleText, { childList: true, characterData: true, subtree: true });
     const replay = button(doc, { label: '', ariaLabel: 'Replay the demonstration', variant: 'icon', icon: 'play', onClick: () => replayDemo() });
     replay.classList.add('bones-replay');
     replay.title = 'Replay the demonstration';
@@ -1506,12 +1513,16 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       const l = lookLayout(vw, vh, cameraBlockOn);
       place(lean.bar, l.bar);
       place(lean.work, { x: l.frame.x, y: l.readout.y, w: l.frame.w, h: l.labels.y + l.labels.h - l.readout.y });
-      place(lean.teacher, l.teacher);
-      place(lean.bubble, l.bubble);
+      // The bubble grows so its whole text shows, and Bones moves down under it (Felina's review after task 6).
+      const col = lookColumn(l, bubble.text());
+      place(lean.teacher, col.teacher);
+      place(lean.bubble, col.bubble);
+      bubbleText?.style.setProperty('font-size', `${col.fontPx}px`);
+      lean.bubble.dataset['fits'] = String(col.fits);
       place(lean.action, l.action);
       lean.action.style.setProperty('--look-margin', `${LOOK_MARGIN_PX}px`);
       place(lean.tray.panel, l.tray);
-      place(lookSide, l.dock);
+      place(lookSide, col.dock);
       if (l.camera) place(lean.camera, l.camera);
       board?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
       hand?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
@@ -1520,7 +1531,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       // Ghosts stay off the top bar (the title and the icons), the value, the board with its frame and labels, Bones and his bubble, the bottom controls,
       // the camera, an open tray, the recap, and the status side while it shows a message (screens-look review). At rest the side under Bones is theirs.
       const sideBusy = visibleWords(lookSide) > 0;
-      const rects: Rect[] = [l.bar, l.frame, l.readout, l.labels, l.teacher, l.bubble, l.action, ...(sideBusy ? [l.dock] : []), ...(l.camera ? [l.camera] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
+      const rects: Rect[] = [l.bar, l.frame, l.readout, l.labels, col.teacher, col.bubble, l.action, ...(sideBusy ? [col.dock] : []), ...(l.camera ? [l.camera] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
       layer.setBounds({ x: 0, y: 0, w: vw, h: vh });
       layer.setKeepOut(rects);
     };
@@ -1672,6 +1683,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         doc.removeEventListener('keydown', onDemoKey, true);
         doc.removeEventListener('visibilitychange', onVisibility);
         offTrayDemo();
+        bubbleWatch?.disconnect();
         popper?.destroy();
         hand?.destroy();
         sheet?.destroy();
