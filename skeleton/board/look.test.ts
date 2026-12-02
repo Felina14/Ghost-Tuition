@@ -118,3 +118,25 @@ describe('isActive', () => {
     }
   });
 });
+
+describe('touch and drawing share one coordinate system (screens-look 2.4, 2.31)', () => {
+  it('maps the centre of every drawn counter to that same counter through the counter model', async () => {
+    const { counterAt } = await import('./layout');
+    const { pointToBoard } = await import('./look');
+    fc.assert(
+      fc.property(boardArb(1, 8), frameArb, (board, frame) => {
+        const g = lookGeometry(frame, board);
+        for (const b of g.counters) {
+          const p = pointToBoard(g, b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h / 2);
+          expect(counterAt(board.columns, p.x, p.y), `column ${b.column} ${b.counter} ${b.index}`).toEqual({ column: b.column, counter: b.counter, index: b.index });
+        }
+      }),
+    );
+  });
+
+  it('makes the touch slot of a counter at least as tall as the drawn counter', async () => {
+    const { BOARD_COUNTER_H } = await import('../constants');
+    const g = lookGeometry(REF, three([{ upper: 0, lower: 0 }]));
+    expect(BOARD_COUNTER_H * g.inner.h).toBeGreaterThanOrEqual(40);
+  });
+});

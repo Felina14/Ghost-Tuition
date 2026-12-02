@@ -11,6 +11,8 @@ import { bonesSvg } from '../ui/characters/bones';
 import { EXPRESSIONS, type Expression } from '../ui/characters/expression';
 import { ghostSvg } from '../ui/characters/ghost';
 import { button } from '../ui/components/button';
+import { renderBoard } from '../board/render';
+import type { BoardState } from '../board/types';
 import { speechBubble } from '../ui/components/bubble';
 import { appCard, authorCard } from '../ui/components/card';
 import { pauseBanner } from '../ui/components/banner';
@@ -42,6 +44,7 @@ export const STYLEGUIDE_SECTIONS = [
   'Pause banner',
   'Cards',
   'Hub scene and doors',
+  'Counter board',
   'Lean screen',
   'Corner camera',
   'Ghosts',
@@ -384,6 +387,27 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
   hubInner.append(doors, h(doc, 'p', 'bones-notice', FOOTER_LINE));
   hub.append(hubInner);
   add('Hub scene and doors').append(hub);
+
+  // Counter board (screens-look): the Look bar board at rest, with counters at the beam, and with a mistake column. No camera, no App names.
+  const boards = add('Counter board');
+  const col = (upper: 0 | 1, lower: 0 | 1 | 2 | 3 | 4, label: string, value: number) => ({ upper, lower, value, label });
+  const sampleBoard = (cols: ReturnType<typeof col>[]): BoardState => ({ columns: cols, inUse: cols.length, selected: null, highlight: null });
+  const boardSamples: readonly (readonly [string, BoardState, number | null])[] = [
+    ['At rest: every counter dimmer and away from the beam.', sampleBoard([col(0, 0, '1s', 0), col(0, 0, '10s', 0), col(0, 0, '100s', 0)]), null],
+    ['Counters at the beam are bright and glow, with a clear gap to the beam.', sampleBoard([col(1, 3, '1s', 8), col(0, 2, '10s', 20), col(0, 1, '100s', 100)]), null],
+    ['A mistake: the column gets an outline and the words "Check here".', sampleBoard([col(0, 4, '1s', 4), col(1, 0, '10s', 50), col(0, 0, '100s', 0)]), 1],
+  ];
+  for (const [caption, board, mistakeColumn] of boardSamples) {
+    const view = renderBoard(doc, { look: true });
+    const box = h(doc, 'div', 'bones-sg-board-box');
+    box.style.width = '480px';
+    box.style.maxWidth = '100%';
+    box.style.height = '340px';
+    box.append(view.element);
+    view.update({ board, mode: 'visible', liveText: caption, mistakeColumn });
+    view.resize(480, 300, doc.defaultView?.devicePixelRatio ?? 1);
+    boards.append(figure(doc, box, caption));
+  }
 
   // Lean screen: the pure layout of two viewports as diagrams, and the real frame with the tray closed and open.
   const lean = add('Lean screen');

@@ -1,0 +1,51 @@
+/*
+ * Look bar screens (screens-look; .kiro/steering/theme.md, "Look bar"). Colours, radii and fonts come from tokens.css only.
+ * This file styles the work object (the counter board) so it has NO bordered grey panel around it: the wooden frame drawn on the
+ * canvas is its only border.
+ */
+
+/* The board host: no border, no panel background, no fixed square. It fills the slot it is placed in. */
+.bones-board.bones-board--look {
+  height: 100%;
+  gap: 0;
+}
+
+.bones-board .bones-board-stack.bones-board-stack--look {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bones-board-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The labels under the frame: small, one line. Padding equals the frame thickness (LOOK_FRAME_THICK_PX, 14) so a label sits under its column line. */
+.bones-board--look .bones-board-labels {
+  padding-inline: 14px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--bones-text-muted);
+}
+
+.bones-board--look .bones-board-label {
+  color: var(--bones-text-muted);
+}
+
+.bones-board--look .bones-board-flag--mistake {
+  color: var(--bones-danger);
+}
+
+.bones-board--look .bones-board-caption {
+  display: none;
+}

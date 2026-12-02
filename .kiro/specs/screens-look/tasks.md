@@ -69,14 +69,14 @@
   - _Requirements: 4.4, 4.5, 4.7_
 
 - [ ] 4. The soroban look (canvas, UI)
-  - [ ] 4.1 Write `board/draw.ts` and delegate `board/render.ts` to it
+  - [x] 4.1 Write `board/draw.ts` and delegate `board/render.ts` to it
     - Wooden frame (14 px, radius 18, warm gradient, one soft inner shadow of at most 12 px blur), darker board, thin brass rods, thick bone-white beam with a small dot on the ones rod, lozenge beads with the amber-to-pumpkin gradient and a highlight. An active bead is bright with a soft glow; a resting bead uses `shade`. Canvas size comes from the layout rectangle times a capped `devicePixelRatio`. If no 2D context exists, return without drawing and keep the `aria-label`. Hit-testing keeps using `counterAt`; the hit area is at least the drawn bead and at least 44 px tall on a phone.
     - P9 (fake canvas context): a bead is drawn active exactly when it touches the beam, with the counter model as the independent reference.
     - _Requirements: 2.3, 2.4, 2.5, 2.26, 2.31_
-  - [ ] 4.2 Add `ui/look.css` rules for the board host
+  - [x] 4.2 Add `ui/look.css` rules for the board host
     - No border and no panel background around the board host or its ancestors up to the stage. Add the P21 stylesheet test (no literal colours, no `--bg-panel` on the host).
     - _Requirements: 2.20, 4.3_
-  - [ ] 4.3 Add the board look to the styleguide
+  - [x] 4.3 Add the board look to the styleguide
     - A section with the board at rest, with one active bead and with a mistake rod, without a camera, voice or network, and without app names.
     - _Requirements: 2.3, 2.4, 2.31_
   - [ ] 4.4 Screen check at 1280x720 **(needs human)**

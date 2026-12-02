@@ -1,8 +1,9 @@
 // Drawing the counter board (task 15.5). An SVG for the shapes and a real text list for the labels and numbers, so nothing is told by colour
 // alone. All colours, glow and spacing come from the shared tokens in components.css. Nothing moves except under `MovePlayer`, which is
 // static under Reduced_Motion.
-import { BOARD_BEAM_Y, BOARD_COUNTER_H, BOARD_COUNTER_HEIGHT_SHARE as COUNTER_HEIGHT_SHARE, BOARD_COUNTER_WIDTH_SHARE as COUNTER_WIDTH_SHARE } from '../constants';
+import { LOOK_DPR_MAX, BOARD_BEAM_Y, BOARD_COUNTER_H, BOARD_COUNTER_HEIGHT_SHARE as COUNTER_HEIGHT_SHARE, BOARD_COUNTER_WIDTH_SHARE as COUNTER_WIDTH_SHARE } from '../constants';
 import { h, svgEl } from '../ui/dom';
+import { DEFAULT_LOOK_COLORS, paintBoard, readLookColors, type Draw2D, type LookColors } from './draw';
 import { columnCenterX, columnWidth, counterPositions, counterShift } from './layout';
 import { modeStyle } from './mode';
 import type { BoardColumn, BoardMode, BoardState, CounterPos } from './types';
@@ -17,6 +18,20 @@ export interface BoardInput {
    * labels and the accessible name, so the mistake is never told by colour alone. Output only: the board never decides anything.
    */
   readonly mistakeColumn?: number | null;
+  /** Look view only: a correct answer, so the glow of the counters at the beam turns mint. */
+  readonly celebrate?: boolean;
+  /** Look view only: the column that shakes, and by how many px right now (the caller times the shake; zero when motion is off). */
+  readonly shakeColumn?: number | null;
+  readonly shakeDx?: number;
+}
+
+export interface BoardViewOptions {
+  /** The Look bar view: one 2D canvas drawn by `drawBoard` (wooden frame, lozenge counters) instead of the plain SVG. Off by default. */
+  readonly look?: boolean;
+  /** Gets the 2D context of the look canvas. Default: `canvas.getContext('2d')`. Tests pass a fake. Called when the canvas is first sized. */
+  readonly getContext?: (canvas: HTMLCanvasElement) => Draw2D | null;
+  /** The colours of the look view. Default: read from the page's custom properties. */
+  readonly colors?: LookColors;
 }
 
 /** The text label of a column a mistake names. Shown in the labels and said in the accessible name. */
@@ -37,6 +52,10 @@ export interface BoardView {
   /** The square box the touch surface is placed in, over the drawing, so touch points and the drawing share one coordinate system. */
   readonly stack: HTMLElement;
   update(input: BoardInput): void;
+  /** Look view only: sizes the canvas to `w` by `h` CSS px at `dpr` device pixels per px (capped at `LOOK_DPR_MAX`) and draws again. No effect on the plain view. */
+  resize(w: number, h: number, dpr?: number): void;
+  /** The canvas of the look view, or null on the plain view. */
+  readonly canvas: HTMLCanvasElement | null;
   /** Draws counters at these positions instead of their own (a move being shown), or at their own when null. */
   drawFrames(frames: readonly CounterPos[] | null): void;
   setCaption(text: string): void;
@@ -53,17 +72,44 @@ export function boardName(board: BoardState, liveText: string, mistakeColumn: nu
 const RAIL_TOP = 0.02;
 const RAIL_BOTTOM = 0.98;
 
-export function renderBoard(doc: Document): BoardView {
+export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardView {
   const root = h(doc, 'figure', 'bones-board');
   const stack = h(doc, 'div', 'bones-board-stack');
   const svg = svgEl(doc, 'svg', { viewBox: '0 0 1 1', class: 'bones-board-svg', role: 'img' });
-  stack.append(svg);
+  const canvas = opts.look === true ? doc.createElement('canvas') : null;
+  if (canvas) {
+    canvas.className = 'bones-board-canvas';
+    canvas.setAttribute('role', 'img');
+    stack.classList.add('bones-board-stack--look');
+    stack.append(canvas);
+  } else stack.append(svg);
   const labels = h(doc, 'ul', 'bones-board-labels');
   labels.setAttribute('aria-hidden', 'true'); // the same words are in the accessible name of the drawing
   const caption = h(doc, 'figcaption', 'bones-board-caption');
   root.append(stack, labels, caption);
   let current: BoardInput | null = null;
   let frames: readonly CounterPos[] | null = null;
+  let size: { w: number; h: number; k: number } | null = null;
+  let ctx: Draw2D | null = null;
+  let ctxTried = false;
+
+  const paintLook = (input: BoardInput, mistake: number | null): void => {
+    if (!canvas || size === null || size.w <= 0 || size.h <= 0) return;
+    if (!ctxTried) {
+      ctxTried = true;
+      ctx = opts.getContext ? opts.getContext(canvas) : (canvas.getContext('2d') as Draw2D | null);
+    }
+    if (ctx === null) return; // no 2D context: nothing is drawn, the accessible name and the text labels still say everything
+    const view = doc.defaultView;
+    const colors = opts.colors ?? (view?.getComputedStyle ? readLookColors(view.getComputedStyle(doc.documentElement)) : DEFAULT_LOOK_COLORS);
+    ctx.setTransform(size.k, 0, 0, size.k, 0, 0);
+    paintBoard(ctx, { x: 0, y: 0, w: size.w, h: size.h }, input.board, {
+      mode: input.mode, colors, mistakeColumn: mistake, mistakeLabel: BOARD_MISTAKE_FLAG,
+      ...(input.celebrate !== undefined ? { celebrate: input.celebrate } : {}),
+      ...(input.shakeColumn !== undefined ? { shakeColumn: input.shakeColumn } : {}),
+      ...(input.shakeDx !== undefined ? { shakeDx: input.shakeDx } : {}),
+    });
+  };
 
   const draw = (): void => {
     if (current === null) return;
@@ -72,50 +118,53 @@ export function renderBoard(doc: Document): BoardView {
     const style = modeStyle(mode);
     root.className = `bones-board bones-board--${mode}`;
     root.dataset['mode'] = mode;
-    svg.setAttribute('aria-label', boardName(board, liveText, mistake));
+    (canvas ?? svg).setAttribute('aria-label', boardName(board, liveText, mistake));
     svg.replaceChildren();
     labels.replaceChildren();
+    if (canvas) paintLook(current, mistake);
     if (!style.drawn) return;
     const n = board.columns.length;
     const w = columnWidth(n);
-    const shapes = svgEl(doc, 'g', { class: 'bones-board-shapes' });
-    svg.append(shapes);
-    board.columns.forEach((_col, c) => {
-      const x = columnCenterX(n, c);
-      const off = c >= board.inUse;
-      const g = svgEl(doc, 'g', { class: `bones-board-column${off ? ' bones-board-column--off' : ''}`, 'data-column': String(c) });
-      g.append(svgEl(doc, 'line', { class: 'bones-board-rail', x1: String(x), x2: String(x), y1: String(RAIL_TOP), y2: String(RAIL_BOTTOM) }));
-      shapes.append(g);
-    });
-    shapes.append(svgEl(doc, 'line', { class: 'bones-board-beam', x1: '0', x2: '1', y1: String(BOARD_BEAM_Y), y2: String(BOARD_BEAM_Y) }));
-    const placed = frames ?? counterPositions(board.columns);
-    const stateOf = counterPositions(board.columns);
-    for (const [i, p] of placed.entries()) {
-      const own = stateOf[i] as CounterPos;
-      const colIn = own.column < board.inUse;
-      const rect = svgEl(doc, 'rect', {
-        class: `bones-board-counter bones-board-counter--${p.counter}${colIn ? '' : ' bones-board-counter--off'}`,
-        x: String(p.x - (w * COUNTER_WIDTH_SHARE) / 2),
-        y: String(p.y + counterShift(board.columns[own.column] as BoardColumn, own.counter, own.index) - (BOARD_COUNTER_H * COUNTER_HEIGHT_SHARE) / 2),
-        width: String(w * COUNTER_WIDTH_SHARE),
-        height: String(BOARD_COUNTER_H * COUNTER_HEIGHT_SHARE),
-        rx: String(BOARD_COUNTER_H / 3),
-        'data-column': String(p.column),
-        'data-counter': `${p.counter}-${p.index}`,
+    if (!canvas) {
+      const shapes = svgEl(doc, 'g', { class: 'bones-board-shapes' });
+      svg.append(shapes);
+      board.columns.forEach((_col, c) => {
+        const x = columnCenterX(n, c);
+        const off = c >= board.inUse;
+        const g = svgEl(doc, 'g', { class: `bones-board-column${off ? ' bones-board-column--off' : ''}`, 'data-column': String(c) });
+        g.append(svgEl(doc, 'line', { class: 'bones-board-rail', x1: String(x), x2: String(x), y1: String(RAIL_TOP), y2: String(RAIL_BOTTOM) }));
+        shapes.append(g);
       });
-      shapes.append(rect);
-    }
-    // The outlines of the selected and the highlighted column: drawn with different dashes, and also written in the labels below.
-    for (const [which, c] of [['selected', board.selected], ['highlight', board.highlight], ['mistake', mistake]] as const) {
-      if (c === null) continue;
-      const x = columnCenterX(n, c);
-      svg.append(svgEl(doc, 'rect', { class: `bones-board-${which}`, x: String(x - w / 2 + 0.01), y: '0.01', width: String(w - 0.02), height: '0.98', rx: '0.02', 'data-column': String(c) }));
+      shapes.append(svgEl(doc, 'line', { class: 'bones-board-beam', x1: '0', x2: '1', y1: String(BOARD_BEAM_Y), y2: String(BOARD_BEAM_Y) }));
+      const placed = frames ?? counterPositions(board.columns);
+      const stateOf = counterPositions(board.columns);
+      for (const [i, p] of placed.entries()) {
+        const own = stateOf[i] as CounterPos;
+        const colIn = own.column < board.inUse;
+        const rect = svgEl(doc, 'rect', {
+          class: `bones-board-counter bones-board-counter--${p.counter}${colIn ? '' : ' bones-board-counter--off'}`,
+          x: String(p.x - (w * COUNTER_WIDTH_SHARE) / 2),
+          y: String(p.y + counterShift(board.columns[own.column] as BoardColumn, own.counter, own.index) - (BOARD_COUNTER_H * COUNTER_HEIGHT_SHARE) / 2),
+          width: String(w * COUNTER_WIDTH_SHARE),
+          height: String(BOARD_COUNTER_H * COUNTER_HEIGHT_SHARE),
+          rx: String(BOARD_COUNTER_H / 3),
+          'data-column': String(p.column),
+          'data-counter': `${p.counter}-${p.index}`,
+        });
+        shapes.append(rect);
+      }
+      // The outlines of the selected and the highlighted column: drawn with different dashes, and also written in the labels below.
+      for (const [which, c] of [['selected', board.selected], ['highlight', board.highlight], ['mistake', mistake]] as const) {
+        if (c === null) continue;
+        const x = columnCenterX(n, c);
+        svg.append(svgEl(doc, 'rect', { class: `bones-board-${which}`, x: String(x - w / 2 + 0.01), y: '0.01', width: String(w - 0.02), height: '0.98', rx: '0.02', 'data-column': String(c) }));
+      }
     }
     board.columns.forEach((col, c) => {
       const li = h(doc, 'li', 'bones-board-label');
       li.style.order = String(n - 1 - c); // column 0 is the rightmost label
       li.append(h(doc, 'span', 'bones-board-name', col.label));
-      if (style.numbers) li.append(h(doc, 'span', 'bones-board-value', String(col.value)));
+      if (style.numbers && !canvas) li.append(h(doc, 'span', 'bones-board-value', String(col.value)));
       const flags: string[] = [];
       if (c >= board.inUse) flags.push('off');
       if (board.selected === c) flags.push('Selected');
@@ -132,6 +181,17 @@ export function renderBoard(doc: Document): BoardView {
     update(input) {
       current = input;
       frames = null;
+      draw();
+    },
+    canvas,
+    resize(w, h, dpr = 1) {
+      if (!canvas) return;
+      const k = Math.min(LOOK_DPR_MAX, Math.max(1, dpr));
+      size = { w, h, k };
+      canvas.width = Math.max(1, Math.round(w * k));
+      canvas.height = Math.max(1, Math.round(h * k));
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
       draw();
     },
     drawFrames(next) {

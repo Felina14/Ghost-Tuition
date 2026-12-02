@@ -23,7 +23,7 @@ const DEVICES = new RegExp(['get' + 'UserMedia', 'media' + 'Devices', '(?:webkit
 describe('15.8: neutral words and no device code', () => {
   it('finds the files it is meant to scan', () => {
     expect(added.map(rel).sort()).toEqual([
-      'skeleton/board/layout.ts', 'skeleton/board/look.ts', 'skeleton/board/lozenge.ts', 'skeleton/board/mode.ts', 'skeleton/board/move.ts', 'skeleton/board/read.ts', 'skeleton/board/render.ts', 'skeleton/board/shade.ts', 'skeleton/board/slide.ts', 'skeleton/board/types.ts', 'skeleton/board/value.ts',
+      'skeleton/board/draw.ts', 'skeleton/board/layout.ts', 'skeleton/board/look.ts', 'skeleton/board/lozenge.ts', 'skeleton/board/mode.ts', 'skeleton/board/move.ts', 'skeleton/board/read.ts', 'skeleton/board/render.ts', 'skeleton/board/shade.ts', 'skeleton/board/slide.ts', 'skeleton/board/types.ts', 'skeleton/board/value.ts',
       'skeleton/prompt/model.ts', 'skeleton/prompt/read.ts', 'skeleton/prompt/render.ts', 'skeleton/prompt/stage.ts',
       'skeleton/zones/guide.ts', 'skeleton/zones/render.ts',
     ]);

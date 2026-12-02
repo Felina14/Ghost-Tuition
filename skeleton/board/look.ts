@@ -88,3 +88,11 @@ export function lookGeometry(frame: Rect, board: BoardState): LookGeometry {
     counters,
   };
 }
+
+/**
+ * A pixel point on the drawn board (relative to the same origin as `frame`) as a point in board units, which `counterAt` reads:
+ * x is the share of the inner width, y the share of the inner height. The touch model and the drawing stay one coordinate system.
+ */
+export function pointToBoard(g: LookGeometry, x: number, y: number): { readonly x: number; readonly y: number } {
+  return { x: g.inner.w > 0 ? (x - g.inner.x) / g.inner.w : 0, y: g.inner.h > 0 ? (y - g.inner.y) / g.inner.h : 0 };
+}

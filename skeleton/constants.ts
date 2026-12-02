@@ -661,3 +661,9 @@ export const LOOK_HOME_GHOSTS = AMBIENT_HUB_GHOSTS;
 export const LOOK_PHONE_W_PX = 360;
 /** Height in px of the phone viewport the look tests use. A common small phone. */
 export const LOOK_PHONE_H_PX = 640;
+/** Most device pixels per CSS pixel the board canvas uses. Two is sharp on a phone and keeps a 768 by 504 board cheap enough for 20 fps. */
+export const LOOK_DPR_MAX = 2;
+/** How strongly a column that is not in use is drawn (0 to 1). Dim, but still seen, so the learner can tell it is off (the label also says "off"). */
+export const LOOK_OFF_ALPHA = 0.4;
+/** Smallest height in px of a touch target on the board. 44 px is the accessibility minimum; the drawn counter is 40 px, so the target is a little taller. */
+export const LOOK_HIT_MIN_PX = 44;
