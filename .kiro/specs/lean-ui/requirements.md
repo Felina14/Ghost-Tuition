@@ -38,6 +38,8 @@ Terms from skeleton-core, skeleton-extensions and immersive-ui keep their meanin
 7. THE Hub SHALL draw a simple night scene of a moon, hills and a little fog, in inline SVG from the Tokens, behind the content. Text SHALL sit on a `--bg-panel` surface.
 8. THE Hub SHALL NOT show app UI, camera controls or load errors.
 9. WHEN the Hub is built, THE Skeleton SHALL show Doors for Visible_Apps only, so adding a third Visible_App adds a Door with no code change.
+10. THE hero sub-line SHALL name only the Visible_Apps, as "Abacus and Photo Run, taught by Bones, for anyone your hands can learn." (supplied by the host, not by `/skeleton`), and SHALL NOT mention sign, writing or Braille.
+11. THE Hub SHALL NOT show the title, id, icon or description of any hidden App anywhere on the page (hero, Doors, status line, footer or scene), so the Hub and the hidden Apps' names never meet.
 
 ### Requirement 2: One route per screen, back works
 
@@ -67,6 +69,9 @@ Terms from skeleton-core, skeleton-extensions and immersive-ui keep their meanin
 8. WHEN the Tools_Tray opens, THE Skeleton SHALL show it as an overlay panel that does not move or resize the Work_Area, and Esc SHALL close it and return focus to its toggle.
 9. THE layout rules SHALL be one pure function in `/skeleton` that returns the Work_Rect and teacher placement from the viewport size, so they are unit-testable without a browser.
 10. Nothing on the Screen SHALL overflow horizontally at 320px width.
+11. THE Skeleton SHALL show a control for an input only when the active App declares that input in its manifest `inputs`: the pen control, Done and Clear for `air` or `touch` strokes, the typed-answer field and Submit for `typed` answers, and the language selector and hold-to-talk control for `voice`. An App that declares none of them SHALL show none of them. A control that does apply SHALL be in the Tools_Tray unless it is the one Primary_Action.
+12. WHILE the viewport is 1280x720 or larger, THE Skeleton SHALL show the Work_Area, the result feedback of the current attempt (for example "Correct!"), Bones's speech bubble and the control that asks Bones a question, all inside the viewport without scrolling, with the feedback, bubble and ask control beside the Work_Area. Under 900px wide they SHALL be directly below the Work_Area.
+13. THE counter board SHALL leave a clear gap of `BOARD_BEAM_GAP` (a named constant in the board layout, with a comment on how its value was chosen) between the beam and the nearest bead of the upper and of the lower section, so that no bead rectangle overlaps the beam or another bead in any board state.
 
 ### Requirement 4: Corner camera in Air mode
 
@@ -142,6 +147,10 @@ Terms from skeleton-core, skeleton-extensions and immersive-ui keep their meanin
 5. THE ghost test SHALL check, with fast-check over random viewports and Work_Rects, that no Ghost_Sprite rectangle (with its bob amplitude) overlaps the Work_Rect or another keep-out rectangle, and that the sprite count is 2 to 4 or fewer when no space is free.
 6. THE manifest test SHALL check that every real `apps/*/lesson.json` still loads through `discoverRegistry` and that `apps/sign/lesson.json` sets `hidden: true`.
 7. THE full existing test suite and `tsc --noEmit` SHALL pass.
+8. THE controls test SHALL check that the abacus screen shows no pen, Done, typed-answer, Submit, language or hold-to-talk control outside the Tools_Tray, and that an App that declares each input does show its control (in the tray).
+9. THE layout test SHALL check, with the pure layout function, that at 1280x720 the feedback, bubble and ask-control rectangles lie inside the viewport and beside the Work_Rect, and that under 900px they lie below it and inside the viewport.
+10. THE board geometry test SHALL check, for every one of the 0 to 999 states on a three-rod board (exhaustively, and with an independent reference for the bead positions), that no bead rectangle overlaps the beam or another bead and that the gap to the beam is at least `BOARD_BEAM_GAP`.
+11. THE hero test SHALL check that the hero sub-line equals the two-app sentence, that no hidden App's title or id appears anywhere in the Hub's text or attributes, and that the check is derived from the real manifests, so a newly hidden App is covered without editing the test.
 
 ### Requirement 10: Plan size
 
@@ -163,3 +172,4 @@ Terms from skeleton-core, skeleton-extensions and immersive-ui keep their meanin
 8. **Fewer sprites, not overlap.** When no free band fits, sprites are dropped rather than overlapping the Work_Area, so the count can go below 2 on tiny viewports.
 9. **Plan size.** `tasks.md` and `design.md` are written in the next step, not in this one. The 12-task limit is a requirement here so it is binding then.
 10. **Bones Sign README.** A one-line "experimental, hidden" note at the top; no other README change.
+11. **Findings of the first browser test (2 Dec, 18:05).** Four issues from Felina's test of Phantom Abacus are added as Req 1.10, 1.11, 3.11 to 3.13 and Req 9.8 to 9.11, with matching sub-tasks in tasks 8 and 9. Req 3.11 shows an input's control only if the manifest declares that input, because the Skeleton must not name an App. The hero sentence is host copy (`brand.ts`), because `/skeleton` may not name Apps.

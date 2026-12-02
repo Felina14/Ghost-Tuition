@@ -266,6 +266,15 @@ Each property is one test or one test file. fast-check is used where the input s
 | P17 | **Hub and Intro copy.** The Bones Sign README keeps "practice companion, not a replacement for Deaf teachers". The styleguide renders the four new sections without a camera, voice or network and has no App names. | `shell/styleguide.test.ts`, `tests/final-checks.test.ts` | 1.5, 8.1, 8.2 |
 | P18 | **Nothing existing breaks.** The full existing suite and `tsc --noEmit` pass. The only edits to existing tests are the Hub-door expectations and the footer wording (see Decision 4). | whole suite | 6.5, 9.7 |
 
+### Findings of the first browser test (2 Dec)
+
+Four additions, all inside the pieces above. They add no new module except one constant.
+
+1. **Controls follow the declared inputs.** The lesson screen builds the pen, Done, typed-answer, Submit, language and hold-to-talk controls only for the inputs in the manifest `inputs` (`air` or `touch`, `typed`, `voice`). The existing builders stay; the screen simply does not call them for an undeclared input. Controls that do apply go into the tray (`ToolsTray.add`), except the one Primary_Action. `/skeleton` still names no App.
+2. **Feedback beside the board.** The result feedback, the speech bubble and the "ask Bones" control live in the teacher column on wide screens and directly under the work on a phone. `leanLayout` gets one more output, `feedback`, a rectangle inside the bubble slot (the top of the bubble holds the feedback line and the bottom holds the ask control), so the test can check the three are inside the viewport and clear of the work. The wide bubble keeps at least `LEAN_BUBBLE_MIN_PX`; at 1280x720 there is room (bubble 384 px high without the camera, 210 px with it).
+3. **Bead gap.** `BOARD_BEAM_GAP` is a new constant in the board layout. The upper section's bead sits at least that far above the beam and the lower section's beads at least that far below it, in every state, so beads never touch at the beam. The board render and hit-testing read the same layout numbers, so the gap does not move any hit area wrongly. Starting value: one third of a bead height, so the beam reads clearly at the smallest board size.
+4. **Hub copy.** `brand.ts` (host copy, outside `/skeleton`) changes `HOME_SUBLINE` to "Abacus and Photo Run, taught by Bones, for anyone your hands can learn." The Hub test scans the Hub's text and attributes for every hidden App's title and id, taken from the real manifests.
+
 ## Error handling
 
 - **Unknown or reserved route:** the Hub with `UNKNOWN_ROUTE_MESSAGE`. No exception.
@@ -309,3 +318,7 @@ Each property is one test or one test file. fast-check is used where the input s
 12. **Photo Run needs no manifest edit.** It already has `order: 2` and no `hidden`, so it is the second door, and its route is `run`.
 13. **Sizes are guesses to confirm.** The 56, 72, 136 and 0.3 / 0.4 fractions are chosen to pass the two canonical viewports with room to spare, and may move after a look in a real browser **(needs human)**.
 14. **Task plan (next step).** About 10 small tasks: constants and rect; `leanLayout` with tests; motion store; sprites and keep-out with tests; ambient layer; scene, frame and tray components with CSS; Hub and footer; router wiring; lesson mount into slots; styleguide, Bones Sign README line and the final check. This keeps the plan within 12 top-level tasks (Req 10.1).
+15. **Controls by declared input (task 8).** The Skeleton hides a control whose input the App does not declare, instead of adding an App flag. The tray holds the ones that apply.
+16. **`BOARD_BEAM_GAP` start value (task 8).** One third of a bead height, a guess to confirm by eye in a real browser **(needs human)**.
+17. **Hub sentence is host copy (task 9).** It sits in `brand.ts` with the other product copy, so `/skeleton` still names no App.
+

@@ -110,10 +110,22 @@
   - [ ] 8.2 Write the screen test in jsdom (P10)
     - With the existing fake avatar, tracker and session doubles: one `.bones-lean` per route screen; exactly one primary button at a time; every control other than the primary is inside the tray; with the air switch off there is no camera element and no camera started; with it on the preview is in the camera slot; the tray toggle is last in tab order before the camera slot; shortcuts work with the tray closed.
     - _Requirements: 3.7, 4.1, 4.2, 7.1_
-  - [ ] 8.3 Check both screens in a real browser at 1280x720 and 390x844 **(needs human)**
-    - Open `#/abacus` and `#/run`: no page scroll, the board or runner fully visible, Bones and bubble beside (wide) or below (phone), one primary button, the tray opening without moving the work, the Corner_Camera small with a real camera in Air mode, mirrored with the learner's right hand on the right, ghosts never over the work, Motion toggle and OS reduced motion both stopping all drift. Read the bubble text at the real size. Note any size in `design.md` Decision 13 that needs tuning.
-    - _Requirements: 3.1 to 3.5, 4.2 to 4.4, 5.4 to 5.6_
-  - [ ] 8.4 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [ ] 8.3 Show only the controls the App's declared inputs need (browser-test finding 1)
+    - In `skeleton/shell/lessonScreen.ts` build the pen ("Pen up, hold P to write"), Done, Clear, typed-answer field with Submit, and language selector with hold-to-talk only for the inputs in the manifest `inputs` (`air` or `touch`, `typed`, `voice`). An App that declares none of them shows none. Any of them that does apply goes in the tray (`ToolsTray.add`), never under the work area, unless it is the one Primary_Action. No App name, id or flag in `/skeleton`. Do not change the input slots, the checkers or the interpreters.
+    - Test (jsdom, P10): mount the abacus manifest and check there is no pen, Done, typed-answer, Submit, language or hold-to-talk control anywhere outside the tray, and none at all if the manifest declares none; mount sample manifests that declare `air`, `typed` and `voice` and check each control is present, inside the tray, with its keyboard shortcut still working with the tray closed.
+    - _Requirements: 3.7, 3.11, 6.2, 6.3, 9.8_
+  - [ ] 8.4 Keep the feedback, the bubble and "Ask Bones" in view (browser-test finding 2)
+    - Add a `feedback` rectangle to `leanLayout` (inside the bubble slot, with the ask control below the bubble text) and mount "Correct!" and the other result feedback, the speech bubble and the ask control there: beside the Work_Area from 900px, directly under it below 900px. Nothing of the three may fall below the fold at 1280x720.
+    - Test (pure, fast-check): at 1280x720 and 390x844 (air off and on) the feedback, bubble and ask-control rectangles are inside the viewport and do not intersect the work; beside the work from 900px up and below it under 900px; the bubble keeps at least `LEAN_BUBBLE_MIN_PX` on the wide canonical viewport. Extend the property test over 320x480 to 1920x1080.
+    - _Requirements: 3.3 to 3.5, 3.12, 9.9_
+  - [ ] 8.5 Leave a gap between the beads and the beam (browser-test finding 3)
+    - Add `BOARD_BEAM_GAP` to `skeleton/board/layout.ts` with a comment on how the value was chosen (start: one third of a bead height). Place the upper bead at least that far above the beam and the lower beads at least that far below it in every state. The renderer and the hit-testing read the same layout numbers. Do not change the abacus state, the move rules or the checker.
+    - Test (`skeleton/board/layout.test.ts`): for every state 0 to 999 on a three-rod board (exhaustive, with an independent reference computing bead rectangles from the state), no bead rectangle overlaps the beam or another bead, and the gap to the beam is at least `BOARD_BEAM_GAP`. The existing board tests stay green.
+    - _Requirements: 3.13, 9.10_
+  - [ ] 8.6 Check both screens in a real browser at 1280x720 and 390x844 **(needs human)**
+    - Open `#/abacus` and `#/run`: no page scroll, the board or runner fully visible, Bones and bubble beside (wide) or below (phone), one primary button, the tray opening without moving the work, the Corner_Camera small with a real camera in Air mode, mirrored with the learner's right hand on the right, ghosts never over the work, Motion toggle and OS reduced motion both stopping all drift. Read the bubble text at the real size. Check that the abacus shows no pen, Done, typed-answer or voice controls outside the tray, that "Correct!", Bones's bubble and "Ask Bones a sum" are visible beside the board at 1280x720 with no scrolling, and that the beads leave a clear gap at the beam in a few states (also in Decision 16). Note any size in `design.md` Decision 13 that needs tuning.
+    - _Requirements: 3.1 to 3.5, 3.11 to 3.13, 4.2 to 4.4, 5.4 to 5.6_
+  - [ ] 8.7 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 9. Styleguide, content and docs
   - [ ] 9.1 Add the new sections to `skeleton/shell/styleguide.ts`
@@ -126,6 +138,10 @@
   - [ ] 9.3 Update the root README
     - One short section: Ghost Tuition is Phantom Abacus and Photo Run; the Hub shows two Apps; the other three are experimental and reachable by direct route for development; the lean one-screen layout, the Corner_Camera in Air mode, the ghosts and the Motion toggle. Keep the practice-companion statement (`tests/final-checks.test.ts` reads it).
     - _Requirements: 1.3, 1.6, 5.6_
+  - [ ] 9.4 Hub hero names only the two Apps (browser-test finding 4)
+    - In `brand.ts` (host copy, outside `/skeleton`) set `HOME_SUBLINE` to "Abacus and Photo Run, taught by Bones, for anyone your hands can learn." Check `index.html`, the README and the Hub for any other line that names sign, writing or Braille next to the hero, and fix only those.
+    - Test (jsdom, in `skeleton/shell/leanHub.test.ts` and a host test for `brand.ts`): the hero sub-line equals the sentence; the Hub's text and attributes contain no title or id of any App whose manifest sets `hidden: true`, with the list read from the real manifests through `discoverRegistry`; and no door, icon or status line for such an App.
+    - _Requirements: 1.10, 1.11, 9.11_
 
 - [ ] 10. Final checks
   - [ ] 10.1 Run `npm test`, `npm run build` and `tsc --noEmit`
