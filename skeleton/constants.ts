@@ -428,6 +428,41 @@ export const TEACHER_NARROW_SIZE_PX = 88;
 /** Smallest font size of the coach bubble, in px (Req 5.8). */
 export const BUBBLE_MIN_FONT_PX = 20;
 
+// Lean screen (lean-ui spec).
+
+/** Height in px of the top bar on a lean screen. 44 px hit area (accessibility.md) plus 6 px above and below. */
+export const LEAN_BAR_PX = 56;
+/** Height in px of the bottom row that holds the one primary action. The primary button is 56 px tall (theme.md) plus 8 px above and below; it is also the tallest the phone corner camera can be. */
+export const LEAN_ACTION_ROW_PX = 72;
+/** Gap in px between lean screen slots. Equals the `--bones-space-3` token (16 px); a test keeps the two in step. */
+export const LEAN_PAD_PX = 16;
+/** Phone: height in px of the row that holds Bones and his bubble. A 20 px bubble font gives about four lines (about 100 px) plus padding. */
+export const LEAN_TEACHER_ROW_PX = 136;
+/** Smallest side in px of the work area at 320x480, the smallest viewport the layout tests cover. A board or runner smaller than this is not usable. */
+export const LEAN_WORK_MIN_PX = 160;
+/** Smallest bubble height in px on a wide screen at the two canonical viewports: three lines of 20 px text. */
+export const LEAN_BUBBLE_MIN_PX = 96;
+/** Largest share of the viewport width and of its height the corner camera may take. One quarter keeps the preview small enough that the work stays the centre (Req 4.2). */
+export const LEAN_CAMERA_MAX_FRACTION = 0.25;
+/** Width over height of the corner camera window. 4:3 is the picture most webcams give; CSS `object-fit: cover` crops the rest. */
+export const LEAN_CAMERA_ASPECT = 4 / 3;
+/** Wide screens: the camera takes at most this share of the teacher column height, so the bubble keeps room. */
+export const LEAN_WIDE_CAMERA_COLUMN_FRACTION = 0.3;
+/** Wide screens: Bones takes at most this share of the column height left after the camera, so the bubble gets the rest. */
+export const LEAN_WIDE_TEACHER_FRACTION = 0.4;
+/** Largest Bones square in px on a wide screen. A bigger Bones adds nothing and costs bubble space. */
+export const LEAN_TEACHER_MAX_PX = 160;
+/** Phone: side in px of Bones. Reuses the existing corner size, which is known not to cover the work at 320 px wide. */
+export const LEAN_PHONE_TEACHER_PX = TEACHER_NARROW_SIZE_PX;
+/** Vertical bob amplitude in px of a drifting ghost. The keep-out check adds it to the sprite rectangle, so the drawn ghost is always inside what was checked. */
+export const AMBIENT_BOB_PX = 6;
+/** Most ghosts on one lean screen (Req 5.8). Lower than `AMBIENT_MAX_SPRITES`, which also budgets a bat that the lean screens do not use. */
+export const AMBIENT_GHOST_MAX = 4;
+/** Ghost side in px. The smallest allowed sprite, so a ghost plus its bob (52 px) fits the 56 px top bar strip. */
+export const AMBIENT_GHOST_SIZE_PX = AMBIENT_SPRITE_MIN_PX;
+/** `localStorage` key of the Motion on/off choice, `on` or `off`. One non-sensitive preference. */
+export const LEAN_MOTION_STORAGE_KEY = 'bones.motion';
+
 // Reward and feedback.
 
 /** Longest a Reward animation runs, in ms (Req 7.1). Two seconds is a celebration, not an interruption. */

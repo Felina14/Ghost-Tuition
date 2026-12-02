@@ -15,16 +15,16 @@
 
 ## Tasks
 
-- [ ] 1. Constants and rectangle helpers
-  - [ ] 1.1 Add the lean-ui constants to `skeleton/constants.ts`
+- [x] 1. Constants and rectangle helpers
+  - [x] 1.1 Add the lean-ui constants to `skeleton/constants.ts`
     - `LEAN_BAR_PX`, `LEAN_ACTION_ROW_PX`, `LEAN_PAD_PX`, `LEAN_TEACHER_ROW_PX`, `LEAN_WORK_MIN_PX`, `LEAN_BUBBLE_MIN_PX`, `LEAN_CAMERA_MAX_FRACTION`, `LEAN_CAMERA_ASPECT`, `LEAN_WIDE_CAMERA_COLUMN_FRACTION`, `LEAN_WIDE_TEACHER_FRACTION`, `LEAN_TEACHER_MAX_PX`, `LEAN_PHONE_TEACHER_PX`, `AMBIENT_BOB_PX`, `AMBIENT_GHOST_MAX`, `AMBIENT_GHOST_SIZE_PX`, `LEAN_MOTION_STORAGE_KEY`, each with a rationale comment. Do not export any from `skeleton/index.ts`.
     - Extend the constants test: `AMBIENT_GHOST_MAX` is 4 and at least `AMBIENT_HUB_GHOSTS`, `LEAN_CAMERA_MAX_FRACTION <= 0.25`, `LEAN_PAD_PX` equals the `--bones-space-3` token value (read from `tokens.css`), `AMBIENT_GHOST_SIZE_PX + 2 * AMBIENT_BOB_PX <= LEAN_BAR_PX`, `LEAN_ACTION_ROW_PX >= 56`, and the existing `AMBIENT_*` checks still hold.
     - _Requirements: 3.6, 4.2, 5.1, 5.8, 6.1_
-  - [ ] 1.2 Add `skeleton/stage/rect.ts`
+  - [x] 1.2 Add `skeleton/stage/rect.ts`
     - `Rect`, `intersects` (open intervals: touching edges do not intersect), `grow`, `contains`.
     - Property test (fast-check): `intersects` is symmetric; a rect never intersects a rect entirely to its right; `grow(r, 0)` equals `r`; `contains(grow(r, k), r)` for `k >= 0`; checked against a separately written reference in the test.
     - _Requirements: 3.9, 5.3, 9.3_
-  - [ ] 1.3 Checkpoint: run the full test suite and `tsc --noEmit`.
+  - [x] 1.3 Checkpoint: run the full test suite and `tsc --noEmit`.
 
 - [ ] 2. Pure logic: `leanLayout`
   - [ ] 2.1 Write `skeleton/stage/leanLayout.ts`
