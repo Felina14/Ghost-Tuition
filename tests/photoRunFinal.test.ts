@@ -42,8 +42,8 @@ describe('photo-run final checks (task 9.2)', () => {
   it('no Photo Run test uses a camera, microphone, socket, network or AWS client', () => {
     expect(photoRunTests.length).toBeGreaterThan(20);
     const ownFile = 'tests/photoRunFinal.test.ts';
-    // These name the forbidden uses as data (patterns a scan must catch), not as calls.
-    const asData = new Set([ownFile, 'tests/photoRunBoundary.test.ts', 'skeleton/stillImage/pick.test.ts']);
+    // These name the forbidden uses as data (patterns a scan must catch, or stand-ins that throw if the code under test ever calls them), not as calls.
+    const asData = new Set([ownFile, 'tests/photoRunBoundary.test.ts', 'skeleton/stillImage/pick.test.ts', 'apps/run/tests/flowScreen.test.ts']);
     for (const f of photoRunTests.filter((p) => !asData.has(p))) {
       const code = read(f);
       expect(code, f).not.toMatch(/getUserMedia\(|new WebSocket\(|\bfetch\(|XMLHttpRequest|@aws-sdk|new AudioContext\(/);

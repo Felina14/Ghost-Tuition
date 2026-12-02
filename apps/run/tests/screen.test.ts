@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import type { StickerResult, TapPoint } from '../../../skeleton/index';
-import { mountSetup, PRIVACY_TEXT, REASON_TEXT, stickerNote } from '../setup/screen';
+import { mountSetup, OWN_PHOTO_TITLE, PRIVACY_TEXT, REASON_TEXT, stickerNote } from '../setup/screen';
 import type { SetupResult } from '../setup/screen';
 import type { SampleScene } from '../scenes/index';
 import { SAMPLE_SCENES } from '../scenes/index';
@@ -150,10 +150,16 @@ describe('sample scenes on the choose step (Req 2.5, 2.6)', () => {
     return { root, calls, completed, screen, loaded, release: () => undefined, pending: () => 0 };
   };
 
-  it('offers the three scenes first and "Use my photo" second, each scene a real button with a description', () => {
+  it('offers the three scenes and a fourth card "Use your own photo" beside them, each scene a real button with a description', () => {
     const r = sceneRig();
     const headings = [...r.root.querySelectorAll('.choose h2')].map((h) => h.textContent);
-    expect(headings).toEqual(['Pick a scene', 'Use my photo']);
+    expect(headings).toEqual(['Pick a scene or use your own photo']);
+    const cards = [...r.root.querySelectorAll('.scenes > li')];
+    expect(cards).toHaveLength(4);
+    expect(cards[3]?.className).toBe('own-photo');
+    expect(cards[3]?.querySelector('.own-title')?.textContent).toBe(OWN_PHOTO_TITLE);
+    expect(cards[3]?.getAttribute('aria-labelledby')).toBe('run-setup-own-title');
+    expect(cards[3]?.textContent).toContain(PRIVACY_TEXT);
     const all = [...r.root.querySelectorAll('.choose button')];
     expect(all.slice(0, 3).map((b) => b.querySelector('span')?.textContent)).toEqual(SAMPLE_SCENES.map((s) => s.title));
     expect(all.slice(3).map((b) => b.textContent)).toEqual(['Take a photo', 'Upload a photo']);

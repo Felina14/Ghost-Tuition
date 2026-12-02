@@ -148,17 +148,17 @@
   - [ ] 7.4 Check "Tap again" with a real photo on keyboard and touch **(needs human)**
     - _Requirements: 11.4_
 
-- [ ] 8. One flow inside `#/run`
-  - [ ] 8.1 Write `play/flow.ts`: the pure step machine and its tests (T33)
+- [x] 8. One flow inside `#/run`
+  - [x] 8.1 Write `play/flow.ts`: the pure step machine and its tests (T33)
     - Steps `choose`, `tap`, `ready`, `demo`, `overlay`, `running`, `done`; transitions as in the design. Tests: choose, three taps, ready, Play, demo, overlay, running; Play unavailable before three stickers; a sample scene reaches `ready` without taps; "Tap again" returns to the right step; the run starts from the chosen photo and stickers (fake image, fake cutter).
     - _Requirements: 12.2, 12.3, 12.4, 12.5, 12.9_
-  - [ ] 8.2 Build the choose step in `setup/screen.ts` and `play/work.ts`
+  - [x] 8.2 Build the choose step in `setup/screen.ts` and `play/work.ts`
     - Three scene cards and a "Use your own photo" card of the same weight, keyboard operable, with the privacy sentence. At most one primary button on the screen. Test T34 (the cards exist and are focusable; the flow does not import `devPage`).
     - _Requirements: 12.1, 12.6, 12.7, 12.8_
-  - [ ] 8.3 Build the ready step: one primary "Play" button
+  - [x] 8.3 Build the ready step: one primary "Play" button
     - Disabled with a visible reason until three stickers exist. A missing camera never blocks it. Play starts Bones's demo on the same canvas, then the pre-run overlay, then the run on the first key or tap. Remove the old "Show me" and "Start the run" buttons from the Photo Run path; the dev page keeps `mountSetup` and `mountRun` unchanged.
     - _Requirements: 12.3, 12.5, 12.6_
-  - [ ] 8.4 Keep the photo and stickers in memory only
+  - [x] 8.4 Keep the photo and stickers in memory only
     - Nothing is uploaded or stored; bitmaps are closed when the screen is left. Add a test that no network or storage call is made in the flow (fake `fetch`, `localStorage` and `indexedDB` that throw).
     - _Requirements: 12.7_
   - [ ] 8.5 Play the whole flow with a real photo on a laptop and a phone **(needs human)**

@@ -24,6 +24,19 @@ export interface SetupDeps {
   readonly loadScene?: (scene: SampleScene) => Promise<ImageBitmap>;
   /** Called when the third sticker is ready, and again each time "Tap again" replaces a sticker while all three exist. */
   readonly onComplete?: (result: SetupResult) => void;
+  /** Called when a picture (own photo or scene) has been chosen and the tap step begins. */
+  readonly onPicture?: () => void;
+  /**
+   * Called whenever the tray changes: how many stickers exist, and whether a cut or a "Tap again" is still waiting. The flow uses it to
+   * enable its Play button only when all three are ready and nothing is pending.
+   */
+  readonly onProgress?: (progress: SetupProgress) => void;
+}
+
+export interface SetupProgress {
+  readonly stickers: number;
+  /** True while a cut runs or a "Tap again" waits for its tap. */
+  readonly waiting: boolean;
 }
 
 export interface SetupScreen {
@@ -36,6 +49,8 @@ export interface SetupScreen {
 
 export const PRIVACY_TEXT = 'Your photo stays on this device. It is never uploaded.';
 export const CHOOSE_TEXT = 'Pick a scene to play right away, or use your own photo and tap a hero, a monster and a treasure in it.';
+/** The title of the own-photo card, beside the three scene cards (photo-run-polish Req 12.1). */
+export const OWN_PHOTO_TITLE = 'Use your own photo';
 
 /** Why a rounded crop was used, in words, for every fallback reason. Exported so a test can check each one. */
 export const REASON_TEXT: Readonly<Record<FallbackReason, string>> = {
@@ -87,7 +102,6 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
   section.setAttribute('aria-label', 'Photo Run setup');
   section.append(el(doc, 'style', undefined, SETUP_STYLE));
   section.append(el(doc, 'h1', undefined, 'Choose your picture'));
-  section.append(el(doc, 'p', 'privacy', PRIVACY_TEXT));
 
   const bubble = el(doc, 'p', 'bubble', CHOOSE_TEXT);
   bubble.setAttribute('role', 'status');
@@ -98,9 +112,9 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
   const scenes = deps.scenes ?? SAMPLE_SCENES;
   const loadScene = deps.loadScene ?? ((scene: SampleScene) => bitmapFromMarkup(doc, scene.svg, SCENE_WIDTH, SCENE_HEIGHT));
 
-  // The choose step: sample scenes first, then "Use my photo" (Req 2.6).
+  // The choose step: the three sample scenes, then a fourth card of the same size, "Use your own photo" (Req 2.6, photo-run-polish 12.1).
   const choose = el(doc, 'div', 'choose');
-  const sceneHeading = el(doc, 'h2', undefined, 'Pick a scene');
+  const sceneHeading = el(doc, 'h2', undefined, 'Pick a scene or use your own photo');
   const sceneList = el(doc, 'ul', 'scenes');
   for (const scene of scenes) {
     const li = el(doc, 'li');
@@ -117,7 +131,14 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     li.append(b, d);
     sceneList.append(li);
   }
-  choose.append(sceneHeading, sceneList, el(doc, 'h2', undefined, 'Use my photo'), picker.element);
+  const own = el(doc, 'li', 'own-photo');
+  own.setAttribute('role', 'group');
+  own.setAttribute('aria-labelledby', 'run-setup-own-title');
+  const ownTitle = el(doc, 'span', 'own-title', OWN_PHOTO_TITLE);
+  ownTitle.id = 'run-setup-own-title';
+  own.append(ownTitle, picker.element, el(doc, 'p', 'privacy', PRIVACY_TEXT));
+  sceneList.append(own);
+  choose.append(sceneHeading, sceneList);
   const stageHost = el(doc, 'div');
   const tray = el(doc, 'ul', 'tray');
   tray.setAttribute('aria-label', 'Your stickers');
@@ -164,6 +185,7 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
   };
 
   const refresh = (): void => {
+    deps.onProgress?.({ stickers: stickers.length, waiting: busy || redo !== null });
     undo.disabled = busy || taps.length === 0;
     undoWhy.textContent = busy ? 'Wait for the cut to finish.' : taps.length === 0 ? 'Nothing to undo yet.' : '';
     tray.replaceChildren(
@@ -325,6 +347,7 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
       }
     });
     stageHost.replaceChildren(stage);
+    deps.onPicture?.();
     moveCross(cross);
     srPos.textContent = '';
     say(promptFor(currentRole(taps)));

@@ -29,6 +29,9 @@ export const SETUP_STYLE = `
 .run-setup .scenes li{flex:1 1 200px;max-width:300px}
 .run-setup .scene-button{display:block;width:100%;height:auto;padding:var(--bones-space-2);border-radius:var(--bones-radius-md);background:var(--bones-surface);text-align:center;margin:0}
 .run-setup .scene-button img{display:block;width:100%;height:auto;border-radius:var(--bones-radius-sm);margin-bottom:var(--bones-space-2)}
+.run-setup .own-photo{display:flex;flex-direction:column;gap:var(--bones-space-2);padding:var(--bones-space-3);border:2px solid var(--bones-bone);border-radius:var(--bones-radius-md);background:var(--bones-surface)}
+.run-setup .own-photo .own-title{font-family:var(--bones-font-display,system-ui,sans-serif);font-weight:700;font-size:1.25rem}
+.run-setup .own-photo .still-image-picker button{display:block;width:100%;margin:0 0 var(--bones-space-2)}
 .run-setup .scene-desc{display:block;color:var(--bones-text-muted);font-size:.875rem;margin-top:var(--bones-space-2)}
 .run-setup h2{font-family:var(--bones-font-display,system-ui,sans-serif);font-size:1.25rem;margin:var(--bones-space-3) 0 var(--bones-space-2)}
 .run-setup .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

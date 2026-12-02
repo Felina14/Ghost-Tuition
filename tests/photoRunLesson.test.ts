@@ -6,7 +6,7 @@ import { interpreter as runInterpreter } from '../apps/run/checker';
 import type { RunInterpState } from '../apps/run/checker';
 import { nextRowOfState, safeLane } from '../apps/run/game/spawn';
 import { MAX_STEP_DT } from '../apps/run/game/constants';
-import { mountWork, START_LABEL } from '../apps/run/play/work';
+import { mountWork, PLAY_LABEL, READY_TEXT } from '../apps/run/play/work';
 import { noticeFor, onAppEvent } from '../apps/run/rules';
 import type { GateState } from '../skeleton/gate/gate';
 import { parseManifest } from '../skeleton/manifest/parse';
@@ -19,6 +19,12 @@ import type { LessonManifest } from '../skeleton/types/lesson';
 // Photo Run inside the real lesson screen (photo-run task 7): the manifest, the Interpreter, the rules and the work view, with a fake window, a fake frame
 // scheduler and fake cutting. No camera, no microphone, no network.
 
+/**
+ * Time allowed for a test that plays Bones's demo and a whole run frame by frame through the real lesson screen. Level 1 is slower since
+ * photo-run-polish (a run takes more frames), and one frame paints the full scene, so a run takes 8 to 14 s alone and more when the whole
+ * suite runs in parallel. 60 s keeps that from timing out without hiding a run that never ends (the loops are bounded).
+ */
+const LONG_TEST_MS = 60000;
 const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
 const manifestText = readFileSync(join(process.cwd(), 'apps/run/lesson.json'), 'utf8');
 
@@ -96,13 +102,22 @@ function mountLesson() {
   const itemLine = (): string => container.querySelector('.bones-item-line')?.textContent ?? '';
   const press = (key: string): void => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
-  /** Picks the first scene, lets the three cuts finish and Bones's demo play out. */
+  const live = (): string => container.querySelector('.run-work [aria-atomic="true"]')?.textContent ?? '';
+  const demoLabel = (): HTMLElement => container.querySelector('.run-demo-label') as HTMLElement;
+  /** Picks the first scene, lets the three cuts finish, presses Play and lets Bones's demo play out, up to the start overlay. */
   async function toReady(): Promise<void> {
     (container.querySelector('.scene-button') as HTMLButtonElement).click();
     await settle();
-    for (let i = 0; i < 3000 && by(START_LABEL)?.disabled !== false; i++) frame();
+    by(PLAY_LABEL).click();
+    for (let i = 0; i < 3000 && !demoLabel().hidden; i++) frame();
   }
-  return { container, frame, by, itemLine, press, settle, toReady, last: () => last, events };
+  /** Starts the run as the overlay says, with a tap in the middle of the road (which moves no lane). */
+  function startRun(): void {
+    const canvas = container.querySelector('.playfield canvas') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 250, right: 400, bottom: 250, x: 0, y: 0, toJSON: () => ({}) });
+    (container.querySelector('.playfield') as HTMLElement).dispatchEvent(new MouseEvent('click', { clientX: 200, clientY: 100, bubbles: true }));
+  }
+  return { container, frame, by, itemLine, press, settle, toReady, startRun, live, last: () => last, events };
 }
 
 describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
@@ -123,19 +138,19 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.last().run.seed).toBe(11);
   });
 
-  it('runs Bones\'s demo first, then waits for Start, and the demo never reaches the Interpreter', async () => {
+  it('runs Bones\'s demo after Play, then waits at the start overlay, and the demo never reaches the Interpreter', async () => {
     const t = mountLesson();
     await t.toReady();
-    expect(t.by(START_LABEL).disabled).toBe(false);
+    expect(t.live()).toBe(READY_TEXT);
     expect(t.last().started).toBe(false);
     expect(t.last().run.distance).toBe(0);
     expect(t.last().run.seed).toBe(11);
-  }, 20000); // up to 3000 frames, like the runs below: the default 5 s is too tight when the whole suite runs in parallel
+  }, LONG_TEST_MS); // up to 3000 frames, like the runs below: the default 5 s is too tight when the whole suite runs in parallel
 
   it('a run with no moves ends with no lives: the lesson gives a mistake with its hint, the item stays, and Try again brings the road back', async () => {
     const t = mountLesson();
     await t.toReady();
-    t.by(START_LABEL).click();
+    t.startRun();
     for (let i = 0; i < 4000 && t.last().outcome === null; i++) t.frame(50);
     expect(t.last().outcome).toEqual({ kind: 'failed', reason: 'lives' });
     expect(t.container.textContent).toContain('You ran out of lives');
@@ -145,13 +160,16 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     retry.click();
     expect(t.last().outcome).toBeNull();
     expect(t.last().attempt).toBe(1);
-    expect(t.by(START_LABEL).disabled).toBe(false);
-  }, 20000);
+    // The road comes back at the start overlay, ready for the next run (not the demo again).
+    expect(t.live()).toBe(READY_TEXT);
+    t.frame(50, 5);
+    expect(t.last().started).toBe(false);
+  }, LONG_TEST_MS);
 
   it('a run that always takes the safe lane is clean, the item passes and the lesson moves on to the next run', async () => {
     const t = mountLesson();
     await t.toReady();
-    t.by(START_LABEL).click();
+    t.startRun();
     for (let i = 0; i < 6000 && t.events.length === 0; i++) {
       const row = nextRowOfState(t.last().run);
       const want = row ? safeLane(row) : 0;
@@ -165,12 +183,12 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.itemLine()).toBe('Now practising: Run 2');
     expect(t.last().run.seed).toBe(23);
     expect(t.last().outcome).toBeNull();
-  }, 20000);
+  }, LONG_TEST_MS);
 
   it('the A and D keys work too, and a held key moves one lane only', async () => {
     const t = mountLesson();
     await t.toReady();
-    t.by(START_LABEL).click();
+    t.startRun();
     t.frame(50);
     t.press('d');
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', repeat: true, bubbles: true }));
@@ -181,14 +199,14 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     t.press('a');
     t.frame(50);
     expect(t.last().run.lane).toBe(0);
-  }, 20000); // waits for the demo (up to 3000 frames), see above
+  }, LONG_TEST_MS); // waits for the demo (up to 3000 frames), see above
 
-  it('does not tick the run before Start, so nothing is lost while the player is still looking', async () => {
+  it('does not tick the run before the first key or tap, so nothing is lost while the player is still looking', async () => {
     const t = mountLesson();
     await t.toReady();
     t.frame(50, 20);
     expect(t.last().started).toBe(false);
     expect(t.last().run.distance).toBe(0);
     expect(MAX_STEP_DT).toBeGreaterThan(0);
-  }, 20000); // waits for the demo (up to 3000 frames), see above
+  }, LONG_TEST_MS); // waits for the demo (up to 3000 frames), see above
 });
