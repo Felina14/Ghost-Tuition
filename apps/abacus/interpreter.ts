@@ -71,9 +71,13 @@ function promptOf(kind: string, operands: readonly number[], answer: number, sta
   return `Show ${answer}`;
 }
 
-function onContext(s: AbacusState, c: ContextInput): Step {
-  const target = readTargetObject(c.target);
-  if (target === null || !SUPPORT_LEVELS.includes(c.supportLevel)) return none(s);
+const isSupportLevel = (v: string): v is SupportLevel => (SUPPORT_LEVELS as readonly string[]).includes(v);
+
+/** The lesson context (S4). The Skeleton's `context` input names the support level as a string, so it is checked against the four levels here. */
+function onContext(s: AbacusState, input: ContextInput | Extract<InterpreterInput, { kind: 'context' }>): Step {
+  const target = readTargetObject(input.target);
+  if (target === null || !isSupportLevel(input.supportLevel)) return none(s);
+  const c: ContextInput = { ...input, supportLevel: input.supportLevel };
   const start = stateOf(target.start);
   const prompt = promptOf(target.kind, target.operands, target.answer, target.start, target.tags);
   if (c.reason === 'support') return { state: { ...s, start, rods: target.rods, selected: Math.min(s.selected, target.rods - 1) as RodIndex, support: c.supportLevel, air: initialAir(), prompt, lastT: Math.max(s.lastT, c.t) }, events: [] };
@@ -168,7 +172,7 @@ function onKey(s: AbacusState, key: string, t: number): Step {
 // ---- the Interpreter -----------------------------------------------------------------------------------------------
 
 function step(state: AbacusState, input: InterpreterInput): Step {
-  // `context` is Skeleton addition S4 and is not in InterpreterInput yet; it is recognised by its kind.
+  // `context` is Skeleton addition S4. The Skeleton sends it for a free-practice pass; the App's own ContextInput type is the same shape with a checked support level.
   const any = input as InterpreterInput | ContextInput;
   switch (any.kind) {
     case 'context':

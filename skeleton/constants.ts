@@ -467,6 +467,8 @@ export const ROUTE_ERROR_MESSAGE = 'Something went wrong opening that door.';
 export const AUTHOR_ROUTE_TITLE = 'Make your own lesson';
 /** Title suffix of the styleguide route. */
 export const STYLEGUIDE_ROUTE_TITLE = 'Styleguide';
+/** The plain line shown when an App's free-input `resolve` or its demonstration fails. Friendly and blame-free; the details go to a diagnostic. */
+export const FREE_INPUT_FAILED_TEXT = 'Bones could not read that. Please try again.';
 /** Most entries in an App's `sources` list. A lesson cites a handful of sources; 20 bounds the info sheet line and the parser. */
 export const MAX_SOURCES = 20;
 /** Longest text, in characters, of any one field of a source entry. A long title with an author line is about 150 characters; 300 allows a note without letting a manifest fill the info sheet. */

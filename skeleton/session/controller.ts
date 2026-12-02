@@ -4,6 +4,9 @@ import { DEFAULT_ATTEMPT_WINDOW_MS } from '../constants';
 import { pauseStatus, type GateEffect, type GateState } from '../gate/gate';
 import { createHost, hostStep, type InterpreterHost } from '../interpreter/host';
 import { diagnostic } from '../diagnostic';
+import { FREE_INPUT_FAILED_TEXT } from '../constants';
+import { FREE_IDLE, freeStep, readFreeInputResult, type FreeEffect, type FreeEvent, type FreeState } from '../freePractice/model';
+import type { FreeAskOutcome, FreeInput, FreeInputMessage, FreeInputRequest, FreePracticeView } from '../types/freeInput';
 import type { AttemptObserver } from '../practice/types';
 import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
 import type { DeliveredFrame } from '../tracker/runner';
@@ -87,6 +90,11 @@ export interface SessionDeps {
    * lesson has taken them and returns nothing. An error in one is logged and reaches neither the lesson nor the other observers.
    */
   readonly observer?: AttemptObserver | readonly AttemptObserver[];
+  /**
+   * Optional. The App's free input. Each final Transcript is offered to it first; the free-input field asks it directly. An item it returns is
+   * practised in a free-practice pass on the App's Interpreter, judged by `onAppEvent`, and never reaches the Lesson_Engine or the observers. Needs an Interpreter.
+   */
+  readonly freeInput?: FreeInput;
 }
 
 /** Where the learner is in an Item that has ordered steps. Text and numbers only. */
@@ -119,6 +127,10 @@ export interface SessionView {
   readonly step?: StepView | null;
   /** What the App's Interpreter shows as on or off now (its `indicators`), or null when it shows none. Read only, for the live readout. */
   readonly indicators?: Readonly<Record<string, boolean>> | null;
+  /** The free-practice pass, or null (or absent) when there is none. `currentItem` and `lesson` stay the lesson's own during a pass. */
+  readonly free?: FreePracticeView | null;
+  /** The last message from the free input, for the speech bubble and the live region, or null (or absent). */
+  readonly freeMessage?: FreeInputMessage | null;
 }
 
 export interface SessionController {
@@ -157,6 +169,10 @@ export interface SessionController {
   indicators(): Readonly<Record<string, boolean>> | null;
   /** What the App's Interpreter commits now (its display JSON), or null when the App has no Interpreter or it throws. Read only. */
   committed(): JsonValue | null;
+  /** The learner asked from the free-input field (explicit). Needs no microphone. Returns what happened, for the field's own text. */
+  askFree(text: string): FreeAskOutcome;
+  /** The learner leaves the free-practice pass: the board goes back to the lesson exactly as it was. Does nothing when there is no pass. */
+  leaveFree(): void;
   view(): SessionView;
   subscribe(listener: () => void): () => void;
 }
@@ -184,6 +200,11 @@ export function createSessionController(deps: SessionDeps): SessionController {
   let stepGlow = false; // a success glow for a finished step is on screen; the next stroke clears it
   const stepNoun = manifest.stepNoun ?? DEFAULT_STEP_NOUN;
   let host: InterpreterHost<unknown> | null = deps.interpreter ? deps.interpreter.create() : null; // a new host per session
+  // The free-practice pass. `saved` is the lesson's Interpreter host from before the pass; it is put back, as it was, when the pass ends.
+  let free: FreeState = FREE_IDLE;
+  let saved: InterpreterHost<unknown> | null = null;
+  let freeMessage: FreeInputMessage | null = null;
+  let freeSeq = 0;
   const listeners = new Set<() => void>();
 
   const gate = (): GateState => deps.gateState();
@@ -257,8 +278,110 @@ export function createSessionController(deps: SessionDeps): SessionController {
     const text = noticeText(deps.noticeFor, appId, event, item, stepCtx() ?? undefined);
     if (text !== null) coach.sayPrompt?.(item.id, text, paused(), 'notice');
   }
+
+  // ---- The free-practice pass. Its results go to the stage and the coach only: never to apply(), dispatchResult() or the observers. ----
+  const inPass = (): boolean => free.kind === 'pass';
+  function runFree(event: FreeEvent): boolean {
+    const out = freeStep(free, event);
+    free = out.state;
+    for (const effect of out.effects) applyFreeEffect(effect);
+    return out.consumed;
+  }
+  /** Gives the free item to the Interpreter as the S4 context input, at the most-support level, so the board starts at the item's start. Works while Suspended too. */
+  function deliverContext(item: Item, reason: 'start' | 'retry'): void {
+    if (!host) return;
+    const phase = host.phase;
+    const input: InterpreterInput = { kind: 'context', t: deps.now(), itemId: item.id, target: item.target ?? {}, supportLevel: manifest.supportLevels[0] ?? '', reason };
+    const out = hostStep(phase === 'Suspended' ? { ...host, phase: 'Idle' } : host, input);
+    host = phase === 'Suspended' ? { ...out.host, phase: 'Suspended' } : out.host;
+    handleFreeEvents(out.events);
+  }
+  /** Puts the lesson's Interpreter state back, with no gesture in progress, in the phase the gate is in now. */
+  function restoreHost(): void {
+    if (saved === null || host === null) return;
+    const suspendedNow = host.phase === 'Suspended';
+    // Suspending the saved host drops any gesture it had in progress; resuming it again matches the gate as it is now.
+    const quiet = hostStep(saved, { kind: 'suspend' }).host;
+    host = suspendedNow ? quiet : hostStep(quiet, { kind: 'resume' }).host;
+    saved = null;
+  }
+  function applyFreeEffect(effect: FreeEffect): void {
+    switch (effect.kind) {
+      case 'enter':
+        // The lesson's attempt (collector, Start) is left exactly as it is; only the Interpreter host is swapped, and it is put back on leave.
+        saved = host;
+        deliverContext(effect.item, 'start');
+        return;
+      case 'switch':
+        deliverContext(effect.item, 'start');
+        return;
+      case 'restore':
+        restoreHost();
+        return;
+      case 'message':
+        freeSeq += 1;
+        freeMessage = { text: effect.text, seq: freeSeq };
+        coach.sayPrompt?.(lesson.state.currentItem ?? '', effect.text, paused(), 'notice');
+        return;
+      case 'show-result':
+        avatar.showResult(effect.result);
+        if (effect.text !== null && free.kind === 'pass') coach.sayPrompt?.(free.view.item.id, effect.text, paused(), 'notice');
+        return;
+      case 'clear-result':
+        avatar.clearResult();
+        return;
+    }
+  }
+  /** Events of the free item: the App's notice, then its rule. A throw in either is reported and counts as `uncertain`. Results only while the gate is Active. */
+  function handleFreeEvents(events: readonly AppEvent[]): void {
+    for (const event of events) {
+      if (free.kind !== 'pass') return;
+      const item = free.view.item;
+      let note: string | null = null;
+      if (deps.noticeFor !== undefined) note = noticeText(deps.noticeFor, appId, event, item, undefined);
+      let result: CheckResult | null = null;
+      try {
+        result = deps.onAppEvent?.(event, item, undefined) ?? null;
+      } catch (error) {
+        diagnostic('onAppEvent', appId, `threw for a free-practice item: ${error instanceof Error ? error.message : String(error)}`);
+        result = { status: 'uncertain' };
+      }
+      if (result === null) {
+        if (note !== null) coach.sayPrompt?.(item.id, note, paused(), 'notice');
+        continue;
+      }
+      if (!active()) continue; // never judged outside Active, as in the lesson
+      const text = note ?? (result.status === 'mistake' ? result.mistake.hint : null);
+      runFree({ kind: 'result', result, text });
+    }
+  }
+  /** Asks the App's free input. A throw or a bad answer is reported and becomes a plain message. `null` when the App has no free input or no Interpreter. */
+  function resolveFree(req: FreeInputRequest): ReturnType<typeof readFreeInputResult> | 'unavailable' {
+    if (deps.freeInput === undefined) return 'unavailable';
+    if (host === null) {
+      diagnostic('freeInput', appId, 'the App has a free input but no Interpreter, so nothing can be practised');
+      return 'unavailable';
+    }
+    let raw: unknown;
+    try {
+      raw = deps.freeInput.resolve(req);
+    } catch (error) {
+      diagnostic('freeInput', appId, `threw an error: ${error instanceof Error ? error.message : String(error)}`);
+      return { kind: 'message', message: FREE_INPUT_FAILED_TEXT };
+    }
+    const r = readFreeInputResult(raw);
+    if (r === null) {
+      diagnostic('freeInput', appId, 'returned something that is not an item, a message or ignore');
+      return { kind: 'message', message: FREE_INPUT_FAILED_TEXT };
+    }
+    return r;
+  }
   // Each App_Event is worded, then turned into a result by the App's rule, in order.
   function handleAppEvents(events: readonly AppEvent[]): void {
+    if (inPass()) {
+      handleFreeEvents(events);
+      return;
+    }
     for (const event of events) {
       sayNotice(event);
       const result = deps.onAppEvent?.(event, currentItem(), stepCtx() ?? undefined);
@@ -367,7 +490,8 @@ export function createSessionController(deps: SessionDeps): SessionController {
   }
   function applyOutcome(out: SlotOutcome): void {
     host = out.host;
-    if (out.result) routeResult(out.result);
+    // A Checker judges the lesson's item, so during a free-practice pass its result is not used.
+    if (out.result && !inPass()) routeResult(out.result);
     handleAppEvents(out.events);
     notify();
   }
@@ -404,6 +528,15 @@ export function createSessionController(deps: SessionDeps): SessionController {
     },
 
     onTranscript(transcript) {
+      // The free input hears every final Transcript first (not explicit). Text it does not recognise goes on to the lesson as before, outside a pass.
+      if (deps.freeInput !== undefined && started && active()) {
+        const r = resolveFree({ text: transcript.text, source: transcript.source, explicit: false });
+        if (r !== 'unavailable' && r !== null && runFree({ kind: 'resolved', result: r, fromTranscript: true })) {
+          notify();
+          return { ignored: null };
+        }
+      }
+      if (inPass()) return { ignored: 'no-slot' }; // the lesson is not the current work during a pass
       const out = deliverTranscript(slotContext(), transcript);
       applyOutcome(out);
       return out.notice === null ? { ignored: out.ignored } : { notice: out.notice, ignored: out.ignored };
@@ -412,7 +545,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     onDeliver(frame) {
       if (!active()) return;
       const { raw, normalised } = frame;
-      if (deps.checker) {
+      if (deps.checker && !inPass()) {
         const item = currentItem();
         if (item) {
           const cfg = { windowMs: windowFor(item) };
@@ -451,7 +584,8 @@ export function createSessionController(deps: SessionDeps): SessionController {
           // Clear attempt buffers and reset the Interpreter gesture, with no event (Req 7.6, 12.11).
           collector = collectorStep(collector, { kind: 'pause' }, { windowMs: DEFAULT_ATTEMPT_WINDOW_MS }).state;
           if (host) host = hostStep(host, { kind: 'suspend' }).host;
-          observe((o) => o.trackingLoss(deps.now()));
+          // A free-practice pass writes nothing to the practice log, so its tracking loss is not reported to the observers either.
+          if (!inPass()) observe((o) => o.trackingLoss(deps.now()));
           break;
         case 'resume':
           needResume = collector.phase === 'paused';
@@ -485,6 +619,14 @@ export function createSessionController(deps: SessionDeps): SessionController {
 
     retry() {
       if (!active() || !started) return;
+      if (free.kind === 'pass') {
+        // A retry in a pass starts the free item again from its start, with no limit and no penalty. The lesson is not touched.
+        avatar.clearResult();
+        free = { kind: 'pass', view: { ...free.view, phase: 'practising', lastStatus: null, lastText: null } };
+        deliverContext(free.view.item, 'retry');
+        notify();
+        return;
+      }
       avatar.clearResult();
       hasResult = false;
       resetAttempt();
@@ -525,6 +667,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     },
 
     undo() {
+      if (inPass()) return; // the lesson's own actions wait until the learner leaves the free-practice pass
       apply({ type: 'undo' });
       resetAttempt();
       avatar.clearResult();
@@ -533,6 +676,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     },
 
     redo() {
+      if (inPass()) return; // the lesson's own actions wait until the learner leaves the free-practice pass
       apply({ type: 'redo' });
       resetAttempt();
       avatar.clearResult();
@@ -542,7 +686,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
 
     abandon() {
       const item = lesson.state.currentItem;
-      if (item === null) return;
+      if (item === null || inPass()) return;
       apply({ type: 'abandon', item });
       stepState = INITIAL_STEP_STATE;
       observe((o) => o.itemAbandoned?.(item, deps.now()));
@@ -554,6 +698,21 @@ export function createSessionController(deps: SessionDeps): SessionController {
 
     ask(text) {
       coach.ask(lesson.state.currentItem ?? '', text, paused());
+    },
+
+    askFree(text) {
+      if (deps.freeInput === undefined || host === null) return 'unavailable';
+      if (!started || !active()) return 'gate';
+      const r = resolveFree({ text, source: 'typed', explicit: true });
+      if (r === 'unavailable' || r === null) return 'unavailable';
+      runFree({ kind: 'resolved', result: r, fromTranscript: false });
+      notify();
+      return r.kind === 'item' ? 'started' : r.kind === 'message' ? 'message' : 'ignored';
+    },
+
+    leaveFree() {
+      if (!runFree({ kind: 'leave' })) return;
+      notify();
     },
 
     committed() {
@@ -578,6 +737,8 @@ export function createSessionController(deps: SessionDeps): SessionController {
         notice,
         step: stepViewNow(),
         indicators: controller.indicators(),
+        free: free.kind === 'pass' ? free.view : null,
+        freeMessage,
       };
     },
 

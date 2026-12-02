@@ -65,7 +65,13 @@ export type InterpreterInput =
   | { readonly kind: 'key-up'; readonly t: number; readonly key: string }
   | { readonly kind: 'stroke'; readonly t: number; readonly stroke: Stroke }
   | { readonly kind: 'attempt-end'; readonly t: number }
-  | { readonly kind: 'transcript'; readonly t: number; readonly transcript: Transcript };
+  | { readonly kind: 'transcript'; readonly t: number; readonly transcript: Transcript }
+  /**
+   * The item the Interpreter works on (the lesson context input). Its `target` is the Item's `target` object, unchanged; `supportLevel` is a name from the
+   * manifest's `supportLevels`. `reason` is `start` (a new item), `retry` or `support` (a support change). The Skeleton sends it when a free-practice pass starts or is
+   * retried. An Interpreter that does not need it ignores it, like any input it does not use.
+   */
+  | { readonly kind: 'context'; readonly t: number; readonly itemId: string; readonly target: JsonObject; readonly supportLevel: string; readonly reason: 'start' | 'retry' | 'support' };
 
 /** A pure reducer: reads no clock, camera, network or audio. All timing comes from input.t. */
 export interface Interpreter<S> {

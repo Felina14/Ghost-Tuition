@@ -104,21 +104,21 @@
     - Add the `noticeFor` text for `different-legal-method` from `messages.ts`, and the caption for `mistake` with the existing outline and label data.
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 6.8, 6.12, 6.13_
 
-- [ ] 7. Skeleton: generic `freeInput` and free practice
-  - [ ] 7.1 Confirm the design decision with the user before writing code
+- [x] 7. Skeleton: generic `freeInput` and free practice
+  - [x] 7.1 Confirm the design decision with the user before writing code
     - `freeInput` goes beyond the wording of Req 9.3 (design Decision 1). Ask the user to approve it. If it is refused, stop and ask which fallback to use.
     - _Requirements: 5.1, 9.3_
-  - [ ] 7.2 Add `FreeInputResult` and the optional `freeInput` field to `AppRegistration`, and export the types from `skeleton/index.ts`
+  - [x] 7.2 Add `FreeInputResult` and the optional `freeInput` field to `AppRegistration`, and export the types from `skeleton/index.ts`
     - Types only first, readonly, no `any`, no App names. Add a type test.
     - _Requirements: 5.1, 9.3_
-  - [ ] 7.3 Build the free-practice flow (pure core behind a thin host interface)
+  - [x] 7.3 Build the free-practice flow (pure core behind a thin host interface)
     - Core reducer: offer each final Transcript to `freeInput.resolve` with `explicit: false` first (on `ignore` it continues to the normal transcript checker); the Tools tray field calls it with `explicit: true`. On `item`: run the demonstration through `registration.demonstrate(item)`, reset the board to the item's start, use the normal interpreter and `onAppEvent(event, item)`, show the result, then return to the lesson at the item the learner left. On `message`: show it in the bubble and live region and change nothing else. A free-practice pass writes nothing to Lesson_State, the progress row, stars, the recap or the practice log.
     - Any throw in `resolve`, `demonstrate` or `onAppEvent` goes to `diagnostic(scope, name, message)` and falls back to a plain message.
     - _Requirements: 5.2, 5.3, 5.5, 5.6, 5.9, 5.10, 5.11, 5.12, 9.2_
-  - [ ] 7.4 Write S15, the free-practice isolation property, with a fake host and fake clock
+  - [x] 7.4 Write S15, the free-practice isolation property, with a fake host and fake clock
     - For any sequence of asked sums and judged attempts, Lesson_State, stars and the progress row equal those of a run with no asked sums. Use a generic fixture app, never Phantom Abacus.
     - _Requirements: 5.11, 10.11_
-  - [ ] 7.5 Run the existing skeleton-core and skeleton-extensions tests unchanged
+  - [x] 7.5 Run the existing skeleton-core and skeleton-extensions tests unchanged
     - _Requirements: 9.3_
 
 - [ ] 8. UI: Tools tray control, demonstration and captions

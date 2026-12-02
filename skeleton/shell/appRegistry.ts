@@ -7,6 +7,7 @@ import type { FeatureSpec } from '../checker/features';
 import type { DemoStep } from '../demo/model';
 import type { ConfusionConfig } from '../author/confusionView';
 import type { StageArt } from '../stage/art';
+import type { FreeInput } from '../types/freeInput';
 
 /**
  * What an App registers (Req 25.1). An App is its lesson.json plus this: a Checker or an
@@ -59,6 +60,12 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
   readonly confusion?: ConfusionConfig;
   /** True when the App can be used without the camera, for example with the keyboard (Req 2.3, 23.4). */
   readonly nonCameraPath?: boolean;
+  /**
+   * Optional. Lets the learner start a one-off practice item from what they type or say (a free-practice pass). `resolve` turns the text into an Item or a
+   * message; the Skeleton demonstrates the item, judges it with the App's Interpreter and `onAppEvent`, and never changes Lesson_State, progress, stars, the
+   * recap or the practice log for it. Needs an Interpreter.
+   */
+  readonly freeInput?: FreeInput;
   /** Optional. App-specific art for the lesson stage: a demonstration overlay and where mistake targets are. Output only; it never decides a result. */
   readonly stageArt?: StageArt;
 }
