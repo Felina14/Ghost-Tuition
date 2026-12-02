@@ -91,6 +91,8 @@ import type { AttemptObserver } from '../practice/types';
 import { renderBoard, type BoardView } from '../board/render';
 import { boardValue } from '../board/value';
 import { lookLayout } from '../stage/lookLayout';
+import { visibleWords } from '../a11y/wordCount';
+import { promptText } from '../session/appText';
 import { valueReadout, type ValueReadout } from '../ui/components/valueReadout';
 import { infoSheet, type InfoSheet } from '../ui/components/infoSheet';
 import { createSoundOutput, type SoundOutput } from '../sound/output';
@@ -1004,21 +1006,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       // No recording that loaded: the App's hook, the item's own data, or the coach with a placeholder (first-run-fixes 2.12, 2.15).
       const demonstration = item === null ? null : demonstrationFor({ item, manifest: m, coachName, coachId, appId: ctx.app.id, recordingLoaded: player !== null, ...(reg?.demonstrate ? { hook: reg.demonstrate } : {}) });
       if (demonstration?.kind === 'generated') {
-        const steps = demonstration.steps;
-        // On a Look bar screen the demonstration's words go to the one speech bubble (the board shows the moves; screens-look Req 2.13).
-        const sayStep = (): void => {
-          const caption = steps[demoPlayer?.frameIndex() ?? 0]?.caption;
-          if (look && caption) bubble.setText(caption);
-        };
-        demoPlayer = createDemoPlayer(steps, { clock, reducedMotion: reduced.current(), onStep: () => {
-          refreshInstruction();
-          sayStep();
-        } });
+        demoPlayer = createDemoPlayer(demonstration.steps, { clock, reducedMotion: reduced.current(), onStep: () => refreshInstruction() });
         demoPlayer.setSpeed(demoSpeedFor(m, controller.view().free ? 0 : controller.view().lesson.supportLevel));
         offDemoPlayer = demoPlayer.subscribe(() => freeControl?.update());
         demoView.showGenerated(demonstration.steps, demoPlayer);
         demoPlayer.autoplay();
-        sayStep();
       } else if (demonstration?.kind === 'placeholder') demoView.showPlaceholder(demonstration.text);
       else demoView.clear();
       canvas.hidden = demonstration?.kind === 'generated' || demonstration?.kind === 'placeholder';
@@ -1045,8 +1037,32 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The instruction bubble: deterministic text from the lesson data, recomputed only when the item, the step, the demonstration step or the support level changes,
     // and shown or hidden by whether the coach is speaking aloud.
     let instructionKey = '';
+    /**
+     * The Look bar screen's instruction (screens-look review): the step's prompt, the item's prompt or the App's `promptFor` line, else the item's label
+     * (for example "Show 1"). Never a demonstration caption: the demonstration's words describe a board the learner does not see yet.
+     */
+    const lookInstruction = (item: Item, index: number, v: SessionView): string => {
+      const ctxStep: StepContext = { step: index, steps: item.steps?.length ?? 1, slot: item.steps?.[index]?.slot ?? 'event', sessionMistakes: sessionMistakes(v.lesson), support: m.supportLevels[v.lesson.supportLevel] ?? '' };
+      const clean = (s: string | undefined): string | undefined => (s !== undefined && s.trim() !== '' ? s.trim() : undefined);
+      const fallback = clean(item.steps?.[index]?.prompt) ?? clean(item.prompt) ?? clean(item.label) ?? item.id;
+      return clean(promptText(reg?.promptFor, ctx.app.id, item, ctxStep, fallback)) ?? fallback;
+    };
+    let lookText = '';
     const refreshInstruction = (): void => {
       const v = controller.view();
+      if (look) {
+        const item = shownItem(v);
+        const index = v.free ? 0 : v.step?.index ?? 0;
+        const key = `${item?.id ?? ''}#${index}#${v.lesson.supportLevel}`;
+        if (key === instructionKey) return;
+        instructionKey = key;
+        lookText = item === null ? '' : lookInstruction(item, index, v);
+        if (lookText !== '') {
+          bubble.setText(lookText);
+          captionPanel.show(lookText, 'local');
+        }
+        return;
+      }
       const item = shownItem(v);
       const index = v.free ? 0 : v.step?.index ?? 0;
       const demoStep = demoPlayer?.frameIndex() ?? 0;
@@ -1170,6 +1186,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       else banner.hide();
       if (which === 'status-card' && shownHint !== null) hintCard.show(shownHint);
       else hintCard.hide();
+      if (look) relayout(); // a message in the side under Bones keeps the ghosts out of it
     };
     const syncOverlay = syncDock;
     const pauseManual = (): void => {
@@ -1289,7 +1306,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       board?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
       if (!layer) return;
       const recapOpen = recapFlow.view().phase !== 'Idle' && recapFlow.view().phase !== 'Closed';
-      const rects: Rect[] = [l.frame, l.readout, l.labels, l.teacher, l.bubble, l.dock, ...(l.camera ? [l.camera] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
+      // Ghosts stay off the top bar (the title and the icons), the value, the board with its frame and labels, Bones and his bubble, the bottom controls,
+      // the camera, an open tray, the recap, and the status side while it shows a message (screens-look review). At rest the side under Bones is theirs.
+      const sideBusy = visibleWords(lookSide) > 0;
+      const rects: Rect[] = [l.bar, l.frame, l.readout, l.labels, l.teacher, l.bubble, l.action, ...(sideBusy ? [l.dock] : []), ...(l.camera ? [l.camera] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
       layer.setBounds({ x: 0, y: 0, w: vw, h: vh });
       layer.setKeepOut(rects);
     };
@@ -1427,7 +1447,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           watchHands(f);
         },
       },
-      start: () => controller.begin(),
+      start: () => {
+        controller.begin();
+        // The coach's welcome line goes to the captions log; on a Look bar screen the bubble starts with the instruction (screens-look review).
+        if (look && lookText !== '') bubble.setText(lookText);
+      },
       calibrationHost: () => calibrationHost,
       ...(airOpt ? { setAirStatus } : {}),
       unmount() {

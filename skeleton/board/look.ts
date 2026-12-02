@@ -1,6 +1,6 @@
 // The look of the counter board in pixels (screens-look, design "Board geometry"). Pure: a frame rectangle and a board in, rectangles out.
 // Every pixel size is the brief's size at the 1280x720 reference (frame 504 px tall) and scales with the frame height.
-import { BOARD_BEAM_Y, LOOK_BEAD_BEAM_GAP_PX, LOOK_BEAD_H_PX, LOOK_COLUMN_GAP_PX, LOOK_BEAD_W_PX, LOOK_BEAM_DOT_PX, LOOK_BEAM_THICK_PX, LOOK_FRAME_RADIUS_PX, LOOK_FRAME_THICK_PX, LOOK_REF_FRAME_H_PX } from '../constants';
+import { BOARD_BEAM_Y, LOOK_BEAD_BEAM_GAP_PX, LOOK_BEAD_H_PX, LOOK_BEAD_STACK_GAP_PX, LOOK_COLUMN_GAP_PX, LOOK_BEAD_W_PX, LOOK_BEAM_DOT_PX, LOOK_BEAM_THICK_PX, LOOK_FRAME_RADIUS_PX, LOOK_FRAME_THICK_PX, LOOK_REF_FRAME_H_PX } from '../constants';
 import type { Rect } from '../stage/rect';
 import type { BoardState, CounterColumn, CounterKind } from './types';
 
@@ -54,7 +54,7 @@ export function isActive(col: CounterColumn, counter: CounterKind, index: number
 /**
  * Every rectangle of the counter board drawn in `frame`. Column 0 is the rightmost (one convention, `columnCenterX`'s order).
  * Columns are spaced a counter width plus `LOOK_COLUMN_GAP_PX` apart, so neighbours nearly touch; when the frame is wider than the board's own
- * columns need, spare columns fill the left so there is no wide empty field.
+ * columns need, spare columns fill both sides so there is no wide empty field, and the board's own columns are in the middle.
  */
 export function lookGeometry(frame: Rect, board: BoardState): LookGeometry {
   const scale = frame.h / LOOK_REF_FRAME_H_PX;
@@ -72,29 +72,39 @@ export function lookGeometry(frame: Rect, board: BoardState): LookGeometry {
   const bw = Math.max(1, Math.min(LOOK_BEAD_W_PX * scale, pitch - side));
   const bh = LOOK_BEAD_H_PX * scale;
   const total = Math.max(n, pitch > 0 ? Math.floor(inner.w / pitch + 1e-9) : n);
+  // The board's own columns sit in the middle, with the spare ones on both sides, as on a real counter board whose unit column is marked by the dot.
+  const leftSpare = Math.ceil((total - n) / 2);
   const left = inner.x + (inner.w - total * pitch) / 2;
+  const stack = LOOK_BEAD_STACK_GAP_PX * scale;
 
   const lines: ColumnLine[] = [];
   const counters: CounterBox[] = [];
   const idleLines: ColumnLine[] = [];
   const idleCounters: CounterBox[] = [];
-  for (let c = 0; c < total; c++) {
-    const own = c < n ? (board.columns[c] as BoardState['columns'][number]) : null;
+  let spareId = n;
+  for (let slot = 0; slot < total; slot++) {
+    const isOwn = slot >= leftSpare && slot < leftSpare + n;
+    const c = isOwn ? leftSpare + n - 1 - slot : spareId++;
+    const own = isOwn ? (board.columns[c] as BoardState['columns'][number]) : null;
     const col: CounterColumn = own ?? { upper: 0, lower: 0 };
-    const x = left + (total - c - 0.5) * pitch;
+    const x = left + (slot + 0.5) * pitch;
     const label = own === null ? '' : own.short !== undefined ? own.short : own.label.trim().length > 0 ? own.label : String(c);
     const line: ColumnLine = { column: c, x, y0: inner.y, y1: inner.y + inner.h, label };
     const outLines = own ? lines : idleLines;
     const outCounters = own ? counters : idleCounters;
     outLines.push(line);
     const box = (y: number): Rect => ({ x: x - bw / 2, y, w: bw, h: bh });
-    // Upper counter: at the beam it sits one gap above it; at rest it sits one gap below the top edge.
+    // Upper counter: at the beam it sits one beam gap above it; at rest it sits one beam gap below the top edge.
     const upActive = isActive(col, 'upper', 1);
     outCounters.push({ column: c, counter: 'upper', index: 1, active: upActive, rect: box(upActive ? beam.y - gap - bh : inner.y + gap) });
-    // Lower counters: at the beam they stack from one gap below it; at rest they stack up from one gap above the bottom edge.
+    // Lower counters: at the beam they stack down from one beam gap below it; at rest they stack up from one beam gap above the bottom edge.
+    // Neighbours in a stack leave `stack` px between them, so two counters never overlap.
     for (let k = 1; k <= LOWER_BEADS; k++) {
       const active = isActive(col, 'lower', k);
-      outCounters.push({ column: c, counter: 'lower', index: k, active, rect: box(active ? beam.y + beam.h + gap + (k - 1) * bh : inner.y + inner.h - gap - (LOWER_BEADS + 1 - k) * bh) });
+      const y = active
+        ? beam.y + beam.h + gap + (k - 1) * (bh + stack)
+        : inner.y + inner.h - gap - (LOWER_BEADS + 1 - k) * bh - (LOWER_BEADS - k) * stack;
+      outCounters.push({ column: c, counter: 'lower', index: k, active, rect: box(y) });
     }
   }
   const ones = lines.find((r) => r.column === 0);
@@ -110,7 +120,7 @@ export function lookGeometry(frame: Rect, board: BoardState): LookGeometry {
     counters,
     idleLines,
     idleCounters,
-    group: { x: left + (total - n) * pitch, w: n * pitch },
+    group: { x: left + leftSpare * pitch, w: n * pitch },
   };
 }
 

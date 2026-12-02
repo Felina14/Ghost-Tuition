@@ -199,7 +199,8 @@ function committed(s: AbacusState): JsonValue {
   return {
     beads: rods,
     value: valueOf(s.beads),
-    board: { columns, inUse: s.rods, selected: s.selected, highlight: s.highlight },
+    // `total`: the columns give digits, so the number the board shows is their place-value sum (screens-look: the value above the board).
+    board: { columns, inUse: s.rods, selected: s.selected, highlight: s.highlight, total: valueOf(s.beads) },
     prompt: { text: s.prompt },
     // For the live region after each move. Empty in invisible mode, where the abacus is imagined and must not be told (Req 14.1, 18.8).
     live: { text: s.support === 'invisible' ? '' : describeState(s) },

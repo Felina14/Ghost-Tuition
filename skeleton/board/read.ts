@@ -28,8 +28,9 @@ function readColumn(v: unknown): BoardColumn | null {
 
 /** The board, or null for any malformed shape: a column count outside 1 to `BOARD_MAX_COLUMNS`, counts out of range, a bad label, short name or value, `inUse`, `selected` or `highlight` out of range. */
 export function readBoard(json: unknown): BoardState | null {
-  if (!isPlain(json) || !sameKeys(json, ['columns', 'inUse', 'selected', 'highlight'])) return null;
-  const { columns, inUse, selected, highlight } = json;
+  if (!isPlain(json) || !(sameKeys(json, ['columns', 'inUse', 'selected', 'highlight']) || sameKeys(json, ['columns', 'inUse', 'selected', 'highlight', 'total']))) return null;
+  const { columns, inUse, selected, highlight, total } = json;
+  if (total !== undefined && (typeof total !== 'number' || !Number.isFinite(total))) return null;
   if (!Array.isArray(columns) || columns.length < 1 || columns.length > BOARD_MAX_COLUMNS) return null;
   const read: BoardColumn[] = [];
   for (const c of columns) {
@@ -41,7 +42,7 @@ export function readBoard(json: unknown): BoardState | null {
   if (typeof inUse !== 'number' || !Number.isInteger(inUse) || inUse < 1 || inUse > n) return null;
   if (selected !== null && !isIndex(selected, n)) return null;
   if (highlight !== null && !isIndex(highlight, n)) return null;
-  return { columns: read, inUse, selected: selected as number | null, highlight: highlight as number | null };
+  return { columns: read, inUse, selected: selected as number | null, highlight: highlight as number | null, ...(total !== undefined ? { total } : {}) };
 }
 
 export interface CommittedView {

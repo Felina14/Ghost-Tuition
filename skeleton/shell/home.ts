@@ -186,7 +186,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
 
   root.append(sceneSvg(doc), s.root);
 
-  // The drifting ghosts: behind the content, and kept out of the hero and the doors (Req 5.1, 5.3).
+  // The drifting ghosts: behind the content, and kept out of the top bar (the title and its controls), the hero, the doors and the footer (Req 5.1, 5.3).
   let destroyLayer: () => void = () => undefined;
   const win = doc.defaultView;
   if (opts.motion && opts.frames) {
@@ -196,7 +196,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
       if (!win) return;
       layer.setBounds({ x: 0, y: 0, w: win.innerWidth, h: win.innerHeight });
       const rects: Rect[] = [];
-      for (const e of [hero, ...grid.querySelectorAll<HTMLElement>('li'), footer]) {
+      for (const e of [bar.element, hero, ...grid.querySelectorAll<HTMLElement>('li'), footer]) {
         const r = e.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) rects.push({ x: r.left, y: r.top, w: r.width, h: r.height });
       }

@@ -666,7 +666,7 @@ export const LOOK_PHONE_H_PX = 640;
 /** Most device pixels per CSS pixel the board canvas uses. Two is sharp on a phone and keeps a 768 by 504 board cheap enough for 20 fps. */
 export const LOOK_DPR_MAX = 2;
 /** How strongly a spare column (one that only fills the frame, not part of the board) is drawn on the Look bar board (0 to 1). Clearly dimmer than the board's own columns, but still seen as part of the wooden board. */
-export const LOOK_OFF_ALPHA = 0.4;
+export const LOOK_OFF_ALPHA = 0.3;
 /** Smallest height in px of a touch target on the board. 44 px is the accessibility minimum; the drawn counter is 40 px, so the target is a little taller. */
 export const LOOK_HIT_MIN_PX = 44;
 /** Smallest height in px of the corner camera on a wide Look bar screen. Under this the window is too small to show a hand, so there is no camera (Air mode is then not offered). */
@@ -675,3 +675,7 @@ export const LOOK_CAMERA_MIN_PX = 96;
 export const LOOK_DOCK_MIN_PX = 64;
 /** Longest short column name (`short`) on the Look bar board, in characters. Six fits under a 64 px counter at 16 px (for example a place value such as `1000s`). */
 export const BOARD_SHORT_MAX_CHARS = 6;
+/** Gap in px between two counters on one column that rest against each other, at the reference size. Felina's review: counters touch or leave 2 px, never overlap; 2 px keeps each lozenge readable. */
+export const LOOK_BEAD_STACK_GAP_PX = 2;
+/** Line width in px of the one outline around the board's own columns on the Look bar board, at the reference size. It marks the live columns among the spare ones (screens-look review, option a). */
+export const LOOK_GROUP_OUTLINE_PX = 2;

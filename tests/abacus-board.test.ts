@@ -48,7 +48,9 @@ describe('the board the App commits is a valid Skeleton board', () => {
   it('keeps its other keys for its own tests and has no rods key in the board', () => {
     const c = interpreter.committed(initialState()) as Record<string, unknown>;
     expect(Object.keys(c).sort()).toEqual(['beads', 'board', 'live', 'prompt', 'value']);
-    expect(Object.keys(c['board'] as object).sort()).toEqual(['columns', 'highlight', 'inUse', 'selected']);
+    // `total` (screens-look review): the number the board shows, since its columns give digits.
+    expect(Object.keys(c['board'] as object).sort()).toEqual(['columns', 'highlight', 'inUse', 'selected', 'total']);
+    expect((c['board'] as { total: number }).total).toBe(c['value']);
     expect(readBoard(c['board'])).not.toBeNull();
   });
 });

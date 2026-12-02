@@ -6,6 +6,7 @@ import { boardArb } from '../../tests/fixtures/boardArb';
 import { GLOW_BLUR_PX, LOOK_OFF_ALPHA, LOOK_REF_FRAME_H_PX } from '../constants';
 import { parseTokens } from '../ui/contrast';
 import { DEFAULT_LOOK_COLORS, drawBoard, paintBoard, readLookColors } from './draw';
+import { lookGeometry } from './look';
 import { restShade, toHex, parseHex, type Rgb } from './shade';
 import type { BoardState } from './types';
 
@@ -30,13 +31,16 @@ describe('drawBoard (screens-look P9)', () => {
       fc.property(boardArb(1, 5), (board) => {
         const f = fakeCanvas();
         paintBoard(f.ctx, FRAME, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS });
+        const g = lookGeometry(FRAME, board);
         const all = lozenges(f);
         const n = board.columns.length;
-        // The board's own columns are the rightmost n; any spare columns to their left are at rest and dim.
-        expect(all.length % 5).toBe(0);
-        expect(all.length).toBeGreaterThanOrEqual(n * 5);
-        const idle = all.slice(0, all.length - n * 5);
-        const drawn = all.slice(all.length - n * 5);
+        expect(all.length).toBe((g.counters.length + g.idleCounters.length));
+        // The board's own columns are the ones whose x is an own column line; the rest are spare, at rest and dim.
+        const ownXs = new Set(g.lines.map((l) => Math.round(l.x)));
+        const centre = (d: (typeof all)[number]): number => Math.round((Math.min(...d.fill.points.map((p) => p.x)) + Math.max(...d.fill.points.map((p) => p.x))) / 2);
+        const idle = all.filter((d) => !ownXs.has(centre(d)));
+        const drawn = all.filter((d) => ownXs.has(centre(d)));
+        expect(drawn).toHaveLength(n * 5);
         for (const d of idle) {
           expect(d.fill.shadowBlur).toBe(0);
           expect(d.fill.stops?.[0]).toBe(REST_AMBER);
@@ -191,11 +195,16 @@ describe('spare columns are clearly dimmer than the board (review of the abacus 
     const g = paintBoard(f.ctx, FRAME, board, { mode: 'visible', colors: DEFAULT_LOOK_COLORS });
     const all = lozenges(f);
     expect(g.idleLines.length).toBeGreaterThan(0);
-    const spare = all.slice(0, g.idleLines.length * 5);
-    const own = all.slice(g.idleLines.length * 5);
+    const ownXs = new Set(g.lines.map((l) => Math.round(l.x)));
+    const centre = (d: (typeof all)[number]): number => Math.round((Math.min(...d.fill.points.map((p) => p.x)) + Math.max(...d.fill.points.map((p) => p.x))) / 2);
+    const own = all.filter((d) => ownXs.has(centre(d)));
+    const spare = all.filter((d) => !ownXs.has(centre(d)));
     expect(own).toHaveLength(15);
+    expect(spare).toHaveLength(g.idleLines.length * 5);
     for (const d of own) expect(d.fill.alpha).toBe(1);
     for (const d of spare) expect(d.fill.alpha).toBe(LOOK_OFF_ALPHA);
+    // One outline around the board's own columns.
+    expect(f.strokes.filter((x) => x.strokeStyle === DEFAULT_LOOK_COLORS.bone)).toHaveLength(1);
     expect(LOOK_OFF_ALPHA).toBeLessThan(0.6); // clearly dimmer
   });
 });

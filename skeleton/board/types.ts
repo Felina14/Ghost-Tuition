@@ -27,6 +27,11 @@ export interface BoardState {
   readonly selected: number | null;
   /** The column of the latest move, or null. */
   readonly highlight: number | null;
+  /**
+   * Optional. The number the whole board shows, for the value above the Look bar board, when it is not simply the sum of the column values (for example a
+   * place-value board, whose columns give digits). Absent: the sum of every column's `value`.
+   */
+  readonly total?: number;
 }
 
 /** How much of the board is drawn. Taken from the lesson's support level name. */

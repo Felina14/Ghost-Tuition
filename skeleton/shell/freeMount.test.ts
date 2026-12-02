@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The free input on the real lesson screen (task 8). Since screens-look a board App gets the Look bar screen: the field is a pill beside Check, and the
-// demonstration's words are in the one speech bubble. the control, the demonstration of the free item in the "<coach> shows you" panel, reduced-motion stepping, and
+// bubble gives the item's instruction (its label), never a demonstration caption (screens-look review). the control, the demonstration of the free item in the "<coach> shows you" panel, reduced-motion stepping, and
 // the verdicts. A fixture App with made-up ids: a one-column counter judged by value. No App, camera, microphone or network.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setDiagnosticSink } from '../diagnostic';
@@ -124,17 +124,19 @@ describe('the free input on the lesson screen', () => {
     expect(t.q<HTMLElement>('.bones-free-card')?.hidden).toBe(true);
   });
 
-  it('demonstrates the free item with its words in the speech bubble, then goes back to the lesson item on leave', () => {
+  it('puts the free item\'s instruction in the speech bubble, then goes back to the lesson item on leave', () => {
     const t = mount({ reduced: true });
     expect(t.itemLine()).toBe('Now practising: first');
     t.ask('go 1 3');
     expect(t.itemLine()).toBe('Now practising: 1 to 3');
-    expect(t.bubble()).toContain('Free step 1');
+    expect(t.bubble()).toContain('1 to 3');
+    expect(t.bubble()).not.toContain('Free step');
     expect(t.container.textContent).not.toContain('Bones shows you');
     expect(t.q<HTMLElement>('.bones-free-card')?.hidden).toBe(false);
     expect(t.status()).toBe(FREE_TEXT.practising);
     t.button(FREE_TEXT.leave)?.click();
     expect(t.itemLine()).toBe('Now practising: first');
+    expect(t.bubble()).toContain('first');
     expect(t.q<HTMLElement>('.bones-free-card')?.hidden).toBe(true);
   });
 
@@ -147,12 +149,10 @@ describe('the free input on the lesson screen', () => {
     expect(forward?.getAttribute('aria-disabled')).toBe('false');
     // Not playing: the field is available at once, with no "wait" reason.
     expect(t.reason()?.hidden).toBe(true);
-    const shown = (): string => t.bubble();
-    expect(shown()).toContain('Free step 1');
+    // The demonstration steps on (its own live region says each step); the bubble keeps the instruction.
     forward?.click();
-    expect(shown()).toContain('Free step 2');
     forward?.click();
-    expect(shown()).toContain('Free step 3');
+    expect(t.bubble()).toContain('1 to 3');
     expect(forward?.getAttribute('aria-disabled')).toBe('true'); // the last step
     expect(status()).not.toBe('');
   });

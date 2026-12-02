@@ -4,11 +4,16 @@
 // mounts the real App. The must-not-appear texts are written here as plain strings from Felina's brief.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../apps/abacus/index';
 import { visibleWords } from '../skeleton/a11y/wordCount';
 import { createMotionStore } from '../skeleton/ambient/motion';
-import { LOOK_BAR_PX, LOOK_CHECK_PX, LOOK_PHONE_H_PX, LOOK_PHONE_W_PX, LOOK_WORD_LIMIT } from '../skeleton/constants';
+import { AMBIENT_BOB_PX, AMBIENT_GHOST_SIZE_PX, LOOK_BAR_PX, LOOK_CHECK_PX, LOOK_PHONE_H_PX, LOOK_PHONE_W_PX, LOOK_WORD_LIMIT } from '../skeleton/constants';
+import { getAppRegistration } from '../skeleton/shell/appRegistry';
+import type { Interpreter, JsonValue } from '../skeleton/types/judging';
+import { buildHomeModel, renderHome } from '../skeleton/shell/home';
+import type { FrameHost } from '../skeleton/ambient/layer';
 import type { GateState } from '../skeleton/gate/gate';
 import { discoverRegistry } from '../skeleton/shell/discovery';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
@@ -21,6 +26,8 @@ const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, 
 // 1280x720: a common laptop, the size of Felina's brief. 360x640: a common small phone.
 const LAPTOP = { w: 1280, h: 720 };
 const PHONE = { w: LOOK_PHONE_W_PX, h: LOOK_PHONE_H_PX };
+// Felina's browser window in her review.
+const FELINA = { w: 1485, h: 812 };
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true })) as never);
@@ -54,7 +61,7 @@ function fakeHost(initial: string): ShellHost {
   };
 }
 
-function page(size = LAPTOP): { root: HTMLElement; lean: HTMLElement; shell: Shell } {
+function page(size = LAPTOP, frames: FrameHost = { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined }): { root: HTMLElement; lean: HTMLElement; shell: Shell } {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
   const tracker: Tracker = { launch: () => undefined, confirmCamera: async () => undefined, leave: () => undefined, state: () => ({ ...ACTIVE, phase: 'Calibrating' }) };
@@ -64,7 +71,7 @@ function page(size = LAPTOP): { root: HTMLElement; lean: HTMLElement; shell: She
     registry: discoverRegistry(),
     host: fakeHost('#/abacus'),
     motion: createMotionStore({ reduced: false }),
-    frames: { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined },
+    frames,
     createTracker: () => tracker,
     mountLesson: createLessonMount({ win: fakeWin(size), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null }),
   });
@@ -198,7 +205,7 @@ describe('Phantom Abacus: what the screen shows (screens-look P18, Req 2.2, 2.9,
 
 describe('Phantom Abacus: the rod labels (screens-look Req 2.7)', () => {
   it('reads 100s, 10s, 1s from left to right under the frame, one short line each, on the laptop and the phone', () => {
-    for (const size of [LAPTOP, PHONE]) {
+    for (const size of [LAPTOP, FELINA, PHONE]) {
       const { lean, shell } = page(size);
       const labels = [...lean.querySelectorAll<HTMLElement>('.bones-board--look .bones-board-label')];
       expect(labels).toHaveLength(3);
@@ -286,4 +293,169 @@ describe('Phantom Abacus: nothing scrolls (screens-look P22, Req 2.1, 2.22)', ()
       shell.destroy();
     });
   }
+});
+
+// ---- Felina's review after task 5 ---------------------------------------------------------------------------------------------------
+
+/** A frame host whose frames run when the test says, with a clock that moves 50 ms a frame. */
+function steppedFrames(): FrameHost & { run(n: number): void } {
+  let queue: ((t: number) => void)[] = [];
+  let t = 0;
+  return {
+    requestAnimationFrame: (cb) => (queue.push(cb), queue.length),
+    cancelAnimationFrame: () => undefined,
+    run(n) {
+      for (let i = 0; i < n; i++) {
+        const now = queue;
+        queue = [];
+        t += 50;
+        now.forEach((cb) => cb(t));
+      }
+    },
+  };
+}
+type Box = { x: number; y: number; w: number; h: number };
+const overlaps = (a: Box, b: Box): boolean => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y);
+/** Where each visible ghost is drawn, with its bob on every side, read from the page. */
+function ghostBoxes(root: ParentNode): Box[] {
+  return [...root.querySelectorAll<HTMLElement>('.bones-ambient-ghost')]
+    .filter((g) => g.style.display !== 'none')
+    .map((g) => {
+      const m = /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(g.style.transform);
+      return { x: Number(m?.[1]) - AMBIENT_BOB_PX, y: Number(m?.[2]) - AMBIENT_BOB_PX, w: AMBIENT_GHOST_SIZE_PX + 2 * AMBIENT_BOB_PX, h: AMBIENT_GHOST_SIZE_PX + 2 * AMBIENT_BOB_PX };
+    });
+}
+
+describe('ghosts stay off the title, the board, Bones, his bubble and the bottom controls (review point 1)', () => {
+  for (const size of [LAPTOP, FELINA]) {
+    it(`on the Phantom Abacus screen at ${size.w}x${size.h}, at the start and over 400 frames of drift`, () => {
+      const frames = steppedFrames();
+      const { root, lean, shell } = page(size, frames);
+      const l = lookLayout(size.w, size.h);
+      // The title is in the top bar, so the whole bar is kept clear.
+      const keep: Record<string, Box> = {
+        'title and top bar': l.bar,
+        'board, frame, value and labels': rectOf(lean.querySelector('.bones-lean-work') as HTMLElement),
+        Bones: rectOf(lean.querySelector('.bones-lean-teacher') as HTMLElement),
+        bubble: rectOf(lean.querySelector('.bones-lean-bubble') as HTMLElement),
+        'bottom controls': rectOf(lean.querySelector('.bones-lean-action') as HTMLElement),
+      };
+      let seen = 0;
+      for (let step = 0; step <= 400; step += 20) {
+        const ghosts = ghostBoxes(root);
+        seen += ghosts.length;
+        for (const g of ghosts) for (const [name, r] of Object.entries(keep)) expect(overlaps(g, r), `frame ${step}: a ghost on the ${name}`).toBe(false);
+        frames.run(20);
+      }
+      expect(seen).toBeGreaterThan(0); // the ghosts are there, just never on the work
+      shell.destroy();
+    });
+  }
+
+  for (const size of [LAPTOP, FELINA]) {
+    it(`on the hub at ${size.w}x${size.h}: off the top bar with the title, the hero, the doors and the footer`, () => {
+      // jsdom has no layout, so each part gets a fixed box: the same boxes the check below uses.
+      const boxes: Record<string, Box> = {
+        'bones-topbar': { x: 0, y: 0, w: size.w, h: 56 },
+        'bones-hero': { x: 100, y: 80, w: size.w - 200, h: 220 },
+        'bones-hub-footer': { x: 0, y: size.h - 48, w: size.w, h: 48 },
+      };
+      const doorBox = (i: number): Box => ({ x: 120 + i * 400, y: 340, w: 360, h: 300 });
+      const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        for (const [cls, b] of Object.entries(boxes)) if (this.classList.contains(cls)) return { x: b.x, y: b.y, left: b.x, top: b.y, width: b.w, height: b.h, right: b.x + b.w, bottom: b.y + b.h, toJSON: () => ({}) } as DOMRect;
+        if (this.tagName === 'LI' && this.parentElement?.classList.contains('bones-card-grid')) {
+          const b = doorBox([...this.parentElement.children].indexOf(this));
+          return { x: b.x, y: b.y, left: b.x, top: b.y, width: b.w, height: b.h, right: b.x + b.w, bottom: b.y + b.h, toJSON: () => ({}) } as DOMRect;
+        }
+        return { x: 0, y: 0, left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, toJSON: () => ({}) } as DOMRect;
+      });
+      const view = document.defaultView as Window;
+      const saved = { w: view.innerWidth, h: view.innerHeight };
+      Object.defineProperty(view, 'innerWidth', { configurable: true, value: size.w });
+      Object.defineProperty(view, 'innerHeight', { configurable: true, value: size.h });
+      try {
+        document.body.innerHTML = '<div id="hub"></div>';
+        const root = document.getElementById('hub') as HTMLElement;
+        const frames = steppedFrames();
+        const home = renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { motion: createMotionStore({ reduced: false }), frames });
+        const doors = root.querySelectorAll('.bones-card-grid > li').length;
+        const keep: Box[] = [...Object.values(boxes), ...Array.from({ length: doors }, (_, i) => doorBox(i))];
+        let seen = 0;
+        for (let step = 0; step <= 400; step += 20) {
+          const ghosts = ghostBoxes(root);
+          seen += ghosts.length;
+          for (const g of ghosts) for (const r of keep) expect(overlaps(g, r), `frame ${step}: ${JSON.stringify(g)} on ${JSON.stringify(r)}`).toBe(false);
+          frames.run(20);
+        }
+        expect(seen).toBeGreaterThan(0);
+        (home as { destroy?: () => void }).destroy?.();
+      } finally {
+        spy.mockRestore();
+        Object.defineProperty(view, 'innerWidth', { configurable: true, value: saved.w });
+        Object.defineProperty(view, 'innerHeight', { configurable: true, value: saved.h });
+      }
+    });
+  }
+});
+
+describe('the value always equals what the board shows, and the bubble gives the instruction (review point 4)', () => {
+  /** The real lesson screen with the registered abacus App, recording every board the Interpreter commits. */
+  function mountAbacus() {
+    const reg = getAppRegistration('abacus');
+    if (!reg?.interpreter) throw new Error('abacus is not registered');
+    const base = reg.interpreter as Interpreter<unknown>;
+    let lastBoard: { columns: { upper: number; lower: number }[] } | null = null;
+    const interpreter: Interpreter<unknown> = {
+      ...base,
+      committed: (st) => {
+        const c = base.committed(st as never) as { board?: { columns: { upper: number; lower: number }[] } } | null;
+        lastBoard = c?.board ?? null;
+        return c as JsonValue;
+      },
+    };
+    const registry = discoverRegistry();
+    const app = registry.apps.find((a) => a.id === 'abacus');
+    if (!app) throw new Error('no abacus manifest');
+    document.body.innerHTML = '';
+    const container = document.createElement('div');
+    document.body.append(container);
+    const mounted = createLessonMount({ win: fakeWin(LAPTOP), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })({
+      app: { id: app.id, title: app.title, description: app.description, manifest: app.manifest, path: app.path },
+      registration: { ...reg, interpreter } as never,
+      camera: false,
+      container,
+      gateState: () => ACTIVE,
+      newSession: () => undefined,
+    });
+    mounted.start();
+    const key = (k: string): void => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    // An independent reference: the place-value sum of the digits the board draws, 5 per upper counter and 1 per lower counter at the beam.
+    const shownByBoard = (): number => (lastBoard?.columns ?? []).reduce((sum, c, i) => sum + (5 * c.upper + c.lower) * 10 ** i, 0);
+    const value = (): string => container.querySelector('.bones-value-number')?.textContent ?? '';
+    const bubble = (): string => container.querySelector('.bones-lean-bubble .bones-bubble-text')?.textContent ?? '';
+    return { mounted, key, shownByBoard, value, bubble };
+  }
+
+  it('at rest the bubble says the instruction ("Show 1"), not a demonstration caption, and the value matches the board', () => {
+    const t = mountAbacus();
+    expect(t.bubble()).toBe('Show 1');
+    expect(t.value()).toBe(String(t.shownByBoard()));
+    t.mounted.unmount();
+  });
+
+  it('after any keys the learner presses, the value is exactly what the board shows', () => {
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom('ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'b', 'Backspace'), { maxLength: 25 }), (keys) => {
+        const t = mountAbacus();
+        try {
+          for (const k of keys) {
+            t.key(k);
+            expect(t.value(), keys.join(' ')).toBe(String(t.shownByBoard()));
+          }
+        } finally {
+          t.mounted.unmount();
+        }
+      }),
+    );
+  }, 60000);
 });

@@ -1,7 +1,7 @@
 // Drawing the counter board in the Look bar style (screens-look, design "Drawing"): wooden frame, darker board, thin brass lines for the columns,
 // a thick bone-white beam with a dot on the ones column, lozenge counters in an amber-to-pumpkin gradient. 2D canvas, behind a small interface so
 // tests use a fake context. This file only draws; it decides nothing (correctness.md).
-import { GLOW_BLUR_PX, LOOK_OFF_ALPHA, LOOK_ROD_PX } from '../constants';
+import { GLOW_BLUR_PX, LOOK_GROUP_OUTLINE_PX, LOOK_OFF_ALPHA, LOOK_ROD_PX } from '../constants';
 import { lookGeometry, type CounterBox, type LookGeometry } from './look';
 import { lozengePath } from './lozenge';
 import { modeStyle } from './mode';
@@ -219,6 +219,17 @@ export function drawBoard(ctx: Draw2D, g: LookGeometry, board: BoardState, o: Dr
   for (const b of g.counters) {
     const dx = o.shakeColumn === b.column ? (o.shakeDx ?? 0) : 0;
     drawCounter(ctx, b, o, 1, style.filled, dx);
+  }
+  // One outline around the board's own columns, so the live columns are clearly the focus among the spare ones (screens-look review, option a).
+  if (g.counters.length > 0 && g.idleCounters.length > 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    ctx.strokeStyle = o.colors.bone;
+    ctx.lineWidth = Math.max(1, LOOK_GROUP_OUTLINE_PX * g.scale);
+    ctx.setLineDash([]);
+    roundRectPath(ctx, g.group.x + 2, g.inner.y + 2, g.group.w - 4, g.inner.h - 4, 12 * g.scale);
+    ctx.stroke();
+    ctx.restore();
   }
   // Outlines: selected (solid), just moved (dashed), mistake (dotted, with the label). Each differs by dash and the text list says the same.
   const marks: readonly (readonly [number | null | undefined, string, number[]])[] = [

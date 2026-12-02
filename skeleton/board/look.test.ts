@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { LOOK_BEAD_H_PX, LOOK_BEAD_W_PX } from '../constants';
+import { lookLayout } from '../stage/lookLayout';
 import { intersects, type Rect } from '../stage/rect';
 import { boardArb } from '../../tests/fixtures/boardArb';
 import { isActive, lookGeometry } from './look';
@@ -158,10 +159,14 @@ describe('review fixes: spacing, spare columns, beam, dot (screens-look 2.3, 2.4
     expect(room).toBeGreaterThanOrEqual(-1e-6);
     expect(room).toBeLessThan(74);
     expect(g.idleLines.length).toBeGreaterThan(0);
-    // The board's own columns are the rightmost ones, with the ones column last.
-    const maxIdleX = Math.max(...g.idleLines.map((l) => l.x));
-    expect(Math.min(...g.lines.map((l) => l.x))).toBeGreaterThan(maxIdleX);
-    expect(g.lines.find((l) => l.column === 0)?.x).toBe(Math.max(...all.map((l) => l.x)));
+    // The board's own columns sit together in the middle, with spare columns on both sides (at most one more on the left), the ones column rightmost of them.
+    const own = g.lines.map((l) => l.x).sort((a, b) => a - b);
+    const leftSpare = g.idleLines.filter((l) => l.x < (own[0] as number)).length;
+    const rightSpare = g.idleLines.filter((l) => l.x > (own[own.length - 1] as number)).length;
+    expect(leftSpare + rightSpare).toBe(g.idleLines.length);
+    expect(leftSpare - rightSpare).toBeGreaterThanOrEqual(0);
+    expect(leftSpare - rightSpare).toBeLessThanOrEqual(1);
+    expect(g.lines.find((l) => l.column === 0)?.x).toBe(own[own.length - 1]);
   });
 
   it('draws spare columns at rest and gives them no label', () => {
@@ -223,4 +228,43 @@ describe('short names and spare columns (review of the abacus screen)', () => {
       }),
     );
   });
+});
+
+describe('counters on one column touch or leave 2 px, never overlap (screens-look review, every state 0..999)', () => {
+  // The two screens Felina looks at: the brief's 1280x720 and her browser at 1485x812.
+  const sizes = [
+    [1280, 720],
+    [1485, 812],
+  ] as const;
+  const boardOfValue = (v: number): BoardState => ({
+    columns: [0, 1, 2].map((c) => {
+      const d = Math.floor(v / 10 ** c) % 10;
+      return { upper: (d >= 5 ? 1 : 0) as 0 | 1, lower: (d % 5) as 0 | 1 | 2 | 3 | 4, value: d, label: ['1s', '10s', '100s'][c] as string };
+    }),
+    inUse: 3,
+    selected: null,
+    highlight: null,
+  });
+
+  for (const [vw, vh] of sizes) {
+    it(`at ${vw}x${vh}`, () => {
+      const frame = lookLayout(vw, vh).frame;
+      for (let v = 0; v <= 999; v++) {
+        const g = lookGeometry(frame, boardOfValue(v));
+        const stack = 2 * g.scale;
+        for (const column of [0, 1, 2]) {
+          const own = g.counters.filter((c) => c.column === column).sort((a, b) => a.rect.y - b.rect.y);
+          expect(own).toHaveLength(5);
+          for (let i = 1; i < own.length; i++) {
+            const a = own[i - 1] as (typeof own)[number];
+            const b = own[i] as (typeof own)[number];
+            const space = b.rect.y - (a.rect.y + a.rect.h);
+            expect(space, `value ${v} column ${column} counters ${i - 1}/${i}`).toBeGreaterThanOrEqual(-1e-9); // never overlap
+            // Two lower counters in the same group (both at the beam or both at rest) sit exactly 2 px (scaled) apart.
+            if (a.counter === 'lower' && b.counter === 'lower' && a.active === b.active) expect(space).toBeCloseTo(stack, 9);
+          }
+        }
+      }
+    });
+  }
 });
