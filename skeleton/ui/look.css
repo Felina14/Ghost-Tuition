@@ -201,6 +201,7 @@
   align-items: center;
   height: 100%;
   box-sizing: border-box;
+  padding-right: calc(44px + 2 * var(--bones-space-2)); /* room for the replay button, so the words never run under it */
 }
 
 .bones-lean--look .bones-lean-bubble .bones-bubble-text {
@@ -386,4 +387,147 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
+}
+
+/* ---- Motion and feedback on the Look bar board (screens-look 6). Everything that moves is inside the motion gate at the end: with reduced motion or
+   Motion off, states change at once (a static glow, a held pose, a banner that simply appears, no sparks, no shake). ---- */
+
+/* The bone hand of the demonstration lies over the board, the same size, and never takes the pointer. */
+.bones-board-stack--look > .bones-hand-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* "Correct!" over the board: a check icon and the word, on a panel, centred. */
+.bones-lean--look .bones-pop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.bones-lean--look .bones-pop[hidden] {
+  display: none;
+}
+
+.bones-pop-card {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  padding: var(--bones-space-3) var(--bones-space-5);
+  border: 2px solid var(--bones-accent);
+  border-radius: var(--bones-radius-pill);
+  background: var(--bones-surface);
+  color: var(--bones-text);
+  box-shadow: var(--bones-glow-success);
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 2.25rem;
+}
+
+.bones-pop-card > svg {
+  width: 36px;
+  height: 36px;
+  color: var(--bones-accent);
+}
+
+.bones-sparks {
+  position: absolute;
+  inset: 0;
+}
+
+.bones-spark {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  color: var(--bones-accent);
+}
+
+.bones-spark > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The replay button sits on the bubble, at its bottom right. */
+.bones-lean--look > .bones-lean-bubble > .bones-replay {
+  position: absolute;
+  right: var(--bones-space-2);
+  bottom: var(--bones-space-2);
+  z-index: 2;
+}
+
+/* Bones nods on a correct answer and tilts his head on a mistake. Static poses first: what shows with motion off. */
+.bones-lean--look > .bones-lean-teacher > svg {
+  transform-origin: 50% 70%;
+}
+
+.bones-lean--look > .bones-lean-teacher.bones-pose--tilt > svg {
+  transform: rotate(-8deg);
+}
+
+.bones-lean--look > .bones-lean-teacher.bones-pose--nod > svg {
+  transform: translateY(6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='on'] .bones-lean--look .bones-pop--motion .bones-pop-card {
+    animation: bones-look-pop 300ms ease-out;
+  }
+
+  html[data-motion='on'] .bones-lean--look .bones-pop--motion .bones-spark {
+    animation: bones-look-spark 900ms ease-out forwards;
+  }
+
+  html[data-motion='on'] .bones-lean--look > .bones-lean-teacher.bones-pose--nod > svg {
+    animation: bones-look-nod 600ms ease-in-out; /* LOOK_POSE_MS */
+  }
+
+  html[data-motion='on'] .bones-lean--look > .bones-lean-teacher.bones-pose--tilt > svg {
+    animation: bones-look-tilt 600ms ease-in-out; /* LOOK_POSE_MS */
+  }
+
+  @keyframes bones-look-pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes bones-look-spark {
+    from {
+      transform: translateY(0) scale(0.6);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-24px) scale(1);
+      opacity: 0;
+    }
+  }
+
+  @keyframes bones-look-nod {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes bones-look-tilt {
+    0% {
+      transform: rotate(0);
+    }
+    100% {
+      transform: rotate(-8deg);
+    }
+  }
 }

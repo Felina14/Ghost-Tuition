@@ -37,7 +37,8 @@ function visibleControls(root: ParentNode): HTMLElement[] {
 
 /** The controls that may be outside the tray: the top bar, the tray toggle itself, the one primary action, the air switch, the ask control (in Bones' column, Req 3.12) and whatever an App draws in its own work area. */
 function outsideTheTray(root: HTMLElement): HTMLElement[] {
-  return visibleControls(root).filter((e) => e.closest('.bones-tray') === null && e.closest('.bones-lean-bar, .bones-lean-tools, .bones-lean-action, .bones-air-switch, .bones-free, .bones-work-view') === null);
+  // screens-look: the small replay button on the bubble is allowed beside the bubble too.
+  return visibleControls(root).filter((e) => e.closest('.bones-tray') === null && e.closest('.bones-lean-bar, .bones-lean-tools, .bones-lean-action, .bones-air-switch, .bones-free, .bones-work-view, .bones-replay') === null && !e.classList.contains('bones-replay'));
 }
 
 // ---- The real shell on a fake window with history ---------------------------------------------------------------------------------
@@ -158,12 +159,13 @@ describe('every App route is one lean screen (P10)', () => {
   it('opening the tray shows the tools without moving the work', () => {
     const { root, shell } = page('#/abacus');
     const work = root.querySelector('.bones-lean-work') as HTMLElement;
-    const before = work.outerHTML;
+    // Its place and size (opening the tray stops a demonstration that is playing, which redraws the board, but the work never moves).
+    const before = work.getAttribute('style');
     const toggle = root.querySelector('.bones-tray-toggle') as HTMLButtonElement;
     toggle.click();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(root.querySelector('.bones-tray')?.hasAttribute('hidden')).toBe(false);
-    expect(work.outerHTML).toBe(before);
+    expect(work.getAttribute('style')).toBe(before);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(toggle);

@@ -90,6 +90,13 @@ import { createPromptStage, type PromptStage } from '../prompt/stage';
 import type { AttemptObserver } from '../practice/types';
 import { renderBoard, type BoardView } from '../board/render';
 import { boardValue } from '../board/value';
+import type { BoardState } from '../board/types';
+import { DEFAULT_LOOK_COLORS } from '../board/draw';
+import { createHandOverlay, handTarget, towardBeam, type HandOverlay, type HandTarget } from '../demo/handOverlay';
+import { popBanner, type PopBanner } from '../ui/components/popBanner';
+import { poseFor } from '../ui/characters/pose';
+import { LOOK_BANNER_MS, LOOK_BEAD_SLIDE_MS, LOOK_POSE_MS, LOOK_REF_FRAME_H_PX } from '../constants';
+import type { DemoStep } from '../demo/model';
 import { lookLayout } from '../stage/lookLayout';
 import { visibleWords } from '../a11y/wordCount';
 import { promptText } from '../session/appText';
@@ -111,6 +118,8 @@ export interface LessonScreenEnv {
   readonly recordings?: Readonly<Record<string, string>>;
   /** The Relay's WebSocket URL (from the Vite env), or null for text-only captions. */
   readonly relayUrl?: string | null;
+  /** Makes the board sounds of a Look bar screen. Default: Web Audio. Tests pass a fake. */
+  readonly makeSound?: () => SoundOutput;
 }
 
 /** What the one large button at the bottom of the lesson does now (visual-design Req 9.5). Pure. */
@@ -147,12 +156,18 @@ export const LOOK_CHECK_REASONS = {
   paused: 'Paused. Resume to check your answer.',
   notStarted: 'The lesson is starting.',
   hidden: 'The board is hidden now. Open Tools to give your answer.',
+  demo: 'Watch Bones first, or press Escape to skip.',
 } as const;
 
-/** Check, enabled once the lesson has started, while nothing pauses it and the board is drawn; the recap once the lesson is complete. */
-export function lookActionFor(view: SessionView, boardDrawn: boolean): LookAction {
+/** The words of the result banner on a Look bar board (screens-look Req 2.15). */
+export const LOOK_CORRECT_TEXT = 'Correct!';
+/** What the bubble says when the demonstration is over and the board is the learner's again (screens-look Req 2.13). */
+export const LOOK_YOUR_TURN = 'Your turn';
+
+/** Check, enabled once the lesson has started, while nothing pauses it, the board is drawn and no demonstration plays on it; the recap once the lesson is complete. */
+export function lookActionFor(view: SessionView, boardDrawn: boolean, demoPlaying = false): LookAction {
   if (view.lesson.complete) return { kind: 'recap', label: 'See your recap', enabled: true, reason: null };
-  const reason = view.paused ? LOOK_CHECK_REASONS.paused : !view.started ? LOOK_CHECK_REASONS.notStarted : !boardDrawn ? LOOK_CHECK_REASONS.hidden : null;
+  const reason = view.paused ? LOOK_CHECK_REASONS.paused : !view.started ? LOOK_CHECK_REASONS.notStarted : !boardDrawn ? LOOK_CHECK_REASONS.hidden : demoPlaying ? LOOK_CHECK_REASONS.demo : null;
   return { kind: 'check', label: 'Check', enabled: reason === null, reason };
 }
 
@@ -225,6 +240,35 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // One board, Bones and one bubble beside it, Check and the ask pill below, and every other control in the Tools tray or the info sheet.
     const startCommitted = reg?.interpreter ? initialCommitted(reg.interpreter) : null;
     const look = !ownsWork && readCommitted(startCommitted).board !== null;
+    // Look bar motion: allowed only when the device allows it and the Motion toggle is on (theme.md). Otherwise every state changes at once.
+    const motionOk = (): boolean => !reducedNow() && (ctx.motion ? ctx.motion.get() === 'on' : true);
+    let reducedNow: () => boolean = () => false; // set once the reduced-motion watch exists, below
+    // The board sounds (the soft wooden click). On by default; the top bar's sound toggle turns them off. The visible response never depends on them.
+    const sound: SoundOutput | null = look ? (env.makeSound ? env.makeSound() : createSoundOutput({ makeContext: () => new win.AudioContext() as never })) : null;
+    let soundOn = true;
+    sound?.setEnabled(soundOn);
+    /** Runs `fn` after `ms`, and returns how to cancel it. Pending ones are cancelled at unmount. */
+    const pending = new Set<() => void>();
+    const after = (fn: () => void, ms: number): (() => void) => {
+      const set = typeof win.setTimeout === 'function' ? win.setTimeout.bind(win) : setTimeout;
+      const clear = typeof win.clearTimeout === 'function' ? win.clearTimeout.bind(win) : clearTimeout;
+      let cancel = (): void => undefined;
+      const id = set(() => {
+        pending.delete(cancel);
+        fn();
+      }, ms);
+      cancel = (): void => {
+        clear(id as never);
+        pending.delete(cancel);
+      };
+      pending.add(cancel);
+      return cancel;
+    };
+    // The demonstration on the board (screens-look Req 2.13). `on`: a step's board is drawn on the learner's board; `done`: it is over for this item.
+    const lookDemo: { on: boolean; done: boolean; board: BoardState | null; prev: BoardState | null; caption: string; stepAt: number; target: HandTarget | null; toBeam: boolean } = {
+      on: false, done: false, board: null, prev: null, caption: '', stepAt: 0, target: null, toBeam: true,
+    };
+    let celebrate = false;
     const uid = `bones-lesson-${++lessonCounter}`;
     // ---- The lean frame: the Shell's, or one of our own when mounted alone (lean-ui). Every part of the screen goes into one of its slots. ----
     let ownStage: HTMLElement | null = null;
@@ -245,6 +289,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const wrap = doc.createElement('div');
     wrap.className = 'bones-lesson';
     const reduced = watchReducedMotion(win, () => undefined);
+    reducedNow = () => reduced.current();
     const hasCamera = ctx.camera && m.landmarkers.length > 0;
     // Air mode: the camera is an optional extra. The page opens with touch and keys, the board first, and the camera block (picture, zones, calibration list,
     // tracking messages) exists only while the learner has the switch on (camera-mirror-fix 2.15, 2.16).
@@ -624,12 +669,46 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       dockHint = text;
       syncDock();
     };
+    // ---- Correct and mistake on a Look bar board (screens-look Req 2.10, 2.15, 2.16). Drawn from the Check_Result only: nothing here judges. ----
+    const popper: PopBanner | null = look ? popBanner(doc, after) : null;
+    if (popper) lean.work.append(popper.element);
+    let offCelebrate: (() => void) | null = null;
+    let offPose: (() => void) | null = null;
+    const setPose = (pose: 'nod' | 'tilt' | 'none'): void => {
+      offPose?.();
+      offPose = null;
+      lean.teacher.classList.remove('bones-pose--nod', 'bones-pose--tilt');
+      if (pose === 'none') return;
+      lean.teacher.classList.add(`bones-pose--${pose}`);
+      offPose = after(() => lean.teacher.classList.remove(`bones-pose--${pose}`), LOOK_POSE_MS);
+    };
+    const lookFeedback = (r: CheckResult): void => {
+      setPose(poseFor(r.status));
+      if (r.status === 'correct') {
+        // The counters glow mint and the banner pops for 1.2 s with a few sparks; with motion off it simply shows, with no sparks.
+        celebrate = true;
+        offCelebrate?.();
+        offCelebrate = after(() => {
+          celebrate = false;
+          offCelebrate = null;
+          refreshBoard();
+        }, LOOK_BANNER_MS);
+        popper?.show(LOOK_CORRECT_TEXT, motionOk());
+        refreshBoard();
+      } else if (r.status === 'mistake') {
+        // The column the mistake names shakes once (not with motion off); its outline and "Check here" label come from the board's own drawing.
+        const c = readCommitted(controller.committed()).board;
+        const column = c === null ? null : mistakeColumnFor(c, r.mistake.bodyPart);
+        if (column !== null && motionOk()) board?.shake(column);
+      }
+    };
     const sessionAvatar: AvatarLike = {
       showResult: (r) => {
         avatar.showResult(r);
         setDockHint(r.status === 'mistake' && !isDrawablePart(r.mistake.bodyPart) ? r.mistake.hint : null);
         lastResult = r.status === 'uncertain' ? null : r;
         lastResultItem = r.status === 'uncertain' ? null : controller.view().currentItem?.id ?? null;
+        if (look) lookFeedback(r);
       },
       clearResult: () => {
         avatar.clearResult();
@@ -681,6 +760,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The counter board (tasks.md task 15): drawn when the App's Interpreter commits a `board`. The touch surface is placed over it in the
     // same square, so touch points (width units) and the drawing share one coordinate system.
     let board: BoardView | null = null;
+    let hand: HandOverlay | null = null;
+    let stopDemo: () => void = () => undefined; // set where the demonstration is loaded, below
+    let lastDrawnKey = '';
     // The prompt token (task 16): drawn above the board when the Interpreter commits a `prompt`. Results and skips reach it through an observer.
     if (readCommittedPrompt(startCommitted).prompt !== null) {
       promptStage = createPromptStage({
@@ -699,7 +781,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       inputHost.append(promptStage.element);
     }
     if (readCommitted(startCommitted).board !== null) {
-      board = renderBoard(doc, { look });
+      board = renderBoard(doc, look ? { look, frames: { request: (cb) => win.requestAnimationFrame(() => cb()), cancel: (id) => win.cancelAnimationFrame(id) }, now: () => clock.now(), motionOk } : {});
+      if (look) {
+        hand = createHandOverlay(doc, { color: () => (win.getComputedStyle ? win.getComputedStyle(doc.documentElement).getPropertyValue('--bones-bone').trim() : '') || DEFAULT_LOOK_COLORS.bone });
+        board.stack.append(hand.element);
+        // A touch on the board while the demonstration plays stops it, and the board is the learner's again.
+        board.stack.addEventListener('pointerdown', () => stopDemo());
+      }
       inputHost.append(board.element);
     }
     // The App's own work area (`stageArt.mountWork`): it draws what the Interpreter commits and reaches the Interpreter only through the host's key, tick and
@@ -779,11 +867,17 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       }
       board.element.hidden = false;
       const mode = boardMode(shownSupport());
+      // During the demonstration the board draws the step's board; the committed board (what the checker sees) is untouched.
+      const shown = look && lookDemo.on && lookDemo.board !== null ? lookDemo.board : c.board;
       // A mistake that names a column (its label) outlines that column with the danger colour and a "Check here" label.
-      const mistakePart = lastResult?.status === 'mistake' ? lastResult.mistake.bodyPart : null;
-      board.update({ board: c.board, mode, liveText: c.liveText, mistakeColumn: mistakeColumnFor(c.board, mistakePart) });
-      // The value the board shows, as one number above it. Not when the board is hidden (the learner works it out in their head then).
-      readoutView?.set(modeStyle(mode).drawn ? boardValue(c.board) : null);
+      const mistakePart = lastResult?.status === 'mistake' && shown === c.board ? lastResult.mistake.bodyPart : null;
+      board.update({ board: shown, mode, liveText: c.liveText, mistakeColumn: mistakeColumnFor(shown, mistakePart), ...(look ? { celebrate } : {}) });
+      // The value the board shows, as one number above it, always the board that is drawn. Not when the board is hidden (the learner works it out in their head then).
+      readoutView?.set(modeStyle(mode).drawn ? boardValue(shown) : null);
+      // A counter that moved: the soft wooden click, in the same turn as the drawing (Look bar: a visible and audible response within 100 ms).
+      const drawnKey = JSON.stringify(shown.columns.map((col) => [col.upper, col.lower]));
+      if (look && lastDrawnKey !== '' && drawnKey !== lastDrawnKey && soundOn) sound?.play('click');
+      lastDrawnKey = drawnKey;
       // Say what the board shows once per change, in every mode but the one where nothing is drawn.
       if (lastLive !== null && lastLive !== c.liveText && c.liveText !== '' && modeStyle(mode).announce) live.announce(c.liveText);
       lastLive = c.liveText;
@@ -970,6 +1064,92 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let controls: LessonControls | null = null;
     let appliedSupport = controller.view().lesson.supportLevel;
     let offDemoPlayer: (() => void) | null = null;
+    // ---- The demonstration on the board (screens-look Req 2.13): the step's board on the learner's board, a bone hand over the counter that moves, the
+    // step's words in the bubble, then the learner's board again and "Your turn". It only draws: nothing here reaches the Interpreter or the Checker. ----
+    const lookFrame = (): Rect => {
+      const l = lookLayout(typeof win.innerWidth === 'number' && win.innerWidth > 0 ? win.innerWidth : 1280, typeof win.innerHeight === 'number' && win.innerHeight > 0 ? win.innerHeight : 720, cameraBlockOn);
+      return { x: 0, y: 0, w: l.frame.w, h: l.frame.h };
+    };
+    const refreshLookBubble = (): void => {
+      if (!look) return;
+      const text = lookDemo.on ? lookDemo.caption : lookDemo.done && lookText !== '' ? `${LOOK_YOUR_TURN}: ${lookText}` : lookText;
+      if (text !== '') bubble.setText(text);
+    };
+    /** The step on show changed: its board, the counter it moves (from the step before, or the learner's board for the first), and its words. */
+    const onLookStep = (): void => {
+      if (!look || !demoPlayer || !lookDemo.on) return;
+      const step = demoPlayer.current();
+      const next = step?.visual?.kind === 'board' ? step.visual.board : null;
+      const index = demoPlayer.frameIndex();
+      const prevStep = index > 0 ? (createdSteps[index - 1] ?? null) : null;
+      const prev = prevStep?.visual?.kind === 'board' ? prevStep.visual.board : readCommitted(controller.committed()).board;
+      lookDemo.prev = prev;
+      lookDemo.board = next;
+      lookDemo.caption = step?.caption ?? '';
+      lookDemo.target = next === null ? null : handTarget(lookFrame(), prev, next);
+      lookDemo.toBeam = next !== null && lookDemo.target !== null ? towardBeam(next, lookDemo.target) : true;
+      lookDemo.stepAt = clock.now();
+      refreshBoard();
+      refreshLookBubble();
+      paintHand();
+    };
+    let createdSteps: readonly DemoStep[] = [];
+    const paintHand = (): void => {
+      if (!hand) return;
+      if (!lookDemo.on || lookDemo.target === null) {
+        hand.show(null, 1, true, true, 1);
+        return;
+      }
+      const scale = lookFrame().h / LOOK_REF_FRAME_H_PX;
+      // The finger pushes a counter up to the beam from below (the thumb), or comes from above to take it away or move the upper counter (the index finger).
+      const fromBelow = lookDemo.target.counter === 'lower' && lookDemo.toBeam;
+      hand.show(lookDemo.target, (clock.now() - lookDemo.stepAt) / LOOK_BEAD_SLIDE_MS, !motionOk(), fromBelow, scale);
+    };
+    /** The demonstration is over (or was stopped): the board is the learner's again, the hand goes, and the bubble says it is the learner's turn. */
+    const finishLookDemo = (): void => {
+      if (!lookDemo.on) return;
+      lookDemo.on = false;
+      lookDemo.done = true;
+      lookDemo.board = null;
+      lookDemo.target = null;
+      paintHand();
+      refreshBoard();
+      refreshLookBubble();
+      refreshPrimary();
+    };
+    let stoppingDemo = false;
+    const onLookDemoChange = (): void => {
+      if (!look || !demoPlayer || stoppingDemo) return;
+      const st = demoPlayer.state();
+      // Playing, or a step the learner chose with the demonstration's own controls: the step is shown on the board.
+      if (st === 'Playing' || (st === 'PausedPlayback' && demoPlayer.frameIndex() !== stoppedAt)) {
+        if (!lookDemo.on) {
+          lookDemo.on = true;
+          onLookStep();
+          refreshPrimary();
+        }
+      } else if (st === 'Ended') finishLookDemo();
+    };
+    let stoppedAt = -1; // the step the demonstration was stopped on: a later notice about that same step does not bring it back
+    stopDemo = (): void => {
+      if (!lookDemo.on || !demoPlayer) return;
+      stoppingDemo = true;
+      demoPlayer.pause();
+      stoppedAt = demoPlayer.frameIndex();
+      stoppingDemo = false;
+      finishLookDemo();
+    };
+    const replayDemo = (): void => {
+      if (!demoPlayer) return;
+      lookDemo.done = false;
+      stoppedAt = -1;
+      stoppingDemo = true;
+      demoPlayer.restart();
+      stoppingDemo = false;
+      lookDemo.on = true;
+      onLookStep();
+      refreshPrimary();
+    };
     const loadPlayer = (item: Item | null, pick = 0, changedByLearner = false): void => {
       offDemoPlayer?.();
       offDemoPlayer = null;
@@ -977,6 +1157,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       controlsHost.replaceChildren();
       player = null;
       demoPlayer = null;
+      // A new item: its demonstration has not been shown yet, and nothing of the last one stays on the board.
+      lookDemo.on = false;
+      lookDemo.done = false;
+      lookDemo.board = null;
+      lookDemo.target = null;
+      stoppedAt = -1;
+      hand?.show(null, 1, true, true, 1);
       let options: readonly { readonly value: number; readonly label: string }[] = [];
       if (item && demonstrationPaths(item).length > 0) {
         // The first take that loads is shown by default; "Show another signer" picks another by number (K1).
@@ -1006,11 +1193,21 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       // No recording that loaded: the App's hook, the item's own data, or the coach with a placeholder (first-run-fixes 2.12, 2.15).
       const demonstration = item === null ? null : demonstrationFor({ item, manifest: m, coachName, coachId, appId: ctx.app.id, recordingLoaded: player !== null, ...(reg?.demonstrate ? { hook: reg.demonstrate } : {}) });
       if (demonstration?.kind === 'generated') {
-        demoPlayer = createDemoPlayer(demonstration.steps, { clock, reducedMotion: reduced.current(), onStep: () => refreshInstruction() });
+        createdSteps = demonstration.steps;
+        demoPlayer = createDemoPlayer(demonstration.steps, { clock, reducedMotion: reduced.current(), onStep: () => {
+          refreshInstruction();
+          onLookStep();
+        } });
         demoPlayer.setSpeed(demoSpeedFor(m, controller.view().free ? 0 : controller.view().lesson.supportLevel));
-        offDemoPlayer = demoPlayer.subscribe(() => freeControl?.update());
+        const offFreeUpdate = demoPlayer.subscribe(() => freeControl?.update());
+        const offLookDemo = look ? demoPlayer.subscribe(() => onLookDemoChange()) : () => undefined;
+        offDemoPlayer = () => {
+          offFreeUpdate();
+          offLookDemo();
+        };
         demoView.showGenerated(demonstration.steps, demoPlayer);
         demoPlayer.autoplay();
+        onLookDemoChange();
       } else if (demonstration?.kind === 'placeholder') demoView.showPlaceholder(demonstration.text);
       else demoView.clear();
       canvas.hidden = demonstration?.kind === 'generated' || demonstration?.kind === 'placeholder';
@@ -1057,10 +1254,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         if (key === instructionKey) return;
         instructionKey = key;
         lookText = item === null ? '' : lookInstruction(item, index, v);
-        if (lookText !== '') {
-          bubble.setText(lookText);
-          captionPanel.show(lookText, 'local');
-        }
+        if (lookText !== '') captionPanel.show(lookText, 'local');
+        refreshLookBubble();
         return;
       }
       const item = shownItem(v);
@@ -1123,7 +1318,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       action = primaryActionFor(controller.view(), hasChecker);
       const label = primary.querySelector('.bones-btn-label');
       if (look) {
-        lookAction = lookActionFor(controller.view(), modeStyle(boardMode(shownSupport())).drawn);
+        lookAction = lookActionFor(controller.view(), modeStyle(boardMode(shownSupport())).drawn, lookDemo.on);
         if (label) label.textContent = lookAction.label;
         primary.setAttribute('aria-disabled', String(!lookAction.enabled));
         primary.dataset['action'] = lookAction.kind;
@@ -1214,9 +1409,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       syncOverlay();
     };
     // The Look bar screen's top bar holds four icons: sound, captions, info and the Shell's back. Voice, Pause and Motion are rows in the Tools tray.
-    const sound: SoundOutput | null = look ? createSoundOutput({ makeContext: () => new win.AudioContext() as never }) : null;
-    let soundOn = true; // the soft board sounds are on by default; the toggle turns them off (the visible response never depends on them)
-    sound?.setEnabled(soundOn);
     const offBar = look
       ? chrome.topBar.add([
           { id: 'sound', label: 'Sound', icon: 'voice-on', offIcon: 'voice-off', pressed: soundOn, onClick: () => {
@@ -1233,6 +1425,24 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           { id: 'pause', label: 'Pause', icon: 'pause', onClick: () => pauseManual() },
         ]);
     setCaptions(true);
+    // The demonstration stops, and the board is the learner's again, on any key, when the tray opens or the tab is hidden (screens-look 6.3).
+    // A small replay button on the bubble plays it again.
+    const onDemoKey = (): void => stopDemo();
+    const onVisibility = (): void => {
+      if (doc.visibilityState === 'hidden') stopDemo();
+    };
+    let offTrayDemo: () => void = () => undefined;
+    const replay = button(doc, { label: '', ariaLabel: 'Replay the demonstration', variant: 'icon', icon: 'play', onClick: () => replayDemo() });
+    replay.classList.add('bones-replay');
+    replay.title = 'Replay the demonstration';
+    if (look) {
+      doc.addEventListener('keydown', onDemoKey, true);
+      doc.addEventListener('visibilitychange', onVisibility);
+      offTrayDemo = lean.tray.onChange((open) => {
+        if (open) stopDemo();
+      });
+      lean.bubble.append(replay);
+    }
     // The tray rows of a Look bar screen that the top bar of other screens holds: voice, pause, keyboard help (and motion, below).
     if (look) {
       const voiceButton = button(doc, { label: 'Voice', variant: 'secondary', icon: voiceOn ? 'voice-on' : 'voice-off', pressed: voiceOn });
@@ -1304,6 +1514,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       place(lookSide, l.dock);
       if (l.camera) place(lean.camera, l.camera);
       board?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
+      hand?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
       if (!layer) return;
       const recapOpen = recapFlow.view().phase !== 'Idle' && recapFlow.view().phase !== 'Closed';
       // Ghosts stay off the top bar (the title and the icons), the value, the board with its frame and labels, Bones and his bubble, the bottom controls,
@@ -1372,6 +1583,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       player?.tick();
       demoPlayer?.tick();
       demoView.tick();
+      if (look && lookDemo.on) paintHand(); // the bone hand moves with the counter
       refreshInstruction(); // shows or hides the instruction bubble when the voice becomes available or not
       recapFlow.tick(); // ends a creative request that has waited too long
       answerPtt?.tick(); // stops a recording that is too long, and ends a wait for an answer that never comes
@@ -1450,12 +1662,18 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       start: () => {
         controller.begin();
         // The coach's welcome line goes to the captions log; on a Look bar screen the bubble starts with the instruction (screens-look review).
-        if (look && lookText !== '') bubble.setText(lookText);
+        if (look) refreshLookBubble();
       },
       calibrationHost: () => calibrationHost,
       ...(airOpt ? { setAirStatus } : {}),
       unmount() {
         sound?.close();
+        for (const cancel of [...pending]) cancel();
+        doc.removeEventListener('keydown', onDemoKey, true);
+        doc.removeEventListener('visibilitychange', onVisibility);
+        offTrayDemo();
+        popper?.destroy();
+        hand?.destroy();
         sheet?.destroy();
         readoutView?.destroy();
         lookSide.remove();

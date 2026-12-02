@@ -105,19 +105,19 @@
     - _Requirements: 2.1, 2.2, 2.3, 2.8, 2.9, 2.11, 2.12, 2.17, 2.22_
 
 - [ ] 6. Abacus motion, demonstration and feedback (UI)
-  - [ ] 6.1 Bead slide and click
+  - [x] 6.1 Bead slide and click
     - On a bead commit, in one event turn: update the board model and the value readout, start the 150 ms slide, set the glow, and call `sound.play('click')`. With sound off the cue is skipped and the visible response still shows. Under Reduced_Motion the bead is drawn at its target at once.
     - P13 test `shell/lookResponse.test.ts`: the visible update and the cue happen in the same synchronous turn (fake clock shows 0 ms), and with sound off only the visible update happens.
     - _Requirements: 2.6, 2.18, 2.25_
-  - [ ] 6.2 Correct and mistake feedback
+  - [x] 6.2 Correct and mistake feedback
     - `ui/components/popBanner.ts`: "Correct!" with a check icon for `LOOK_BANNER_MS`, `role="status"`, no focus, no pointer events, restarts instead of stacking. Beads glow mint (`--accent-learner`) with `LOOK_SPARK_COUNT` sparks as small star shapes. Bones nods on `correct` and tilts on `mistake` (CSS pose classes from `poseFor`, `aria-hidden`). A wrong rod, found with `mistakeColumnFor`, shakes once, gets a `--danger` outline and the text label `BOARD_MISTAKE_FLAG`. `uncertain` and tracking loss draw nothing as wrong, no pose, no banner, and commit nothing (correctness.md). A `mistake` whose `bodyPart` maps to no rod marks no rod.
     - P14 and P15 in `shell/lookFeedback.test.ts` (fake timers).
     - _Requirements: 2.10, 2.15, 2.16, 2.28_
-  - [ ] 6.3 Demonstration on the same board
+  - [x] 6.3 Demonstration on the same board
     - `demo/handOverlay.ts`: a translucent bone-white hand layer over the board canvas (`pointer-events: none`), moving to each bead in the demo player's steps; the method-name caption goes to the speech bubble per step; at the end the board resets to its start state and the bubble says "Your turn". A small replay button sits on the bubble. Check is disabled with a text reason while it plays. The overlay never writes `BoardState`. Escape, a board touch, the tray opening or a hidden tab stops it and resets the board.
     - P23 in `demo/handOverlay.test.ts` and `shell/lookAbacus.test.ts`: order of beads, captions, final state equals start state, bubble "Your turn", replay repeats the sequence, the interpreter spy sees no call from the overlay.
     - _Requirements: 2.13, 2.14, 2.27_
-  - [ ] 6.4 Reduced motion in `ui/look.css`
+  - [x] 6.4 Reduced motion in `ui/look.css`
     - Everything that moves (slide, hand slide, banner pop, sparks, shake, nod, tilt, door transitions) is behind `--motion-ok`; under Reduced_Motion states change at once and the glow is steady. Add P16 in `shell/lookFeedback.test.ts` and `ui/look.css.test.ts` (loop periods of 3 s or more, no flash over 3 per second).
     - _Requirements: 2.18, 3.11, 3.12, 3.16_
   - [ ] 6.5 Screen check at 1280x720 **(needs human)**

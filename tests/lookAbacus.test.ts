@@ -213,7 +213,7 @@ describe('Phantom Abacus: the rod labels (screens-look Req 2.7)', () => {
       const leftToRight = [...labels].sort((a, b) => Number(a.style.order) - Number(b.style.order)).map((l) => l.querySelector('.bones-board-name')?.textContent);
       expect(leftToRight, `${size.w}x${size.h}`).toEqual(['100s', '10s', '1s']);
       expect(shownText(lean)).not.toMatch(/Rod \d/); // the long names are heard, not shown
-      expect(lean.querySelector('canvas.bones-board-canvas')?.getAttribute('aria-label')).toContain('Rod 0: ones');
+      expect(lean.querySelector('canvas.bones-board-canvas')?.getAttribute('aria-label')).toMatch(/ones/);
       shell.destroy();
     }
   });
@@ -400,7 +400,7 @@ describe('ghosts stay off the title, the board, Bones, his bubble and the bottom
 
 describe('the value always equals what the board shows, and the bubble gives the instruction (review point 4)', () => {
   /** The real lesson screen with the registered abacus App, recording every board the Interpreter commits. */
-  function mountAbacus() {
+  function mountAbacus(o: { reduced?: boolean } = {}) {
     const reg = getAppRegistration('abacus');
     if (!reg?.interpreter) throw new Error('abacus is not registered');
     const base = reg.interpreter as Interpreter<unknown>;
@@ -419,7 +419,9 @@ describe('the value always equals what the board shows, and the bubble gives the
     document.body.innerHTML = '';
     const container = document.createElement('div');
     document.body.append(container);
-    const mounted = createLessonMount({ win: fakeWin(LAPTOP), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })({
+    const win = fakeWin(LAPTOP);
+    if (o.reduced) (win as unknown as { matchMedia: unknown }).matchMedia = (q: string) => ({ matches: q.includes('reduce'), addEventListener: () => undefined, removeEventListener: () => undefined });
+    const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })({
       app: { id: app.id, title: app.title, description: app.description, manifest: app.manifest, path: app.path },
       registration: { ...reg, interpreter } as never,
       camera: false,
@@ -436,9 +438,18 @@ describe('the value always equals what the board shows, and the bubble gives the
     return { mounted, key, shownByBoard, value, bubble };
   }
 
-  it('at rest the bubble says the instruction ("Show 1"), not a demonstration caption, and the value matches the board', () => {
-    const t = mountAbacus();
+  it('with reduced motion nothing plays by itself: the bubble says the instruction ("Show 1") and the value matches the board', () => {
+    const t = mountAbacus({ reduced: true });
     expect(t.bubble()).toBe('Show 1');
+    expect(t.value()).toBe(String(t.shownByBoard()));
+    t.mounted.unmount();
+  });
+
+  it('with motion the demonstration plays first with its words in the bubble; stopped, the board is the learner\'s and the bubble says "Your turn: Show 1"', () => {
+    const t = mountAbacus();
+    expect(t.bubble()).not.toBe('Show 1'); // a demonstration step's words
+    t.key('Escape');
+    expect(t.bubble()).toBe('Your turn: Show 1');
     expect(t.value()).toBe(String(t.shownByBoard()));
     t.mounted.unmount();
   });

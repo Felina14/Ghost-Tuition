@@ -3,8 +3,8 @@
 import type { BoardState, DemoStep, Item } from '../../skeleton/index';
 import { ASK_TAG } from './constants';
 import { askSteps } from './askDemo';
-import { rodLabel } from './hints';
-import { stateOf } from './soroban';
+import { ROD_SHORT, rodLabel } from './hints';
+import { stateOf, valueOf } from './soroban';
 import { solve } from './solver';
 import { readTarget } from './target';
 import type { BeadState, RodIndex, RodState } from './types';
@@ -14,10 +14,12 @@ const RODS: readonly RodIndex[] = [2, 1, 0];
 /** The board the Skeleton draws for the beads: a column per rod, `rods` of them in use, and the rod of the move just made highlighted. */
 export function boardOf(beads: BeadState, inUse: number, moved: RodIndex | null): BoardState {
   return {
-    columns: beads.map((r, i) => ({ upper: r.upper, lower: r.lower, value: 5 * r.upper + r.lower, label: rodLabel(i as RodIndex) })),
+    columns: beads.map((r, i) => ({ upper: r.upper, lower: r.lower, value: 5 * r.upper + r.lower, label: rodLabel(i as RodIndex), short: ROD_SHORT[i as RodIndex] })),
     inUse,
     selected: null,
     highlight: moved === null ? null : moved,
+    // The number the board shows (its columns give digits), so the value above the board matches it during the demonstration too.
+    total: valueOf(beads),
   };
 }
 

@@ -32,8 +32,21 @@ describe('look.css, the board host (screens-look P21)', () => {
     expect(css).not.toMatch(/\brgba?\(|\bhsla?\(/);
   });
 
-  it('has no animation, so Reduced_Motion has nothing to gate yet', () => {
-    expect(css).not.toMatch(/@keyframes|animation:|transition:/);
+  it('puts every animation behind the motion gate: no animation or transition outside it (P16, Req 2.18)', () => {
+    const gate = css.indexOf('@media (prefers-reduced-motion: no-preference)');
+    expect(gate).toBeGreaterThan(-1);
+    const outside = css.slice(0, gate);
+    expect(outside).not.toMatch(/@keyframes|animation:|transition:/);
+    const inside = css.slice(gate);
+    for (const m of inside.matchAll(/([^{}]+)\{[^{}]*animation:[^{}]*\}/g)) expect((m[1] as string).trim(), m[1]).toMatch(/^html\[data-motion='on'\]/);
+    // The poses have a static form outside the gate, so with motion off they still change at once.
+    expect(outside).toMatch(/bones-pose--tilt > svg \{\s*transform: rotate/);
+    expect(outside).toMatch(/bones-pose--nod > svg \{\s*transform: translateY/);
+  });
+
+  it('keeps every loop or flash slow: one-shot animations only, none repeating faster than three a second', () => {
+    expect(css).not.toMatch(/infinite/);
+    for (const m of css.matchAll(/animation:\s*[a-z-]+\s+(\d+)ms/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(300);
   });
 
   it('leaves the label placement to the view: no padding, so each label sits under its own column line', () => {

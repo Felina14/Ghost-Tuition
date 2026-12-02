@@ -394,6 +394,6 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(48);
+    expect(count).toBe(51);
   });
 });

@@ -679,3 +679,9 @@ export const BOARD_SHORT_MAX_CHARS = 6;
 export const LOOK_BEAD_STACK_GAP_PX = 2;
 /** Line width in px of the one outline around the board's own columns on the Look bar board, at the reference size. It marks the live columns among the spare ones (screens-look review, option a). */
 export const LOOK_GROUP_OUTLINE_PX = 2;
+/** Largest sideways swing in px of a wrong column's one shake, at the reference size. Big enough to see, small enough to stay on its own column. */
+export const LOOK_SHAKE_PX = 8;
+/** How long Bones holds a nod or a head tilt after a result, in ms. One gentle movement, slower than three a second (theme.md). */
+export const LOOK_POSE_MS = 600;
+/** How opaque the bone hand of the demonstration is (0 to 1). The brief: a translucent bone hand, so the counter under it stays visible. */
+export const LOOK_HAND_ALPHA = 0.45;

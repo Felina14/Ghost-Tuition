@@ -1,9 +1,11 @@
 // Drawing the counter board (task 15.5). An SVG for the shapes and a real text list for the labels and numbers, so nothing is told by colour
 // alone. All colours, glow and spacing come from the shared tokens in components.css. Nothing moves except under `MovePlayer`, which is
 // static under Reduced_Motion.
-import { LOOK_DPR_MAX, BOARD_BEAM_Y, BOARD_COUNTER_H, BOARD_COUNTER_HEIGHT_SHARE as COUNTER_HEIGHT_SHARE, BOARD_COUNTER_WIDTH_SHARE as COUNTER_WIDTH_SHARE } from '../constants';
+import { LOOK_BEAD_SLIDE_MS, LOOK_SHAKE_MS, LOOK_SHAKE_PX, LOOK_DPR_MAX, BOARD_BEAM_Y, BOARD_COUNTER_H, BOARD_COUNTER_HEIGHT_SHARE as COUNTER_HEIGHT_SHARE, BOARD_COUNTER_WIDTH_SHARE as COUNTER_WIDTH_SHARE } from '../constants';
 import { h, svgEl } from '../ui/dom';
-import { DEFAULT_LOOK_COLORS, paintBoard, readLookColors, type Draw2D, type LookColors } from './draw';
+import { DEFAULT_LOOK_COLORS, drawBoard, readLookColors, type Draw2D, type LookColors } from './draw';
+import { beadSlide } from './slide';
+import type { LookGeometry } from './look';
 import { lookGeometry, pointToBoard } from './look';
 import { columnCenterX, columnWidth, counterPositions, counterShift } from './layout';
 import { modeStyle } from './mode';
@@ -33,6 +35,13 @@ export interface BoardViewOptions {
   readonly getContext?: (canvas: HTMLCanvasElement) => Draw2D | null;
   /** The colours of the look view. Default: read from the page's custom properties. */
   readonly colors?: LookColors;
+  /**
+   * Look view only: frames and a clock for the slide of a moved counter (`LOOK_BEAD_SLIDE_MS`) and the shake of a wrong column (`LOOK_SHAKE_MS`). Without
+   * them every change shows at once. `motionOk` false (reduced motion, or Motion off) also shows every change at once, with no shake.
+   */
+  readonly frames?: { request(cb: () => void): number; cancel(id: number): void };
+  readonly now?: () => number;
+  readonly motionOk?: () => boolean;
 }
 
 /** The text label of a column a mistake names. Shown in the labels and said in the accessible name. */
@@ -57,6 +66,8 @@ export interface BoardView {
   resize(w: number, h: number, dpr?: number): void;
   /** Look view only: a point in CSS px on the canvas as board units (what `counterAt` reads), or null on the plain view or before the first `resize`. */
   toBoard(x: number, y: number): { readonly x: number; readonly y: number } | null;
+  /** Look view only: shakes this column once (`LOOK_SHAKE_MS`). Nothing happens when motion is not allowed. While it shakes the figure has `data-shake`. */
+  shake(column: number): void;
   /** The canvas of the look view, or null on the plain view. */
   readonly canvas: HTMLCanvasElement | null;
   /** Draws counters at these positions instead of their own (a move being shown), or at their own when null. */
@@ -96,6 +107,24 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
   let ctx: Draw2D | null = null;
   let ctxTried = false;
 
+  // The slide of moved counters and the shake of a wrong column (look view). Keyed by column, kind and place, so a counter keeps its identity.
+  const keyOf = (c: { column: number; counter: string; index: number }): string => `${c.column}:${c.counter}:${c.index}`;
+  let shownY = new Map<string, number>(); // where each counter is drawn now
+  let lastY = new Map<string, number>(); // where each counter belongs, as of the last board given
+  let lastSize = '';
+  let slide: { from: Map<string, number>; t0: number } | null = null;
+  let shakeAnim: { column: number; t0: number } | null = null;
+  let frameId: number | null = null;
+  const now = (): number => opts.now?.() ?? 0;
+  const animating = (): boolean => slide !== null || shakeAnim !== null;
+  const schedule = (): void => {
+    if (frameId !== null || !opts.frames || !animating()) return;
+    frameId = opts.frames.request(() => {
+      frameId = null;
+      draw();
+    });
+  };
+
   const paintLook = (input: BoardInput, mistake: number | null): void => {
     if (!canvas || size === null || size.w <= 0 || size.h <= 0) return;
     if (!ctxTried) {
@@ -106,12 +135,47 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
     const view = doc.defaultView;
     const colors = opts.colors ?? (view?.getComputedStyle ? readLookColors(view.getComputedStyle(doc.documentElement)) : DEFAULT_LOOK_COLORS);
     ctx.setTransform(size.k, 0, 0, size.k, 0, 0);
-    paintBoard(ctx, { x: 0, y: 0, w: size.w, h: size.h }, input.board, {
+    const target = lookGeometry({ x: 0, y: 0, w: size.w, h: size.h }, input.board);
+    const t = now();
+    const moving = opts.motionOk?.() !== false && opts.frames !== undefined;
+    // A counter whose place changed starts a slide from where it is drawn now. The target is always the board as given: the slide only draws.
+    // Only a change of the board slides. A new size (the window was resized) moves everything at once: nothing is in mid-slide at the new size.
+    const sizeKey = `${size.w}x${size.h}`;
+    const resized = sizeKey !== lastSize;
+    lastSize = sizeKey;
+    if (resized) slide = null;
+    const changed = !resized && target.counters.some((c) => lastY.has(keyOf(c)) && lastY.get(keyOf(c)) !== c.rect.y);
+    lastY = new Map(target.counters.map((c) => [keyOf(c), c.rect.y]));
+    if (changed && moving) slide = { from: new Map(shownY), t0: t };
+    if (!moving) slide = null;
+    let drawn: LookGeometry = target;
+    if (slide !== null) {
+      const s = slide;
+      const elapsed = t - s.t0;
+      drawn = { ...target, counters: target.counters.map((c) => ({ ...c, rect: { ...c.rect, y: beadSlide(s.from.get(keyOf(c)) ?? c.rect.y, c.rect.y, elapsed) } })) };
+      if (elapsed >= LOOK_BEAD_SLIDE_MS) slide = null;
+    }
+    shownY = new Map(drawn.counters.map((c) => [keyOf(c), c.rect.y]));
+    let shakeColumn = input.shakeColumn ?? null;
+    let shakeDx = input.shakeDx ?? 0;
+    if (shakeAnim !== null) {
+      const e = t - shakeAnim.t0;
+      if (e >= LOOK_SHAKE_MS || !moving) shakeAnim = null;
+      else {
+        // One shake: a single sideways swing that dies away (well under three a second, theme.md).
+        shakeColumn = shakeAnim.column;
+        shakeDx = LOOK_SHAKE_PX * target.scale * Math.sin((2 * Math.PI * e) / LOOK_SHAKE_MS) * (1 - e / LOOK_SHAKE_MS);
+      }
+    }
+    if (shakeAnim === null) delete root.dataset['shake'];
+    if (slide !== null) root.dataset['moving'] = 'true';
+    else delete root.dataset['moving'];
+    drawBoard(ctx, drawn, input.board, {
       mode: input.mode, colors, mistakeColumn: mistake, mistakeLabel: BOARD_MISTAKE_FLAG,
       ...(input.celebrate !== undefined ? { celebrate: input.celebrate } : {}),
-      ...(input.shakeColumn !== undefined ? { shakeColumn: input.shakeColumn } : {}),
-      ...(input.shakeDx !== undefined ? { shakeDx: input.shakeDx } : {}),
+      shakeColumn, shakeDx,
     });
+    schedule();
   };
 
   const draw = (): void => {
@@ -121,6 +185,9 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
     const style = modeStyle(mode);
     root.className = `bones-board bones-board--${mode}${canvas ? ' bones-board--look' : ''}`;
     root.dataset['mode'] = mode;
+    // A correct answer: the counters at the beam glow mint (drawn on the canvas). Said here too, for tests and styles.
+    if (canvas && current.celebrate === true) root.dataset['celebrate'] = 'true';
+    else delete root.dataset['celebrate'];
     (canvas ?? svg).setAttribute('aria-label', boardName(board, liveText, mistake));
     svg.replaceChildren();
     labels.replaceChildren();
@@ -197,6 +264,12 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
       draw();
     },
     canvas,
+    shake(column) {
+      if (!canvas || opts.motionOk?.() === false || opts.frames === undefined) return;
+      shakeAnim = { column, t0: now() };
+      root.dataset['shake'] = String(column);
+      draw();
+    },
     toBoard(x, y) {
       if (!canvas || size === null || current === null) return null;
       return pointToBoard(lookGeometry({ x: 0, y: 0, w: size.w, h: size.h }, current.board), x, y);
@@ -219,6 +292,8 @@ export function renderBoard(doc: Document, opts: BoardViewOptions = {}): BoardVi
       caption.textContent = text;
     },
     destroy() {
+      if (frameId !== null) opts.frames?.cancel(frameId);
+      frameId = null;
       root.remove();
     },
   };

@@ -149,10 +149,11 @@ describe('the free input on the lesson screen', () => {
     expect(forward?.getAttribute('aria-disabled')).toBe('false');
     // Not playing: the field is available at once, with no "wait" reason.
     expect(t.reason()?.hidden).toBe(true);
-    // The demonstration steps on (its own live region says each step); the bubble keeps the instruction.
+    // Stepping shows each step on the board, with its words in the bubble (screens-look 6.3).
     forward?.click();
+    expect(t.bubble()).toContain('Free step 2');
     forward?.click();
-    expect(t.bubble()).toContain('1 to 3');
+    expect(t.bubble()).toContain('Free step 3');
     expect(forward?.getAttribute('aria-disabled')).toBe('true'); // the last step
     expect(status()).not.toBe('');
   });
