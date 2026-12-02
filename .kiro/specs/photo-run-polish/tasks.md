@@ -1,0 +1,192 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). No App names or App ids in `/skeleton`. No `any` in the public API types. Apps import only `skeleton/index.ts`.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/photo-run-polish/requirements.md`. `P<n>` and `T<n>` refer to the numbered tests in the Correctness Properties table of `design.md`: `P1` to `P8` are the fast-check properties, `T1` to `T40` the example-based tests. The photo-run properties R1 to R20 stay in place and must keep passing (updated only where this plan says so).
+- The plan has nine top-level tasks, in the order the brief gives: difficulty, drawing, cutter and flow, screen clean-up. Inside each task the pure logic and its tests come first, then the browser-bound code. Content and docs are in task 9, then the final checks.
+- Each property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. The `numRuns` value is set once by the global fast-check setup (`fc.configureGlobal`). Do not set it per test. Where a property is exhaustive over a small domain, say so in the test name.
+- Pure logic is written and tested first. Canvas, DOM and image decoding sit behind the thin interfaces named in `design.md` (a recording fake `DrawSurface`, a fake cutter, a fake image) so tests run in Node with no camera, microphone, network or AWS call.
+- Every named constant has a comment giving its rationale from the design's constants table. Skeleton values go to `skeleton/constants.ts`, drawing values to `apps/run/draw/constants.ts`, rules values to `apps/run/game/constants.ts`.
+- Existing code is changed only where `design.md` says so. Keep all existing tests passing after every task; where a signature changes (`paintRun`, `maskVerdict`, `LEVEL_SETTINGS`), update its tests in the same sub-task.
+- Verify current API details (Canvas 2D `createLinearGradient`, `ellipse`, `quadraticCurveTo`; MediaPipe Interactive Segmenter mask output; fast-check) with Context7 before writing the code that calls them, as `tech.md` requires.
+- Every UI task is done only when the screen matches its brief at 1280x720: say what fills the screen, sizes, colours, motion, and what must NOT appear. A green test run alone does not finish a UI task.
+- Tasks marked **(needs human)** cannot be completed or verified by an automated agent. They need a real phone or screen, sound, real photos, or a person looking at the result. Do the code part where one is listed, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task. Never put a credential or secret in a file. Remove any temporary file or script you create.
+
+## Tasks
+
+- [ ] 1. Difficulty and one life per monster (rules, pure)
+  - [ ] 1.1 Add the difficulty constants to `apps/run/game/constants.ts` and the per-level speed to `levels.ts`
+    - `SPEED_L1` 3.5, `SPEED_L2` 4.5, `SPEED_L3` 6, `SPEED_L4` 9, `INVULNERABLE_S` 0.5, `FIRST_TIME_REACTION_S` 0.8, `MIN_FIRST_TIME_SURVIVAL_S` 30, each with its rationale comment. Replace `BASE_SPEED_SLOW` and `BASE_SPEED_FAST` and the `fast` field of `LEVEL_SETTINGS` with a `speed` field; `baseSpeed` reads it. Update `gameConstants.test.ts` and `levels.test.ts`.
+    - _Requirements: 1.1, 1.2, 1.4_
+  - [ ] 1.2 Add `invulnerableFor` to `RunState` and make `step` enforce one life per monster
+    - `newRun` starts it at 0. `step` counts it down by the clamped `dt` before resolving rows. A monster in the player's lane while it is above 0 consumes the row, loses no life and emits no `hit`; otherwise it loses exactly one life, sets it to `INVULNERABLE_S` and emits one `hit`. Treasure counts in both cases. A row still resolves once. Update the existing step, spawn and run tests for the new field and speeds.
+    - _Requirements: 2.1, 2.2, 2.5, 2.6_
+  - [ ] 1.3 Write the property test for one monster, one life (P1)
+    - Generators: seeds, levels L1 to L4, random lane inputs, random `dt` including values above `MAX_STEP_DT`. Assert lives fall by at most 1 in any window of `INVULNERABLE_S`, and no row resolves twice.
+    - _Requirements: 2.1, 2.3_
+  - [ ] 1.4 Add the example tests T1 to T4, T6 and T7
+    - T1 held lane key costs at most one life per monster row; T2 invulnerable step loses no life, emits no `hit`, still grants treasure; T3 `INVULNERABLE_S >= 2 * HIT_Z / MAX_SPEED` and `< ROW_SPACING / MAX_SPEED`; T4 one `hit` event per life lost; T6 `baseSpeed` and `speedAt` (distance 0 to 96) strictly increase L1 < L2 < L3 < L4; T7 every new constant has a comment (source scan).
+    - _Requirements: 1.1, 1.4, 2.2, 2.4, 2.5, 2.6_
+  - [ ] 1.5 Write the scripted first-time player test (T5) and keep the safe-lane property (P2)
+    - The player stays in one lane and moves only when the next monster row in its lane is within `FIRST_TIME_REACTION_S` of arriving, to a lane free of monsters in that row. Run 30 simulated seconds at `dt` 1/60 from five fixed seeds at L1 and assert `lives > 0` and `status === 'running'`. Re-run the safe-lane property over the new speeds.
+    - _Requirements: 1.2, 1.3, 1.5_
+  - [ ] 1.6 Tune the L1 values until T5 passes with margin
+    - If T5 fails, change `SPEED_L1` or `ROW_SPACING` for L1 only, keep the strict order, and update the constant comments. Do not change the test's reaction delay to make it pass.
+    - _Requirements: 1.2, 1.4_
+  - [ ] 1.7 Check Level 1 by playing it **(needs human)**
+    - A first-time player on a keyboard and on a phone survives 30 seconds and is not bored. Report the result to the user; do not change the speeds without telling them.
+    - _Requirements: 1.2_
+
+- [ ] 2. Skeleton: generic drawing support
+  - [ ] 2.1 Extend `DrawSurface` in `skeleton/stage/playfield.ts`
+    - Add `createLinearGradient`, `ellipse`, `rotate` and `quadraticCurveTo` to the Pick. No other member changes.
+    - _Requirements: 3.1, 3.6_
+  - [ ] 2.2 Add the `maxWidth` option and the height-limited width to `createPlayfield`
+    - `PLAYFIELD_DEFAULT_MAX_WIDTH_PX` 960 in `skeleton/constants.ts` with its comment. The element width is `min(var(--playfield-max), 100%, calc((100dvh - var(--bones-chrome-h)) * aspect))`; add the `--bones-chrome-h` token (start 120px) to `skeleton/ui/tokens.css` and its entry in the token table test. `aspect` already exists. Callers without options keep today's size.
+    - _Requirements: 3.2, 3.3, 3.4, 3.5_
+  - [ ] 2.3 Export the new types through `skeleton/index.ts` and add the tests T8, T9, T10
+    - T8 a fake object that implements exactly the Pick compiles and has the four members; T9 sizes (1120 by 700 when nothing limits, 360 by 225 at 360 px, height-limited width, no-option callers unchanged); T10 source scan: no app name, id or `apps/` import in the new skeleton code, no `any` in the new public types.
+    - _Requirements: 3.6, 3.7, 4.4_
+
+- [ ] 3. Run scene layers, road, arrow and tokens (pure painting)
+  - [ ] 3.1 Add the drawing constants to `apps/run/draw/constants.ts`
+    - Every row of the design's "Drawing" constants table (`BACKDROP_ALPHA` becomes 1, `ARROW_HEIGHT_FRACTION` 0.24, the sticker height fractions, bands, parallax, fade-in, bob, sway, lean, shadow), each with its rationale comment. Remove `STICKER_HEIGHT_FRACTION` if nothing uses it afterwards. Update `gameConstants`-style tests for the draw constants.
+    - _Requirements: 5, 6.1_
+  - [ ] 3.2 Write `draw/bands.ts` (`bandPositions`) and the property test (P3)
+    - Pure function of `distance` and `count`. Assert `SPEED_BAND_COUNT` depths in `[0, ROAD_DEPTH)`, period `BAND_PERIOD_UNITS`, and every depth moves towards the player as `distance` grows, wrapping once per period.
+    - _Requirements: 5_
+  - [ ] 3.3 Update `road.ts` and its tests for 16:10 and a road that extends below the bottom edge (T16)
+    - Road wider near than far, near edge outside the bottom corners at 1120 by 700.
+    - _Requirements: 6.5_
+  - [ ] 3.4 Write `draw/scene.ts` with layers 1 to 9 and the larger arrow
+    - `RunView` type, `fillBackground`, `paintPhoto` (clip, cover-fit, parallax clamped to the spare width, alpha `BACKDROP_ALPHA`), `paintMelt`, `paintGround`, `paintRoad` (one opaque path), `paintBands`, `paintLines`, arrow between lines and rows, `paintRows` (shadow ellipse before each sticker, sizes, glow, bob, sway, fade-in), `paintHero` (bob, lean, steady dim while invulnerable). Colours only through the `Palette`. No clock, random, DOM or window access.
+    - _Requirements: 5, 6.6, 4.1_
+  - [ ] 3.5 Change `paintRun` in `render.ts` to take `RunView` and compose the layers; update `render.test.ts` and `arrow.test.ts`
+    - Add T11 (identical call logs for equal inputs; source scan for `Date`, `performance`, `Math.random`, `document`, `window`), T12 (layer order on the recording fake), T13 (photo drawn once and never after the melt; road opaque and below the bottom edge), T14 (heights 0.42, 0.38, 0.20), T15 (fade-in), T17 (arrow on the road in the safe lane, larger, absent at L3 and L4, text equivalent in the live region).
+    - _Requirements: 4.1, 4.2, 4.3, 5, 6.6_
+  - [ ] 3.6 Add the run tokens to `apps/run/theme.ts` and read them into the `Palette`
+    - `--run-ground-far`, `--run-ground-near`, `--run-road-far`, `--run-road-near`, `--run-shadow`, `--run-hud-outline`; existing tokens reused where they exist. Add T18: no hex literal under `apps/run/draw`, the theme overrides only `--accent-warm` and decoration, contrast pairs (bone on ground and both road colours) at least 4.5:1.
+    - _Requirements: 6.1, 6.2, 6.3, 6.4_
+  - [ ] 3.7 Check the scene on a real screen **(needs human)**
+    - The photo melts into the ground and never shows behind the road, the road and bands read as moving forward, the stickers are the right size and readable, the treasure glow is cheap enough on a phone, the arrow is easy to see. Report what the screen shows at 1280x720 against Req 5; do not change the layer order to suit taste.
+    - _Requirements: 5, 6_
+
+- [ ] 4. View effects, canvas HUD, canvas overlays and reduced motion
+  - [ ] 4.1 Write `play/pops.ts` (sparks and pop texts, pure, view-only)
+    - `popText(streak)`, `spawnGrab`, `spawnHit`, `update`; spark directions from a fixed angle table, no `Math.random`; at most 4 pops kept. Constants `SPARK_COUNT`, `SPARK_MS`, `POP_MS`, `POP_RISE_PX`, `OUCH_TEXT` with comments. It takes and returns no `RunState`.
+    - _Requirements: 7.1, 7.2, 7.3_
+  - [ ] 4.2 Add the tests T19 and T20
+    - T19 `popText` for streaks 1, 2, 3 and 5; T20 spark count, one `Ouch!` pop in the danger colour, expiry after the lifetime, no `RunState` in the signature.
+    - _Requirements: 7.2, 7.3, 7.10_
+  - [ ] 4.3 Write `draw/hud.ts`: hearts, score, speed bar, pre-run and end overlays
+    - Display font at `HUD_FONT_PX`, `HUD_OUTLINE_PX` dark `strokeText` under the fill. Filled and empty hearts differ by shape (outline only for empty). Overlay alpha `OVERLAY_ALPHA`. Texts `Run, monster, run!`, `Press an arrow key or tap to start`, `Caught!`, `You made it!` with the score. Add T21 (hearts for lives 0 to 3, right-aligned score, 26 px, 6 px outline) and T23 (before and after overlays, at most 25 canvas words at rest).
+    - _Requirements: 7.4, 7.7, 7.9, 7.10_
+  - [ ] 4.4 Change `play/stage.ts`: eased `visualLane`, the streak counter, pops, the new `RunView`
+    - `visualLane` eases towards `state.lane` at `VISUAL_LANE_RATE` per second. The view-only streak counts grabs since the last hit. Hit keeps the existing shake and flash. Pass `timeS`, `reducedMotion`, `phase`, pops and sparks to `paintRun`. Nothing here is written into `RunState`.
+    - _Requirements: 7.1, 7.2, 7.3_
+  - [ ] 4.5 Hide the DOM header visually and announce the overlay texts (T22)
+    - Visually-hidden class (clip, 1 px), not `display: none`, not `aria-hidden`. The announcer reads lives, score, result and the overlay texts on a phase change. Every prompt keeps its caption.
+    - _Requirements: 7.5, 7.6, 7.8_
+  - [ ] 4.6 Implement reduced motion and add the tests T24, T25 and T26
+    - No bob, sway, lean, sparks, shake or sliding bands; bands and dividers at a fixed phase; parallax 0; pops fade without moving; a steady dim hero while invulnerable. T24 on the call log (no `rotate`, no spark draws, equal band, divider and sway calls for different `timeS` and `distance`); T25 pops and invulnerability; T26 the Motion toggle can turn motion off but never on against the OS setting.
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
+  - [ ] 4.7 Check motion and feedback by playing **(needs human)**
+    - Sparks, pops, `Ouch!`, shake and flash feel right and stay under 3 flashes a second; with the OS "reduce motion" setting on, nothing moves except the rows. Report what the screen shows at 1280x720: playfield fills most of the screen, hearts top left, score top right, speed bar under it, and what must NOT appear (a DOM header, a grey panel).
+    - _Requirements: 7, 8_
+
+- [ ] 5. Mask clean-up (pure, `/skeleton`)
+  - [ ] 5.1 Add the mask constants to `skeleton/constants.ts`
+    - `MASK_SMOOTH_RADIUS_PX` 1, `MASK_HOLE_FILL_MAX_PX` 24, `MASK_CLEAN_MAX_PASSES` 4, each with its rationale comment, and extend `constants.test.ts`.
+    - _Requirements: 9.2, 9.3_
+  - [ ] 5.2 Write `skeleton/cutout/clean.ts` (`Bits`, `cleanBits`, `cleanMask`)
+    - Pass: keep the 4-connected region under the tap or the nearest one (ties to the lower row-major index), open, close, keep the region again, fill off regions that do not touch the border and are smaller than `MASK_HOLE_FILL_MAX_PX`. Repeat until nothing changes; if not settled in `MASK_CLEAN_MAX_PASSES`, return the empty result. Pure, no DOM. Export through `skeleton/index.ts`.
+    - _Requirements: 9.1, 9.2, 9.4_
+  - [ ] 5.3 Write the property tests P4, P5, P6 and P7
+    - Random grids 6 by 6 to 24 by 24 and random taps. P4 one region containing the tap, or nearest to it when the tap is outside the mask; P5 no small hole left; P6 idempotent; P7 no new region (every on pixel within `MASK_SMOOTH_RADIUS_PX + 1` of an input pixel or a filled hole) and an empty input gives an empty result. Use a separate flood fill written in the test as the reference, not the implementation.
+    - _Requirements: 9.5_
+  - [ ] 5.4 Add the synthetic example tests (T27)
+    - Fragments dropped, a small hole filled, a large hole kept, an empty cleaned mask makes `cutSticker` return `failure`.
+    - _Requirements: 9.6, 9.7_
+  - [ ] 5.5 Run the cleaner inside `cutSticker` before the verdict
+    - Segmenter mask -> `cleanMask` -> shape -> verdict -> sticker from the cleaned plane. A throw or an empty cleaned mask is `failure`. Update `sticker.test.ts`.
+    - _Requirements: 9.1, 9.7_
+
+- [ ] 6. Stricter fallback (pure, `/skeleton`)
+  - [ ] 6.1 Add `MASK_MAX_BBOX_COVERAGE` 0.40 and `MASK_MAX_RAGGED_RATIO` 40 to `skeleton/constants.ts`
+    - Comments give the reference values (disc 12.6, square about 9.9, ragged blob well above 40) and say they were tuned on synthetic images only.
+    - _Requirements: 10.5_
+  - [ ] 6.2 Add `maskShape` to `geometry.ts` and the tests T28
+    - `coverage`, `bboxCoverage`, `raggedRatio` with perimeter = edge count times pi/4. Disc within 10% of `4 * PI`, a square about `PI^2`, `bboxCoverage` exact for a known box, null for an empty mask.
+    - _Requirements: 10.1, 10.2, 10.6_
+  - [ ] 6.3 Change `maskVerdict` to take a shape and add the reasons `too_big` and `ragged`
+    - Order: `failure`, `tiny`, `whole_photo`, `too_big`, `ragged`, `use_mask`. Update `FallbackReason`, the exports and `verdict.test.ts`; add T29 with an independent reference table of explicit intervals and boundary values.
+    - _Requirements: 10.1, 10.2, 10.3, 10.7_
+  - [ ] 6.4 Write the property test P8 (verdict unchanged by translating the cleaned mask)
+    - _Requirements: 10.6_
+  - [ ] 6.5 Add the synthetic fixtures and the test T30
+    - Built in code on a 128 by 128 grid, no photo file: clean disc, ghost, pumpkin pile, ragged blob (with loose specks and a far region), big house (90 by 80). The disc, ghost and pile cut; the blob falls back with `ragged`; the house with `too_big`. Tune the two limits here if needed and update their comments.
+    - _Requirements: 10.5, 10.7_
+  - [ ] 6.6 Show the reason in text and test it (T31)
+    - Add the two reason lines to `setup/screen.ts` (`REASON_TEXT`). A Rounded_Crop is never labelled "cut out". Update the dev check page to show the new reasons and the cleaned mask.
+    - _Requirements: 10.4_
+  - [ ] 6.7 Judge the limits on real photos **(needs human)**
+    - On the night photo of a decorated house the tapped spider falls back; the cloth ghost and the pumpkin pile still cut. Use the dev check page. Report the measured ratios; do not change the limits without telling the user.
+    - _Requirements: 10.8_
+
+- [ ] 7. "Tap again" (setup)
+  - [ ] 7.1 Add `replaceAt` to `setup/steps.ts` and its test
+    - Returns a new list with one item replaced and every other item the same object.
+    - _Requirements: 11.2, 11.6_
+  - [ ] 7.2 Add the "Tap again" button to each tray slot in `setup/screen.ts`
+    - Accessible name includes the role. It sets `redoRole`, shows the text "Tap the monster again. Press Escape to keep the old one.", and moves focus to the photo. The next tap goes through the same cut, clean-up and verdict path and replaces only that slot. Escape cancels. While a cut runs the button is disabled with a visible reason. Hit area at least 44 px, visible focus ring, keyboard operable.
+    - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5_
+  - [ ] 7.3 Add the test T32
+    - Redoing one slot leaves the other two stickers and taps identical (reference equality); Escape restores the old sticker; the disabled reason shows while cutting; the accessible name includes the role. Use a fake cutter.
+    - _Requirements: 11.1, 11.3, 11.4, 11.6_
+  - [ ] 7.4 Check "Tap again" with a real photo on keyboard and touch **(needs human)**
+    - _Requirements: 11.4_
+
+- [ ] 8. One flow inside `#/run`
+  - [ ] 8.1 Write `play/flow.ts`: the pure step machine and its tests (T33)
+    - Steps `choose`, `tap`, `ready`, `demo`, `overlay`, `running`, `done`; transitions as in the design. Tests: choose, three taps, ready, Play, demo, overlay, running; Play unavailable before three stickers; a sample scene reaches `ready` without taps; "Tap again" returns to the right step; the run starts from the chosen photo and stickers (fake image, fake cutter).
+    - _Requirements: 12.2, 12.3, 12.4, 12.5, 12.9_
+  - [ ] 8.2 Build the choose step in `setup/screen.ts` and `play/work.ts`
+    - Three scene cards and a "Use your own photo" card of the same weight, keyboard operable, with the privacy sentence. At most one primary button on the screen. Test T34 (the cards exist and are focusable; the flow does not import `devPage`).
+    - _Requirements: 12.1, 12.6, 12.7, 12.8_
+  - [ ] 8.3 Build the ready step: one primary "Play" button
+    - Disabled with a visible reason until three stickers exist. A missing camera never blocks it. Play starts Bones's demo on the same canvas, then the pre-run overlay, then the run on the first key or tap. Remove the old "Show me" and "Start the run" buttons from the Photo Run path; the dev page keeps `mountSetup` and `mountRun` unchanged.
+    - _Requirements: 12.3, 12.5, 12.6_
+  - [ ] 8.4 Keep the photo and stickers in memory only
+    - Nothing is uploaded or stored; bitmaps are closed when the screen is left. Add a test that no network or storage call is made in the flow (fake `fetch`, `localStorage` and `indexedDB` that throw).
+    - _Requirements: 12.7_
+  - [ ] 8.5 Play the whole flow with a real photo on a laptop and a phone **(needs human)**
+    - Own photo, three taps, Tap again, Play, demo, run, end. Report what the screen shows at each step at 1280x720 and on a phone viewport.
+    - _Requirements: 12_
+
+- [ ] 9. Screen clean-up, docs and final checks
+  - [ ] 9.1 Add `minimalChrome` to the manifest type, parser and printer, with the tests T35
+    - A boolean; any other type returns an error naming `minimalChrome`; absent is fine; printer keeps a fixed key order.
+    - _Requirements: 13.1, 13.7_
+  - [ ] 9.2 Hide the generic parts in `skeleton/shell/lessonScreen.ts` when `minimalChrome` is true, with the tests T36, T37, T38
+    - Not rendered: the no-demonstration panel, the empty "No camera needed here" box, Retry, Undo, Redo, Ask Bones and Start (including a disabled Start). Kept: top bar, Tools tray toggle, Settings, info sheet, Motion and voice toggles, pause. T37 compares the rendered element list of one other manifest with a stored expectation (unchanged). T38 source scan: no app name or id for the setting in `/skeleton`. Set `"minimalChrome": true` in `apps/run/lesson.json`.
+    - _Requirements: 13.2, 13.3, 13.4, 13.5, 13.8_
+  - [ ] 9.3 Make the playfield the first thing after the intro and add the layout tests T39 and T40
+    - At 1280x720 and 360x640: no removed item exists, the playfield is the first element after the top bar and covers at least 55% of the area, no scroll container, no horizontal overflow at 320 px, and the ambient keep-out rectangle is the playfield (existing helper). State in the test name that this checks structure, not pixels.
+    - _Requirements: 13.6, 14.2, 14.3, 14.4, 14.7_
+  - [ ] 9.4 Update the README and the Photo Run info sheet text
+    - Describe the difficulty change, "Tap again", the cut-out clean-up and its fallback reasons, and that the cut is automatic and may be rough. Keep the practice-companion statement. List the human-check limits found. Do not add new claims about real-photo quality.
+    - _Requirements: 10.4, 10.8, 14.6_
+  - [ ] 9.5 Run `npm test`, the type check, `npm run build` and `stats`
+    - All property tests run at least 100 cases; P1 to P8 and T1 to T40 are present and map to the requirements in `design.md`; the photo-run R1 to R20 still pass; nothing needs a camera, microphone, network or AWS call.
+    - _Requirements: 14.5_
+  - [ ] 9.6 Run the boundary check
+    - `/skeleton` has no app names or app ids and no import from `apps/`; `/apps/run` has no `@mediapipe`, `getUserMedia`, `AudioContext`, `WebSocket`, `/server` or deep `skeleton/<internal>` import.
+    - _Requirements: 3.6, 4.4, 13.3_
+  - [ ] 9.7 Write the final screen report against the brief at 1280x720
+    - What fills the screen and at what size, the colours, the motion, and what must NOT appear (the "hasn't learned this one yet" panel, the "No camera needed here" box, Retry, Undo, Redo, Ask Bones, a disabled Start, a grey panel, a scrollbar). Say plainly which parts were verified by tests and which are left open as **(needs human)**.
+    - _Requirements: 14.1, 14.2, 14.3, 14.6_
+  - [ ] 9.8 Final human pass **(needs human)**
+    - On a real phone and a laptop: how the scene and stickers look, frame rate, touch, sound, Level 1 feel, cut quality on the night house photo, the cloth ghost and the pumpkin pile, keyboard-only use of the whole flow, a screen reader pass over the live region and the overlay texts, and `prefers-reduced-motion`.
+    - _Requirements: 14.6_
