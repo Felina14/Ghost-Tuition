@@ -94,12 +94,12 @@
     - S14: `resolveAsk` results for random strings and formatted sums as in the design, and a hostile string such as `<b>1</b> + 2` appears only as plain text in the output.
     - _Requirements: 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 9.12_
 
-- [ ] 6. Interpreter trail and rule wiring (app)
-  - [ ] 6.1 Add the Attempt_Trail to `apps/abacus/interpreter.ts`
+- [x] 6. Interpreter trail and rule wiring (app)
+  - [x] 6.1 Add the Attempt_Trail to `apps/abacus/interpreter.ts`
     - `AbacusState.trail`: append the board after each `bead-moved`, empty it on `rods-reset` and on a new item, cap at `MAX_TRAIL_LENGTH` by dropping the oldest. Add `trail` to the `attempt-end-input` payload as a JSON array of the existing `stateJson`. Lost or low-confidence frames still emit nothing, so the trail never grows from them. Existing events and existing consumers do not change.
     - Extend the existing interpreter tests for the trail, and rerun A4 (tracking loss never changes beads) and A5 (determinism) unchanged.
     - _Requirements: 6.3, 6.8, 6.9_
-  - [ ] 6.2 Wire `apps/abacus/rules.ts`
+  - [x] 6.2 Wire `apps/abacus/rules.ts`
     - For an `attempt-end-input` on an item whose target has the `ask` tag: build the `Sum` from the target, call `judgeSum` with the event's `state`, `trail` and the tracking flags, and map the verdict to a Check_Result (status, structured event, hint). For every other item the existing path runs unchanged; rerun A7 as is.
     - Add the `noticeFor` text for `different-legal-method` from `messages.ts`, and the caption for `mistake` with the existing outline and label data.
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 6.8, 6.12, 6.13_

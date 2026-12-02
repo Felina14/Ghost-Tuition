@@ -173,7 +173,7 @@ describe('A4: tracking loss and flagged frames never change the beads (Req 4.1, 
         expect(reset.rods).toBe(sMid.rods);
         expect(reset.support).toBe(sMid.support);
         // Reference: the same committed state with a clean detector, written out by hand.
-        const clean: AbacusState = { beads: sMid.beads, start: sMid.start, rods: sMid.rods, support: sMid.support, selected: sMid.selected, moves: sMid.moves, air: initialAir(), highlight: sMid.highlight, prompt: sMid.prompt, lastT: sMid.lastT };
+        const clean: AbacusState = { beads: sMid.beads, start: sMid.start, rods: sMid.rods, support: sMid.support, selected: sMid.selected, moves: sMid.moves, air: initialAir(), highlight: sMid.highlight, prompt: sMid.prompt, trail: sMid.trail, lastT: sMid.lastT };
         expect(reset).toEqual(clean);
         const later = B(100000);
         expect(feed(reset, later).events).toEqual(feed(clean, later).events);

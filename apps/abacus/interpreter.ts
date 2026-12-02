@@ -7,7 +7,7 @@ import { advance, initialAir } from './airGesture';
 import { describeState } from './captions';
 import { rodLabel } from './hints';
 import type { AirEvent } from './airGesture';
-import { DIRECTION_MIN_TRAVEL, TAP_MAX_EXTENT } from './constants';
+import { ASK_TAG, DIRECTION_MIN_TRAVEL, MAX_TRAIL_LENGTH, TAP_MAX_EXTENT } from './constants';
 import { beadAt } from './layout';
 import { applyMove, clampCount, stateOf, valueOf } from './soroban';
 import { readTargetObject } from './target';
@@ -22,7 +22,7 @@ type Step = { readonly state: AbacusState; readonly events: readonly AppEvent[] 
 const ZERO: BeadState = stateOf(0);
 
 export function initialState(): AbacusState {
-  return { beads: ZERO, start: ZERO, rods: 1, support: 'visible', selected: 0, moves: 0, air: initialAir(), highlight: null, prompt: '', lastT: 0 };
+  return { beads: ZERO, start: ZERO, rods: 1, support: 'visible', selected: 0, moves: 0, air: initialAir(), highlight: null, prompt: '', trail: [], lastT: 0 };
 }
 
 const none = (state: AbacusState): Step => ({ state, events: [] });
@@ -47,23 +47,26 @@ function doMove(s: AbacusState, move: BeadMove, t: number): Step {
   const applied = { ...move, count };
   const r = applyMove(s.beads, applied);
   if (!r.ok) return rejected();
-  const next: AbacusState = { ...s, beads: r.state, moves: s.moves + 1, highlight: move.rod, lastT: Math.max(s.lastT, t) };
+  const trail = [...s.trail, r.state];
+  const next: AbacusState = { ...s, beads: r.state, moves: s.moves + 1, highlight: move.rod, trail: trail.length > MAX_TRAIL_LENGTH ? trail.slice(trail.length - MAX_TRAIL_LENGTH) : trail, lastT: Math.max(s.lastT, t) };
   return { state: next, events: [event('bead-moved', { move: moveJson(applied), state: stateJson(r.state), value: valueOf(r.state) })] };
 }
 
 function attemptEnd(s: AbacusState, how: 'enter' | 'button' | 'hold', t: number): Step {
-  return { state: { ...s, lastT: Math.max(s.lastT, t) }, events: [event('attempt-end-input', { value: valueOf(s.beads), state: stateJson(s.beads), how })] };
+  return { state: { ...s, lastT: Math.max(s.lastT, t) }, events: [event('attempt-end-input', { value: valueOf(s.beads), state: stateJson(s.beads), trail: s.trail.map(stateJson), how })] };
 }
 
 function resetRods(s: AbacusState, t: number): Step {
-  const next: AbacusState = { ...s, beads: s.start, moves: 0, air: initialAir(), highlight: null, lastT: Math.max(s.lastT, t) };
+  const next: AbacusState = { ...s, beads: s.start, moves: 0, air: initialAir(), highlight: null, trail: [], lastT: Math.max(s.lastT, t) };
   return { state: next, events: [event('rods-reset', { state: stateJson(next.beads), value: valueOf(next.beads) })] };
 }
 
 // ---- context -------------------------------------------------------------------------------------------------------
 
 /** The Problem as a short text for the ghost number. */
-function promptOf(kind: string, operands: readonly number[], answer: number): string {
+function promptOf(kind: string, operands: readonly number[], answer: number, start = 0, tags: readonly string[] = []): string {
+  // An asked sum has one operand and shows the start value: the prompt is the sum, never the answer.
+  if (tags.includes(ASK_TAG) && (kind === 'add' || kind === 'subtract') && operands.length === 1) return `${start} ${kind === 'subtract' ? '-' : '+'} ${operands[0]}`;
   if ((kind === 'add' || kind === 'complement' || kind === 'subtract') && operands.length >= 2) return `${operands[0]} ${kind === 'subtract' ? '-' : '+'} ${operands[1]}`;
   return `Show ${answer}`;
 }
@@ -72,10 +75,10 @@ function onContext(s: AbacusState, c: ContextInput): Step {
   const target = readTargetObject(c.target);
   if (target === null || !SUPPORT_LEVELS.includes(c.supportLevel)) return none(s);
   const start = stateOf(target.start);
-  const prompt = promptOf(target.kind, target.operands, target.answer);
+  const prompt = promptOf(target.kind, target.operands, target.answer, target.start, target.tags);
   if (c.reason === 'support') return { state: { ...s, start, rods: target.rods, selected: Math.min(s.selected, target.rods - 1) as RodIndex, support: c.supportLevel, air: initialAir(), prompt, lastT: Math.max(s.lastT, c.t) }, events: [] };
   if (c.reason !== 'start' && c.reason !== 'retry') return none(s);
-  const next: AbacusState = { ...s, beads: start, start, rods: target.rods, support: c.supportLevel, selected: 0, moves: 0, air: initialAir(), highlight: null, prompt, lastT: Math.max(s.lastT, c.t) };
+  const next: AbacusState = { ...s, beads: start, start, rods: target.rods, support: c.supportLevel, selected: 0, moves: 0, air: initialAir(), highlight: null, prompt, trail: [], lastT: Math.max(s.lastT, c.t) };
   return { state: next, events: [event('rods-reset', { state: stateJson(start), value: valueOf(start) })] };
 }
 

@@ -2,9 +2,12 @@
 // the same event and Item always give the same result. When in doubt the result is `uncertain`, never `mistake` (correctness.md).
 import { displayIsMirrored } from '../../skeleton/index';
 import type { AppEvent, CheckResult, Item, JsonObject, JsonValue, MistakeEvent } from '../../skeleton/index';
+import { ASK_TAG } from './constants';
 import { HINTS, rodLabel, wrongRodHint } from './hints';
+import { verdictText, judgeSum } from './sumJudge';
 import { techniqueOf } from './technique';
 import { readTarget } from './target';
+import type { ItemTarget, Sum, SumVerdict } from './types';
 import type { Bead, BeadMove, Direction, Finger, RodIndex } from './types';
 
 const UNCERTAIN: CheckResult = { status: 'uncertain' };
@@ -31,6 +34,40 @@ function moveOf(payload: JsonObject): BeadMove | null {
   if (!isInt(count) || count < 1) return null;
   if (finger !== undefined && finger !== 'thumb' && finger !== 'index' && finger !== 'other') return null;
   return { rod: rod as RodIndex, bead: bead as Bead, direction: direction as Direction, count, ...(finger !== undefined ? { finger: finger as Finger } : {}) };
+}
+
+/** The sum of an asked-sum item (abacus-solver): an add or subtract target tagged `ask` with exactly one operand. `null` for every other item. */
+function askSumOf(target: ItemTarget): Sum | null {
+  if (!target.tags.includes(ASK_TAG) || (target.kind !== 'add' && target.kind !== 'subtract') || target.operands.length !== 1) return null;
+  return { start: target.start, operator: target.kind === 'add' ? '+' : '-', operand: target.operands[0] as number };
+}
+
+/**
+ * The verdict of an `attempt-end-input` event for an asked sum, or `null` when the item is not one. Tracking loss, a pause or a half-finished gesture never reach
+ * here as an event (the Skeleton delivers no attempt end then), so the flags are false; a board that cannot be read is still `uncertain`.
+ */
+function askVerdict(event: AppEvent, item: Item | null): SumVerdict | null {
+  const target = readTarget(item);
+  const sum = target === null ? null : askSumOf(target);
+  if (sum === null || event.type !== 'attempt-end-input') return null;
+  return judgeSum({ sum, beads: event.payload['state'], trail: event.payload['trail'], tracking: { lost: false, paused: false, midGesture: false } });
+}
+
+/** Maps a verdict to the Skeleton's Check_Result. The structured fields are kept in the mistake event; the text is the template's. */
+function resultOf(v: SumVerdict): CheckResult {
+  if (v.status === 'correct') return { status: 'correct' };
+  if (v.status === 'uncertain') return UNCERTAIN;
+  const e = v.event;
+  return mistake({ code: e.code, bodyPart: rodLabel(e.rod), expected: String(e.expected), actual: String(e.actual), hint: e.hint });
+}
+
+/**
+ * Optional coach text for an event (the Skeleton's `noticeFor` hook). Pure and output only: it never decides a result. For an asked sum whose value is right by a
+ * different legal path it gives the method note, "Correct - we are practising the <method> method". Every other event says nothing.
+ */
+export function noticeFor(event: AppEvent, item: Item | null): string | null {
+  const v = askVerdict(event, item);
+  return v !== null && v.status === 'correct' && v.event.code === 'different-legal-method' ? verdictText(v) : null;
 }
 
 /**
@@ -69,6 +106,9 @@ export function onAppEvent(event: AppEvent, item: Item | null, report: Report = 
       return UNCERTAIN;
     }
     case 'attempt-end-input': {
+      // An asked sum is judged by value through the sum judge (abacus-solver); every other item keeps the rule below, unchanged.
+      const asked = askVerdict(event, item);
+      if (asked !== null) return resultOf(asked);
       const value = payload['value'];
       if (!isInt(value)) return UNCERTAIN;
       if (value === target.answer) return { status: 'correct' };

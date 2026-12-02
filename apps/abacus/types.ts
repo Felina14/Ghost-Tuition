@@ -81,6 +81,11 @@ export interface AbacusState {
   readonly highlight: RodIndex | null;
   /** The Problem as the ghost number shows it, built from the Item target at the lesson context. */
   readonly prompt: string;
+  /**
+   * The Attempt_Trail (abacus-solver): the board after each accepted move since the last reset or new Item, oldest first, at most MAX_TRAIL_LENGTH.
+   * Only moves that were accepted are in it, so tracking loss never adds to it. It is read only to tell two kinds of `correct` apart.
+   */
+  readonly trail: readonly BeadState[];
   readonly lastT: number;
 }
 

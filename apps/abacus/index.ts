@@ -7,11 +7,13 @@ import { checker, targetFor } from './checker';
 import { demonstrate } from './demonstration';
 import { interpreter } from './interpreter';
 import { recapGenerator } from './recap';
-import { onAppEvent } from './rules';
+import { noticeFor, onAppEvent } from './rules';
 
 registerApp('abacus', {
   interpreter,
   onAppEvent: (event, item) => onAppEvent(event, item),
+  // The method note for a right value reached by a different legal path (abacus-solver). Output only.
+  noticeFor: (event, item) => noticeFor(event, item),
   transcriptChecker: { checker, targetFor },
   recap: recapGenerator,
   // An animated bead board for every item, from the lesson data, since no hand recording exists (first-run-fixes).

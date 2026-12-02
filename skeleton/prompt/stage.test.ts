@@ -176,20 +176,28 @@ describe('A-prompt: the stage over random sequences (Req 15.3, 15.6, 18.7)', () 
     fc.assert(
       fc.property(fc.array(arbOp, { maxLength: 40 }), fc.boolean(), (ops, reduced) => {
         const t = setup(reduced);
-        const correctItems = new Set<number>();
-        const shown = new Set<string>();
+        // A Problem is one shown token, not one item id: the lesson can show the same item again (for example to pass with two correct in a row), and each
+        // showing is banished once. The model mirrors the one pending token: showing the same item and text again keeps it, anything else replaces it.
+        let pending: { item: number; text: string } | null = null;
+        let solvedProblems = 0;
         for (const op of ops) {
           if (op.kind === 'show') {
-            shown.add(`${op.item}:${op.text}`);
+            if (pending === null || pending.item !== op.item || pending.text !== op.text) pending = { item: op.item, text: op.text };
             t.stage.sync({ text: op.text }, `i${op.item}`);
           } else if (op.kind === 'result') {
-            if (op.status === 'correct') correctItems.add(op.item);
+            if (op.status === 'correct' && pending !== null && pending.item === op.item) {
+              solvedProblems++;
+              pending = null;
+            }
             t.stage.onResult(`i${op.item}`, op.status);
-          } else if (op.kind === 'skip') t.stage.onAbandon(`i${op.item}`);
-          else t.advance(op.ms);
+          } else if (op.kind === 'skip') {
+            if (pending !== null && pending.item === op.item) pending = null;
+            t.stage.onAbandon(`i${op.item}`);
+          } else t.advance(op.ms);
           // At every moment, any success effect on the page comes from a correct result that was given.
           if (t.stage.element.querySelector('.bones-prompt-token--solved') || !t.result().hidden) expect(t.banished.length).toBeGreaterThan(0);
-          expect(t.banished.length).toBeLessThanOrEqual(correctItems.size);
+          // Exactly one "Banished!" per solved Problem: never more, and never a correct result on the shown Problem that is not announced.
+          expect(t.banished.length).toBe(solvedProblems);
           expect(t.stage.element.querySelectorAll('.bones-prompt-token--solved').length).toBeLessThanOrEqual(t.banished.length);
         }
       }),
