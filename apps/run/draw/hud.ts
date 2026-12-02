@@ -3,7 +3,7 @@ import { MAX_SPEED, START_LIVES } from '../game/constants';
 import type { RunState } from '../game/types';
 import {
   CAUGHT_TITLE, HEART_GAP_PX, HEART_PX, HUD_FONT_PX, HUD_MARGIN_PX, HUD_OUTLINE_PX, MADE_IT_TITLE, OVERLAY_ALPHA, OVERLAY_TITLE_PX, POP_FONT_PX, PRE_RUN_HINT, PRE_RUN_TITLE,
-  SPARK_RADIUS_PX, SPEED_BAR_H, SPEED_BAR_W,
+  SPARK_RADIUS_PX, SPEED_BAR_H, SPEED_BAR_W, TRY_AGAIN_HINT,
 } from './constants';
 import type { OverlayPhase, Palette, RunView } from './types';
 
@@ -79,16 +79,16 @@ export function paintHud(s: DrawSurface, w: number, state: RunState, p: Palette)
   s.restore();
 }
 
-/** The lines of the overlay for a phase: none during the run. Pure, so the live region can say the same words. */
-export function overlayLines(phase: OverlayPhase, state: RunState): readonly string[] {
+/** The lines of the overlay for a phase: none during the run. After a run that did not pass, a third line says how to try again. Pure, so the live region can say the same words. */
+export function overlayLines(phase: OverlayPhase, state: RunState, canRetry = false): readonly string[] {
   if (phase === 'before') return [PRE_RUN_TITLE, PRE_RUN_HINT];
-  if (phase === 'after') return [state.lives <= 0 ? CAUGHT_TITLE : MADE_IT_TITLE, scoreText(state.score)];
+  if (phase === 'after') return [state.lives <= 0 ? CAUGHT_TITLE : MADE_IT_TITLE, scoreText(state.score), ...(canRetry ? [TRY_AGAIN_HINT] : [])];
   return [];
 }
 
 /** The dim overlay with its title and second line, before the run and after it. Nothing during the run. */
-export function paintOverlay(s: DrawSurface, w: number, h: number, state: RunState, p: Palette, phase: OverlayPhase): void {
-  const lines = overlayLines(phase, state);
+export function paintOverlay(s: DrawSurface, w: number, h: number, state: RunState, p: Palette, phase: OverlayPhase, canRetry = false): void {
+  const lines = overlayLines(phase, state, canRetry);
   if (lines.length === 0) return;
   s.save();
   s.globalAlpha = OVERLAY_ALPHA;
@@ -101,6 +101,7 @@ export function paintOverlay(s: DrawSurface, w: number, h: number, state: RunSta
   outlinedText(s, lines[0] as string, w / 2, h / 2 - OVERLAY_TITLE_PX * 0.6, p);
   s.font = font(HUD_FONT_PX, p);
   outlinedText(s, lines[1] as string, w / 2, h / 2 + HUD_FONT_PX, p);
+  if (lines[2] !== undefined) outlinedText(s, lines[2], w / 2, h / 2 + HUD_FONT_PX * 2.6, p);
   s.restore();
 }
 

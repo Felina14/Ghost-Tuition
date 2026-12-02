@@ -42,5 +42,5 @@ export function paintRun(s: DrawSurface, w: number, h: number, state: RunState, 
   s.restore();
   // The heads-up display and the overlay do not shake, so they stay readable.
   if (view.hud) paintHud(s, w, state, p);
-  paintOverlay(s, w, h, state, p, view.phase);
+  paintOverlay(s, w, h, state, p, view.phase, view.canRetry === true);
 }

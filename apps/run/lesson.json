@@ -11,7 +11,8 @@
     "touch"
   ],
   "coach": "bones",
-  "infoSheet": "Your photo stays on this device and is never uploaded. Photo Run is a game and a practice companion, not a replacement for teachers. The cut-out is automatic and may be rough; when it does not work, Photo Run uses a rounded crop of your picture instead.",
+  "minimalChrome": true,
+  "infoSheet": "Your photo stays on this device and is never uploaded. Photo Run is a game and a practice companion, not a replacement for teachers. The cut-out is automatic and may be rough. When it fails, or comes out too big or too ragged, Photo Run uses a rounded crop of your picture instead and says why. Tap again redoes one sticker. Keys: left and right arrows, or A and D; on a touch screen, tap the left or right half of the road.",
   "keyHints": [
     "Left arrow or A: move one lane left.",
     "Right arrow or D: move one lane right.",

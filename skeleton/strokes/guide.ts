@@ -161,7 +161,8 @@ export interface PlacedStroke {
 
 /**
  * Where the guide goes on a canvas of `width` by `height` pixels: its longer side is GUIDE_FILL of the canvas's shorter side, and the
- * whole guide is centred. Returns the factor that was used, so a drawing can scale marks to match.
+ * whole guide is centred. Returns the factor that was used, so a drawing can scale marks to match (capped at the largest finite number for a
+ * guide whose extent is vanishingly small).
  */
 export function layoutGuide(model: GuideModel, width: number, height: number): { readonly scale: number; readonly place: (p: GuidePoint) => { x: number; y: number } } {
   const pts = model.strokes.flatMap((s) => s.points);
@@ -173,10 +174,14 @@ export function layoutGuide(model: GuideModel, width: number, height: number): {
   const h = pts.length === 0 ? 0 : Math.max(...ys) - minY;
   const longer = Math.max(w, h);
   const side = Math.min(width, height) * GUIDE_FILL;
-  const scale = longer > 0 ? side / longer : side;
-  const offX = (width - w * scale) / 2;
-  const offY = (height - h * scale) / 2;
-  return { scale, place: (p) => ({ x: offX + (p[0] - minX) * scale, y: offY + (p[1] - minY) * scale }) };
+  // Divide by the longer side before multiplying by the canvas side: `side / longer` overflows to Infinity for a vanishing extent (a denormal
+  // such as 5e-324), and Infinity times 0 is NaN. A share of the longer side is always in 0..1, so this stays finite for every guide.
+  const share = (v: number): number => (longer > 0 ? v / longer : 0);
+  const offX = (width - share(w) * side) / 2;
+  const offY = (height - share(h) * side) / 2;
+  const raw = longer > 0 ? side / longer : side;
+  const scale = Number.isFinite(raw) ? raw : Number.MAX_VALUE;
+  return { scale, place: (p) => ({ x: offX + share(p[0] - minX) * side, y: offY + share(p[1] - minY) * side }) };
 }
 
 // ---- The demonstration ----------------------------------------------------------------------------------------------------------------

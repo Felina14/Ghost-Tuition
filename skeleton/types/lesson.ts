@@ -296,6 +296,13 @@ export interface LessonManifest {
   readonly sources?: readonly SourceEntry[];
   /** What the coach panel says when an item has no demonstration at all. Absent: a generic line that names the coach. */
   readonly noDemoText?: string;
+  /**
+   * True: the App's own work area is the whole lesson, so the generic lesson parts it does not use are not drawn: the no-demonstration
+   * panel, the "No camera needed here" box, the Start, Retry, Undo and Redo controls, the Ask control, and the bottom primary action except
+   * for the recap at the end. The top bar, the Tools tray, the Settings and info sheets, Motion, voice and pause stay. Absent or false: the
+   * full lesson screen.
+   */
+  readonly minimalChrome?: boolean;
   readonly items: readonly Item[];
   readonly levels: readonly Level[];
 }

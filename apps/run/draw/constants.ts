@@ -166,3 +166,5 @@ export const PRE_RUN_HINT = 'Press an arrow key or tap to start';
 export const CAUGHT_TITLE = 'Caught!';
 /** Title of the end overlay when the run was finished. From the brief. */
 export const MADE_IT_TITLE = 'You made it!';
+/** The third line of the end overlay after a run that did not pass, so the player knows how to go again (photo-run-polish Req 13: the generic Try again control is not drawn). Eight words keep the screen inside its word budget. */
+export const TRY_AGAIN_HINT = 'Tap or press an arrow key to try again';

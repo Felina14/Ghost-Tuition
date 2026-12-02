@@ -113,6 +113,10 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
         beginRun();
         return;
       }
+      if (phase === 'done') {
+        tryAgain();
+        return;
+      }
       if (phase !== 'running') return;
       const m = moveFromTap(x);
       if (m !== null) host.press(m === -1 ? 'ArrowLeft' : 'ArrowRight');
@@ -151,10 +155,18 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
     sync();
   };
 
+  /** True after a run that did not pass: the end overlay says how to try again, and the next key or tap asks the lesson for a fresh attempt. */
+  const canRetry = (): boolean => phase === 'done' && committed?.outcome?.kind === 'failed';
+
   /** The road between runs: the start overlay at `overlay`, the end overlay when `done`. */
   const draw = (): void => {
     const p: OverlayPhase = phase === 'done' ? 'after' : phase === 'overlay' ? 'before' : 'running';
-    if (committed) stage.show(null, [], committed.state, frameNow, { phase: p });
+    if (committed) stage.show(null, [], committed.state, frameNow, { phase: p, canRetry: canRetry() });
+  };
+
+  /** At the end overlay of a run that did not pass: the lesson gives a fresh attempt, which brings the start overlay back. */
+  const tryAgain = (): void => {
+    if (canRetry()) host.retry();
   };
 
   const toOverlay = (): void => {
@@ -194,7 +206,9 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
   });
   // At the start overlay the first arrow key (or A or D) starts the run; the lesson also delivers that key to the run as its first move.
   const onKey = (e: KeyboardEvent): void => {
-    if (phase === 'overlay' && !e.repeat && isGameKey(e.key)) beginRun();
+    if (e.repeat || !isGameKey(e.key)) return;
+    if (phase === 'overlay') beginRun();
+    else if (phase === 'done') tryAgain();
   };
   doc.addEventListener('keydown', onKey);
 
@@ -252,15 +266,15 @@ export function mountWork(host: WorkHost, deps: WorkDeps = {}): WorkControl {
           toOverlay();
           return;
         }
-        const sig = `${c.attempt}|${c.state.distance}|${c.state.lane}|${c.state.lives}|${c.state.score}`;
+        // The run is over once the Interpreter gives an outcome: the end overlay comes with the step's last messages, and says how to try
+        // again after a run that did not pass.
+        const ended = c.outcome !== null;
+        if (ended) go({ kind: 'run_end' });
+        const sig = `${c.attempt}|${c.state.distance}|${c.state.lane}|${c.state.lives}|${c.state.score}|${ended}`;
         if (sig !== shownSig) {
           shownSig = sig;
-          stage.show(prevRun, c.events, c.state, frameNow);
+          stage.show(prevRun, c.events, c.state, frameNow, ended ? { phase: 'after', canRetry: canRetry() } : {});
           prevRun = c.state;
-        }
-        if (c.outcome !== null) {
-          go({ kind: 'run_end' });
-          draw();
         }
         return;
       }

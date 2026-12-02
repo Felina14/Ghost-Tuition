@@ -194,7 +194,7 @@ describe('generic drawing support (photo-run-polish task 2, Req 3, 4)', () => {
     const wide = createPlayfield(document, root, { label: 'g', hint: 'h', hooks: {}, aspect: 16 / 10, maxWidth: 1120, raf: rig().raf, caf: () => undefined });
     const wrap = root.firstElementChild as HTMLElement;
     expect(wrap.style.getPropertyValue('--playfield-max')).toBe('1120px');
-    expect(wrap.style.getPropertyValue('--playfield-by-height')).toContain('100dvh - var(--bones-chrome-h)');
+    expect(wrap.style.getPropertyValue('--playfield-by-height')).toContain('100cqh - var(--bones-playfield-room, var(--bones-chrome-h))');
     expect(wrap.style.getPropertyValue('--playfield-by-height')).toContain('1.6');
     expect((root.querySelector('canvas') as HTMLCanvasElement).height).toBe(400);
     wide.destroy();

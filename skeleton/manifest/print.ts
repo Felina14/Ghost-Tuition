@@ -74,6 +74,7 @@ export function printManifest(m: LessonManifest): string {
     ...(m.lessonNotes ? { lessonNotes: [...m.lessonNotes] } : {}),
     ...(m.sources ? { sources: m.sources.map(printSource) } : {}),
     ...(m.noDemoText !== undefined ? { noDemoText: m.noDemoText } : {}),
+    ...(m.minimalChrome !== undefined ? { minimalChrome: m.minimalChrome } : {}),
     items: m.items.map(item),
     levels: m.levels.map(level),
   };

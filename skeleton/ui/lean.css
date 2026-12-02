@@ -232,6 +232,13 @@
   flex: 1 1 auto;
   min-height: 0;
   max-height: calc(100cqh - 120px);
+  /* A size container, so a playfield inside sizes itself to the room the work view really has and is never clipped. */
+  container-type: size;
+}
+
+/* A minimal lesson (manifest minimalChrome): the work area is the whole lesson, so it may use the whole slot. */
+.bones-lean--minimal .bones-lean-work .bones-work-view {
+  max-height: none;
 }
 
 .bones-lean-work .bones-work-view canvas {

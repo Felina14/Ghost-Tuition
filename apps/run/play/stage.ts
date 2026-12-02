@@ -36,7 +36,7 @@ export interface RunStage {
    * announcement of lives or score, and no hearts or score on the canvas, so Bones's stretch never reads as the player's run. `phase` picks the
    * overlay: `before` (the dim start screen), `running` (none) or `after` (the end screen). Absent: `after` once the run has ended, else `running`.
    */
-  show(before: RunState | null, events: readonly RunEvent[], state: RunState, nowMs: number, opts?: { readonly demo?: boolean; readonly phase?: OverlayPhase }): void;
+  show(before: RunState | null, events: readonly RunEvent[], state: RunState, nowMs: number, opts?: { readonly demo?: boolean; readonly phase?: OverlayPhase; readonly canRetry?: boolean }): void;
   /** Shows a short visible label above the road (for example "Bones shows you"), or removes it. */
   setLabel(text: string | null): void;
   /** Says something in the live region at once. */
@@ -55,7 +55,7 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
   const caption = createCaption(doc);
   const label = doc.createElement('p');
   label.className = 'run-demo-label';
-  label.style.cssText = 'margin:0 auto var(--bones-space-2);max-width:960px;font-weight:700;font-size:1.25rem';
+  label.style.cssText = 'margin:0;font-weight:700;font-size:1.25rem';
   label.hidden = true;
   const reduced = deps.reducedMotion ?? (() => isMotionReduced(doc));
   let hitAt: number | null = null;
@@ -77,9 +77,15 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
     caf: deps.caf,
     hooks: { ...(deps.onTap ? { onTap: deps.onTap } : {}) },
   });
-  wrap.prepend(label);
-  wrap.prepend(caption.element);
+  // The road is the first thing seen: the status for screen readers (hidden visually) before it. The demo label and the caption sit over the top
+  // middle of the road (the sky, between the hearts and the score), so they take no room from it and the road is never pushed down.
   wrap.prepend(header.element);
+  const overlay = doc.createElement('div');
+  overlay.className = 'run-stage-notes';
+  overlay.append(label, caption.element);
+  const fieldEl = field.element.querySelector('.playfield');
+  if (fieldEl) fieldEl.append(overlay);
+  else wrap.append(overlay);
   wrap.append(live.element);
 
   const palette = (): Palette => {
@@ -114,7 +120,7 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
       // The end overlay is on the canvas, which a screen reader cannot read: say its words too, with the step's own messages.
       const endsNow = phase === 'after' && shownPhase !== 'after' && !demo;
       shownPhase = phase;
-      if (endsNow) live.offer([overlayLines('after', state).map((w) => (/[.!?]$/.test(w) ? w : `${w}.`)).join(' ')]);
+      if (endsNow) live.offer([overlayLines('after', state, opts.canRetry === true).map((w) => (/[.!?]$/.test(w) ? w : `${w}.`)).join(' ')]);
       if (!demo) {
         live.offer(messagesFor(before ?? state, events, state, guide !== 'none'));
         live.tick(nowMs);
@@ -145,7 +151,7 @@ export function createRunStage(doc: Document, root: HTMLElement, deps: RunStageD
         visualLane = still || Math.abs(gap) <= VISUAL_LANE_RATE * dt ? state.lane : visualLane + Math.sign(gap) * VISUAL_LANE_RATE * dt;
         field.paint((s, w, h) => {
           const placed = fxAt(fx, nowMs, w, h, still);
-          paintRun(s, w, h, state, assets, palette(), { effect, guide, visualLane, timeS: nowMs / 1000, reducedMotion: still, phase, sparks: placed.sparks, pops: placed.pops, hud: !demo });
+          paintRun(s, w, h, state, assets, palette(), { effect, guide, visualLane, timeS: nowMs / 1000, reducedMotion: still, phase, sparks: placed.sparks, pops: placed.pops, hud: !demo, canRetry: opts.canRetry === true });
         });
       }
       lastMs = nowMs;

@@ -74,4 +74,6 @@ export interface RunView {
   readonly pops: readonly Pop[];
   /** Draws the hearts, score and speed bar. False during Bones's demo, which is not the player's run. */
   readonly hud: boolean;
+  /** True after a run that did not pass: the end overlay adds how to try again. Absent: false. */
+  readonly canRetry?: boolean;
 }

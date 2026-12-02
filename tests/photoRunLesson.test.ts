@@ -127,6 +127,8 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.container.querySelector('canvas.bones-touch-canvas')).toBeNull();
     expect(t.by('Done')).toBeUndefined();
     expect(t.container.querySelector('form[aria-label="Type your answer"]')).toBeNull();
+    // The manifest's key list is in the Tools tray (minimalChrome), and the road's own hint says the keys under it.
+    expect(t.container.querySelector('.bones-key-hints')?.closest('[hidden]')).not.toBeNull();
     expect(t.container.textContent).toContain('Left arrow or A: move one lane left.');
     expect(t.itemLine()).toBe('Now practising: Run 1');
   });
@@ -147,7 +149,7 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.last().run.seed).toBe(11);
   }, LONG_TEST_MS); // up to 3000 frames, like the runs below: the default 5 s is too tight when the whole suite runs in parallel
 
-  it('a run with no moves ends with no lives: the lesson gives a mistake with its hint, the item stays, and Try again brings the road back', async () => {
+  it('a run with no moves ends with no lives: the lesson gives a mistake with its hint, the item stays, and a key at the end overlay brings the road back', async () => {
     const t = mountLesson();
     await t.toReady();
     t.startRun();
@@ -155,9 +157,10 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.last().outcome).toEqual({ kind: 'failed', reason: 'lives' });
     expect(t.container.textContent).toContain('You ran out of lives');
     expect(t.itemLine()).toBe('Now practising: Run 1');
-    const retry = t.by('Try again');
-    expect(retry.disabled).toBe(false);
-    retry.click();
+    // The generic Try again control is not drawn (minimalChrome, photo-run-polish Req 13); the end overlay says how to go again, and a key does it.
+    expect(t.by('Try again')?.closest('[hidden]') ?? null).not.toBeNull();
+    expect(t.live()).toContain('Tap or press an arrow key to try again');
+    t.press('ArrowLeft');
     expect(t.last().outcome).toBeNull();
     expect(t.last().attempt).toBe(1);
     // The road comes back at the start overlay, ready for the next run (not the demo again).
@@ -209,4 +212,24 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
     expect(t.last().run.distance).toBe(0);
     expect(MAX_STEP_DT).toBeGreaterThan(0);
   }, LONG_TEST_MS); // waits for the demo (up to 3000 frames), see above
+
+  it('shows none of the generic parts the game does not use, and the road is the first thing in the work area (T39, photo-run-polish Req 13.2, 13.6)', async () => {
+    const t = mountLesson();
+    const visible = (e: Element): boolean => !e.closest('[hidden]');
+    const check = (): void => {
+      expect(t.container.textContent).not.toMatch(/hasn't learned this one yet|No camera needed here/);
+      const shown = [...t.container.querySelectorAll('button')].filter(visible).map((b) => b.textContent?.trim());
+      for (const label of ['Start', 'Retry', 'Undo', 'Redo', 'Ask', 'Start over', 'Show me', 'Start the run']) expect(shown, label).not.toContain(label);
+      for (const label of ['Voice', 'Captions', 'Pause', 'Tools']) expect(shown, label).toContain(label);
+    };
+    check();
+    await t.toReady();
+    t.startRun();
+    t.frame(50, 3);
+    check();
+    const stageArea = (t.container.querySelector('.run-work .playfield') as HTMLElement).parentElement?.parentElement as HTMLElement;
+    const firstShown = [...stageArea.children].find((c) => visible(c) && !c.classList.contains('run-sr-only') && c.tagName !== 'STYLE');
+    expect(firstShown?.querySelector('.playfield') ?? (firstShown?.classList.contains('playfield') ? firstShown : null)).not.toBeNull();
+    expect(t.container.querySelector('.bones-you-stack')?.closest('[hidden]')).not.toBeNull();
+  }, LONG_TEST_MS);
 });

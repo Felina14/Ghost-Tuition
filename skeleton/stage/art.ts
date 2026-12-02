@@ -66,6 +66,11 @@ export interface WorkHost {
   tick(dtSeconds: number): void;
   /** Tells the Interpreter which item and support level are on the stage now. Call it when either changes. */
   context(): void;
+  /**
+   * Asks the lesson for a fresh attempt at the current item, as the generic "Try again" control would. For a work area that draws its own
+   * way to try again (for example with `minimalChrome`). Does nothing while the lesson is paused.
+   */
+  retry(): void;
 }
 
 /** The App's own work area, drawn from what its Interpreter commits. Output only: it never decides a result. */

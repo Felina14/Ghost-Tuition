@@ -84,18 +84,28 @@ function page(initial: string) {
 }
 
 describe('every App route is one lean screen (P10)', () => {
-  for (const route of ['#/abacus', '#/run']) {
-    it(`${route}: one .bones-lean, exactly one primary button, and every other control in the tray`, () => {
-      const { root, shell } = page(route);
-      expect(root.querySelectorAll('.bones-lean')).toHaveLength(1);
-      expect(root.querySelectorAll('.bones-stage')).toHaveLength(0);
-      const primary = primaryButtons(root).filter((b) => b.closest('[hidden]') === null);
-      expect(primary).toHaveLength(1);
-      expect(root.querySelector('.bones-lean-action')?.contains(primary[0] as Node)).toBe(true);
-      expect(outsideTheTray(root).map((e) => e.outerHTML.slice(0, 160))).toEqual([]);
-      shell.destroy();
-    });
-  }
+  it('#/abacus: one .bones-lean, exactly one primary button, and every other control in the tray', () => {
+    const { root, shell } = page('#/abacus');
+    expect(root.querySelectorAll('.bones-lean')).toHaveLength(1);
+    expect(root.querySelectorAll('.bones-stage')).toHaveLength(0);
+    const primary = primaryButtons(root).filter((b) => b.closest('[hidden]') === null);
+    expect(primary).toHaveLength(1);
+    expect(root.querySelector('.bones-lean-action')?.contains(primary[0] as Node)).toBe(true);
+    expect(outsideTheTray(root).map((e) => e.outerHTML.slice(0, 160))).toEqual([]);
+    shell.destroy();
+  });
+
+  // Photo Run sets minimalChrome (photo-run-polish Req 13): the generic bottom action (Start over) is not shown, because the game's own work area
+  // holds the step's one primary action (the picture choice, then Play). Every other generic control is still in the tray.
+  it('#/run: one .bones-lean, no generic primary button shown (minimalChrome), and every other control in the tray', () => {
+    const { root, shell } = page('#/run');
+    expect(root.querySelectorAll('.bones-lean')).toHaveLength(1);
+    expect(root.querySelectorAll('.bones-stage')).toHaveLength(0);
+    expect(primaryButtons(root).filter((b) => b.closest('[hidden]') === null)).toHaveLength(0);
+    expect(root.querySelector('.bones-work-view')).not.toBeNull();
+    expect(outsideTheTray(root).map((e) => e.outerHTML.slice(0, 160))).toEqual([]);
+    shell.destroy();
+  });
 
   it('the page has the top bar controls, the Motion control and the ghosts behind the screen', () => {
     const { root, shell } = page('#/abacus');

@@ -132,6 +132,21 @@ describe('layoutGuide', () => {
   });
 });
 
+describe('layoutGuide with a vanishing extent', () => {
+  it('places a guide whose extent is a denormal like any other: finite, centred, longer side GUIDE_FILL of the canvas', () => {
+    for (const d of [5e-324, 1e-300, 4.440892098500627e-17, 1e-12]) {
+      const { place, scale } = layoutGuide(buildGuide({ strokes: [{ points: [[0, 0], [0, d]] }] }), 100, 100);
+      expect(Number.isFinite(scale)).toBe(true);
+      const a = place([0, 0]);
+      const b = place([0, d]);
+      for (const v of [a.x, a.y, b.x, b.y]) expect(Number.isFinite(v)).toBe(true);
+      expect(a.x).toBeCloseTo(50, 9);
+      expect(b.y - a.y).toBeCloseTo(100 * GUIDE_FILL, 9);
+      expect((a.y + b.y) / 2).toBeCloseTo(50, 9);
+    }
+  });
+});
+
 describe('the demonstration timeline', () => {
   it('has the strokes in order, each within the minimum and the maximum, with a pause between', () => {
     fc.assert(

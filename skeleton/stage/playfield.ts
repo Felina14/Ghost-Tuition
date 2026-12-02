@@ -41,7 +41,8 @@ export interface PlayfieldOptions {
   readonly aspect?: number;
   /**
    * Widest the playfield may be, in CSS pixels. Setting it also keeps the playfield within one screen: its width is then limited so
-   * that its height fits under the page chrome (`--bones-chrome-h`). Absent: 960 px wide and no height limit.
+   * that its height fits its room: the height of the nearest size container (or the viewport) less `--bones-playfield-room`
+   * (default `--bones-chrome-h`). Absent: 960 px wide and no height limit.
    */
   readonly maxWidth?: number;
   /** Replaced in tests. Default: the browser's frame scheduler. */
@@ -94,7 +95,9 @@ export function createPlayfield(doc: Document, root: HTMLElement, options: Playf
   const maxWidth = options.maxWidth !== undefined && options.maxWidth > 0 ? options.maxWidth : PLAYFIELD_DEFAULT_MAX_WIDTH_PX;
   wrap.style.setProperty('--playfield-max', `${maxWidth}px`);
   // The height limit is opt-in with `maxWidth`, so callers that pass neither keep their old size.
-  if (options.maxWidth !== undefined) wrap.style.setProperty('--playfield-by-height', `calc((100dvh - var(--bones-chrome-h)) * ${aspect})`);
+  // `100cqh` is the height of the nearest size container (the room the page gives the work area), or the small viewport height when there is
+  // none, so the playfield never grows taller than its room and is never clipped. `--bones-playfield-room` is the room the caller keeps under it.
+  if (options.maxWidth !== undefined) wrap.style.setProperty('--playfield-by-height', `calc((100cqh - var(--bones-playfield-room, var(--bones-chrome-h))) * ${aspect})`);
   const style = doc.createElement('style');
   style.textContent = STYLE;
   const stage = doc.createElement('div');

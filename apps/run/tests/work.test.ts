@@ -18,6 +18,7 @@ interface Rig {
   presses: string[];
   ticks: number[];
   contexts: number;
+  retries: number;
   frame(dtMs?: number, times?: number): void;
   update(over?: Partial<WorkState>, interp?: RunInterpState): void;
   chooseScene(): Promise<void>;
@@ -31,10 +32,10 @@ function rig(): Rig {
   const presses: string[] = [];
   const ticks: number[] = [];
   const played: string[] = [];
-  const r = { contexts: 0 };
+  const r = { contexts: 0, retries: 0 };
   const queue: ((t: number) => void)[] = [];
   let now = 0;
-  const host: WorkHost = { element: el, press: (k) => void presses.push(k), tick: (dt) => void ticks.push(dt), context: () => void r.contexts++ };
+  const host: WorkHost = { element: el, press: (k) => void presses.push(k), tick: (dt) => void ticks.push(dt), context: () => void r.contexts++, retry: () => void r.retries++ };
   const sound: SoundOutput = { play: (n) => void played.push(n), setEnabled: () => undefined, enabled: () => false, close: () => undefined };
   const view = mountWork(host, {
     setup: { cut: async (_i, _t: TapPoint) => sticker(), loadScene: async () => bmp() },
@@ -52,6 +53,7 @@ function rig(): Rig {
     ticks,
     played,
     get contexts() { return r.contexts; },
+    get retries() { return r.retries; },
     frame: (dtMs = 50, times = 1) => {
       for (let i = 0; i < times; i++) {
         const cb = queue.shift();

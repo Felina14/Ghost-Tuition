@@ -407,7 +407,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       return c;
     };
     if (hasGuides && usesAir) youStack.append(newGuideCanvas(480, 420));
-    if (!hasCamera && !airOpt) youStack.append(cameraPlaceholder(doc, reg?.nonCameraPath || m.landmarkers.length === 0 ? 'No camera needed here. Use the controls below.' : 'The camera is off.'));
+    // With `minimalChrome` the App's work area is the whole lesson: none of the generic parts below that it does not use are drawn.
+    const minimal = m.minimalChrome === true;
+    // With no camera the box holds nothing of use to a minimal screen, so it is not shown at all and the work area comes first.
+    if (!hasCamera && minimal) youStack.hidden = true;
+    if (!hasCamera && !airOpt && !minimal) youStack.append(cameraPlaceholder(doc, reg?.nonCameraPath || m.landmarkers.length === 0 ? 'No camera needed here. Use the controls below.' : 'The camera is off.'));
     const calibrationHost = doc.createElement('div');
     calibrationHost.className = 'bones-calibration-host';
     const heard = doc.createElement('p');
@@ -523,7 +527,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       you.body.append(inputHost, ...(keyHints ? [keyHints] : []), (airSw as NonNullable<typeof airSw>).element, statusDock, calibrationHost, heard, stepLine, stepNotice);
     } else {
       // Camera apps show the camera box first. With no camera at all the box holds only the friendly placeholder, which lean.css shrinks to one line.
-      you.body.append(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost, ...(keyHints ? [keyHints] : []));
+      // With `minimalChrome` the work area says its own keys, so the generic key list is not repeated under it, and the work area may use the whole slot.
+      you.body.append(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost, ...(keyHints && !minimal ? [keyHints] : []));
+      if (minimal) lean.root.classList.add('bones-lean--minimal');
     }
     if (!look) lean.work.append(you.element);
 
@@ -549,18 +555,20 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.bubble.append(bubble.element);
       lean.teacher.append(coachCharacter(doc, coachId, { size: LOOK_TEACHER_PX, reducedMotion: reduced.current() }).element);
       primary.classList.add('bones-look-check');
-      lean.action.replaceChildren(primary, askHost, lean.tray.toggle);
-      lean.tray.add('demo-controls', controlsHost);
-      lean.tray.add('retry', retryButton);
+      lean.action.replaceChildren(primary, ...(minimal ? [] : [askHost]), lean.tray.toggle);
+      if (!minimal) lean.tray.add('demo-controls', controlsHost);
+      if (!minimal) lean.tray.add('retry', retryButton);
       lean.tray.add('captions', transcript);
       lean.tray.add('end', endButton);
     } else {
       demo.element.classList.add('bones-demo-panel--lean');
-      demo.body.prepend(instructionBubble.element, bubble.element, askHost, demoView.element, canvas, itemLine);
+      demo.body.prepend(instructionBubble.element, bubble.element, ...(minimal ? [] : [askHost, demoView.element]), canvas, itemLine);
       lean.bubble.append(demo.element);
       lean.teacher.append(coachCharacter(doc, coachId, { size: LEAN_PHONE_TEACHER_PX, reducedMotion: reduced.current() }).element);
       lean.setPrimary(primary);
-      lean.tray.add('demo-controls', controlsHost);
+      if (!minimal) lean.tray.add('demo-controls', controlsHost);
+      // A minimal lesson keeps its key list in the Tools tray instead of under the work area.
+      if (minimal && keyHints) lean.tray.add('keys', keyHints);
       lean.tray.add('captions', transcript);
       lean.tray.add('notes', notesHost);
       lean.tray.add('end', endButton);
@@ -836,6 +844,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           press: (key) => controller.key(key),
           tick: (dt) => controller.tick(dt),
           context: () => controller.context('start'),
+          retry: () => {
+            if (pauseStatus(gateState()) !== 'Paused') controller.retry();
+          },
         }) ?? null;
       } catch (error) {
         diagnostic('lesson', ctx.app.id, `the work view threw while it was mounted: ${error instanceof Error ? error.message : String(error)}`);
@@ -1349,6 +1360,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const checkReason = doc.createElement('span');
     checkReason.className = 'bones-sr-only bones-check-reason';
     if (look) primary.append(checkReason);
+    let recapOpen = false;
     const refreshPrimary = (): void => {
       action = primaryActionFor(controller.view(), hasChecker);
       const label = primary.querySelector('.bones-btn-label');
@@ -1365,6 +1377,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       if (label) label.textContent = action.label;
       primary.setAttribute('aria-disabled', String(!action.enabled));
       primary.dataset['action'] = action.kind;
+      // With `minimalChrome` the work area starts and retries its own attempts; the bottom action is only there for the recap at the end.
+      if (minimal) primary.hidden = action.kind !== 'recap' || recapOpen;
     };
     primary.addEventListener('click', () => {
       if (look && lookAction) {
@@ -1383,10 +1397,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       else recapFlow.endSession(controller.view().lesson);
     });
     const offPrimary = controller.subscribe(refreshPrimary);
+    if (minimal) primary.hidden = action.kind !== 'recap';
     // While the recap is open it holds the screen's primary action, so the bottom one steps aside (one primary per screen).
     const offRecapPrimary = recapFlow.subscribe(() => {
       const phase = recapFlow.view().phase;
-      primary.hidden = phase !== 'Idle' && phase !== 'Closed';
+      recapOpen = phase !== 'Idle' && phase !== 'Closed';
+      primary.hidden = recapOpen || (minimal && action.kind !== 'recap');
     });
 
     const toggleVoice = (): boolean => {

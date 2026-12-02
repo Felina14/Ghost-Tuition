@@ -8,6 +8,7 @@ export const RUN_THEME_CSS = `
 .run-work h1,.run-work h2,.run-work button,.run-work .run-demo-label{font-family:var(--bones-font-display,system-ui,sans-serif)}
 .run-work .playfield{border:2px solid var(--bones-border-control)}
 .run-work .run-demo-label{color:var(--bones-bone);text-align:center}
+.run-work .run-stage-notes{position:absolute;top:var(--bones-space-3);left:25%;right:25%;display:flex;flex-direction:column;align-items:center;gap:var(--bones-space-1);pointer-events:none;text-shadow:0 0 4px var(--bones-bg),0 0 8px var(--bones-bg)}
 `;
 
 /** The accent this App uses: the Skeleton's amber, unchanged. Named so tests can check no other accent is set. */

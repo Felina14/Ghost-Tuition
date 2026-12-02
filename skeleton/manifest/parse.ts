@@ -27,7 +27,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps', 'illustration', 'demo', 'requiredHands'];
 const CITATION_KEYS = ['source', 'url', 'variant'];
 
@@ -233,6 +233,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     const problem = stepNounProblem(doc['stepNoun']);
     if (problem) errors.push({ path: 'stepNoun', message: `stepNoun ${problem}` });
   }
+  if (doc['minimalChrome'] !== undefined && typeof doc['minimalChrome'] !== 'boolean') errors.push({ path: 'minimalChrome', message: 'minimalChrome must be true or false' });
   if (doc['noDemoText'] !== undefined) {
     const problem = noteProblem(doc['noDemoText']);
     if (problem) errors.push({ path: 'noDemoText', message: `noDemoText ${problem}` });
@@ -366,6 +367,7 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     ...(doc['lessonNotes'] !== undefined ? { lessonNotes: [...(doc['lessonNotes'] as string[])] } : {}),
     ...(doc['sources'] !== undefined ? { sources: copySources(doc['sources'] as readonly Record<string, string>[]) } : {}),
     ...(doc['noDemoText'] !== undefined ? { noDemoText: (doc['noDemoText'] as string).trim() } : {}),
+    ...(doc['minimalChrome'] !== undefined ? { minimalChrome: doc['minimalChrome'] as boolean } : {}),
     items: items.map((x) => x.item),
     levels: levels.map((x) => x.level),
   };
