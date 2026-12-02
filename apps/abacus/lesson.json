@@ -53,6 +53,28 @@
   "lessonNotes": [
     "A practice companion, not a replacement for teachers."
   ],
+  "sources": [
+    {
+      "title": "The Japanese Abacus: Its Use and Theory",
+      "author": "Takashi Kojima",
+      "publisher": "Charles E. Tuttle",
+      "year": "1954",
+      "url": "https://archive.org/details/japaneseabacus00taka"
+    },
+    {
+      "title": "Abacus: Mystery of the Bead",
+      "author": "Heffelfinger and Flom"
+    },
+    {
+      "title": "Soroban",
+      "author": "Wikipedia"
+    },
+    {
+      "title": "Complementary numbers (Cognitive Development)",
+      "author": "Donlan and Wu",
+      "year": "2017"
+    }
+  ],
   "items": [
     {
       "id": "digit-1",

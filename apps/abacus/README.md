@@ -4,6 +4,10 @@ Phantom Abacus teaches the soroban, the Japanese abacus, with Bones. Bones shows
 
 **Phantom Abacus is a practice companion, not a replacement for a teacher.** It checks whether the beads and the answer are right. It cannot see everything a teacher sees, such as posture, speed and habit. A teacher who knows the soroban should still guide the learner.
 
+Reviewed by a soroban teacher: pending
+
+Where the method comes from is in [SOURCES.md](SOURCES.md), with every detail that is not yet checked marked "to confirm with teacher". The lesson screen shows the same sources as one "How Bones knows this" line.
+
 The spec is in `.kiro/specs/app-abacus/` (`requirements.md`, `design.md`, `tasks.md`). The App uses only the Skeleton's public API (`skeleton/index.ts`): it holds the lesson, the judging code, a recap and a theme, and draws nothing itself.
 
 ## What the learner does
@@ -53,6 +57,31 @@ The Skeleton's lesson engine lowers the support as the learner gets it right, an
 
 In invisible mode the App **never judges an imagined abacus**. The hand, touch and keys move nothing, and the abacus is not described aloud or in text. The learner gives the **answer** by voice (push to talk) or by typing it, and only that number is judged. A spoken or typed answer is read as digits ("42") or English number words up to "nine hundred ninety-nine" ("forty two", "one hundred and five"). Anything else is "uncertain" ("I did not catch a number. Try again") and does not count.
 
+## Ask Bones any sum
+
+The learner can ask Bones about any sum, not only the ones in the lesson.
+
+**Scope: start value, number and answer each 0 to 999, on 3 active rods (ones, tens, hundreds).** A sum whose answer is above 999 or below 0 gets a kind message ("This abacus has three rods, so it shows 0 to 999.") and no demonstration.
+
+How to ask:
+
+- **Typed:** open "Ask Bones a sum" under the board, type a sum such as `47 + 38` or `120 - 45`, and press Enter or Ask. `plus` and `minus` work too, and a trailing `=`, `?` or `.` is ignored. Only the digits 0 to 9 are read; number words such as "forty-seven" are not.
+- **Spoken:** say the sum with the answer microphone. The same rules apply to the words that come back.
+- **Keyboard only:** the field, Ask, the demonstration controls and the board all work from the keyboard. Esc closes the field.
+
+Bones then shows the moves on the board, one rod at a time from the hundreds rod to the ones rod, as the soroban is taught. Each step names the rod, the beads and the method. With reduced motion (or Motion off) the steps do not play by themselves; "Step forward" moves through them. Then the board goes back to the start and the learner does the sum by camera, touch or keyboard.
+
+The four methods, with one example each. Every example is checked against the solver by a test, so the method shown here is the one Bones uses.
+
+| Method | What happens on the rod | Example (add) | Example (take away) |
+|---|---|---|---|
+| direct | The beads go straight on or off; no bead moves the other way. | 0 + 1 | 1 - 1 |
+| five-complement | The upper bead and the lower beads move opposite ways (+5 and take away, or -5 and add back), with no carry. | 1 + 4 | 5 - 1 |
+| ten-complement | 1 is carried to (or borrowed from) the next rod, and the change on this rod is direct. | 1 + 9 | 10 - 1 |
+| combined | 1 is carried or borrowed, and the change on this rod needs the five-complement too. | 5 + 6 | 11 - 6 |
+
+**The learner is judged by the final value of the beads**, never by the path. If the value is right but the learner took a different legal path, Bones says "Correct - we are practising the <method> method", naming the method it showed. If the value is wrong, Bones names the first rod from the left that differs ("Your tens rod shows 7, I expected 8"), outlines it and labels it. Tracking loss is never a mistake: nothing counts until the hand is back. An asked sum is free practice: it never changes the lesson's progress, stars or recap.
+
 ### Ghost numbers and the recap
 
 Each Problem arrives as a little ghost carrying its number, and solving it banishes it. At the end of a session the Skeleton shows a short recap, written by this App as plain text from the Problems practised and the totals. No text leaves the browser for it.
@@ -66,6 +95,9 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 - **A typed answer also counts in the visible modes.** The Skeleton shows the typed-answer box at every support level, and the answer Checker does not know the support level.
 - **Not a sign of mastery.** Passing the levels shows the learner can work the beads and give answers. It does not replace a teacher's assessment.
 - **Not yet reviewed by a soroban teacher.** The hints, the demo wording and the level order should be checked by a person who teaches the soroban (task 11.6).
+- **The method solver is written from digit arithmetic, not checked by a teacher.** It follows the four rules above. Which source supports which rule, and whether the sources name the methods the same way, is still to confirm (see [SOURCES.md](SOURCES.md)).
+- **Teachers differ in the order of moves within a rod.** Bones always moves the upper bead before the lower beads on one rod, and the carry or borrow before the rod itself. A learner who does it in another order still gets "Correct" when the value is right.
+- **No negative numbers and no sums above 999.** Asked sums are limited to 3 rods.
 
 ## Files
 
@@ -81,12 +113,15 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 | `checker.ts` | Judges a spoken or typed answer. |
 | `recap.ts`, `captions.ts` | The recap text, the live-region text for the beads, and the captions. |
 | `target.ts`, `types.ts`, `constants.ts` | The Item target reader, shared types, and every named threshold with its rationale. |
+| `solver.ts` | The method solver: the bead moves of a sum, rod by rod from the hundreds rod, each with its method. |
+| `sumParser.ts`, `sumJudge.ts`, `ask.ts`, `askDemo.ts`, `messages.ts` | "Ask Bones any sum": reading the sum from text, judging the board by value, the free-practice item, its demonstration, and every sentence the learner reads. |
+| `SOURCES.md` | Where the method comes from, and what is still to confirm with a teacher. |
 | `theme.css`, `index.ts` | Decoration only, and the registration with the Skeleton. |
 | `tests/` | Vitest and fast-check tests for the above. The tests that need Skeleton internals are in the repository's `tests/` folder. |
 
 ## Tests
 
-`npm test` runs everything. The judging code is pure and tested without a camera, a microphone, a network or any AWS credential. Properties include: the bead/number bijection for 0 to 999, every move keeping the state in range, set then remove restoring the state, tracking loss and flagged hand frames never changing the beads, and the same input always giving the same events.
+`npm test` runs everything. The judging code is pure and tested without a camera, a microphone, a network or any AWS credential. Properties include: the bead/number bijection for 0 to 999, every move keeping the state in range, set then remove restoring the state, tracking loss and flagged hand frames never changing the beads, and the same input always giving the same events. The method solver is tested exhaustively, not by random samples: every start and every number from 0 to 999, for both + and -, is solved, and each move is checked to be legal, the moves to give exactly the answer, and each step's method to match an independent reference written in the test.
 
 `npm run stats` prints the lines of code in `/skeleton` and in `apps/abacus` as separate rows. `lesson.json` is counted as code, so the App's row includes its 28 Problems.
 

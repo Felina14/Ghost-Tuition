@@ -153,17 +153,17 @@
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.10, 9.3, 9.12_
 
 - [ ] 10. Content and docs
-  - [ ] 10.1 Add `sources` to `apps/abacus/lesson.json`
+  - [x] 10.1 Add `sources` to `apps/abacus/lesson.json`
     - Exactly the four entries of the design's "Source data" and no other: Kojima (title, author, publisher Charles E. Tuttle, year "1954", the archive.org URL given), Heffelfinger and Flom ("Abacus: Mystery of the Bead", no other field), Wikipedia "Soroban" (no other field), Donlan and Wu (year "2017", the title field as in design Decision 9). No other citation, page number, ISBN, quote or URL.
     - Run the existing manifest validation on `lesson.json`.
     - _Requirements: 7.8, 7.9_
-  - [ ] 10.2 Write `apps/abacus/SOURCES.md`
+  - [x] 10.2 Write `apps/abacus/SOURCES.md`
     - The four sources with the fields known from the brief. A "To confirm with teacher" list: which source supports which method rule, editions and pages, the Donlan and Wu article title and details, and URLs for Heffelfinger and Flom and for the Wikipedia entry. The practice-companion statement and the Solver_Scope. Nothing filled in from memory.
     - _Requirements: 8.1, 8.2, 8.3_
-  - [ ] 10.3 Update `apps/abacus/README.md`
+  - [x] 10.3 Update `apps/abacus/README.md`
     - The scope line (0 to 999, 3 active rods); a table of the four methods with one worked example each, taken from the examples recorded by S4 so they are verified by the tests; the rule that the learner is judged by final value; how to ask a sum (typed, spoken, keyboard); a link to `SOURCES.md`; the honest limits (order of moves within a rod differs between teachers, rules written from digit arithmetic, not reviewed by a teacher, no negative numbers or sums above 999); and the line "Reviewed by a soroban teacher: pending". Keep the practice-companion statement.
     - _Requirements: 1.7, 8.4, 8.5, 8.6_
-  - [ ] 10.4 Write S18, the content test
+  - [x] 10.4 Write S18, the content test
     - `lesson.json` contains exactly the four sources; every URL in `lesson.json`, `SOURCES.md` and the README that concerns these sources is the one URL given; `README.md` contains "Reviewed by a soroban teacher: pending", the scope line and a link to `SOURCES.md`; `SOURCES.md` contains "to confirm with teacher".
     - _Requirements: 7.8, 7.9, 8.1, 8.2, 8.4, 8.5, 10.12_
   - [ ] 10.5 Soroban teacher review of the rules, the captions and the sources **(needs human)**
