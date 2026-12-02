@@ -7,6 +7,7 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { visibleWords } from '../skeleton/a11y/wordCount';
 import type { FrameHost } from '../skeleton/ambient/layer';
+import { bubbleRect } from '../skeleton/home/bonesPlay';
 import { createMotionStore } from '../skeleton/ambient/motion';
 import { AMBIENT_BOB_PX, AMBIENT_GHOST_SIZE_PX, LOOK_DOOR_H_PX, LOOK_DOOR_W_PX, LOOK_HOME_TEACHER_PX, LOOK_WORD_LIMIT } from '../skeleton/constants';
 import { discoverRegistry } from '../skeleton/shell/discovery';
@@ -105,7 +106,9 @@ describe('the Home screen: what it shows (P25, Req 3.2 to 3.6, 3.10, 3.14)', () 
     const teacher = root.querySelector('.bones-hub-teacher') as HTMLElement;
     expect(rectOf(teacher).h).toBe(LOOK_HOME_TEACHER_PX);
     expect(teacher.querySelector('svg [data-pose="wave"]')).not.toBeNull();
-    expect(teacher.getAttribute('aria-hidden')).toBe('true');
+    // home-alive: the teacher box holds Bones' button; the drawing inside it is the decorative part.
+    expect(teacher.querySelector('button')?.getAttribute('aria-label')).toBe('Bones, activate for a trick');
+    expect(teacher.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('has exactly two doors, Phantom Abacus then Photo Run, each one focusable link to its route, named by its title, 360 by 300 at 1280x720', () => {
@@ -261,13 +264,13 @@ describe('ghosts on the Hub keep off the title, Bones, the doors and the About l
       const frames = steppedFrames();
       const { root } = hub(size, { frames });
       const l = hubLayout(size.w, size.h);
-      const keep = [l.bar, l.title, l.line, l.teacher, l.about, ...l.doors];
+      const keep = [l.bar, l.title, l.line, l.teacher, l.about, ...l.doors, bubbleRect(size.w, size.h, l.wide, l.teacher, l.doors[0] ?? null, l.about)];
       const ghosts = (): { x: number; y: number; w: number; h: number }[] =>
-        [...root.querySelectorAll<HTMLElement>('.bones-ambient-ghost')].filter((g) => g.style.display !== 'none').map((g) => {
+        [...root.querySelectorAll<HTMLElement>('.bones-home-ghost')].filter((g) => g.style.display !== 'none').map((g) => {
           const m = /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(g.style.transform);
           return { x: Number(m?.[1]) - AMBIENT_BOB_PX, y: Number(m?.[2]) - AMBIENT_BOB_PX, w: AMBIENT_GHOST_SIZE_PX + 2 * AMBIENT_BOB_PX, h: AMBIENT_GHOST_SIZE_PX + 2 * AMBIENT_BOB_PX };
         });
-      const n = root.querySelectorAll('.bones-ambient-ghost').length;
+      const n = root.querySelectorAll('.bones-home-ghost').length;
       expect(n).toBeGreaterThanOrEqual(2);
       expect(n).toBeLessThanOrEqual(3);
       const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y);

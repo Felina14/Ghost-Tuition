@@ -184,7 +184,8 @@ describe('A29: featured door (the hero action was removed by lean-ui Req 1.1, 1.
         const cards = [...root.querySelectorAll<HTMLElement>('[data-app]')];
         expect(cards.map((c) => c.dataset['app'])).toEqual(reg.apps.map((a) => a.id));
         expect(cards[0]?.dataset['app']).toBe(reg.featuredId);
-        expect(tabbables(root)[0]).toBe(cards[0]);
+        // Bones' button comes before the doors (home-alive); the featured door is the first door in the tab order.
+        expect(tabbables(root).filter((e) => e.matches('a.bones-door'))[0]).toBe(cards[0]);
         for (const e of operables(root)) expect(accessibleName(e), e.outerHTML).not.toBe('');
       }),
     );

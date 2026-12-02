@@ -40,6 +40,218 @@
   opacity: 0.85;
 }
 
+/* ---- Things you can poke (home-alive Req 3, 4, 8). The Hub is a see-through layer over the scene: only its controls take the pointer, so the
+   pumpkins and the bell in the scene can be reached. ---- */
+
+.bones-hub,
+.bones-hub-main {
+  pointer-events: none;
+}
+
+.bones-hub > .bones-hub-bar,
+.bones-hub-teacher,
+.bones-hub-doors > .bones-hub-door-item,
+.bones-hub > .bones-hub-about {
+  pointer-events: auto;
+}
+
+/* Bones: one button around the drawing. No frame or fill of its own; the focus ring is the Hub's 3 px ring. */
+.bones-hub-bones {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bones-radius-md);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.bones-hub-bones > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* the tricks move the head and hat above the drawing's edge */
+}
+
+.bones-hub-bones [data-part='head'],
+.bones-hub-bones [data-part='body'],
+.bones-hub-bones [data-part='arms'],
+.bones-hat {
+  transform-box: view-box;
+}
+
+.bones-hub-bones.bones-trick--spin [data-part='glow'],
+.bones-hub-bones.bones-trick--collapse [data-part='glow'],
+.bones-hub-bones.bones-trick--juggle [data-part='glow'] {
+  opacity: 0; /* the halo stays with the skull's own place, so it is hidden while the skull moves */
+}
+
+.bones-hat {
+  opacity: 0;
+  transform-origin: 40px 18px;
+}
+
+.bones-hat-body {
+  fill: var(--bones-pumpkin);
+  stroke: var(--bones-bone);
+  stroke-width: 1.5;
+}
+
+.bones-hat-band {
+  fill: var(--bones-bg-2);
+}
+
+/* The speech bubble: bone white with dark text (about 16:1), empty and invisible at rest. A div, not a paragraph. */
+.bones-hub-bubble {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: var(--bones-space-2) var(--bones-space-4);
+  border-radius: var(--bones-radius-md);
+  background: var(--bones-bone);
+  color: var(--bones-bg);
+  box-shadow: var(--bones-shadow-soft);
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+  font-size: 1.375rem; /* LOOK_BUBBLE_FONT_PX: 22 px */
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.bones-hub-bubble[data-empty='true'] {
+  opacity: 0;
+}
+
+.bones-hub-bubble-tail {
+  position: absolute;
+  right: 28px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  background: var(--bones-bone);
+  transform: rotate(45deg);
+}
+
+/* The Home's ghosts: a layer over the Hub that takes the pointer only where a ghost is. */
+.bones-home-ghosts {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.bones-home-ghost,
+.bones-home-puff {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px; /* AMBIENT_GHOST_SIZE_PX */
+  height: 40px;
+}
+
+.bones-home-ghost {
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.bones-home-ghost > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bones-home-puff {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bones-home-puff > svg {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+}
+
+.bones-home-puff-dot {
+  fill: var(--bones-bone);
+  fill-opacity: 0.7;
+}
+
+.bones-home-boo {
+  position: relative;
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 1.125rem;
+  color: var(--bones-bone);
+  text-shadow: var(--bones-glow-bone);
+}
+
+/* The pumpkins light up brighter under the pointer: a larger glow, a halo that appears, and a brighter face. A change of shape, not colour alone. */
+.bones-home-pumpkin {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.bones-home-pumpkin:hover {
+  filter: drop-shadow(0 0 11px var(--bones-flame)) brightness(1.25);
+}
+
+.bones-home-pumpkin:hover .bones-home-pumpkin-halo {
+  opacity: 0.32;
+}
+
+/* The bell: a button on the tower, and the word "Ding" when motion is off. */
+.bones-home-bell-wrap {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bones-home-bell-button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.bones-home-bell {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.bones-home-bell--tilt {
+  transform: rotate(-16deg);
+}
+
+.bones-home-ding {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  padding-left: var(--bones-space-2);
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--bones-bone);
+  text-shadow: var(--bones-glow-bone);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-motion='on'] .bones-home-star--twinkle {
     animation: bones-home-twinkle 3.2s ease-in-out infinite; /* HOME_STAR_TWINKLE_MS */
@@ -157,6 +369,234 @@
     to {
       opacity: 1;
       transform: translate(14px, -10px);
+    }
+  }
+  /* Bones' tricks (Req 3.4). Each runs for under HOME_TRICK_MS (2.4 s) and animates transform and opacity only. */
+  html[data-motion='on'] .bones-trick--spin [data-part='head'] {
+    transform-origin: 60px 44px;
+    animation: bones-trick-spin 2.2s ease-in-out both;
+  }
+
+  html[data-motion='on'] .bones-trick--collapse [data-part='head'] {
+    transform-origin: 60px 44px;
+    animation: bones-trick-head-fall 2.4s ease-in-out both;
+  }
+
+  html[data-motion='on'] .bones-trick--collapse [data-part='body'] {
+    transform-origin: 60px 116px;
+    animation: bones-trick-body-fall 2.4s ease-in-out both;
+  }
+
+  html[data-motion='on'] .bones-trick--collapse [data-part='arms'] {
+    transform-origin: 60px 100px;
+    animation: bones-trick-arms-fall 2.4s ease-in-out both;
+  }
+
+  html[data-motion='on'] .bones-trick--juggle [data-part='head'] {
+    transform-origin: 60px 44px;
+    animation: bones-trick-juggle 2.4s ease-in-out both;
+  }
+
+  html[data-motion='on'] .bones-trick--hat .bones-hat {
+    animation: bones-trick-hat 2.4s ease-in-out both;
+  }
+
+  /* Bones waves only while the pointer is near (Req 3.3). */
+  html[data-motion='on'] .bones-hub-bones:not([data-wave='on']) .bones-wave {
+    animation: none;
+  }
+
+  html[data-motion='on'] .bones-home-ghost--new {
+    animation: bones-home-fade-in 0.6s ease-out both; /* HOME_GHOST_FADE_IN_MS */
+  }
+
+  html[data-motion='on'] .bones-home-ghost > svg {
+    animation: bones-lean-bob 4s ease-in-out infinite; /* AMBIENT_BOB_PERIOD_MS */
+  }
+
+  html[data-motion='on'] .bones-home-puff > svg {
+    animation: bones-home-puff 0.4s ease-out both; /* HOME_GHOST_POP_MS */
+  }
+
+  html[data-motion='on'] .bones-home-bell--ring {
+    animation: bones-home-ring 1.2s ease-in-out both; /* HOME_BELL_RING_MS */
+  }
+
+  @keyframes bones-trick-spin {
+    from {
+      transform: rotate(0deg);
+    }
+
+    to {
+      transform: rotate(720deg);
+    }
+  }
+
+  @keyframes bones-trick-head-fall {
+    0%,
+    18% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+
+    36%,
+    62% {
+      transform: translate(10px, 56px) rotate(24deg);
+    }
+
+    84% {
+      transform: translate(0, -4px) rotate(-6deg);
+    }
+
+    100% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+  }
+
+  @keyframes bones-trick-body-fall {
+    0%,
+    18% {
+      transform: scale(1, 1);
+    }
+
+    36%,
+    62% {
+      transform: scale(1.18, 0.5);
+    }
+
+    84% {
+      transform: scale(0.97, 1.05);
+    }
+
+    100% {
+      transform: scale(1, 1);
+    }
+  }
+
+  @keyframes bones-trick-arms-fall {
+    0%,
+    18% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+
+    36%,
+    62% {
+      transform: translate(0, 34px) rotate(40deg);
+    }
+
+    84% {
+      transform: translate(0, -2px) rotate(-4deg);
+    }
+
+    100% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+  }
+
+  @keyframes bones-trick-juggle {
+    0% {
+      transform: translate(-26px, -6px) rotate(0deg);
+    }
+
+    16% {
+      transform: translate(0, -48px) rotate(120deg);
+    }
+
+    33% {
+      transform: translate(26px, -6px) rotate(240deg);
+    }
+
+    50% {
+      transform: translate(0, -48px) rotate(360deg);
+    }
+
+    66% {
+      transform: translate(-26px, -6px) rotate(540deg);
+    }
+
+    83% {
+      transform: translate(0, -48px) rotate(720deg);
+    }
+
+    100% {
+      transform: translate(0, 0) rotate(1080deg);
+    }
+  }
+
+  @keyframes bones-trick-hat {
+    0% {
+      opacity: 0;
+      transform: translate(0, -24px) rotate(0deg);
+    }
+
+    15% {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg);
+    }
+
+    40% {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg);
+    }
+
+    55%,
+    70% {
+      opacity: 1;
+      transform: translate(-6px, -5px) rotate(-26deg);
+    }
+
+    85% {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg);
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate(0, -8px) rotate(0deg);
+    }
+  }
+
+  @keyframes bones-home-fade-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes bones-home-puff {
+    from {
+      opacity: 1;
+      transform: scale(0.4);
+    }
+
+    to {
+      opacity: 0.2;
+      transform: scale(1.7);
+    }
+  }
+
+  @keyframes bones-home-ring {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+
+    20% {
+      transform: rotate(22deg);
+    }
+
+    40% {
+      transform: rotate(-18deg);
+    }
+
+    60% {
+      transform: rotate(12deg);
+    }
+
+    80% {
+      transform: rotate(-6deg);
     }
   }
 }

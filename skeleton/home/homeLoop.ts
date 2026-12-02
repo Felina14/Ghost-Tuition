@@ -3,6 +3,7 @@ import type { MotionGate } from './motionGate';
 import type { Point } from './parallax';
 
 export interface HomeLoopDeps {
+  /** Schedules one frame. The callback gets the frame's time in ms on the same clock as `now`. */
   readonly raf: (cb: (t: number) => void) => number;
   readonly caf: (id: number) => void;
   /** The clock in ms. */
@@ -41,10 +42,11 @@ export function createHomeLoop(deps: HomeLoopDeps): HomeLoop {
   const schedule = (): void => {
     id = deps.raf(frame);
   };
-  const frame = (): void => {
+  const frame = (stamp?: number): void => {
     id = null;
     if (!wanted || !deps.gate.allowed()) return;
-    const t = deps.now();
+    // The frame's own time when the host gives one (a real browser does), otherwise the clock.
+    const t = typeof stamp === 'number' && Number.isFinite(stamp) ? stamp : deps.now();
     const dt = last === null ? 0 : t - last;
     last = t;
     frames += 1;

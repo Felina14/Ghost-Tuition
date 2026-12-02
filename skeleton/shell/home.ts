@@ -1,19 +1,21 @@
 /// <reference types="vite/client" />
-import { ambientLayer, type FrameHost } from '../ambient/layer';
-import type { MotionStore } from '../ambient/motion';
-import { LOOK_HOME_GHOSTS, LOOK_HOME_TEACHER_PX } from '../constants';
+import type { FrameHost } from '../ambient/layer';
+import { createMotionStore, type MotionStore } from '../ambient/motion';
+import { LOOK_HOME_GHOSTS } from '../constants';
 import { diagnostic } from '../diagnostic';
 import { hubLayout, type HubLayout } from '../stage/hubLayout';
 import type { Rect } from '../stage/rect';
 import type { DoorArt } from '../types/lesson';
-import { bonesSvg } from '../ui/characters/bones';
 import { button } from '../ui/components/button';
 import { doorArt } from '../ui/components/doorArt';
 import { infoSheet } from '../ui/components/infoSheet';
 import { motionBarControl } from '../ui/components/motionToggle';
 import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
 import { DEFAULT_ICON, type IconId } from '../ui/icons';
-import { sceneLayers } from '../ui/sceneLayers';
+import { bellCentre, sceneLayers, sliceToScreen } from '../ui/sceneLayers';
+import { bubbleKeepOut, bubbleRect, createBonesPlay, createHomeBubble } from '../home/bonesPlay';
+import { createGhostField } from '../home/ghostsPlay';
+import { createBell } from '../home/pumpkinsBell';
 import { applyParallax, easeOffsets, layerOffsets } from '../home/layers';
 import { createHomeLoop } from '../home/homeLoop';
 import { createMotionGate } from '../home/motionGate';
@@ -96,6 +98,8 @@ export interface HomeOptions {
   readonly motion?: MotionStore;
   /** Schedules the ghosts' frames. Needed with `motion`; the browser build passes `window`. */
   readonly frames?: FrameHost;
+  /** The random source for Bones' tricks and the ghosts' new places. `Math.random` unless a test forces it. */
+  readonly random?: () => number;
 }
 
 export interface HomeView {
@@ -136,9 +140,17 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     line.setAttribute('role', 'status');
     line.classList.add('bones-hub-status');
   }
+  // The five-layer night scene (home-alive Req 1, 2): decorative, behind everything. The crooked schoolhouse and its bell live in it.
+  const scene = sceneLayers(doc);
+  // One motion gate for the whole Hub: the device setting, the Motion toggle and the tab's visibility (home-alive, "Motion gate").
+  const motion = opts.motion ?? createMotionStore({ reduced: opts.reducedMotion === true });
+  const gate = createMotionGate(motion, doc);
+  const random = opts.random ?? Math.random;
+  // Bones is one button: his head and eyes follow the pointer, he waves when it is near, and a click or Enter does a trick and a line in the bubble (Req 3).
+  const bubble = createHomeBubble(doc);
+  const bones = createBonesPlay({ doc, random, gate, say: bubble.say, ...(opts.reducedMotion !== undefined ? { reducedMotion: opts.reducedMotion } : {}) });
   const teacher = el(doc, 'div', undefined, 'bones-hub-teacher');
-  teacher.setAttribute('aria-hidden', 'true');
-  teacher.append(bonesSvg(doc, { expression: 'happy', size: LOOK_HOME_TEACHER_PX, waving: true, ...(opts.reducedMotion !== undefined ? { reducedMotion: opts.reducedMotion } : {}) }));
+  teacher.append(bones.element);
   const doorsTitle = el(doc, 'h2', DOORS_HEADING, 'bones-sr-only');
   doorsTitle.id = 'bones-apps-title';
   const grid = el(doc, 'ul', undefined, 'bones-hub-doors');
@@ -164,7 +176,10 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     grid.append(li);
     doorEls.push(li);
   }
-  main.append(title, line, teacher, doorsTitle, grid);
+  // The bell on the schoolhouse tower: a button laid over the drawn bell (Req 8).
+  const drawnBell = scene.root.querySelector('.bones-home-bell');
+  const bell = createBell({ doc, gate, bell: drawnBell ?? doc.createElement('span') });
+  main.append(title, line, teacher, doorsTitle, grid, bell.element);
 
   // The one disclaimer lives in the info sheet, opened by a small About link in the corner (Look bar).
   const sheet = infoSheet(doc, { title: ABOUT_TITLE, sections: [{ heading: PRODUCT_NAME, body: [model.notice] }] });
@@ -187,9 +202,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
     sheet.setSections([{ heading: PRODUCT_NAME, body: [model.notice] }, { heading: 'Apps that could not be loaded', body: [list] }]);
   }
 
-  hub.append(header, main, about, sheet.element);
-  // The five-layer night scene (home-alive Req 1, 2): decorative, behind everything. The crooked schoolhouse now lives in it.
-  const scene = sceneLayers(doc);
+  hub.append(header, main, bubble.element, about, sheet.element);
   root.append(scene.root, hub);
 
   // Every slot at its rectangle of the pure layout, so the screen fits and never scrolls (Look bar).
@@ -203,77 +216,95 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   };
   let layout: HubLayout = hubLayout(size().w, size().h, Math.max(1, model.apps.length));
   const relayout = (): void => {
-    layout = hubLayout(size().w, size().h, Math.max(1, model.apps.length));
+    const { w: vw, h: vh } = size();
+    layout = hubLayout(vw, vh, Math.max(1, model.apps.length));
     place(header, layout.bar);
     place(title, layout.title);
     place(line, layout.line);
     place(teacher, layout.teacher);
+    bones.setBox(layout.teacher);
     doorEls.forEach((d, i) => {
       const r = layout.doors[i];
       if (r) place(d, r);
     });
     place(about, layout.about);
+    bubble.place(bubbleRect(vw, vh, layout.wide, layout.teacher, layout.doors[0] ?? null, layout.about));
+    bell.place(bellPlace(vw, vh));
   };
+  /** Where the bell button goes: on the drawn bell, or (a phone, where the schoolhouse is cropped off screen) at the left end of the bottom strip. */
+  function bellPlace(vw: number, vh: number): { x: number; y: number } {
+    const at = sliceToScreen(bellCentre(), vw, vh);
+    const onScreen = layout.wide && at.x >= 22 && at.x <= vw - 22 && at.y >= 22 && at.y <= vh - 22;
+    return onScreen ? at : { x: 16 + 22, y: layout.about.y + layout.about.h / 2 };
+  }
   relayout();
 
-  // The drifting ghosts: behind the content, kept off the top bar, the title and its line, Bones, the doors and the About link (Req 3.13).
-  let destroyLayer: () => void = () => undefined;
-  if (opts.motion && opts.frames) {
-    const frames = opts.frames;
-    const layer = ambientLayer(doc, frames, opts.motion, LOOK_HOME_GHOSTS);
-    root.append(layer.element);
-    const refresh = (): void => {
-      relayout();
-      layer.setBounds({ x: 0, y: 0, w: size().w, h: size().h });
-      layer.setKeepOut([layout.bar, layout.title, layout.line, layout.teacher, ...layout.doors, layout.about, ...(sheet.isOpen() ? [{ x: 0, y: 0, w: size().w, h: size().h }] : [])]);
-    };
-    refresh();
-    win?.addEventListener('resize', refresh);
-    const motion = opts.motion;
-    const unsub = motion.subscribe(() => bar.add([motionBarControl(motion)]));
-    // Parallax (Req 1.2, 1.3): one loop eases the five layers toward the pointer, at most 24 px. Not allowed (reduced motion, Motion off, hidden tab): all at 0.
-    const gate = createMotionGate(motion, doc);
-    const still = layerOffsets(null, { w: 1, h: 1 }, false);
-    let offsets: readonly Point[] = still;
-    const loop = createHomeLoop({
-      raf: (cb) => frames.requestAnimationFrame(cb),
-      caf: (id) => frames.cancelAnimationFrame(id),
-      now: () => win?.performance?.now() ?? Date.now(),
-      gate,
-      onFrame: (dt, pointer) => {
-        offsets = easeOffsets(offsets, layerOffsets(pointer, size(), true), dt);
-        applyParallax(scene.layers, offsets);
-      },
-      onSlow: () => undefined,
-    });
-    const onMove = (e: PointerEvent): void => loop.setPointer({ x: e.clientX, y: e.clientY });
-    const onLeave = (): void => loop.setPointer(null);
-    const offGate = gate.subscribe((allowed) => {
-      if (allowed) return;
-      offsets = still;
-      applyParallax(scene.layers, still);
-    });
+  // Ghosts (Req 4): the Hub's own, over everything, kept off the top bar, the title, Bones, the bubble, the doors, the bell and the About link.
+  const ghosts = createGhostField({ doc, random, gate, count: LOOK_HOME_GHOSTS, seed: 1 });
+  root.append(ghosts.element);
+  const refresh = (): void => {
+    relayout();
+    ghosts.setBounds({ x: 0, y: 0, w: size().w, h: size().h });
+    const full = { x: 0, y: 0, w: size().w, h: size().h };
+    ghosts.setKeepOut([layout.bar, layout.title, layout.line, layout.teacher, bubbleKeepOut(bubbleRect(size().w, size().h, layout.wide, layout.teacher, layout.doors[0] ?? null, layout.about)), bell.rect(), ...layout.doors, layout.about, ...(sheet.isOpen() ? [full] : [])]);
+  };
+  refresh();
+  win?.addEventListener('resize', refresh);
+
+  // The Motion control in the top bar follows the page-wide setting.
+  const unsubMotion = opts.motion ? opts.motion.subscribe(() => bar.add([motionBarControl(opts.motion as MotionStore)])) : (): void => undefined;
+
+  // One loop (Req 11.2): parallax, Bones' head and eyes, and the ghosts' flee all run in it. It runs only while the gate allows and frames are supplied.
+  const still = layerOffsets(null, { w: 1, h: 1 }, false);
+  let offsets: readonly Point[] = still;
+  const shiftScene = (o: readonly Point[]): void => {
+    applyParallax(scene.layers, o);
+    // The bell button follows the schoolhouse layer, so it stays on the drawn bell.
+    applyParallax([bell.element], [o[3] ?? still[3] ?? { x: 0, y: 0 }]);
+  };
+  const frames = opts.frames;
+  const loop = frames
+    ? createHomeLoop({
+        raf: (cb) => frames.requestAnimationFrame(cb),
+        caf: (id) => frames.cancelAnimationFrame(id),
+        now: () => win?.performance?.now() ?? Date.now(),
+        gate,
+        onFrame: (dt, pointer) => {
+          offsets = easeOffsets(offsets, layerOffsets(pointer, size(), true), dt);
+          shiftScene(offsets);
+          bones.update(pointer);
+          ghosts.step(dt, pointer);
+        },
+        onSlow: () => undefined,
+      })
+    : null;
+  const onMove = (e: PointerEvent): void => loop?.setPointer({ x: e.clientX, y: e.clientY });
+  const onLeave = (): void => loop?.setPointer(null);
+  const offGate = gate.subscribe((allowed) => {
+    if (allowed) return;
+    offsets = still;
+    shiftScene(still);
+  });
+  if (loop) {
     win?.addEventListener('pointermove', onMove);
     doc.documentElement.addEventListener('pointerleave', onLeave);
     loop.start();
-    if (!gate.allowed()) applyParallax(scene.layers, still);
-    destroyLayer = () => {
-      win?.removeEventListener('resize', refresh);
-      win?.removeEventListener('pointermove', onMove);
-      doc.documentElement.removeEventListener('pointerleave', onLeave);
-      loop.stop();
-      offGate();
-      gate.destroy();
-      unsub();
-      layer.destroy();
-    };
-  } else win?.addEventListener('resize', relayout);
+  }
+  if (!gate.allowed()) shiftScene(still);
 
   title.focus();
   return {
     destroy: () => {
-      destroyLayer();
-      win?.removeEventListener('resize', relayout);
+      win?.removeEventListener('resize', refresh);
+      win?.removeEventListener('pointermove', onMove);
+      doc.documentElement.removeEventListener('pointerleave', onLeave);
+      loop?.stop();
+      offGate();
+      unsubMotion();
+      gate.destroy();
+      bones.destroy();
+      bell.destroy();
+      ghosts.destroy();
       sheet.destroy();
     },
   };

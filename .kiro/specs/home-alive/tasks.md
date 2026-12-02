@@ -81,22 +81,23 @@
     - _Requirements: 1.1, 2.1, 12.1_
 
 - [ ] 3. Bones, ghosts, pumpkins and bell (look and interaction)
-  - [ ] 3.1 Write the DOM parts of `home/bonesPlay.ts` and extend `ui/characters/bones.ts` with the trick parts
+  - [x] 3.1 Write the DOM parts of `home/bonesPlay.ts` and extend `ui/characters/bones.ts` with the trick parts
     - Head group, eye pupils, hat, detachable skull and bone pieces, in the existing bone-white style with `--glow-bone`. Bones is one `<button>` named "Bones, activate for a trick", 44 px or larger. Click, Enter and Space run one trick from `pickTrick(random)` with an injected `random`; further activation is ignored during the trick; the line goes to the existing bubble (`aria-live="polite"`) and the rattle is requested. With motion off no trick class is applied and the line still shows. Eyes and head follow the pointer and he waves within 160 px, only with motion allowed.
     - **P11:** click, Enter and Space start one trick and show its line; a second activation during the trick is ignored; the trick ends within `HOME_TRICK_MS`; accessible name is exact.
     - **P12:** the module imports no checker, gate, lesson engine or interpreter, and tricks call none (spies).
     - _Requirements: 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 3.9_
-  - [ ] 3.2 Write the DOM parts of `home/ghostsPlay.ts`
+  - [x] 3.2 Write the DOM parts of `home/ghostsPlay.ts`
     - 2 to 4 ghosts on the existing ambient layer, fleeing within 120 px. Click pops with a puff and "boo" in a live region (a visible "boo" beside the puff), then a new ghost fades in at a different position outside the keep-out rectangles of the doors, Bones and the title. Without motion: no flee, no fade, instant replacement. Ghosts are not focusable.
     - **P14:** pop removes the ghost, shows "boo", and after `HOME_GHOST_POP_MS` a new ghost fades in elsewhere; the count returns and stays within 2 to 4.
     - **P16:** with motion off, ghosts do not flee and replacement is instant with no fade class.
     - _Requirements: 4.2, 4.3, 4.4, 4.5, 4.6, 10.3_
-  - [ ] 3.3 Write `home/pumpkinsBell.ts`
+  - [x] 3.3 Write `home/pumpkinsBell.ts`
     - Pumpkin `:hover` brightens the glow and the fill (larger glow and brighter fill, not colour alone), at once. The bell is a `<button aria-label="Ring the bell">` that swings for `HOME_BELL_RING_MS` and requests the bell sound; without motion it shows a fixed tilt and "Ding" for `HOME_DING_TEXT_MS`.
     - **P30:** hover applies the bright class and larger glow; the bell is named "Ring the bell"; Enter, Space and click ring it; no motion shows "Ding" for 1 s.
     - _Requirements: 8.2, 8.3, 8.4, 8.5_
   - [ ] 3.4 Screen check at 1280x720 against brief items 3 (BONES REACTS), 4 (GHOSTS REACT) and 8
     - Write item by item: Bones' eyes and head follow the pointer; he waves when it comes near; click or Enter does one of the four tricks (head spins round, falls into a pile and rebuilds, juggles his skull, tips a hat) with a line in the speech bubble; ghosts drift away from the pointer; clicking one pops with a "boo" and a puff, and a new one fades in elsewhere; pumpkins glow brighter on hover; clicking the bell rings it. Must-not-appear list. **(needs human)** if no browser can be opened.
+    - Done so far: headless Chrome screenshots at 1280x720 (`_planning/shots/home-alive-t3-*.png`) show the juggle (skull in the air), the collapse and the tipped hat each with its line in the bubble, and a popped ghost with its new ghost fading in. The pointer follow, the wave, ghosts slipping away from a real pointer, the pumpkin hover and the bell swing were checked only in tests and stylesheet scans, so a person must try them. **(needs human)**
     - _Requirements: 3.1, 4.1, 8.1_
 
 - [ ] 4. Doors and live previews (look and interaction)

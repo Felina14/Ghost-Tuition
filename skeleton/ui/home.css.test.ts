@@ -53,7 +53,9 @@ describe('home.css, scene part (P4, P7, P38)', () => {
   });
 
   it('P7: loops of 3 s or more, except the window flicker, which is under 3 dips a second', () => {
-    const times = [...css.matchAll(/animation:\s*([\w-]+)\s+([\d.]+)(ms|s)/g)].map((m) => ({ name: m[1] as string, ms: Number(m[2]) * (m[3] === 's' ? 1000 : 1) }));
+    // Only declarations that repeat are loops. A trick, a ring, a fade or a puff plays once, on a click.
+    const loops = [...css.matchAll(/animation:\s*([\w-]+)\s+([\d.]+)(ms|s)([^;]*);/g)].map((m) => ({ name: m[1] as string, ms: Number(m[2]) * (m[3] === 's' ? 1000 : 1), infinite: (m[4] as string).includes('infinite') }));
+    const times = loops.filter((l) => l.infinite);
     expect(times.length).toBeGreaterThanOrEqual(6);
     for (const t of times) {
       if (t.name === 'bones-home-flicker') expect(1000 / t.ms).toBeLessThanOrEqual(3);
@@ -61,7 +63,9 @@ describe('home.css, scene part (P4, P7, P38)', () => {
     }
     // One bat and one shooting star per 20 s, the brief's "every 20 seconds or so".
     expect(times.find((t) => t.name === 'bones-home-bat')?.ms).toBe(20_000);
-    expect(times.find((t) => t.name === 'bones-home-shooting' || t.name === 'bones-home-shoot')?.ms).toBe(20_000);
+    expect(times.find((t) => t.name === 'bones-home-shoot')?.ms).toBe(20_000);
+    // Every one-shot (a trick, the ring, the pop) lasts under 2.5 s, the length of a trick (Req 3.6).
+    for (const l of loops.filter((x) => !x.infinite)) expect(l.ms, l.name).toBeLessThanOrEqual(2500);
   });
 
   it('glow blur is at most 12 px', () => {

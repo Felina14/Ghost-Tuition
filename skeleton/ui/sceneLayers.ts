@@ -125,7 +125,7 @@ function schoolhouse(doc: Document): SVGGElement {
   const bell = path(doc, 'M84 70 Q92 48 100 70 Z', 'fill: var(--bones-brass)', 'bones-home-bell');
   const house = group(
     doc,
-    { class: 'bones-home-schoolhouse', transform: 'rotate(-4 90 300) skewX(-3)' },
+    { class: 'bones-home-schoolhouse', transform: `rotate(${HOUSE_ROTATE_DEG} ${HOUSE_ROTATE_ORIGIN.x} ${HOUSE_ROTATE_ORIGIN.y}) skewX(${HOUSE_SKEW_DEG})` },
     path(doc, 'M8 300 L14 160 L176 150 L184 300 Z', wall, 'bones-home-wall'),
     path(doc, 'M-4 166 L96 84 L196 156 Z', roof, 'bones-home-roof'),
     path(doc, 'M66 100 L68 36 L116 32 L118 96 Z', wall, 'bones-home-tower'),
@@ -138,7 +138,7 @@ function schoolhouse(doc: Document): SVGGElement {
     leaf,
   );
   // Larger than the old 120 px schoolhouse (about 190 px wide at 1280x720), standing on the ground left of Bones.
-  return group(doc, { transform: 'translate(40 462) scale(1.15)' }, house);
+  return group(doc, { transform: `translate(${SCHOOL_TRANSLATE.x} ${SCHOOL_TRANSLATE.y}) scale(${SCHOOL_SCALE})` }, house);
 }
 
 /** The bare twisted tree on the right: a bent trunk and thin branches, in one silhouette colour. */
@@ -171,6 +171,8 @@ function pumpkin(doc: Document, cx: number, cy: number, r: number): SVGGElement 
   return group(
     doc,
     { class: 'bones-home-pumpkin', transform: `translate(${cx} ${cy}) scale(${(r / 30).toFixed(3)})` },
+    // A warm halo behind the lobes, invisible until the pointer is over the pumpkin (home.css), so the hover is a shape as well as a brighter glow.
+    styled(svgEl(doc, 'ellipse', { cx: '0', cy: '0', rx: '46', ry: '48', class: 'bones-home-pumpkin-halo' }), 'fill: var(--bones-flame); opacity: 0'),
     styled(svgEl(doc, 'ellipse', { cx: '-16', cy: '0', rx: '18', ry: '26', class: 'bones-home-pumpkin-lobe' }), body),
     styled(svgEl(doc, 'ellipse', { cx: '16', cy: '0', rx: '18', ry: '26', class: 'bones-home-pumpkin-lobe' }), body),
     styled(svgEl(doc, 'ellipse', { cx: '0', cy: '0', rx: '20', ry: '28', class: 'bones-home-pumpkin-lobe' }), body),
@@ -255,4 +257,36 @@ export function sceneLayers(doc: Document): SceneLayers {
   if (layers.length !== HOME_LAYER_COUNT) throw new Error('The Home scene must have five layers');
   root.append(...layers);
   return { root, layers };
+}
+
+/** The schoolhouse group's transforms, as the layer applies them: translate, scale, then (inside) rotate and skew. Kept in one place so the bell's position follows the drawing. */
+const SCHOOL_TRANSLATE = { x: 40, y: 462 };
+const SCHOOL_SCALE = 1.15;
+const HOUSE_ROTATE_DEG = -4;
+const HOUSE_ROTATE_ORIGIN = { x: 90, y: 300 };
+const HOUSE_SKEW_DEG = -3;
+/** Where the bell is drawn inside the house, before the transforms (the middle of its path). */
+const BELL_LOCAL = { x: 92, y: 62 };
+
+/** Pure. The centre of the bell in the scene's drawing space (1600 by 900), after the schoolhouse's own lean, rotation and scale. */
+export function bellCentre(): { x: number; y: number } {
+  const rad = (d: number): number => (d * Math.PI) / 180;
+  // SVG applies "rotate(...) skewX(...)" right to left: skew first, then rotate about the origin.
+  const skewedX = BELL_LOCAL.x + Math.tan(rad(HOUSE_SKEW_DEG)) * BELL_LOCAL.y;
+  const dx = skewedX - HOUSE_ROTATE_ORIGIN.x;
+  const dy = BELL_LOCAL.y - HOUSE_ROTATE_ORIGIN.y;
+  const cos = Math.cos(rad(HOUSE_ROTATE_DEG));
+  const sin = Math.sin(rad(HOUSE_ROTATE_DEG));
+  const rx = HOUSE_ROTATE_ORIGIN.x + dx * cos - dy * sin;
+  const ry = HOUSE_ROTATE_ORIGIN.y + dx * sin + dy * cos;
+  return { x: SCHOOL_TRANSLATE.x + rx * SCHOOL_SCALE, y: SCHOOL_TRANSLATE.y + ry * SCHOOL_SCALE };
+}
+
+/**
+ * Pure. Where a point of the drawing space lands on a screen of `vw` by `vh` px, for `preserveAspectRatio="xMidYMax slice"`:
+ * the drawing is scaled to cover the screen, centred across and sat on the bottom edge.
+ */
+export function sliceToScreen(point: { x: number; y: number }, vw: number, vh: number): { x: number; y: number } {
+  const scale = Math.max(vw / VIEW_W, vh / VIEW_H);
+  return { x: (vw - VIEW_W * scale) / 2 + point.x * scale, y: vh - VIEW_H * scale + point.y * scale };
 }

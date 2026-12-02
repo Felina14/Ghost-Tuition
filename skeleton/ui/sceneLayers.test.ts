@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { HOME_LAYER_COUNT, HOME_LAYER_DEPTHS } from '../constants';
-import { SCENE_LAYER_NAMES, sceneLayers } from './sceneLayers';
+import { bellCentre, SCENE_LAYER_NAMES, sceneLayers, sliceToScreen } from './sceneLayers';
 
 /** The brief's five layers, far to near, written here and not read from the module. */
 const BRIEF_LAYERS = ['stars', 'moon', 'far-hills', 'schoolhouse', 'near-ground'];
@@ -90,5 +91,37 @@ describe('scene layers (P3, P4, P5, P6)', () => {
     for (const l of layers) expect(l.getAttribute('aria-hidden')).toBe('true');
     expect(root.textContent).toBe('');
     expect(root.querySelector('[tabindex], a, button, input')).toBeNull();
+  });
+});
+
+describe('where the bell is (task 3.3)', () => {
+  it('bellCentre is inside the drawing, up in the tower, and sliceToScreen puts it on screen at 1280x720, left of Bones', () => {
+    const c = bellCentre();
+    expect(c.x).toBeGreaterThan(40);
+    expect(c.x).toBeLessThan(330);
+    expect(c.y).toBeGreaterThan(462);
+    expect(c.y).toBeLessThan(700);
+    const at = sliceToScreen(c, 1280, 720);
+    // 1280x720 is the drawing's own shape: 1600 by 900 scaled by 0.8.
+    expect(at.x).toBeCloseTo(c.x * 0.8, 6);
+    expect(at.y).toBeCloseTo(c.y * 0.8, 6);
+    expect(at.x).toBeLessThan(212); // Bones' box starts at 212 px
+  });
+
+  it('sliceToScreen covers the screen and sits on the bottom edge, for any screen', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 320, max: 1920 }), fc.integer({ min: 480, max: 1080 }), (vw, vh) => {
+        // The drawing's bottom edge (y = 900) is the screen's bottom edge; its middle (x = 800) is the screen's middle.
+        const bottom = sliceToScreen({ x: 800, y: 900 }, vw, vh);
+        expect(bottom.y).toBeCloseTo(vh, 6);
+        expect(bottom.x).toBeCloseTo(vw / 2, 6);
+        // The corners of the drawing are at or beyond the screen's corners (slice covers).
+        const tl = sliceToScreen({ x: 0, y: 0 }, vw, vh);
+        const br = sliceToScreen({ x: 1600, y: 900 }, vw, vh);
+        expect(tl.x).toBeLessThanOrEqual(1e-6);
+        expect(tl.y).toBeLessThanOrEqual(1e-6);
+        expect(br.x).toBeGreaterThanOrEqual(vw - 1e-6);
+      }),
+    );
   });
 });
