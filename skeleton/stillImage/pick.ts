@@ -122,3 +122,27 @@ export function showBitmap(doc: Document, bitmap: ImageBitmap, label: string, cl
   c.getContext('2d')?.drawImage(bitmap, 0, 0);
   return c;
 }
+
+/**
+ * Draws markup that describes an image (for example an SVG drawing) into a bitmap of the given size. It uses an `Image` and
+ * a drawing surface and never the network: the markup is turned into a `blob:` address that lives only for the load.
+ */
+export function bitmapFromMarkup(doc: Document, markup: string, width: number, height: number): Promise<ImageBitmap> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const c = doc.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      c.getContext('2d')?.drawImage(img, 0, 0, width, height);
+      createImageBitmap(c).then(resolve, reject);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('the picture could not be drawn'));
+    };
+    img.src = url;
+  });
+}

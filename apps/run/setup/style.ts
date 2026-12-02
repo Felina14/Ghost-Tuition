@@ -22,5 +22,11 @@ export const SETUP_STYLE = `
 .run-setup .tray li{background:var(--bones-surface);border-radius:var(--bones-radius-md);padding:var(--bones-space-3);box-shadow:var(--bones-shadow-soft);max-width:100%}
 .run-setup .tray canvas{display:block;max-width:100%;height:96px;width:auto;margin-bottom:var(--bones-space-2);background-image:linear-gradient(45deg,#555 25%,transparent 25%,transparent 75%,#555 75%),linear-gradient(45deg,#555 25%,transparent 25%,transparent 75%,#555 75%);background-size:16px 16px;background-position:0 0,8px 8px;background-color:#777;border-radius:var(--bones-radius-sm)}
 .run-setup .tools-panel{background:var(--bones-surface);border-radius:var(--bones-radius-md);padding:var(--bones-space-3);margin-top:var(--bones-space-2)}
+.run-setup .scenes{list-style:none;display:flex;flex-wrap:wrap;gap:var(--bones-space-3);padding:0;margin:0 0 var(--bones-space-3)}
+.run-setup .scenes li{flex:1 1 200px;max-width:300px}
+.run-setup .scene-button{display:block;width:100%;height:auto;padding:var(--bones-space-2);border-radius:var(--bones-radius-md);background:var(--bones-surface);text-align:center;margin:0}
+.run-setup .scene-button img{display:block;width:100%;height:auto;border-radius:var(--bones-radius-sm);margin-bottom:var(--bones-space-2)}
+.run-setup .scene-desc{display:block;color:var(--bones-text-muted);font-size:.875rem;margin-top:var(--bones-space-2)}
+.run-setup h2{font-family:var(--bones-font-display,system-ui,sans-serif);font-size:1.25rem;margin:var(--bones-space-3) 0 var(--bones-space-2)}
 .run-setup .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 `;

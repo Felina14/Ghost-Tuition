@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { StickerResult, TapPoint } from '../../../skeleton/index';
 import { mountSetup, PRIVACY_TEXT, stickerNote } from '../setup/screen';
 import type { SetupResult } from '../setup/screen';
+import type { SampleScene } from '../scenes/index';
+import { SAMPLE_SCENES } from '../scenes/index';
 
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
@@ -116,6 +118,71 @@ describe('setup screen (Req 2.3, 2.4, 2.7)', () => {
     await settle();
     expect(root.querySelector('.bubble')?.textContent).toMatch(/couldn't cut that out.*hero/i);
     expect(root.querySelectorAll('.tray li')).toHaveLength(0);
+  });
+});
+
+describe('sample scenes on the choose step (Req 2.5, 2.6)', () => {
+  const sceneRig = (cut?: (t: TapPoint) => Promise<StickerResult>): Rig & { loaded: string[] } => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const calls: TapPoint[] = [];
+    const completed: SetupResult[] = [];
+    const loaded: string[] = [];
+    const screen = mountSetup(document, root, {
+      cut: (_i, tap) => (calls.push(tap), cut ? cut(tap) : Promise.resolve(result())),
+      loadScene: async (s: SampleScene) => (loaded.push(s.id), bmp()),
+      onComplete: (r) => completed.push(r),
+    });
+    return { root, calls, completed, screen, loaded, release: () => undefined, pending: () => 0 };
+  };
+
+  it('offers the three scenes first and "Use my photo" second, each scene a real button with a description', () => {
+    const r = sceneRig();
+    const headings = [...r.root.querySelectorAll('.choose h2')].map((h) => h.textContent);
+    expect(headings).toEqual(['Pick a scene', 'Use my photo']);
+    const all = [...r.root.querySelectorAll('.choose button')];
+    expect(all.slice(0, 3).map((b) => b.querySelector('span')?.textContent)).toEqual(SAMPLE_SCENES.map((s) => s.title));
+    expect(all.slice(3).map((b) => b.textContent)).toEqual(['Take a photo', 'Upload a photo']);
+    for (const b of all.slice(0, 3)) {
+      const desc = r.root.querySelector(`#${b.getAttribute('aria-describedby')}`);
+      expect(desc?.textContent?.length).toBeGreaterThan(20);
+      expect(b.querySelector('img')?.getAttribute('alt')).toBe('');
+    }
+  });
+
+  it('cuts the scene\'s default taps in hero, monster, treasure order and completes', async () => {
+    const r = sceneRig();
+    (r.root.querySelector('.scene-button') as HTMLButtonElement).click();
+    await new Promise((res) => setTimeout(res, 20));
+    const scene = SAMPLE_SCENES[0] as SampleScene;
+    expect(r.loaded).toEqual([scene.id]);
+    expect(r.calls).toEqual([scene.taps.hero, scene.taps.monster, scene.taps.treasure]);
+    expect(r.completed).toHaveLength(1);
+    expect(r.root.querySelectorAll('.tray li')).toHaveLength(3);
+    expect((r.root.querySelector('.choose') as HTMLElement).hidden).toBe(true);
+  });
+
+  it('stops after a failed cut and leaves the learner on that step', async () => {
+    let n = 0;
+    const r = sceneRig(async () => {
+      if (++n === 2) throw new Error('x');
+      return result();
+    });
+    (r.root.querySelector('.scene-button') as HTMLButtonElement).click();
+    await new Promise((res) => setTimeout(res, 20));
+    expect(r.calls).toHaveLength(2);
+    expect(r.completed).toHaveLength(0);
+    expect(r.root.querySelectorAll('.tray li')).toHaveLength(1);
+    expect(r.root.querySelector('.bubble')?.textContent).toMatch(/couldn't cut that out.*monster/i);
+  });
+
+  it('says so in words when a scene cannot be drawn, and stays on the choose step', async () => {
+    const root = document.createElement('div');
+    mountSetup(document, root, { cut: async () => result(), loadScene: async () => { throw new Error('x'); } });
+    (root.querySelector('.scene-button') as HTMLButtonElement).click();
+    await new Promise((res) => setTimeout(res, 0));
+    expect(root.querySelector('.bubble')?.textContent).toMatch(/couldn't open that scene/i);
+    expect((root.querySelector('.choose') as HTMLElement).hidden).toBe(false);
   });
 });
 

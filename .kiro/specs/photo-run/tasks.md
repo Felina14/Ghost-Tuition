@@ -61,13 +61,13 @@
     - _Requirements: 2.1, 2.2_
 
 - [ ] 3. Three SVG sample scenes
-  - [ ] 3.1 Draw the three original Halloween scenes as SVG in `apps/run/scenes/`
+  - [x] 3.1 Draw the three original Halloween scenes as SVG in `apps/run/scenes/`
     - Haunted House Hill, Graveyard Gate, Moonlit Pumpkin Patch, with the heroes, monsters and treasures from `design.md`. Simple shapes and token-aligned colours, friendly-spooky, no gore, no third-party image.
     - _Requirements: 2.5_
-  - [ ] 3.2 Add `defaults.ts` with one Tap_Point per Role per scene, and the scene picker
+  - [x] 3.2 Add `defaults.ts` with one Tap_Point per Role per scene, and the scene picker
     - Rasterise the SVG to an `ImageBitmap` and send it through `cutSticker`. Sample scenes are offered first, "Use my photo" second.
     - _Requirements: 2.5, 2.6_
-  - [ ] 3.3 Write the test R12
+  - [x] 3.3 Write the test R12
     - Every scene has a Tap_Point for each Role with x and y in [0, 1], and an SVG file exists for each scene.
     - _Requirements: 2.5, 6.4_
   - [ ] 3.4 Look at each scene and check each default tap lands on its subject and the cut-out looks right **(needs human)**

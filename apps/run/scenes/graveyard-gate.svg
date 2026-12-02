@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+  <title>Graveyard Gate</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0b1e"/><stop offset="1" stop-color="#17123a"/></linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#sky)"/>
+  <circle cx="90" cy="80" r="34" fill="#f4efe4"/>
+  <circle cx="80" cy="72" r="6" fill="#d9d3c4"/>
+  <circle cx="250" cy="45" r="2.5" fill="#f4efe4"/><circle cx="420" cy="60" r="2" fill="#f4efe4"/><circle cx="600" cy="50" r="2.5" fill="#f4efe4"/><circle cx="330" cy="100" r="2" fill="#f4efe4"/>
+  <rect x="190" y="150" width="26" height="190" fill="#3a3a5c"/>
+  <rect x="424" y="150" width="26" height="190" fill="#3a3a5c"/>
+  <circle cx="203" cy="142" r="12" fill="#3a3a5c"/><circle cx="437" cy="142" r="12" fill="#3a3a5c"/>
+  <g stroke="#6b668f" stroke-width="5" stroke-linecap="round">
+    <path d="M230 335 V190 M255 335 V175 M280 335 V165 M305 335 V160 M335 335 V160 M360 335 V165 M385 335 V175 M410 335 V190"/>
+    <path d="M216 230 H424 M216 300 H424"/>
+  </g>
+  <path d="M0 330 H640 V480 H0 Z" fill="#1a1633"/>
+  <path d="M0 330 Q320 316 640 330" stroke="#2a2350" stroke-width="6" fill="none"/>
+  <path d="M20 330 V290 a22 22 0 0 1 44 0 V330 Z" fill="#2a2350"/>
+  <path d="M590 340 V300 a20 20 0 0 1 40 0 V340 Z" fill="#2a2350"/>
+  <g data-role="hero" data-box="100 285 120 125">
+    <path d="M195 385 Q232 375 215 335" stroke="#f4efe4" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <ellipse cx="150" cy="370" rx="45" ry="35" fill="#f4efe4"/>
+    <path d="M120 360 H175 M122 374 H178 M128 388 H172" stroke="#1a1033" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="150" cy="318" r="28" fill="#f4efe4"/>
+    <path d="M126 304 L124 284 L142 295 Z M174 304 L176 284 L158 295 Z" fill="#f4efe4"/>
+    <circle cx="140" cy="317" r="6" fill="#1a1033"/><circle cx="160" cy="317" r="6" fill="#1a1033"/>
+    <path d="M147 330 l3 4 l3 -4 Z" fill="#ffa94d"/>
+  </g>
+  <g data-role="monster" data-box="405 140 130 78">
+    <path d="M470 0 V150" stroke="#b79cff" stroke-width="3"/>
+    <g stroke="#b79cff" stroke-width="6" stroke-linecap="round" fill="none">
+      <path d="M452 160 Q425 140 410 150 M450 170 Q420 170 408 185 M452 182 Q428 200 418 214 M458 190 Q445 208 442 216"/>
+      <path d="M488 160 Q515 140 530 150 M490 170 Q520 170 532 185 M488 182 Q512 200 522 214 M482 190 Q495 208 498 216"/>
+    </g>
+    <circle cx="470" cy="172" r="26" fill="#b79cff"/>
+    <circle cx="461" cy="166" r="6" fill="#f4efe4"/><circle cx="479" cy="166" r="6" fill="#f4efe4"/>
+    <circle cx="462" cy="167" r="3" fill="#1a1033"/><circle cx="478" cy="167" r="3" fill="#1a1033"/>
+    <path d="M462 182 q8 6 16 0" stroke="#1a1033" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+  <g data-role="treasure" data-box="488 335 64 90">
+    <path d="M510 357 Q520 336 530 357" stroke="#6b668f" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <rect x="504" y="355" width="32" height="8" rx="3" fill="#6b668f"/>
+    <rect x="500" y="363" width="40" height="52" rx="8" fill="#ffa94d"/>
+    <rect x="508" y="372" width="24" height="34" rx="5" fill="#ffd166"/>
+    <rect x="498" y="414" width="44" height="9" rx="3" fill="#6b668f"/>
+  </g>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+  <title>Moonlit Pumpkin Patch</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17123a"/><stop offset="1" stop-color="#2a2350"/></linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#sky)"/>
+  <circle cx="330" cy="75" r="46" fill="#f4efe4"/>
+  <circle cx="316" cy="62" r="8" fill="#d9d3c4"/><circle cx="345" cy="88" r="5" fill="#d9d3c4"/>
+  <circle cx="80" cy="50" r="2.5" fill="#f4efe4"/><circle cx="200" cy="110" r="2" fill="#f4efe4"/><circle cx="520" cy="60" r="2.5" fill="#f4efe4"/><circle cx="590" cy="130" r="2" fill="#f4efe4"/>
+  <path d="M0 300 H640 V480 H0 Z" fill="#1a1633"/>
+  <path d="M0 330 Q320 318 640 330 M0 380 Q320 368 640 380 M0 440 Q320 428 640 440" stroke="#120f29" stroke-width="8" fill="none"/>
+  <ellipse cx="560" cy="345" rx="26" ry="20" fill="#c2751f"/><ellipse cx="40" cy="355" rx="22" ry="17" fill="#c2751f"/><ellipse cx="610" cy="420" rx="24" ry="18" fill="#c2751f"/>
+  <rect x="455" y="235" width="30" height="95" fill="#6b4a2b"/>
+  <g data-role="hero" data-box="70 175 120 225">
+    <path d="M130 235 V400" stroke="#6b4a2b" stroke-width="12" stroke-linecap="round"/>
+    <path d="M75 275 H185" stroke="#6b4a2b" stroke-width="12" stroke-linecap="round"/>
+    <path d="M100 250 H160 L172 335 H88 Z" fill="#7c5cbf"/>
+    <rect x="112" y="285" width="18" height="18" fill="#ffa94d"/>
+    <path d="M70 270 l-6 22 M80 272 l-4 26 M180 272 l4 26 M190 270 l6 22" stroke="#e6c78f" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="130" cy="225" r="26" fill="#e6c78f"/>
+    <ellipse cx="130" cy="205" rx="42" ry="8" fill="#3a2f6e"/>
+    <path d="M108 205 V180 H152 V205 Z" fill="#3a2f6e"/>
+    <circle cx="120" cy="226" r="3.5" fill="#1a1033"/><circle cx="140" cy="226" r="3.5" fill="#1a1033"/>
+    <path d="M120 238 q10 7 20 0" stroke="#1a1033" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+  <g data-role="monster" data-box="425 168 110 67">
+    <path d="M435 205 L425 190 L445 195 L430 218 Z" fill="#4b3b8f" stroke="#b79cff" stroke-width="3"/>
+    <ellipse cx="470" cy="205" rx="40" ry="26" fill="#4b3b8f" stroke="#b79cff" stroke-width="3"/>
+    <path d="M450 200 Q470 225 495 205" stroke="#b79cff" stroke-width="3" fill="none"/>
+    <circle cx="505" cy="185" r="16" fill="#4b3b8f" stroke="#b79cff" stroke-width="3"/>
+    <path d="M518 182 L535 188 L518 192 Z" fill="#ffa94d"/>
+    <circle cx="507" cy="182" r="4" fill="#f4efe4"/><circle cx="508" cy="182" r="2" fill="#1a1033"/>
+  </g>
+  <g data-role="treasure" data-box="280 350 100 90">
+    <rect x="325" y="350" width="12" height="18" rx="4" fill="#4f8a3a"/>
+    <ellipse cx="330" cy="400" rx="50" ry="40" fill="#ffd166"/>
+    <path d="M330 362 Q300 400 330 440 M330 362 Q360 400 330 440 M330 362 Q280 400 305 435 M330 362 Q380 400 355 435" stroke="#e0a526" stroke-width="4" fill="none"/>
+    <path d="M375 372 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 Z" fill="#f4efe4"/>
+  </g>
+</svg>

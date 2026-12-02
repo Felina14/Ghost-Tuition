@@ -1,5 +1,7 @@
-import { closeCutter, cutSticker, showBitmap, stillImageButtons } from '../../../skeleton/index';
+import { bitmapFromMarkup, closeCutter, cutSticker, showBitmap, stillImageButtons } from '../../../skeleton/index';
 import type { FallbackReason, StickerResult, StillImageButtons, StillImageChoice, TapPoint } from '../../../skeleton/index';
+import { SAMPLE_SCENES, SCENE_HEIGHT, SCENE_WIDTH, sceneTaps } from '../scenes/index';
+import type { SampleScene } from '../scenes/index';
 import { SETUP_STYLE } from './style';
 import { addTap, arrowDirection, currentRole, isComplete, moveCrosshair, promptFor, roleLabel, ROLES, tapFromClick, undoLast } from './steps';
 import type { Role } from './steps';
@@ -16,18 +18,24 @@ export interface SetupDeps {
   readonly cut?: (image: ImageBitmap, tap: TapPoint) => Promise<StickerResult>;
   /** Passed to the picture chooser (tests use it to avoid the real decoder). */
   readonly pickerDeps?: Parameters<typeof stillImageButtons>[2];
+  /** The scenes offered first. Defaults to the three sample scenes. */
+  readonly scenes?: readonly SampleScene[];
+  /** Draws a scene into a bitmap. Defaults to the skeleton's `bitmapFromMarkup`; tests replace it. */
+  readonly loadScene?: (scene: SampleScene) => Promise<ImageBitmap>;
   /** Called once when the third sticker is ready. */
   readonly onComplete?: (result: SetupResult) => void;
 }
 
 export interface SetupScreen {
-  /** Starts the three-tap step with a picture the screen did not choose itself (for example a sample scene). */
+  /** Starts the three-tap step with a picture the screen did not choose itself. */
   usePhoto(choice: StillImageChoice): void;
+  /** Starts with a sample scene and cuts its three default taps one after the other. Resolves when that is finished or stopped. */
+  useScene(scene: SampleScene): Promise<void>;
   destroy(): void;
 }
 
 export const PRIVACY_TEXT = 'Your photo stays on this device. It is never uploaded.';
-export const CHOOSE_TEXT = 'Take a photo or upload one. Then tap a hero, a monster and a treasure in it.';
+export const CHOOSE_TEXT = 'Pick a scene to play right away, or use your own photo and tap a hero, a monster and a treasure in it.';
 
 const REASON_TEXT: Readonly<Record<FallbackReason, string>> = {
   failure: 'the automatic cut did not work',
@@ -76,6 +84,29 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
   section.append(bubble);
 
   const picker: StillImageButtons = stillImageButtons(doc, (choice) => usePhoto(choice), deps.pickerDeps);
+  const scenes = deps.scenes ?? SAMPLE_SCENES;
+  const loadScene = deps.loadScene ?? ((scene: SampleScene) => bitmapFromMarkup(doc, scene.svg, SCENE_WIDTH, SCENE_HEIGHT));
+
+  // The choose step: sample scenes first, then "Use my photo" (Req 2.6).
+  const choose = el(doc, 'div', 'choose');
+  const sceneHeading = el(doc, 'h2', undefined, 'Pick a scene');
+  const sceneList = el(doc, 'ul', 'scenes');
+  for (const scene of scenes) {
+    const li = el(doc, 'li');
+    const b = el(doc, 'button', 'scene-button');
+    b.type = 'button';
+    const thumb = doc.createElement('img');
+    thumb.alt = '';
+    thumb.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(scene.svg)}`;
+    b.append(thumb, el(doc, 'span', undefined, scene.title));
+    b.setAttribute('aria-describedby', `scene-desc-${scene.id}`);
+    const d = el(doc, 'span', 'scene-desc', scene.description);
+    d.id = `scene-desc-${scene.id}`;
+    b.addEventListener('click', () => void useScene(scene));
+    li.append(b, d);
+    sceneList.append(li);
+  }
+  choose.append(sceneHeading, sceneList, el(doc, 'h2', undefined, 'Use my photo'), picker.element);
   const stageHost = el(doc, 'div');
   const tray = el(doc, 'ul', 'tray');
   tray.setAttribute('aria-label', 'Your stickers');
@@ -110,7 +141,7 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     }
   });
 
-  section.append(picker.element, stageHost, srPos, tray, toolsToggle, toolsPanel);
+  section.append(choose, stageHost, srPos, tray, toolsToggle, toolsPanel);
   root.replaceChildren(section);
 
   let stage: HTMLElement | null = null;
@@ -185,7 +216,7 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     stickers = [];
     busy = false;
     cross = { x: 0.5, y: 0.5 };
-    picker.element.hidden = true;
+    choose.hidden = true;
     stage = el(doc, 'div', 'stage');
     stage.tabIndex = 0;
     stage.setAttribute('role', 'group');
@@ -219,6 +250,30 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
     stage.focus();
   }
 
+  async function useScene(scene: SampleScene): Promise<void> {
+    if (destroyed) return;
+    say(`Getting ${scene.title} ready.`);
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await loadScene(scene);
+    } catch {
+      say("I couldn't open that scene. Please try another one.");
+      return;
+    }
+    if (destroyed) {
+      bitmap.close();
+      return;
+    }
+    usePhoto({ source: 'file', bitmap });
+    const mine = generation;
+    for (const tap of sceneTaps(scene)) {
+      const before = taps.length;
+      await place(tap);
+      // Stop when the cut failed (the step did not move on), or the learner left or restarted.
+      if (mine !== generation || destroyed || taps.length === before) return;
+    }
+  }
+
   undo.addEventListener('click', () => {
     if (busy || taps.length === 0) return;
     taps = undoLast(taps);
@@ -234,6 +289,7 @@ export function mountSetup(doc: Document, root: HTMLElement, deps: SetupDeps = {
 
   return {
     usePhoto,
+    useScene,
     destroy: () => {
       destroyed = true;
       generation++;
