@@ -8,6 +8,7 @@ import type { DemoStep } from '../demo/model';
 import type { ConfusionConfig } from '../author/confusionView';
 import type { StageArt } from '../stage/art';
 import type { FreeInput } from '../types/freeInput';
+import type { DoorPreviewFactory } from '../types/doorPreview';
 
 /**
  * What an App registers (Req 25.1). An App is its lesson.json plus this: a Checker or an
@@ -68,6 +69,8 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
   readonly freeInput?: FreeInput;
   /** Optional. App-specific art for the lesson stage: a demonstration overlay and where mistake targets are. Output only; it never decides a result. */
   readonly stageArt?: StageArt;
+  /** Optional. The live, playable preview inside this App's door on the Hub. The Skeleton starts it when the door opens and stops it when it closes. Output only; it never decides a result. */
+  readonly doorPreview?: DoorPreviewFactory;
 }
 
 const registrations = new Map<string, AppRegistration<never, never>>();

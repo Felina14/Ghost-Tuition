@@ -729,3 +729,111 @@ export const HUB_DOOR_RUN_MS = 4000;
 export const HUB_SCHOOL_W_PX = 120;
 /** Height in px of the schoolhouse (its bell tower included). */
 export const HUB_SCHOOL_H_PX = 130;
+
+// Home alive (home-alive spec, design.md "Named constants"). Values are Felina's brief or the requirements; the rest are starting guesses to confirm by eye in a browser.
+/** Largest shift in px of any parallax layer on either axis. The brief: at most 24 px. */
+export const HOME_PARALLAX_MAX_PX = 24;
+/** Number of parallax layers: stars, moon, far hills, schoolhouse and tree, near ground and fog. The brief: five. */
+export const HOME_LAYER_COUNT = 5;
+/** Share of the maximum shift each layer takes, far to near. Increasing with nearness and at most 1, so the 24 px cap holds for every layer. */
+export const HOME_LAYER_DEPTHS: readonly number[] = [0.15, 0.35, 0.55, 0.8, 1];
+/** Most stars on the Home sky (theme.md: at most 60). */
+export const HOME_STAR_MAX = 60;
+/** Highest star opacity (theme.md: at most 0.5). */
+export const HOME_STAR_MAX_OPACITY = 0.5;
+/** Star twinkle period in ms. Three seconds or longer (theme.md: slow loops only). */
+export const HOME_STAR_TWINKLE_MS = 3200;
+/** Gap between shooting stars in ms. The brief says "now and then"; the same spacing as the bat keeps the sky calm. */
+export const HOME_SHOOTING_STAR_GAP_MS = 20_000;
+/** Fog drift period in ms. The brief: slow fog. Equals the ambient fog period. */
+export const HOME_FOG_PERIOD_MS = AMBIENT_FOG_PERIOD_MS;
+/** Fireflies on the Home. The brief: a few. */
+export const HOME_FIREFLIES = 5;
+/** Most fireflies at once (Req 1.5). */
+export const HOME_FIREFLIES_MAX = 6;
+/** Gap between bats crossing the moon, in ms. The brief: every 20 seconds or so. Reuses the existing bat gap. */
+export const HOME_BAT_GAP_MS = AMBIENT_BAT_MIN_GAP_MS;
+/** Schoolhouse window flicker period in ms. Req 2.3: no faster than 3 per second; 700 ms is under 2 per second. */
+export const HOME_WINDOW_FLICKER_MS = 700;
+/** Glowing pumpkins on the ground. The brief: three or four. */
+export const HOME_PUMPKINS = 4;
+/** Gravestones. The brief: two. */
+export const HOME_GRAVESTONES = 2;
+/** Distance in px within which Bones waves at the pointer (Req 3.3). A round value about the size of Bones. */
+export const HOME_WAVE_RANGE_PX = 160;
+/** Largest head turn of Bones in degrees (Req 3.2). Enough to read, small enough to look like a neck. */
+export const HOME_HEAD_TURN_MAX_DEG = 15;
+/** Pointer distance in px at which Bones' head reaches its largest turn and his eyes their largest shift. Half a laptop screen width, so the head moves over the whole screen. */
+export const HOME_HEAD_TURN_REACH_PX = 400;
+/** Largest pupil offset in px inside the eye socket at reference size. Stays inside the socket. */
+export const HOME_EYE_SHIFT_PX = 4;
+/** Length of one trick in ms. Req 3.6: at most 2.5 s; the 100 ms margin absorbs timer jitter. */
+export const HOME_TRICK_MS = 2400;
+/** Most words in a trick's speech line (Req 3.4). */
+export const HOME_TRICK_LINE_MAX_WORDS = 8;
+/** Distance in px within which a ghost drifts away from the pointer (Req 4.2). */
+export const HOME_GHOST_FLEE_RANGE_PX = 120;
+/** Speed in px per second of a fleeing ghost. Faster than the ambient drift (18) so the flee reads, slower than the ambient maximum (160). */
+export const HOME_GHOST_FLEE_SPEED_PX_S = 90;
+/** Fewest ghosts at rest (Req 4.4; theme.md). */
+export const HOME_GHOSTS_MIN = 2;
+/** Most ghosts at rest (Req 4.4). */
+export const HOME_GHOSTS_MAX = 4;
+/** Length of the pop puff in ms. Short, one beat, no flashing. */
+export const HOME_GHOST_POP_MS = 400;
+/** Length of the new ghost's fade-in in ms. Gentle, nothing sudden (theme.md). */
+export const HOME_GHOST_FADE_IN_MS = 600;
+/** Tries for a free spot when a ghost respawns, before falling back to a free corner. Bounded so the pop never loops. */
+export const HOME_GHOST_RESPAWN_TRIES = 20;
+/** The text shown and announced when a ghost pops (Req 4.3). */
+export const HOME_BOO_TEXT = 'boo';
+/** Length of one bell ring in ms: one swing and settle. */
+export const HOME_BELL_RING_MS = 1200;
+/** How long the "Ding" text shows when motion is off, in ms (Req 8.5). */
+export const HOME_DING_TEXT_MS = 1000;
+/** The text shown instead of the swing when motion is off (Req 8.5). */
+export const HOME_DING_TEXT = 'Ding';
+/** Angle in degrees a door opens to on hover or focus (Req 5.3). */
+export const HOME_DOOR_OPEN_DEG = 30;
+/** Allowed difference in degrees from the open angle (Req 5.3). */
+export const HOME_DOOR_OPEN_TOLERANCE_DEG = 5;
+/** Time in ms for a door to swing open. A creak, not a snap. Instant under reduced motion. */
+export const HOME_DOOR_OPEN_MS = 350;
+/** Time in ms of the zoom into the doorway before the app opens. Req 5.8: at most 600 ms; 500 leaves a margin. */
+export const HOME_WALK_IN_MS = 500;
+/** Scale of the zoom into the doorway. Larger than the door so the opening fills the view. */
+export const HOME_WALK_IN_SCALE = 2.2;
+/** Length of the arrival in ms. The brief: about 1.5 seconds. */
+export const HOME_ARRIVAL_MS = 1500;
+/** Shortest arrival in ms (Req 6.2). */
+export const HOME_ARRIVAL_MIN_MS = 1200;
+/** Longest arrival in ms (Req 6.2). */
+export const HOME_ARRIVAL_MAX_MS = 1800;
+/** The sessionStorage key that marks the arrival as seen, so it runs once per visit. */
+export const HOME_ARRIVAL_STORAGE_KEY = 'ghost-tuition.arrived';
+/** Master gain of the Home sounds. Req 7.5: at most 0.25; 0.2 leaves room for layered tones. */
+export const HOME_SOUND_MASTER_GAIN = 0.2;
+/** The highest master gain the Home sounds may have (Req 7.5). */
+export const HOME_SOUND_MASTER_GAIN_MAX = 0.25;
+/** Low-pass cut-off in Hz of the night ambience noise: soft wind, not hiss. */
+export const HOME_AMBIENCE_FILTER_HZ = 400;
+/** Frame rate under which the Home turns its ambient motion off (Req 11.5). Equals the ambient target. */
+export const HOME_FPS_FLOOR = AMBIENT_FPS_TARGET;
+/** How long in ms the frame rate must stay under the floor before motion goes off (Req 11.5). */
+export const HOME_FPS_WINDOW_MS = 2000;
+/** Largest glow blur in px (theme.md; Req 11.4). */
+export const HOME_GLOW_BLUR_MAX_PX = 12;
+/** Most bats at once (Req 11.4). */
+export const HOME_BAT_MAX = 1;
+/** Smallest hit area in px of a Home control (accessibility.md; theme.md). */
+export const HOME_HIT_MIN_PX = 44;
+/** Width in px of the laptop viewport the tests use. A common laptop. */
+export const HOME_REF_W_PX = 1280;
+/** Height in px of the laptop viewport the tests use. */
+export const HOME_REF_H_PX = 720;
+/** Width in px of the phone viewport the tests use. Equals the Look bar phone. */
+export const HOME_PHONE_W_PX = LOOK_PHONE_W_PX;
+/** Height in px of the phone viewport the tests use. Equals the Look bar phone. */
+export const HOME_PHONE_H_PX = LOOK_PHONE_H_PX;
+/** Smallest share of the screen height the two doors fill together (Req 12.4; Look bar: at least 55%). */
+export const HOME_DOOR_AREA_MIN_FRACTION = 0.55;

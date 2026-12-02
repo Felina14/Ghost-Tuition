@@ -401,14 +401,55 @@ describe('constants', () => {
     expect(c.LOOK_BAR_PX + c.LOOK_READOUT_STRIP_PX + c.LOOK_REF_FRAME_H_PX + c.LOOK_LABEL_STRIP_PX + c.LOOK_ACTION_ROW_PX).toBeLessThanOrEqual(720);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Look bar screens'));
+    // The scan stops where the home-alive constants begin; they have their own test below.
+    const stop = lines.findIndex((l) => l.startsWith('// Home alive'));
     expect(start).toBeGreaterThan(0);
+    expect(stop).toBeGreaterThan(start);
     let count = 0;
-    lines.slice(start).forEach((line, i) => {
+    lines.slice(start, stop).forEach((line, i) => {
       if (!line.startsWith('export const ')) return;
       count += 1;
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
     expect(count).toBe(67);
+  });
+
+  it('has the home-alive constants with documented values and ranges (home-alive P-constants)', () => {
+    // Values from the home-alive design.md "Named constants" and the brief.
+    expect(c.HOME_PARALLAX_MAX_PX).toBe(24);
+    expect(c.HOME_LAYER_COUNT).toBe(5);
+    expect(c.HOME_LAYER_DEPTHS).toHaveLength(c.HOME_LAYER_COUNT);
+    c.HOME_LAYER_DEPTHS.forEach((d, i) => {
+      expect(d).toBeLessThanOrEqual(1);
+      if (i > 0) expect(d).toBeGreaterThan(c.HOME_LAYER_DEPTHS[i - 1] as number);
+    });
+    expect(c.HOME_STAR_MAX).toBeLessThanOrEqual(60);
+    expect(c.HOME_STAR_MAX_OPACITY).toBeLessThanOrEqual(0.5);
+    expect(c.HOME_STAR_TWINKLE_MS).toBeGreaterThanOrEqual(3000);
+    expect(c.HOME_FIREFLIES).toBeLessThanOrEqual(c.HOME_FIREFLIES_MAX);
+    expect(c.HOME_FIREFLIES_MAX).toBe(6);
+    expect(c.HOME_BAT_GAP_MS).toBe(20_000);
+    expect(1000 / c.HOME_WINDOW_FLICKER_MS).toBeLessThanOrEqual(3);
+    expect(c.HOME_PUMPKINS).toBeGreaterThanOrEqual(3);
+    expect(c.HOME_PUMPKINS).toBeLessThanOrEqual(4);
+    expect(c.HOME_GRAVESTONES).toBe(2);
+    expect([c.HOME_WAVE_RANGE_PX, c.HOME_HEAD_TURN_MAX_DEG, c.HOME_EYE_SHIFT_PX]).toEqual([160, 15, 4]);
+    expect(c.HOME_TRICK_MS).toBeLessThanOrEqual(2500);
+    expect([c.HOME_TRICK_LINE_MAX_WORDS, c.HOME_GHOST_FLEE_RANGE_PX, c.HOME_GHOSTS_MIN, c.HOME_GHOSTS_MAX]).toEqual([8, 120, 2, 4]);
+    expect(c.HOME_GHOST_FLEE_SPEED_PX_S).toBeGreaterThan(c.AMBIENT_GHOST_SPEED_PX_S);
+    expect(c.HOME_GHOST_FLEE_SPEED_PX_S).toBeLessThan(c.AMBIENT_MAX_SPEED_PX_S);
+    expect([c.HOME_BOO_TEXT, c.HOME_DING_TEXT, c.HOME_DING_TEXT_MS]).toEqual(['boo', 'Ding', 1000]);
+    expect([c.HOME_DOOR_OPEN_DEG, c.HOME_DOOR_OPEN_TOLERANCE_DEG]).toEqual([30, 5]);
+    expect(c.HOME_WALK_IN_MS).toBeLessThanOrEqual(600);
+    expect(c.HOME_ARRIVAL_MS).toBeGreaterThanOrEqual(c.HOME_ARRIVAL_MIN_MS);
+    expect(c.HOME_ARRIVAL_MS).toBeLessThanOrEqual(c.HOME_ARRIVAL_MAX_MS);
+    expect([c.HOME_ARRIVAL_MIN_MS, c.HOME_ARRIVAL_MAX_MS]).toEqual([1200, 1800]);
+    expect(c.HOME_SOUND_MASTER_GAIN).toBeLessThanOrEqual(c.HOME_SOUND_MASTER_GAIN_MAX);
+    expect(c.HOME_SOUND_MASTER_GAIN_MAX).toBe(0.25);
+    expect([c.HOME_FPS_FLOOR, c.HOME_FPS_WINDOW_MS]).toEqual([20, 2000]);
+    expect([c.HOME_GLOW_BLUR_MAX_PX, c.HOME_BAT_MAX, c.HOME_HIT_MIN_PX]).toEqual([12, 1, 44]);
+    expect([c.HOME_REF_W_PX, c.HOME_REF_H_PX, c.HOME_PHONE_W_PX, c.HOME_PHONE_H_PX]).toEqual([1280, 720, 360, 640]);
+    expect(c.HOME_DOOR_AREA_MIN_FRACTION).toBe(0.55);
   });
 });

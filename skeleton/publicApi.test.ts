@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import * as api from './index';
 import { MAX_PUSH_TO_TALK_MS, MAX_RECAP_CHARS, MAX_TRANSCRIPT_CHARS, MIN_STROKE_EXTENT } from './constants';
 import { normaliseStrokes } from './strokes/normalise';
 import { normaliseTranscript } from './transcript/normalise';
-import type { DemoSurface, StageArt, UnitRect, AppRegistration, ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability, HandFlag, HandFlags, UnseenFeature, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId } from './index';
+import type { DemoSurface, StageArt, UnitRect, AppRegistration, ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability, HandFlag, HandFlags, UnseenFeature, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId, DoorPreview, DoorPreviewFactory, DoorPreviewHost } from './index';
 
 describe('public API surface (8.4)', () => {
   it('exports the input helpers and the constants an App may read', () => {
@@ -13,6 +13,19 @@ describe('public API surface (8.4)', () => {
     expect(api.MAX_TRANSCRIPT_CHARS).toBe(MAX_TRANSCRIPT_CHARS);
     expect(api.MAX_RECAP_CHARS).toBe(MAX_RECAP_CHARS);
     expect(api.MAX_PUSH_TO_TALK_MS).toBe(MAX_PUSH_TO_TALK_MS);
+  });
+
+  it('exposes the door preview types and the optional registration field, with no device handle (compile-time check; home-alive P42)', () => {
+    const factory: DoorPreviewFactory = (host: DoorPreviewHost): DoorPreview => ({
+      start: () => void host.motionAllowed(),
+      stop: () => undefined,
+      dispose: () => host.element.replaceChildren(),
+    });
+    const reg: AppRegistration = { doorPreview: factory };
+    expect(typeof reg.doorPreview).toBe('function');
+    // The host carries only the opening and a motion flag.
+    expectTypeOf<keyof DoorPreviewHost>().toEqualTypeOf<'element' | 'motionAllowed'>();
+    expectTypeOf<keyof DoorPreview>().toEqualTypeOf<'start' | 'stop' | 'dispose'>();
   });
 
   it('keeps registration, which now takes a checker per slot', () => {

@@ -15,46 +15,46 @@
 
 ## Tasks
 
-- [ ] 1. Constants and pure logic
-  - [ ] 1.1 Add the `HOME_*` constants to `skeleton/constants.ts`
+- [x] 1. Constants and pure logic
+  - [x] 1.1 Add the `HOME_*` constants to `skeleton/constants.ts`
     - Every constant in the design's constants table, each with a rationale comment. Extend `skeleton/constants.test.ts` so each has a comment and a value in its documented range (for example `HOME_PARALLAX_MAX_PX` is 24, `HOME_SOUND_MASTER_GAIN` is at most `HOME_SOUND_MASTER_GAIN_MAX` (0.25), `HOME_TRICK_MS` is at most 2500, `HOME_WALK_IN_MS` is at most 600, `HOME_ARRIVAL_MS` is within 1200 to 1800, `HOME_LAYER_DEPTHS` has five increasing values at most 1).
     - _Requirements: 1.3, 3.6, 5.8, 6.2, 7.5, 11.4_
-  - [ ] 1.2 Write `home/parallax.ts` and `home/layers.ts` (pure parts)
+  - [x] 1.2 Write `home/parallax.ts` and `home/layers.ts` (pure parts)
     - `parallaxOffset(pointer, viewport, depth)`: normalise, invert, scale, clamp each axis to `HOME_PARALLAX_MAX_PX`; non-finite input gives 0. `applyParallax` only sets `transform`, and sets 0 when motion is not allowed.
     - **P1 (property):** for random pointers (including far outside the window, NaN, infinity) and every depth, both axes are within 24 px, and the summed offsets of all five layers stay within 24 px. The reference `Math.min` is written in the test.
     - **P2:** direction is opposite the pointer, a nearer layer moves at least as far as a farther one, pointer at centre gives 0.
     - _Requirements: 1.2, 1.3, 9.2_
-  - [ ] 1.3 Write `home/motionGate.ts`
+  - [x] 1.3 Write `home/motionGate.ts`
     - `createMotionGate(store, doc)`: allowed only when the OS does not ask for reduced motion, the Motion toggle is on and the document is visible; subscribers are told of changes with no reload; the toggle can turn motion off but never on against the OS.
     - **P33:** table test over (OS reduced, toggle, visibility) giving the expected boolean, and a subscriber-notified test.
     - **P31 (gate part):** with the gate false, `data-motion="off"` is set on the root and every piece asks the gate (a spy-gate test over the pure pieces).
     - _Requirements: 9.2, 9.5, 9.6, 11.3_
-  - [ ] 1.4 Write `home/tricks.ts`
+  - [x] 1.4 Write `home/tricks.ts`
     - `TRICKS`, `pickTrick(random)`, `trickLine(trick, random)`; the four tricks are `spin`, `collapse`, `juggle`, `hat`.
     - **P8 (property):** with a forced random source each trick is reachable; for random values the result is always one of the four and each has at least 15% of 1000 draws; the result is a pure function of the random value.
     - **P9:** every line has 1 to `HOME_TRICK_LINE_MAX_WORDS` (8) words.
     - _Requirements: 3.4, 3.5_
-  - [ ] 1.5 Write the pure parts of `home/bonesPlay.ts`
+  - [x] 1.5 Write the pure parts of `home/bonesPlay.ts`
     - `headAngle`, `eyeShift`, `isNear`.
     - **P10 (property):** `headAngle` is within ±15 degrees for all pointers; `eyeShift` length is at most `HOME_EYE_SHIFT_PX`; `isNear` is true under 160 px and false from 160 px (reference: Euclidean distance in the test).
     - _Requirements: 3.2, 3.3_
-  - [ ] 1.6 Write the pure parts of `home/ghostsPlay.ts`
+  - [x] 1.6 Write the pure parts of `home/ghostsPlay.ts`
     - `fleeStep`, `respawnPosition` (20 tries, then a free corner, then skip).
     - **P13 (property):** `fleeStep` increases the distance when the pointer is within 120 px and returns the same point when it is not or the pointer is null.
     - **P15 (property):** for random keep-out rectangles and seeds, `respawnPosition` is never inside a keep-out rectangle (with `AMBIENT_KEEP_OUT_MARGIN_PX`), is inside the bounds and differs from the old position.
     - _Requirements: 4.2, 4.3, 4.5_
-  - [ ] 1.7 Write `home/arrival.ts`
+  - [x] 1.7 Write `home/arrival.ts`
     - `shouldArrive(storage, motionAllowed)` and `ARRIVAL_STEPS`. The key is set on the first call even without motion; a storage that throws returns false.
     - **P23:** first call true and sets the key; second false, including after a simulated back navigation; throwing storage false; motion off false.
     - **P24:** the steps contain letters, Bones rising and lanterns, one letter step per non-space letter of the title (12), and end within `HOME_ARRIVAL_MIN_MS` to `HOME_ARRIVAL_MAX_MS`.
     - _Requirements: 6.2, 6.3, 6.4_
-  - [ ] 1.8 Write the pure parts of `home/homeLoop.ts` and `home/tabOrder.ts`
+  - [x] 1.8 Write the pure parts of `home/homeLoop.ts` and `home/tabOrder.ts`
     - `createHomeLoop` with injected `raf`, `caf`, `now`, `doc`, `gate`: one loop, stops when hidden and when the gate is false, restarts on visible; a rolling frame-time window calls `onSlow` when the average stays under `HOME_FPS_FLOOR` for `HOME_FPS_WINDOW_MS`. `HOME_TAB_ORDER` constant.
     - **P36 (loop part):** exactly one `raf` request per frame; hidden cancels it and nothing runs while hidden; visible resumes.
     - **P37 (governor part):** a sequence of slow frames over 2 s calls `onSlow`; a sequence of fast frames does not.
     - **P38 (frame part):** the frame callback calls no layout read (spies over `getBoundingClientRect` and `offsetWidth` are not called per frame).
     - _Requirements: 1.7, 11.2, 11.3, 11.5_
-  - [ ] 1.9 Define the generic `DoorPreview`, `DoorPreviewHost` and `DoorPreviewFactory` types and the optional registration field `doorPreview`
+  - [x] 1.9 Define the generic `DoorPreview`, `DoorPreviewHost` and `DoorPreviewFactory` types and the optional registration field `doorPreview`
     - In `skeleton/types/doorPreview.ts`, exported from `skeleton/index.ts`. No `any`. The host gives only the opening element and a motion flag.
     - **P42 (types part):** `publicApi.test.ts` shows the existing exports unchanged except these types and the registration field; no `any`.
     - _Requirements: 5.4, 5.7_
