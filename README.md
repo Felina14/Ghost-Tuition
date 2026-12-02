@@ -16,7 +16,7 @@ Friendly-spooky, never scary: the look is a dark page with bone-white skeletons 
 
 ```
 skeleton/   the template: tracker, recorder and player, checkers, lesson engine, avatar, voice client, shell
-apps/       each app is a lesson.json, a checker or interpreter, and a theme (Phantom Abacus and Bones Sign, plus the experimental Ghost Writer and Air Braille)
+apps/       each app is a lesson.json, a checker or interpreter, and a theme (Phantom Abacus and Photo Run on the hub; Bones Sign, Ghost Writer and Air Braille hidden)
 server/     the Node WebSocket relay to Amazon Nova Sonic (see server/README.md)
 src/        the host entry that starts the shell
 scripts/    the boundary check and the code-size report
@@ -89,7 +89,7 @@ At the end of a lesson Bones shows a short recap. The plain recap is built on th
 | `apps/abacus` | 7188 |
 | `apps/braille` | 5425 |
 | `apps/ghostwriter` | 5279 |
-| `apps/run` | 5113 |
+| `apps/run` | 5076 |
 | `apps/sign` | 5529 |
 <!-- stats:end -->
 
@@ -156,6 +156,13 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 - **The on-screen dots on real phones** with a screen reader (task 8.5), **the voice by ear** (task 9.6), the look at 320, 900 and 1280 px (task 13.8) and the full accessibility pass (task 13.9).
 - **Deployment:** nothing from this spec has been deployed (task 13.10).
 
+**Not yet checked by a person: Photo Run** (spec `photo-run`)
+
+- **The segmenter model:** the interactive segmenter's model address follows the pinned pattern of the other models but has not been downloaded yet. The dev-only check page (`npm run dev`, then open `#/dev/cutout`) cuts two or three test pictures at fixed taps and shows the mask, the sticker and whether the fallback was used; the coverage thresholds (1% and 85%) are starting values to be set there (tasks 1.9 and 9.5).
+- **Cut-out quality with real photos** of a person, a pet and a toy, and whether the rounded crop reads as a deliberate sticker (task 9.5).
+- **Phone camera and upload** on a real device (task 2.4), the default taps of the sample scenes (task 3.4), the road and the controls on a real phone (task 5.5), the sound of the beeps (task 6.4), the four levels fading the help (task 7.6), and the full accessibility pass (task 9.4). Two dev-only pages help with these: `#/dev/run-setup` and `#/dev/run-play`. None of the three dev pages is linked from the hub or included in a production build.
+- **Known limits:** the cut-out is automatic and can be rough at the edges, or miss thin parts such as tails and fingers. Stars for each run are told at the end of the run; the end-of-lesson recap names the runs finished and the runs to try again, but not the stars. The skeleton has no info-sheet screen yet, so the info-sheet text in `lesson.json` is also shown as lesson notes.
+
 **Known limits of the design**
 
 - One learner in view, assumed upright. There is no rotation correction.
@@ -173,10 +180,11 @@ What is known, and what the hands-on checks still have to confirm. Nothing below
 |---|---|---|
 <!-- apps:end -->
 
-Ghost Tuition is **a skeleton that teaches from a trusted source**. Two apps are on the hub: **Phantom Abacus** (hero) and **Bones Sign**. Ghost Writer and Air Braille are in `apps/` but are experimental: hidden from the hub (`"hidden": true` in `lesson.json`) and not part of the current release.
+Ghost Tuition is **a skeleton that teaches from a trusted source**. Two apps are on the hub: **Phantom Abacus** (hero, learn) and **Photo Run** (play). Bones Sign is hidden from the hub too (`"hidden": true`) until its signs are recorded and reviewed; its direct route still works. Ghost Writer and Air Braille are in `apps/` but are experimental: hidden from the hub (`"hidden": true` in `lesson.json`) and not part of the current release.
 
 - **Phantom Abacus** (`apps/abacus`, see its [README](apps/abacus/README.md)) opens on a big board you can tap or drive from the keyboard, with the key hints on screen. Touch and the keyboard are the main way to play and need no camera.
 - **Air mode (beta)** is an optional switch on that page, off by default: turning it on asks for the camera so Bones can follow your hand in the air. Everywhere, the preview is mirrored, your right hand is on the right, and the ones rod is your right (one convention, in `.kiro/steering/tech.md`).
+- **Photo Run** (`apps/run`, spec `.kiro/specs/photo-run`) turns a photo into a three-lane running game. Pick one of three Halloween scenes drawn for this project (Haunted House Hill, Graveyard Gate, Moonlit Pumpkin Patch), or take or upload your own photo, then tap a hero, a monster to dodge and a treasure to grab. Each tap becomes a white-outlined sticker and the photo becomes the backdrop of the road. **Your photo stays on your device and is never uploaded**: it is read with a plain file input, cut out in the browser with the MediaPipe interactive segmenter, and kept in memory only. If the cut fails, or the mask is tiny, or it covers nearly the whole photo, Photo Run uses a rounded crop around your tap instead, with the same white outline. Bones runs the first stretch as a demo ("Bones shows you", or press **Show me**), then you run. There are four support levels: L1 is slow with a glowing "Safe lane" arrow, L2 is slow with a faint arrow, L3 has no arrow, and L4 is faster with two monsters per row (every row always keeps a safe lane). Move with the left and right arrow keys or `A` and `D`, or tap the left or right half of the road; no camera is needed. Hits are judged by deterministic code from the lane and the row, never from the picture. Short beeps (off until you turn sound on) each have a caption, and reduced motion swaps the hit shake and flash for a steady "Ouch!" label. Photo Run is a game and a practice companion, not a replacement for teachers.
 - **Bones Sign** (`apps/sign`, see its README) checks single, isolated signs (handshape, location, movement and facial cue), never sentences or grammar. Every sign must come from a recording made against an authoritative ASL dictionary, with the dictionary and entry cited in `lesson.json` and the variant named. **Bones Sign is a practice companion, not a replacement for Deaf teachers.** Today no sign is recorded or reviewed, so `npm run sign:release-check` fails, and a signer must review it before release.
 - **Ghost Writer** (`apps/ghostwriter`, see its [README](apps/ghostwriter/README.md)) helps children aged 4 to 8 practise writing single letters and short words in English and Tamil, and saying them. It checks one letter at a time against a small set of authored Templates, never free handwriting or spelling. It is a practice companion, not a replacement for a teacher. The Templates are unreviewed drafts and no accuracy has been measured yet.
 - **Air Braille** (`apps/braille`, see its [README](apps/braille/README.md)) teaches the Braille code and Braille writing: the 26 uncontracted English letters, chorded with six fingers in the air, on the keys `F D S J K L` or on six on-screen dots, and read back by voice or typing. It does not teach reading by touch, numbers, capitals, punctuation or contractions. It is a practice companion, not a replacement for a teacher. The letter table and the wording have not been reviewed by a Braille teacher, the tap thresholds are first guesses, and no accuracy has been measured yet.

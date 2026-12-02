@@ -82,7 +82,7 @@ const APP_TOKENS = [
  * App ids (and folder names) found in apps/<name>/lesson.json. Returns [{ file, line, rule, detail }].
  * Test files are exempt from the AWS_ and App-id string rules only.
  */
-export function checkFiles(files, appIds = []) {
+export function checkFiles(files, appIds = [], appNames = []) {
   const violations = [];
   const add = (file, line, rule, detail) => violations.push({ file, line, rule, detail });
 
@@ -139,6 +139,11 @@ export function checkFiles(files, appIds = []) {
             if (value === id || new RegExp(`(^|/)apps/${escape(id)}(/|$)`).test(value)) add(path, line, 'skeleton-app-id', id);
           }
         }
+        // An App's display name (its lesson.json `title`) never appears in Skeleton code; comments may name the spec they come from.
+        for (const name of appNames) {
+          const re = new RegExp(`\\b${escape(name).replace(/\s+/g, '\\s+')}\\b`, 'gi');
+          for (const m of code.matchAll(re)) add(path, lineOf(code, m.index), 'skeleton-app-name', name);
+        }
       }
       if (path === 'skeleton/index.ts' || path.startsWith('skeleton/types/')) {
         for (const m of code.matchAll(/(?<![\w$'"`])any(?![\w$'"`])/g)) {
@@ -183,6 +188,24 @@ function walk(root, dir, out) {
   }
 }
 
+/** Reads the App titles (the `title` field of apps/<name>/lesson.json), the names a learner sees. */
+export function readAppNames(root) {
+  const names = new Set();
+  const apps = join(root, 'apps');
+  if (!existsSync(apps)) return [];
+  for (const name of readdirSync(apps)) {
+    const manifest = join(apps, name, 'lesson.json');
+    if (!existsSync(manifest)) continue;
+    try {
+      const title = JSON.parse(readFileSync(manifest, 'utf8')).title;
+      if (typeof title === 'string' && title.trim().length > 0) names.add(title.trim());
+    } catch {
+      // A broken manifest is the Manifest_Parser's job to report.
+    }
+  }
+  return [...names];
+}
+
 /** Checks the real repository under `root`: apps, skeleton, the host entry in src, and the relay in server/src. */
 export function checkRepo(root) {
   const files = [];
@@ -190,7 +213,7 @@ export function checkRepo(root) {
   walk(root, join(root, 'skeleton'), files);
   walk(root, join(root, 'src'), files);
   walk(root, join(root, 'server', 'src'), files);
-  return checkFiles(files, readAppIds(root));
+  return checkFiles(files, readAppIds(root), readAppNames(root));
 }
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;

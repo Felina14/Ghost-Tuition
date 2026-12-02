@@ -157,13 +157,13 @@
     - _Requirements: 5.1_
 
 - [ ] 9. Boundary and accessibility checks, README, final run
-  - [ ] 9.1 Write the boundary test R17
+  - [x] 9.1 Write the boundary test R17
     - A source scan finds no `@mediapipe`, `getUserMedia`, `navigator.mediaDevices`, `AudioContext`, `WebSocket`, `/server` or deep `skeleton/<internal>` import under `apps/run`, and no "run" app id or name under `/skeleton`, and `/skeleton` imports nothing from `/apps`. Extend the existing boundary check.
     - _Requirements: 5.1, 5.2, 6.3_
-  - [ ] 9.2 Run `npm test` and `npm run build`
+  - [x] 9.2 Run `npm test` and `npm run build`
     - All property tests run at least 100 cases. R1 to R20 are present and map to the requirements in `design.md`, existing tests still pass, and nothing in the suite needs a camera, microphone, network or AWS call. The production build does not include the dev-only check page.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 1.11_
-  - [ ] 9.3 Update the README
+  - [x] 9.3 Update the README
     - Add Photo Run: what it does, that the photo stays on the device and is never uploaded, the cut-out fallback, the four support levels, the sample scenes, keyboard and touch controls, the dev-only check page, and the limits found. Keep the practice-companion statement. Do not change statements about the hidden apps.
     - _Requirements: 5.10, 2.7_
   - [ ] 9.4 Full accessibility pass **(needs human)**
