@@ -37,7 +37,7 @@ describe('Interpreter host with the stroke, attempt-end and transcript inputs', 
     expect(tr.events).toEqual([{ type: 'heard', payload: { text: 'cat' } }]);
   });
 
-  it('ignores the new inputs while Suspended (Paused or Calibrating) and emits nothing', () => {
+  it('ignores the new inputs while Suspended (Paused) and emits nothing', () => {
     let host = createHost('fx', fixture);
     host = hostStep(host, { kind: 'stroke', t: 1, stroke }).host;
     const suspended = hostStep(host, { kind: 'suspend' });

@@ -3,16 +3,16 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stripComments } from '../../../scripts/check-boundaries.mjs';
 import type { AppEvent, InterpreterInput, JsonObject, Stroke } from '../../../skeleton/index';
-import { initialAir } from '../airGesture';
 import { BOARD_COUNTER_H as BEAD_H } from '../../../skeleton/index';
 import { DIRECTION_MIN_TRAVEL } from '../constants';
 import { EVENT_TYPES, initialState, interpreter } from '../interpreter';
-import { beadAt, lowerBeadY, rodCenterX, rodAtRawX, upperBeadY } from '../layout';
+import { beadAt, lowerBeadY, rodCenterX, upperBeadY } from '../layout';
 import { stateOf, valueOf } from '../soroban';
 import type { AbacusState, BeadState, ContextInput, Finger, RodIndex, SupportLevel } from '../types';
-import { FRAME_MS, ZONE_X, gestureFrames, handFrame, toFrameInput } from './helpers';
 
 type Any = InterpreterInput | ContextInput;
+/** Spacing of the inputs in time. Only the order matters here. */
+const FRAME_MS = 50;
 const step = (s: AbacusState, i: Any) => interpreter.step(s, i as InterpreterInput);
 
 interface Out {
@@ -37,16 +37,12 @@ const withBeads = (n: number, rods: 1 | 2 | 3 = 3, support: SupportLevel = 'visi
 const strokeInput = (points: ReadonlyArray<readonly [number, number]>, source: Stroke['source'] = 'touch', t = 10): Any => ({ kind: 'stroke', t, stroke: { source, points: points.map(([x, y], k) => ({ x, y, t: k })) } });
 const key = (k: string, t = 10): Any => ({ kind: 'key', t, key: k });
 const types = (e: readonly AppEvent[]) => e.map((x) => x.type);
-const gesture = (finger: Finger, dy: number, zone: 0 | 1 | 2, startT = 0, tipStartY = 0.8): Any[] => gestureFrames(finger, 0, dy, zone, { startT, tipStartY }).map((a) => toFrameInput(a));
 
 const inRange = (s: BeadState): boolean => s.every((r) => (r.upper === 0 || r.upper === 1) && Number.isInteger(r.lower) && r.lower >= 0 && r.lower <= 4);
 const arbRod = fc.record({ upper: fc.constantFrom(0 as const, 1 as const), lower: fc.constantFrom(0 as const, 1 as const, 2 as const, 3 as const, 4 as const) });
 const arbBeads: fc.Arbitrary<BeadState> = fc.tuple(arbRod, arbRod, arbRod);
 const arbRods = fc.constantFrom<1 | 2 | 3>(1, 2, 3);
 const arbSupport = fc.constantFrom<SupportLevel>('visible', 'faded', 'outline', 'invisible');
-const arbFinger = fc.constantFrom<Finger>('thumb', 'index', 'other');
-const arbZone = fc.constantFrom<0 | 1 | 2>(0, 1, 2);
-const grid = fc.integer({ min: -150, max: 150 }).map((n) => n / 100);
 
 describe('interpreter: contract', () => {
   it('declares the four event types without duplicates and starts clean', () => {
@@ -59,7 +55,7 @@ describe('interpreter: contract', () => {
   });
 
   it('emits only declared types with plain JSON payloads', () => {
-    const out = feed(started(), [key('ArrowUp'), key('b'), key('Enter'), strokeInput([[rodCenterX(0), lowerBeadY(1, false)]]), ...gesture('thumb', -0.6, 0)]);
+    const out = feed(started(), [key('ArrowUp'), key('b'), key('Enter'), strokeInput([[rodCenterX(0), lowerBeadY(1, false)]])]);
     for (const e of out.events) {
       expect(EVENT_TYPES).toContain(e.type as (typeof EVENT_TYPES)[number]);
       expect(JSON.parse(JSON.stringify(e))).toEqual(e);
@@ -67,34 +63,7 @@ describe('interpreter: contract', () => {
     expect(JSON.parse(JSON.stringify(interpreter.committed(out.state)))).toEqual(interpreter.committed(out.state));
   });
 
-  it('turns a mid-air push into a bead-moved event with the finger, and a wrong rod or full rod into move-rejected', () => {
-    const s0 = started({ target: target({ rods: 3 }) });
-    const r = feed(s0, gesture('thumb', -0.6, 1));
-    expect(types(r.events)).toEqual(['bead-moved']);
-    expect(r.events[0]?.payload).toMatchObject({ move: { rod: 1, bead: 'lower', direction: 'set', count: 2, finger: 'thumb' }, value: 20 });
-    expect(valueOf(r.state.beads)).toBe(20);
-    expect(r.state.moves).toBe(1);
-    // One rod in use: a move over rod 1 is rejected and the beads stay.
-    const w = feed(started({ target: target({ rods: 1 }) }), gesture('thumb', -0.6, 1));
-    expect(w.events.map((e) => e.payload)).toMatchObject([{ reason: 'wrong-rod', rod: 1 }]);
-    expect(valueOf(w.state.beads)).toBe(0);
-    // Pull down on an empty rod: nothing to remove.
-    const o = feed(s0, gesture('index', 0.6, 0));
-    expect(o.events.map((e) => e.payload)).toMatchObject([{ reason: 'out-of-range' }]);
-    expect(o.state.beads).toEqual(s0.beads);
-    // Two fingers moving alike is ambiguous.
-    const a = feed(s0, gestureFrames('thumb', 0, -0.6, 1, { tipStartY: 0.8, others: { index: -0.6 } }).map((x) => toFrameInput(x)));
-    expect(a.events.map((e) => e.payload)).toEqual([{ reason: 'ambiguous' }]);
-    expect(a.state.beads).toEqual(s0.beads);
-  });
 
-  it('ends the attempt after a hold, but only once a move was made', () => {
-    const hand = (n: number, from: number) => Array.from({ length: n }, (_, k) => toFrameInput(handFrame({ t: from + k * FRAME_MS }).input));
-    const idle = feed(started(), hand(60, 0));
-    expect(idle.events).toEqual([]);
-    const moved = feed(started(), [key('ArrowUp'), ...hand(60, 100)]);
-    expect(moved.events.filter((e) => e.type === 'attempt-end-input').map((e) => e.payload)).toMatchObject([{ how: 'hold', value: 1 }]);
-  });
 
   it('ignores transcripts, unknown inputs and air-pen strokes', () => {
     const s = withBeads(7);
@@ -115,89 +84,10 @@ describe('interpreter: contract', () => {
   });
 });
 
-describe('A4: tracking loss and flagged frames never change the beads (Req 4.1, 4.2, 4.3, 20.5)', () => {
-  const arbIgnored = fc.record({ kind: fc.constantFrom('low', 'held', 'overlap', 'duplicate-label', 'no-hand'), dy: grid, finger: arbFinger, zone: arbZone });
-  const ignoredFrames = (specs: ReadonlyArray<{ kind: string; dy: number; finger: Finger; zone: 0 | 1 | 2 }>): Any[] => {
-    const out: Any[] = [];
-    let k = 0;
-    for (const sp of specs) {
-      for (const a of gestureFrames(sp.finger, 0, sp.dy, sp.zone, { startT: 1000 + k * 10000 })) {
-        out.push(
-          sp.kind === 'low' ? toFrameInput(a, { lowConfidence: true }) : sp.kind === 'no-hand' ? toFrameInput(a, { noRightHand: true }) : toFrameInput(a, { flags: sp.kind as 'held' | 'overlap' | 'duplicate-label' }),
-        );
-      }
-      k++;
-    }
-    return out;
-  };
-
-  it('emits no event and keeps the beads for any stream of low-confidence, flagged or right-hand-less frames', () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 0, max: 999 }), fc.array(arbIgnored, { minLength: 1, maxLength: 6 }), (n, specs) => {
-        const s0 = withBeads(n);
-        const before = interpreter.committed(s0);
-        const r = feed(s0, ignoredFrames(specs));
-        expect(r.events).toEqual([]);
-        expect(interpreter.committed(r.state)).toEqual(before);
-        expect(r.state.beads).toEqual(s0.beads);
-        expect(r.state.moves).toBe(s0.moves);
-        expect(interpreter.inProgress(r.state)).toBe(false);
-      }),
-    );
-  });
-
-  it('a skipped frame in the middle of a gesture drops it, so nothing is completed with a flagged frame', () => {
-    fc.assert(
-      fc.property(arbFinger, grid, arbZone, fc.integer({ min: 4, max: 12 }), fc.constantFrom('held', 'overlap', 'duplicate-label'), (finger, dy, zone, at, flag) => {
-        const frames = gestureFrames(finger, 0, dy, zone, { tipStartY: 0.8 }).map((a, k) => (k === at ? toFrameInput(a, { flags: flag as 'held' }) : toFrameInput(a)));
-        const whole = feed(withBeads(0), frames);
-        const gap = feed(withBeads(0), frames.slice(0, at + 1));
-        // The gesture could not have been completed across the flagged frame: no event comes from frames up to and including it.
-        expect(gap.events.filter((e) => e.type === 'bead-moved')).toEqual([]);
-        expect(interpreter.inProgress(gap.state)).toBe(false);
-        for (const e of whole.events) expect(EVENT_TYPES).toContain(e.type as (typeof EVENT_TYPES)[number]);
-      }),
-    );
-  });
-
-  it('resetGesture clears every partial gesture and keeps the committed state; the next events do not depend on what was cut off', () => {
-    const B = (from: number): Any[] => gesture('index', 0.6, 1, from);
-    fc.assert(
-      fc.property(arbFinger, grid, arbZone, fc.integer({ min: 1, max: 15 }), (finger, dy, zone, cut) => {
-        const prefix = gesture(finger, dy, zone, 0).slice(0, cut);
-        const sMid = feed(withBeads(12), prefix).state;
-        const reset = interpreter.resetGesture(sMid);
-        expect(interpreter.inProgress(reset)).toBe(false);
-        expect(reset.beads).toEqual(sMid.beads);
-        expect(reset.start).toEqual(sMid.start);
-        expect(reset.rods).toBe(sMid.rods);
-        expect(reset.support).toBe(sMid.support);
-        // Reference: the same committed state with a clean detector, written out by hand.
-        const clean: AbacusState = { beads: sMid.beads, start: sMid.start, rods: sMid.rods, support: sMid.support, selected: sMid.selected, moves: sMid.moves, air: initialAir(), highlight: sMid.highlight, prompt: sMid.prompt, trail: sMid.trail, lastT: sMid.lastT };
-        expect(reset).toEqual(clean);
-        const later = B(100000);
-        expect(feed(reset, later).events).toEqual(feed(clean, later).events);
-      }),
-    );
-  });
-
-  it('after a loss interval of skipped frames the first events equal those of a fresh detector with the same beads', () => {
-    fc.assert(
-      fc.property(arbFinger, grid, arbZone, fc.array(arbIgnored, { minLength: 1, maxLength: 3 }), (finger, dy, zone, specs) => {
-        const sA = feed(withBeads(5), gesture(finger, dy, zone, 0).slice(0, 8)).state;
-        const lost = feed(sA, ignoredFrames(specs)).state;
-        const B = gesture('thumb', -0.6, 0, 200000);
-        expect(feed(lost, B).events).toEqual(feed({ ...lost, air: initialAir() }, B).events);
-      }),
-    );
-  });
-});
 
 describe('A5: determinism (Req 4.4, 4.5, 20.6)', () => {
   const arbPoint = fc.tuple(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }));
   const arbOp = fc.oneof(
-    fc.record({ op: fc.constant('gesture' as const), finger: arbFinger, dy: grid, zone: arbZone }),
-    fc.record({ op: fc.constant('noise' as const), low: fc.boolean() }),
     fc.record({ op: fc.constant('stroke' as const), pts: fc.array(arbPoint, { minLength: 1, maxLength: 6 }), air: fc.boolean() }),
     fc.record({ op: fc.constant('key' as const), k: fc.constantFrom('ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'b', 'B', 'Enter', 'Backspace', 'x') }),
     fc.record({ op: fc.constant('end' as const) }),
@@ -211,14 +101,6 @@ describe('A5: determinism (Req 4.4, 4.5, 20.6)', () => {
     let t = 0;
     for (const o of ops) {
       switch (o.op) {
-        case 'gesture':
-          out.push(...gesture(o.finger, o.dy, o.zone, t));
-          t += 20 * FRAME_MS + 1000;
-          break;
-        case 'noise':
-          out.push(toFrameInput(handFrame({ t }).input, { lowConfidence: o.low, flags: o.low ? undefined : 'overlap' }));
-          t += FRAME_MS;
-          break;
         case 'stroke':
           out.push(strokeInput(o.pts, o.air ? 'air' : 'touch', t));
           t += FRAME_MS;
@@ -268,7 +150,7 @@ describe('A5: determinism (Req 4.4, 4.5, 20.6)', () => {
   });
 
   it('judging modules read no clock, randomness or timer', () => {
-    const files = ['soroban.ts', 'layout.ts', 'technique.ts', 'hints.ts', 'airGesture.ts', 'interpreter.ts', 'rules.ts', 'checker.ts', 'recap.ts', 'target.ts'];
+    const files = ['soroban.ts', 'layout.ts', 'technique.ts', 'hints.ts', 'interpreter.ts', 'rules.ts', 'checker.ts', 'recap.ts', 'target.ts'];
     const present = new Set(readdirSync(new URL('..', import.meta.url)));
     const banned = /\b(?:Date|performance|setTimeout|setInterval|requestAnimationFrame|queueMicrotask|crypto)\b|Math\s*\.\s*random/;
     let scanned = 0;
@@ -283,7 +165,7 @@ describe('A5: determinism (Req 4.4, 4.5, 20.6)', () => {
 });
 
 describe('A10: invisible mode ignores every input (Req 6.4, 13.5, 14.1, 20.11)', () => {
-  it('leaves the state identical and emits nothing for frames, strokes, keys and attempt ends', () => {
+  it('leaves the state identical and emits nothing for strokes, keys and attempt ends', () => {
     const arbPoint = fc.tuple(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }));
     fc.assert(
       fc.property(
@@ -291,12 +173,9 @@ describe('A10: invisible mode ignores every input (Req 6.4, 13.5, 14.1, 20.11)',
         arbRods,
         fc.array(fc.array(arbPoint, { minLength: 1, maxLength: 5 }), { maxLength: 4 }),
         fc.array(fc.constantFrom('ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'b', 'B', 'Enter', 'Backspace'), { maxLength: 8 }),
-        arbFinger,
-        grid,
-        arbZone,
-        (n, rods, strokes, keys, finger, dy, zone) => {
+        (n, rods, strokes, keys) => {
           const s0 = withBeads(n, rods, 'invisible');
-          const inputs: Any[] = [...gesture(finger, dy, zone), ...strokes.map((p) => strokeInput(p)), ...keys.map((k) => key(k)), { kind: 'attempt-end', t: 9 }];
+          const inputs: Any[] = [...strokes.map((p) => strokeInput(p)), ...keys.map((k) => key(k)), { kind: 'attempt-end', t: 9 }];
           let s = s0;
           for (const i of inputs) {
             const r = step(s, i);
@@ -472,11 +351,11 @@ describe('A16: keys (Req 6.1, 6.2, 6.4)', () => {
 describe('A20: the lesson context (Req 2.7, 7.6)', () => {
   const arbTarget = fc.record({ start: fc.integer({ min: 0, max: 999 }), rods: arbRods, answer: fc.integer({ min: 0, max: 999 }) });
 
-  it('start and retry put the beads on the start value, clear the gesture and the move count, and emit rods-reset', () => {
+  it('start and retry put the beads on the start value, clear the move count, and emit rods-reset', () => {
     fc.assert(
-      fc.property(arbTarget, fc.constantFrom('start' as const, 'retry' as const), arbSupport, arbBeads, fc.integer({ min: 0, max: 14 }), arbFinger, grid, (t, reason, support, beads, cut, finger, dy) => {
-        // A messy state: other beads, moves made, a gesture half done, a different selection.
-        const mess = feed({ ...withBeads(0, 3), beads, start: beads, selected: 2 }, [key('ArrowUp'), ...gesture(finger, dy, 1).slice(0, cut)]).state;
+      fc.property(arbTarget, fc.constantFrom('start' as const, 'retry' as const), arbSupport, arbBeads, (t, reason, support, beads) => {
+        // A messy state: other beads, a move made, a different selection.
+        const mess = feed({ ...withBeads(0, 3), beads, start: beads, selected: 2 }, [key('ArrowUp')]).state;
         const r = step(mess, ctx({ reason, supportLevel: support, target: target({ start: t.start, answer: t.answer, rods: t.rods }) }));
         expect(r.state.beads).toEqual(stateOf(t.start));
         expect(r.state.start).toEqual(stateOf(t.start));
@@ -485,7 +364,6 @@ describe('A20: the lesson context (Req 2.7, 7.6)', () => {
         expect(r.state.support).toBe(support);
         expect(r.state.selected).toBe(0);
         expect(interpreter.inProgress(r.state)).toBe(false);
-        expect(r.state.air).toEqual(initialAir());
         expect(r.events.map((e) => e.type)).toEqual(['rods-reset']);
         expect(r.events[0]?.payload).toMatchObject({ value: t.start });
       }),
@@ -530,17 +408,3 @@ describe('A20: the lesson context (Req 2.7, 7.6)', () => {
   });
 });
 
-describe('A6 (events part): the rod follows the raw image x only (Req 3.4, 20.7)', () => {
-  it('gives the rod of the raw x, and would swap rods 0 and 2 if the mirrored preview x were read instead', () => {
-    for (const zone of [0, 1, 2] as const) {
-      const frames = gestureFrames('thumb', 0, -0.6, zone, { tipStartY: 0.8 });
-      const out = feed(withBeads(0, 3), frames.map((a) => toFrameInput(a)));
-      expect(out.events[0]?.payload).toMatchObject({ move: { rod: zone } });
-      // The same landmarks with x reflected, as a mirrored preview would draw them: the rod changes for the outer rods.
-      const mirrored = frames.map((a) => ({ ...a, raw: a.raw.map((p) => ({ ...p, x: 1 - p.x })) }));
-      const m = feed(withBeads(0, 3), mirrored.map((a) => toFrameInput(a)));
-      expect(m.events[0]?.payload).toMatchObject({ move: { rod: rodAtRawX(1 - (ZONE_X[zone] as number)) } });
-      if (zone !== 1) expect(m.events[0]?.payload).not.toMatchObject({ move: { rod: zone } });
-    }
-  });
-});

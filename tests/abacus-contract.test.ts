@@ -13,7 +13,7 @@ import type { HostInput } from '../skeleton/interpreter/host';
 import { getInterpreter } from '../skeleton/interpreter/registry';
 import { validateAppEvent } from '../skeleton/interpreter/validate';
 import { showsTypedAnswer, typedLanguage } from '../skeleton/strokes/typedAnswer';
-import { getAppRegistration, hasNonCameraPath, registerApp } from '../skeleton/shell/appRegistry';
+import { getAppRegistration, registerApp } from '../skeleton/shell/appRegistry';
 import type { Item } from '../skeleton/types/lesson';
 import type { AppEvent, CheckResult, JsonObject } from '../skeleton/types/judging';
 
@@ -22,15 +22,13 @@ const item = (answer = 7, rods = 3): Item => ({ id: 'p', label: 'p', pass: { con
 const ctx: ContextInput = { kind: 'context', t: 0, itemId: 'p', target: { kind: 'show', operands: [], start: 0, answer: 7, rods: 3 }, supportLevel: 'visible', reason: 'start' };
 
 describe('Phantom Abacus registration (Req 1.7)', () => {
-  it('registers the Interpreter, the rule, the transcript Checker, the recap and the non-camera path, and nothing else', () => {
+  it('registers the Interpreter, the rule, the transcript Checker, and the recap, and nothing else', () => {
     expect(reg).toBeDefined();
     expect(reg?.interpreter).toBeDefined();
     expect(typeof reg?.onAppEvent).toBe('function');
     expect(reg?.transcriptChecker?.checker).toBeDefined();
     expect(typeof reg?.transcriptChecker?.targetFor).toBe('function');
     expect(typeof reg?.recap).toBe('function');
-    expect(reg?.nonCameraPath).toBe(true);
-    expect(hasNonCameraPath('abacus')).toBe(true);
     // No frame Checker, no stroke Checker and no features: there is no recording to grade.
     expect(reg?.checker).toBeUndefined();
     expect(reg?.strokeChecker).toBeUndefined();
@@ -45,7 +43,7 @@ describe('Phantom Abacus registration (Req 1.7)', () => {
   });
 
   it('rejects a second registration under the same id, naming it', () => {
-    expect(() => registerApp('abacus', { nonCameraPath: true })).toThrow(/abacus/);
+    expect(() => registerApp('abacus', {})).toThrow(/abacus/);
   });
 
   it('declares the four event types, each once and non-empty', () => {
@@ -147,7 +145,7 @@ describe('onAppEvent through the registration (Req 19.4)', () => {
 
 describe('the typed path and the help control come from the Skeleton (Req 14.2, 14.8, 14.9, 18.3)', () => {
   it('shows the Skeleton\'s typed-answer control for the inputs this App declares, in English', () => {
-    expect(showsTypedAnswer(['touch', 'air', 'voice'])).toBe(true);
+    expect(showsTypedAnswer(['touch', 'voice'])).toBe(true);
     expect(typedLanguage(['en-US'])).toBe('en-US');
   });
 

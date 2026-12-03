@@ -15,7 +15,7 @@ function walk(dir: string): string[] {
 }
 
 const all = walk(join(root, 'skeleton')).filter((p) => /\.(ts|css|json|mjs)$/.test(p) && !isTest(p));
-const added = [...walk(join(root, 'skeleton/board')), ...walk(join(root, 'skeleton/prompt')), ...walk(join(root, 'skeleton/zones'))].filter((p) => /\.(ts|css)$/.test(p) && !isTest(p));
+const added = [...walk(join(root, 'skeleton/board')), ...walk(join(root, 'skeleton/prompt'))].filter((p) => /\.(ts|css)$/.test(p) && !isTest(p));
 const NAMES = /abacus|soroban|\brods?\b|\bbeads?\b/i;
 /** Device names that no counter-board code may use: it draws and reads JSON, nothing else. */
 const DEVICES = new RegExp(['get' + 'UserMedia', 'media' + 'Devices', '(?:webkit)?Audio' + 'Context', 'Web' + 'Socket', 'MediaRecorder', 'Pointer' + 'Event', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'indexedDB'].join('|').replace(/^/, '\\b(?:') + ')\\b|\\bfetch\\s*\\(|@media' + 'pipe');
@@ -25,7 +25,6 @@ describe('15.8: neutral words and no device code', () => {
     expect(added.map(rel).sort()).toEqual([
       'skeleton/board/draw.ts', 'skeleton/board/layout.ts', 'skeleton/board/look.ts', 'skeleton/board/lozenge.ts', 'skeleton/board/mode.ts', 'skeleton/board/move.ts', 'skeleton/board/read.ts', 'skeleton/board/render.ts', 'skeleton/board/shade.ts', 'skeleton/board/slide.ts', 'skeleton/board/types.ts', 'skeleton/board/value.ts',
       'skeleton/prompt/model.ts', 'skeleton/prompt/read.ts', 'skeleton/prompt/render.ts', 'skeleton/prompt/stage.ts',
-      'skeleton/zones/guide.ts', 'skeleton/zones/render.ts',
     ]);
     expect(all.length).toBeGreaterThan(100);
     expect(all.map(rel)).toContain('skeleton/ui/icons.ts');

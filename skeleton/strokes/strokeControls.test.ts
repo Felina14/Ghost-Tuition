@@ -154,9 +154,8 @@ describe('Done, Clear and Undo-last-stroke controls', () => {
 });
 
 describe('typed answer (pure helpers)', () => {
-  it('is shown for an App that declares touch, air or voice, and for no other', () => {
+  it('is shown for an App that declares touch or voice, and for no other', () => {
     expect(showsTypedAnswer(['touch'])).toBe(true);
-    expect(showsTypedAnswer(['air'])).toBe(true);
     expect(showsTypedAnswer(['voice'])).toBe(true);
     expect(showsTypedAnswer(['touch', 'voice'])).toBe(true);
     expect(showsTypedAnswer([])).toBe(false);

@@ -19,7 +19,7 @@ describe('leanFrame (P10)', () => {
     const f = leanFrame(doc, { view: 'sample' });
     expect(f.root.dataset['view']).toBe('sample');
     const order = [...f.root.children];
-    const slots = [f.bar, f.work, f.teacher, f.bubble, f.action, f.root.querySelector('.bones-lean-tools'), f.camera];
+    const slots = [f.bar, f.work, f.teacher, f.bubble, f.action, f.root.querySelector('.bones-lean-tools')];
     expect(order).toEqual(slots);
     expect(f.bar.tagName).toBe('HEADER');
     expect(f.work.tagName).toBe('MAIN');
@@ -39,10 +39,6 @@ describe('leanFrame (P10)', () => {
     const f = leanFrame(doc, { view: 's' });
     expect(f.teacher.getAttribute('aria-hidden')).toBe('true');
     expect(f.bubble.getAttribute('aria-live')).toBe('polite');
-  });
-
-  it('hides the camera slot until the caller shows it', () => {
-    expect(leanFrame(doc, { view: 's' }).camera.hidden).toBe(true);
   });
 
   it('setPrimary twice leaves exactly one primary button', () => {

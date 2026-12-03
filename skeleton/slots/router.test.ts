@@ -14,7 +14,7 @@ import { deliverDone, deliverStroke, deliverTranscript, type SlotApp, type SlotC
 
 const item: Item = { id: 'a', label: 'a', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' } };
 const manifest: LessonManifest = {
-  id: 'm', title: 't', description: 'd', order: 0, landmarkers: [], inputs: ['touch', 'voice'], supportLevels: ['s'],
+  id: 'm', title: 't', description: 'd', order: 0, inputs: ['touch', 'voice'], supportLevels: ['s'],
   items: [item], levels: [{ id: 'L1', items: ['a'] }],
 };
 
@@ -61,7 +61,7 @@ const verdictArb: fc.Arbitrary<Verdict> = fc.oneof(
   fc.constant<Verdict>('throw'),
   fc.constant<Verdict>('invalid'),
 );
-const phases: GatePhase[] = ['Idle', 'Explaining', 'Calibrating', 'Active', 'Paused', 'Stopped'];
+const phases: GatePhase[] = ['Active', 'Paused'];
 
 const speech = fc.constantFrom('', '   ', 'cat', 'CAT', 'தமிழ்', 'नमस्ते', 'cat நமஸ்தே', 'x'.repeat(300));
 const transcriptArb: fc.Arbitrary<Transcript> = fc.record({

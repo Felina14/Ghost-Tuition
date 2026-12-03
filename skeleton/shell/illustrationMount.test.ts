@@ -1,22 +1,17 @@
 // @vitest-environment jsdom
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HAND_NOTICE_MS } from '../constants';
 import type { GateState } from '../gate/gate';
-import type { LandmarkFrame, PartStatus, RequiredPartName } from '../types/frame';
 import type { AppEvent, CheckResult, Interpreter, InterpreterInput } from '../types/judging';
 import type { Item, LessonManifest, StepContext } from '../types/lesson';
-import { PAUSE_BANNER_COPY, TRACKING_REASSURANCE } from '../ui/components/banner';
 import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// The lesson screen with an Item picture, the App's own lines and the lost-hand notices (app-braille task 9.1 to 9.5). Fake window and a fixture Interpreter.
+// The lesson screen with an Item picture, the App's own lines (app-braille task 9.1 to 9.4). Fake window and a fixture Interpreter.
 // Fixtures use made-up ids, parts and keys.
 
-const REQUIRED: RequiredPartName[] = ['leftHand', 'rightHand'];
-const ACTIVE: GateState = { phase: 'Active', required: REQUIRED, nonCameraPath: true, lowSince: null, holdSince: null };
-const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
+const ACTIVE: GateState = { phase: 'Active' };
 
 const shape = (id: string, on: boolean, part: string) => ({ id, kind: 'dot' as const, x: id === 's1' ? 0.3 : 0.7, y: 0.4, label: id.toUpperCase(), part, on });
 const item = (id: string): Item => ({
@@ -30,9 +25,6 @@ const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({
   title: 'Lines app',
   description: 'd',
   order: 0,
-  landmarkers: ['hands'],
-  normalisation: 'hand',
-  requiredHands: ['left', 'right'],
   supportLevels: ['guided', 'unguided'],
   keys: ['a', 'b', 'r'],
   items: [item('i0'), item('i1')],
@@ -99,7 +91,7 @@ function mount(o: { manifest?: LessonManifest; lines?: Lines; gate?: () => GateS
   document.body.append(container);
   roots.push(container);
   const m = o.manifest ?? manifest();
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null });
   let gate = ACTIVE;
   const registration = {
     interpreter,
@@ -109,7 +101,6 @@ function mount(o: { manifest?: LessonManifest; lines?: Lines; gate?: () => GateS
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
     registration,
-    camera: false,
     container,
     gateState: o.gate ?? (() => gate),
     newSession: () => undefined,
@@ -119,11 +110,7 @@ function mount(o: { manifest?: LessonManifest; lines?: Lines; gate?: () => GateS
   mounted.start();
   const key = (type: 'keydown' | 'keyup', k: string): void => void document.body.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true }));
   const q = <T extends Element>(sel: string): T | null => container.querySelector<T>(sel);
-  const frame = (t: number, over: Partial<Record<RequiredPartName, boolean>> = {}, flags?: LandmarkFrame['handFlags']): LandmarkFrame => {
-    const parts = Object.fromEntries((['leftShoulder', 'rightShoulder', 'head', 'leftHand', 'rightHand'] as RequiredPartName[]).map((p) => [p, { detected: over[p] ?? true, confidence: 1 }])) as Record<RequiredPartName, PartStatus>;
-    return { t, aspect: 1, confidence: 1, lowConfidence: false, parts, ...(flags ? { handFlags: flags } : {}) };
-  };
-  return { container, mounted, key, q, frame, setGate: (g: GateState) => void (gate = g) };
+  return { container, mounted, key, q, setGate: (g: GateState) => void (gate = g) };
 }
 
 describe('the Item picture in the lesson (G3)', () => {
@@ -196,74 +183,3 @@ describe('the App\'s own lines in the lesson (G6)', () => {
   }, 30_000); // 100 runs mount four lessons each: about 3 s alone, over the 5 s default when the whole suite runs in parallel
 });
 
-describe('what the camera lost, and hands too close together (G7)', () => {
-  it('names the lost hand on the pause banner, calmly, and says and captions it', () => {
-    const t = mount();
-    t.mounted.sink.onRawFrame?.(t.frame(0, { leftHand: false }));
-    t.setGate(PAUSED);
-    t.mounted.sink.onGateEffect({ type: 'pause' } as never, PAUSED);
-    const reason = t.q('.bones-pause-banner-reason')?.textContent ?? '';
-    expect(reason).toBe(`I lost your left hand. Hold it up in front of the camera. ${TRACKING_REASSURANCE}`);
-    expect(t.container.textContent).toContain('I lost your left hand. Hold it up in front of the camera.');
-    expect(t.q('.bones-pause-banner-title')?.textContent).toBe(PAUSE_BANNER_COPY.title);
-    t.setGate(ACTIVE);
-    t.mounted.sink.onGateEffect({ type: 'resume' } as never, ACTIVE);
-    expect(t.q<HTMLElement>('.bones-pause-banner')?.dataset['open']).toBe('false');
-  });
-
-  it('keeps the standard reason, and says nothing extra, when no required part is missing from the frame', () => {
-    const t = mount();
-    t.mounted.sink.onRawFrame?.(t.frame(0));
-    t.setGate(PAUSED);
-    t.mounted.sink.onGateEffect({ type: 'pause' } as never, PAUSED);
-    expect(t.q('.bones-pause-banner-reason')?.textContent).toBe(PAUSE_BANNER_COPY.reason);
-  });
-
-  it('names both hands, and follows the latest frame while the card is open', () => {
-    const t = mount();
-    t.mounted.sink.onRawFrame?.(t.frame(0, { leftHand: false, rightHand: false }));
-    t.setGate(PAUSED);
-    t.mounted.sink.onGateEffect({ type: 'pause' } as never, PAUSED);
-    expect(t.q('.bones-pause-banner-reason')?.textContent).toContain('I lost your left hand and your right hand. Hold them up in front of the camera.');
-    t.mounted.sink.onRawFrame?.(t.frame(50, { rightHand: false }));
-    expect(t.q('.bones-pause-banner-reason')?.textContent).toContain('I lost your right hand. Hold it up');
-  });
-
-  it('tells the learner once to move the hands apart after they have been too close for HAND_NOTICE_MS, and again only after a clear frame', () => {
-    const t = mount();
-    const hint = 'Your hands are too close together. Move them apart a little.';
-    // The words also show in the speech bubble, so they are counted in the caption log, one line for each time they are said.
-    const count = (): number => ((t.container.querySelector('.bones-transcript')?.textContent ?? '').split(hint).length - 1);
-    for (let at = 0; at < HAND_NOTICE_MS; at += 100) t.mounted.sink.onRawFrame?.(t.frame(at, {}, { left: 'overlap' }));
-    expect(count()).toBe(0);
-    for (let at = HAND_NOTICE_MS; at <= 3 * HAND_NOTICE_MS; at += 100) t.mounted.sink.onRawFrame?.(t.frame(at, {}, { left: 'overlap' }));
-    expect(count()).toBe(1);
-    t.mounted.sink.onRawFrame?.(t.frame(4 * HAND_NOTICE_MS)); // a clear frame
-    for (let at = 5 * HAND_NOTICE_MS; at <= 7 * HAND_NOTICE_MS; at += 100) t.mounted.sink.onRawFrame?.(t.frame(at, {}, { right: 'duplicate-label' }));
-    expect(count()).toBe(2);
-  });
-
-  it('gives no overlap hint for hands that are only held, or to an App that needs one hand or a body', () => {
-    const held = mount();
-    for (let at = 0; at <= 3 * HAND_NOTICE_MS; at += 100) held.mounted.sink.onRawFrame?.(held.frame(at, {}, { left: 'held' }));
-    expect(held.container.textContent).not.toContain('too close together');
-    const one = mount({ manifest: manifest({ requiredHands: ['right'] }) });
-    for (let at = 0; at <= 3 * HAND_NOTICE_MS; at += 100) one.mounted.sink.onRawFrame?.(one.frame(at, {}, { left: 'overlap' }));
-    expect(one.container.textContent).not.toContain('too close together');
-    const body = mount({ manifest: manifest({ landmarkers: ['pose', 'hands'], normalisation: 'body', requiredHands: undefined }) });
-    for (let at = 0; at <= 3 * HAND_NOTICE_MS; at += 100) body.mounted.sink.onRawFrame?.(body.frame(at, {}, { left: 'overlap' }));
-    expect(body.container.textContent).not.toContain('too close together');
-  });
-
-  it('changes no result: a hint or a pause card never touches the lesson', () => {
-    const a = mount();
-    const b = mount();
-    for (let at = 0; at <= 3 * HAND_NOTICE_MS; at += 100) a.mounted.sink.onRawFrame?.(a.frame(at, { leftHand: false }, { left: 'overlap' }));
-    for (const t of [a, b]) {
-      t.key('keydown', 'a');
-      t.key('keyup', 'a');
-    }
-    const line = (t: typeof a): string => t.container.querySelector('.bones-item-line')?.textContent ?? '';
-    expect(line(a)).toBe(line(b));
-  });
-});

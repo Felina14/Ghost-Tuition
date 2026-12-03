@@ -15,8 +15,6 @@ registerApp('run', {
   // The end-of-lesson recap: the runs finished and the runs to try again, with why (Req 5.6).
   recap: recapGenerator,
   stageArt: { mountWork: (host) => mountWork(host) },
-  // The game needs no camera and no microphone: keys and taps are enough (Req 4.3).
   // The live, playable preview inside this App's door on the Hub.
   doorPreview,
-  nonCameraPath: true,
 });

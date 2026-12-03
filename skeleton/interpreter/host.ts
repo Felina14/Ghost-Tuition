@@ -45,7 +45,7 @@ function safeReset<S>(host: InterpreterHost<S>, state: S): { state: S; faulted: 
  * - frame/key while Fresh, Idle or InGesture: `step`, validate events, keep valid ones.
  * - frame/key while Suspended: ignored, no events.
  * - `step` throws: no event, `resetGesture`, diagnostic, back to Idle.
- * - suspend (gate Paused or Calibrating): `resetGesture`, no event, Suspended.
+ * - suspend (gate Paused): `resetGesture`, no event, Suspended.
  * - resume (gate Active again): Idle, at the start of the current attempt.
  */
 export function hostStep<S>(host: InterpreterHost<S>, input: HostInput): HostResult<S> {

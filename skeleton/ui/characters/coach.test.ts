@@ -9,12 +9,12 @@ import { coachCharacter, demoPanelTitle } from './coach';
 const recordings = new Set(['recordings/a.json']);
 const manifestText = (coach?: string): string =>
   JSON.stringify({
-    id: 'demo', title: 'Demo', description: 'A demo', order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['full', 'none'],
-    items: [{ id: 'a', label: 'a', recording: 'recordings/a.json', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['a'] }],
+    id: 'demo', title: 'Demo', description: 'A demo', order: 1, supportLevels: ['full', 'none'],
+    items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['a'] }],
     ...(coach !== undefined ? { coach } : {}),
   });
 const coachOf = (coach?: string) => {
-  const r = parseManifest(manifestText(coach), { recordingPaths: recordings });
+  const r = parseManifest(manifestText(coach));
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
   return r.manifest.coach;
 };

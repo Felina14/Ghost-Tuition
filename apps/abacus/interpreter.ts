@@ -1,12 +1,9 @@
 // The Phantom Abacus Interpreter (design.md "Interpreter", Req 3 to 6). A pure reducer: no clock, no randomness, no DOM.
-// Mid-air frames go through the air detector, touch strokes and keys are mapped on the board, and every move meets the same
-// rod check, clampCount and applyMove. Tracking loss and flagged hands never change the beads (Req 4).
+// Touch strokes and keys are mapped on the board, and every move meets the same rod check, clampCount and applyMove.
 import { BOARD_COUNTER_H } from '../../skeleton/index';
 import type { AppEvent, Interpreter, InterpreterInput, JsonObject, JsonValue, Stroke } from '../../skeleton/index';
-import { advance, initialAir } from './airGesture';
 import { describeState } from './captions';
 import { ROD_SHORT, rodLabel } from './hints';
-import type { AirEvent } from './airGesture';
 import { ASK_TAG, DIRECTION_MIN_TRAVEL, MAX_TRAIL_LENGTH, TAP_MAX_EXTENT } from './constants';
 import { beadAt } from './layout';
 import { applyMove, clampCount, stateOf, valueOf } from './soroban';
@@ -22,7 +19,7 @@ type Step = { readonly state: AbacusState; readonly events: readonly AppEvent[] 
 const ZERO: BeadState = stateOf(0);
 
 export function initialState(): AbacusState {
-  return { beads: ZERO, start: ZERO, rods: 1, support: 'visible', selected: 0, moves: 0, air: initialAir(), highlight: null, prompt: '', trail: [], lastT: 0 };
+  return { beads: ZERO, start: ZERO, rods: 1, support: 'visible', selected: 0, moves: 0, highlight: null, prompt: '', trail: [], lastT: 0 };
 }
 
 const none = (state: AbacusState): Step => ({ state, events: [] });
@@ -36,7 +33,7 @@ const event = (type: (typeof EVENT_TYPES)[number], payload: JsonObject): AppEven
 // ---- moves ---------------------------------------------------------------------------------------------------------
 
 /**
- * The one path every move takes (air, touch, keys). Rod check first (Req 8.5), then clampCount (Req 2.6), then applyMove.
+ * The one path every move takes (touch, keys). Rod check first (Req 8.5), then clampCount (Req 2.6), then applyMove.
  * A move that cannot happen emits `move-rejected` and leaves the state alone; a clamped count of 0 emits no `bead-moved`.
  */
 function doMove(s: AbacusState, move: BeadMove, t: number): Step {
@@ -52,12 +49,12 @@ function doMove(s: AbacusState, move: BeadMove, t: number): Step {
   return { state: next, events: [event('bead-moved', { move: moveJson(applied), state: stateJson(r.state), value: valueOf(r.state) })] };
 }
 
-function attemptEnd(s: AbacusState, how: 'enter' | 'button' | 'hold', t: number): Step {
+function attemptEnd(s: AbacusState, how: 'enter' | 'button', t: number): Step {
   return { state: { ...s, lastT: Math.max(s.lastT, t) }, events: [event('attempt-end-input', { value: valueOf(s.beads), state: stateJson(s.beads), trail: s.trail.map(stateJson), how })] };
 }
 
 function resetRods(s: AbacusState, t: number): Step {
-  const next: AbacusState = { ...s, beads: s.start, moves: 0, air: initialAir(), highlight: null, trail: [], lastT: Math.max(s.lastT, t) };
+  const next: AbacusState = { ...s, beads: s.start, moves: 0, highlight: null, trail: [], lastT: Math.max(s.lastT, t) };
   return { state: next, events: [event('rods-reset', { state: stateJson(next.beads), value: valueOf(next.beads) })] };
 }
 
@@ -80,38 +77,10 @@ function onContext(s: AbacusState, input: ContextInput | Extract<InterpreterInpu
   const c: ContextInput = { ...input, supportLevel: input.supportLevel };
   const start = stateOf(target.start);
   const prompt = promptOf(target.kind, target.operands, target.answer, target.start, target.tags);
-  if (c.reason === 'support') return { state: { ...s, start, rods: target.rods, selected: Math.min(s.selected, target.rods - 1) as RodIndex, support: c.supportLevel, air: initialAir(), prompt, lastT: Math.max(s.lastT, c.t) }, events: [] };
+  if (c.reason === 'support') return { state: { ...s, start, rods: target.rods, selected: Math.min(s.selected, target.rods - 1) as RodIndex, support: c.supportLevel, prompt, lastT: Math.max(s.lastT, c.t) }, events: [] };
   if (c.reason !== 'start' && c.reason !== 'retry') return none(s);
-  const next: AbacusState = { ...s, beads: start, start, rods: target.rods, support: c.supportLevel, selected: 0, moves: 0, air: initialAir(), highlight: null, prompt, trail: [], lastT: Math.max(s.lastT, c.t) };
+  const next: AbacusState = { ...s, beads: start, start, rods: target.rods, support: c.supportLevel, selected: 0, moves: 0, highlight: null, prompt, trail: [], lastT: Math.max(s.lastT, c.t) };
   return { state: next, events: [event('rods-reset', { state: stateJson(start), value: valueOf(start) })] };
-}
-
-// ---- frames (mid-air) ----------------------------------------------------------------------------------------------
-
-type FrameInput = Extract<InterpreterInput, { kind: 'frame' }>;
-
-function onFrame(s: AbacusState, input: FrameInput): Step {
-  if (s.support === 'invisible') return none(s);
-  const raw = input.raw.hands?.right;
-  const norm = input.normalised.hands?.right;
-  const flagged = input.raw.handFlags?.right !== undefined || input.normalised.handFlags?.right !== undefined;
-  // A frame that cannot be trusted is skipped, and the partial gesture is dropped, so a gesture never continues across it (Req 4.1 to 4.3).
-  if (input.raw.lowConfidence || flagged || !raw || !norm) return s.air.gesture === null && s.air.prev === null ? none(s) : none({ ...s, air: initialAir() });
-  const r = advance(s.air, { t: input.t, norm, raw }, s.moves);
-  let state: AbacusState = { ...s, air: r.air };
-  const events: AppEvent[] = [];
-  for (const ev of r.events) {
-    const step = onAirEvent(state, ev, input.t);
-    state = step.state;
-    events.push(...step.events);
-  }
-  return { state, events };
-}
-
-function onAirEvent(s: AbacusState, ev: AirEvent, t: number): Step {
-  if (ev.type === 'move') return doMove(s, ev.move, t);
-  if (ev.type === 'hold') return attemptEnd(s, 'hold', t);
-  return { state: s, events: [event('move-rejected', { reason: 'ambiguous' })] };
 }
 
 // ---- touch ---------------------------------------------------------------------------------------------------------
@@ -177,8 +146,6 @@ function step(state: AbacusState, input: InterpreterInput): Step {
   switch (any.kind) {
     case 'context':
       return onContext(state, any);
-    case 'frame':
-      return onFrame(state, any);
     case 'stroke':
       return onStroke(state, any.stroke, any.t);
     case 'key':
@@ -211,7 +178,8 @@ export const interpreter: Interpreter<AbacusState> = {
   eventTypes: EVENT_TYPES,
   initial: initialState,
   step,
-  inProgress: (s) => s.air.gesture !== null,
-  resetGesture: (s) => ({ ...s, air: initialAir() }),
+  // Touch and keys move a bead at once, so no gesture is ever in progress.
+  inProgress: () => false,
+  resetGesture: (s) => s,
   committed,
 };

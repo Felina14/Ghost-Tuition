@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { METHOD_NAMES } from '../constants';
-import { CORRECT_SAME_MESSAGE, correctDifferentMessage, methodList, PARSE_MESSAGES, SOLVER_MESSAGES, TRACKING_LOSS_MESSAGE, wrongValueMessage } from '../messages';
+import { CORRECT_SAME_MESSAGE, correctDifferentMessage, methodList, PARSE_MESSAGES, SOLVER_MESSAGES, wrongValueMessage } from '../messages';
 import type { RodIndex } from '../types';
 
 const BANNED = /wrong|error|incorrect/i;
 
 describe('abacus-solver messages (Req 1.6, 6.3 to 6.7)', () => {
   const all = (): string[] => {
-    const out = [...Object.values(SOLVER_MESSAGES), ...Object.values(PARSE_MESSAGES), TRACKING_LOSS_MESSAGE, CORRECT_SAME_MESSAGE, correctDifferentMessage([])];
+    const out = [...Object.values(SOLVER_MESSAGES), ...Object.values(PARSE_MESSAGES), CORRECT_SAME_MESSAGE, correctDifferentMessage([])];
     for (const m of METHOD_NAMES) out.push(correctDifferentMessage([m]));
     out.push(correctDifferentMessage(['five-complement', 'ten-complement']));
     for (const rod of [0, 1, 2] as const) for (const a of [0, 4, 9]) out.push(wrongValueMessage(rod, a, (a + 1) % 10));
@@ -41,8 +41,4 @@ describe('abacus-solver messages (Req 1.6, 6.3 to 6.7)', () => {
     for (const rod of [0, 1, 2] as const) expect(wrongValueMessage(rod, 3, 4)).toBe(`Your ${names[rod]} rod shows 3, I expected 4. Try again, or reset to the start.`);
   });
 
-  it('does not describe tracking loss as a mistake', () => {
-    expect(TRACKING_LOSS_MESSAGE).toContain("can't see");
-    expect(TRACKING_LOSS_MESSAGE).toContain('Nothing counts');
-  });
 });

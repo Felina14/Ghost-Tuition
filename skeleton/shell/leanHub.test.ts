@@ -12,7 +12,7 @@ import { parseRoute } from './router';
 function render(reg: Registry): HTMLElement {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
-  renderHome(document, root, buildHomeModel(reg, () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
+  renderHome(document, root, buildHomeModel(reg), { onSelectApp: () => undefined }, { reducedMotion: true });
   return root;
 }
 const doors = (root: HTMLElement): string[] => [...root.querySelectorAll<HTMLElement>('[data-app]')].map((d) => d.dataset['app'] as string);
@@ -63,7 +63,7 @@ describe('the Hub with the real manifests (P2)', () => {
 
 describe('load errors stay off the Hub (Req 1.8)', () => {
   it('goes to the diagnostic log, and only a development build lists them, in the closed info sheet', () => {
-    const bad = buildRegistry({ '/apps/bad/lesson.json': '{ nope' }, { recordingPaths: new Set() });
+    const bad = buildRegistry({ '/apps/bad/lesson.json': '{ nope' });
     const lines: string[] = [];
     const prev = (globalThis as { console: Console }).console.warn;
     console.warn = (l: string): void => void lines.push(String(l));
@@ -87,7 +87,7 @@ describe('doors follow the manifests (P3)', () => {
 
   function manifestOf(id: string, s: { order: number; featured: boolean; hidden: boolean }): LessonManifest {
     return {
-      id, title: `T ${id}`, description: `D ${id}`, order: s.order, landmarkers: [], inputs: ['touch'], supportLevels: ['full'],
+      id, title: `T ${id}`, description: `D ${id}`, order: s.order, inputs: ['touch'], supportLevels: ['full'],
       ...(s.featured ? { featured: true } : {}), ...(s.hidden ? { hidden: true } : {}),
       items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }],
     };
@@ -97,7 +97,7 @@ describe('doors follow the manifests (P3)', () => {
     fc.assert(
       fc.property(specs, (list) => {
         const entries = list.map((s, i) => ({ id: `app${i}`, ...s }));
-        const reg = buildRegistry(Object.fromEntries(entries.map((e) => [`/apps/${e.id}/lesson.json`, printManifest(manifestOf(e.id, e))])), { recordingPaths: new Set() });
+        const reg = buildRegistry(Object.fromEntries(entries.map((e) => [`/apps/${e.id}/lesson.json`, printManifest(manifestOf(e.id, e))])));
         expect(reg.failures).toEqual([]);
         // Independent reference.
         const byKey = [...entries].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
@@ -128,7 +128,7 @@ describe('the hero names only the visible Apps, and no hidden App shows anywhere
   it('puts the one line under the title and says nothing about sign, writing or Braille (removed apps)', () => {
     document.body.innerHTML = '<div id="app"></div>';
     const root = document.getElementById('app') as HTMLElement;
-    renderHome(document, root, buildHomeModel(reg, () => false, sentence), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
+    renderHome(document, root, buildHomeModel(reg, sentence), { onSelectApp: () => undefined }, { reducedMotion: true });
     const line = root.querySelector('.bones-hub-line');
     expect(line?.textContent).toBe(sentence);
     expect(root.querySelector('.bones-hub')?.textContent).not.toMatch(/\b(sign|writing|braille)\b/i);
@@ -137,7 +137,7 @@ describe('the hero names only the visible Apps, and no hidden App shows anywhere
   it('has no title, id, icon, door or status line of a hidden App in the text or in any attribute', () => {
     document.body.innerHTML = '<div id="app"></div>';
     const root = document.getElementById('app') as HTMLElement;
-    renderHome(document, root, buildHomeModel(reg, () => false, sentence), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true, status: 'That door is locked. Pick another one.' });
+    renderHome(document, root, buildHomeModel(reg, sentence), { onSelectApp: () => undefined }, { reducedMotion: true, status: 'That door is locked. Pick another one.' });
     const everything = [root.textContent ?? '', ...[...root.querySelectorAll('*')].flatMap((e) => [...e.attributes].map((a) => a.value))].join('\n');
     for (const a of hidden) {
       expect(everything, `title of ${a.id}`).not.toContain(a.title);

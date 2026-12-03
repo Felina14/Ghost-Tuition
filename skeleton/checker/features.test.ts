@@ -326,8 +326,8 @@ describe('P-H9: a feature that was never seen gives uncertain, naming it', () =>
   // Guard (passes today and after, requirement 3.11): `uncertain`, with or without `unseen`, leaves the lesson state untouched.
   it('guard: an uncertain result with unseen features leaves the lesson engine state unchanged', () => {
     const manifest: LessonManifest = {
-      id: 'demo', title: 't', description: 'd', order: 1, landmarkers: ['hands'], normalisation: 'hand', supportLevels: ['full', 'none'],
-      items: [{ id: 'a', label: 'a', recording: 'r/a.json', pass: { consecutiveCorrect: 2 } }],
+      id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['full', 'none'],
+      items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 2 } }],
       levels: [{ id: 'L1', items: ['a'] }],
     };
     const state = initialLessonState(manifest);

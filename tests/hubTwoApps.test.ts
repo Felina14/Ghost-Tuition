@@ -9,7 +9,7 @@ import { parseRoute } from '../skeleton/shell/router';
 
 describe('camera-mirror-fix preservation: the hub and the two apps (now Phantom Abacus and Photo Run)', () => {
   const registry = discoverRegistry();
-  const model = buildHomeModel(registry, () => true);
+  const model = buildHomeModel(registry);
 
   it('lists exactly Phantom Abacus then Photo Run on the hub, with Phantom Abacus featured', () => {
     expect(registry.failures).toEqual([]);

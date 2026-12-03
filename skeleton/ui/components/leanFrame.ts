@@ -20,8 +20,6 @@ export interface LeanFrame {
   readonly bubble: HTMLElement;
   /** The one Primary_Action slot. */
   readonly action: HTMLElement;
-  /** The Corner_Camera slot. Hidden until the caller shows it (Air mode only). */
-  readonly camera: HTMLElement;
   readonly tray: ToolsTray;
   /** Sets `data-wide`. Called by the frame itself on resize; also callable by a test or a host. */
   setWide(wide: boolean): void;
@@ -33,7 +31,7 @@ export interface LeanFrame {
 
 /**
  * Builds the frame. DOM order is the tab order (Req 7.1): bar, work, teacher (not focusable), bubble, action, the Tools
- * toggle and its panel, then the camera slot. CSS (lean.css) places the slots in a grid that fills the viewport and
+ * toggle and its panel. CSS (lean.css) places the slots in a grid that fills the viewport and
  * never scrolls. The frame follows the viewport width with a `ResizeObserver`, or a `resize` listener where there is none.
  */
 export function leanFrame(doc: Document, opts: LeanFrameOptions): LeanFrame {
@@ -50,9 +48,7 @@ export function leanFrame(doc: Document, opts: LeanFrameOptions): LeanFrame {
   const tray = toolsTray(doc);
   const tools = h(doc, 'div', 'bones-lean-tools');
   tools.append(tray.toggle, tray.panel);
-  const camera = h(doc, 'div', 'bones-lean-camera');
-  camera.hidden = true;
-  root.append(bar, work, teacher, bubble, action, tools, camera);
+  root.append(bar, work, teacher, bubble, action, tools);
 
   const setWide = (wide: boolean): void => {
     root.dataset['wide'] = String(wide);
@@ -84,7 +80,6 @@ export function leanFrame(doc: Document, opts: LeanFrameOptions): LeanFrame {
     teacher,
     bubble,
     action,
-    camera,
     tray,
     setWide,
     setPrimary(b) {

@@ -21,7 +21,7 @@ function hub(reduced = false) {
   const root = document.getElementById('app') as HTMLElement;
   const opened: string[] = [];
   const motion = createMotionStore({ reduced });
-  view = renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: (id) => void opened.push(id), onAuthorMode: () => undefined }, { motion, frames: { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined } });
+  view = renderHome(document, root, buildHomeModel(discoverRegistry()), { onSelectApp: (id) => void opened.push(id) }, { motion, frames: { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined } });
   const door = (id: string): HTMLAnchorElement => root.querySelector(`a.bones-door[data-app="${id}"]`) as HTMLAnchorElement;
   const open = (id: string): void => void door(id).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
   const click = (el: Element): void => void el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));

@@ -14,9 +14,9 @@ import type { LessonMount, LessonMountContext } from './shell';
 
 // photo-run-polish task 9 (T35 to T38, Req 13): the generic `minimalChrome` manifest setting, with a generic fixture App. No App is imported.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const base = (over: Partial<LessonManifest> = {}): LessonManifest => ({
-  id: 'game', title: 'Game', description: 'd', order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['easy'],
+  id: 'game', title: 'Game', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['easy'],
   items: [{ id: 'one', label: 'One', pass: { consecutiveCorrect: 1 } }],
   levels: [{ id: 'L', items: ['one'] }],
   ...over,
@@ -49,14 +49,13 @@ function mount(manifest: LessonManifest) {
   const container = document.createElement('div');
   document.body.append(container);
   let host: WorkHost | null = null;
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null });
   const registration = {
     interpreter: fixture as never,
     onAppEvent: (e: { type: string }) => (e.type === 'won' ? { status: 'correct' } : null),
-    nonCameraPath: true,
     stageArt: { mountWork: (h: WorkHost) => ((host = h), { update: () => undefined, destroy: () => undefined }) },
   } as unknown as AppRegistration;
-  const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/game/lesson.json' }, registration, camera: false, container, gateState: () => ACTIVE, newSession: () => undefined };
+  const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/game/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const m = build(ctx);
   mounts.push(m);
   m.start();
@@ -72,16 +71,16 @@ describe('minimalChrome in the manifest (T35, Req 13.1, 13.7)', () => {
   const doc = (over: Record<string, unknown>) => JSON.stringify({ ...base(), ...over });
   it('accepts true and false, and leaves the field out when it is absent', () => {
     for (const v of [true, false]) {
-      const r = parseManifest(doc({ minimalChrome: v }), { recordingPaths: new Set() });
+      const r = parseManifest(doc({ minimalChrome: v }));
       expect(r.ok && r.manifest.minimalChrome).toBe(v);
     }
-    const r = parseManifest(doc({}), { recordingPaths: new Set() });
+    const r = parseManifest(doc({}));
     expect(r.ok && r.manifest.minimalChrome).toBeUndefined();
   });
 
   it('rejects anything else with an error naming the field', () => {
     for (const v of ['yes', 1, null, ['a'], {}]) {
-      const r = parseManifest(doc({ minimalChrome: v }), { recordingPaths: new Set() });
+      const r = parseManifest(doc({ minimalChrome: v }));
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.errors.map((e) => e.path)).toContain('minimalChrome');
     }
@@ -89,16 +88,16 @@ describe('minimalChrome in the manifest (T35, Req 13.1, 13.7)', () => {
 
   it('round trips through the printer', () => {
     for (const v of [true, false]) {
-      const r = parseManifest(printManifest(base({ minimalChrome: v })), { recordingPaths: new Set() });
+      const r = parseManifest(printManifest(base({ minimalChrome: v })));
       expect(r.ok && r.manifest).toEqual(base({ minimalChrome: v }));
     }
   });
 });
 
 describe('minimalChrome on the lesson screen (T36, T37, Req 13.2, 13.5, 13.8)', () => {
-  it('on: draws none of the no-demo panel, the "No camera needed here" box, Start, Retry, Undo, Redo, Ask or Start over', () => {
+  it('on: draws none of the no-demo panel, Start, Retry, Undo, Redo, Ask or Start over', () => {
     const t = mount(base({ minimalChrome: true }));
-    expect(t.text()).not.toMatch(/hasn't learned this one yet|No camera needed here/);
+    expect(t.text()).not.toMatch(/hasn't learned this one yet|camera/i);
     expect(t.container.querySelector('.bones-demo-placeholder')).toBeNull();
     expect(t.container.querySelector('.bones-preview-placeholder-text')).toBeNull();
     for (const label of GENERIC.filter((l) => l !== 'Start over')) expect(t.allButtons(), label).not.toContain(label);
@@ -121,7 +120,7 @@ describe('minimalChrome on the lesson screen (T36, T37, Req 13.2, 13.5, 13.8)', 
     expect(off.allButtons()).toEqual(absent.allButtons());
     expect(absent.allButtons()).toEqual(expect.arrayContaining(['Start', 'Retry', 'Undo', 'Redo', 'Ask', 'Start over']));
     expect(absent.text()).toMatch(/hasn't learned this one yet/);
-    expect(absent.text()).toMatch(/No camera needed here/);
+    expect(absent.text()).not.toMatch(/camera/i); // lean-skeleton 3.2: no camera copy
   });
 
   it('on: the recap is still reached at the end of the lesson (the bottom action becomes "See your recap"; the open recap holds the one primary)', () => {

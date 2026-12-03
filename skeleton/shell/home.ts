@@ -48,10 +48,6 @@ export interface HomeApp {
   readonly doorPreview?: DoorPreviewFactory;
   /** Who it is for, exactly as the manifest says, or null for no audience line. */
   readonly audience: string | null;
-  /** The App offers a way to practise without the camera (Req 23.4). */
-  readonly nonCameraPath: boolean;
-  /** The App declares no landmarkers (touch or voice only): it has no camera flow at all (Req 1.4, 1.5). */
-  readonly cameraless: boolean;
   /** The manifest's `lessonNotes`, shown on the card. Absent when it has none. */
   readonly notes?: readonly string[];
 }
@@ -61,7 +57,6 @@ export interface HomeFeatured {
   readonly id: string;
   /** The title exactly as the manifest gives it. */
   readonly title: string;
-  readonly cameraless: boolean;
 }
 
 export interface HomeModel {
@@ -75,18 +70,17 @@ export interface HomeModel {
   readonly emptyMessage: string | null;
 }
 
-/** What the home screen shows (pure). `hasNonCameraPath` comes from the App registrations. */
-export function buildHomeModel(registry: Registry, hasNonCameraPath: (appId: string) => boolean, subline?: string): HomeModel {
-  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, route: (a.routeId ?? a.manifest.route ?? a.id).toLowerCase(), title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, ...(a.manifest.doorArt !== undefined ? { doorArt: a.manifest.doorArt } : {}), ...(getAppRegistration(a.id)?.doorPreview !== undefined ? { doorPreview: getAppRegistration(a.id)?.doorPreview as DoorPreviewFactory } : {}), audience: a.manifest.audience ?? null, nonCameraPath: hasNonCameraPath(a.id), cameraless: a.manifest.landmarkers.length === 0 || a.manifest.airOptIn === true, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
+/** What the home screen shows (pure). */
+export function buildHomeModel(registry: Registry, subline?: string): HomeModel {
+  const apps = registry.apps.filter((a) => a.manifest.hidden !== true).map((a) => ({ id: a.id, route: (a.routeId ?? a.manifest.route ?? a.id).toLowerCase(), title: a.title, description: a.description, icon: a.manifest.icon ?? DEFAULT_ICON, ...(a.manifest.doorArt !== undefined ? { doorArt: a.manifest.doorArt } : {}), ...(getAppRegistration(a.id)?.doorPreview !== undefined ? { doorPreview: getAppRegistration(a.id)?.doorPreview as DoorPreviewFactory } : {}), audience: a.manifest.audience ?? null, ...(a.manifest.lessonNotes && a.manifest.lessonNotes.length > 0 ? { notes: a.manifest.lessonNotes } : {}) }));
   const lead = registry.featuredId === undefined ? undefined : apps.find((a) => a.id === registry.featuredId);
-  const featured = lead ? { id: lead.id, title: lead.title, cameraless: lead.cameraless } : null;
+  const featured = lead ? { id: lead.id, title: lead.title } : null;
   return { apps, featured, failures: registry.failures, notice: PRACTICE_NOTICE, ...(subline !== undefined ? { subline } : {}), emptyMessage: apps.length === 0 ? NO_APPS_MESSAGE : null };
 }
 
 export interface HomeHandlers {
-  /** The learner chose an App. `camera` is false for the non-camera path. */
-  onSelectApp(appId: string, camera: boolean): void;
-  onAuthorMode(): void;
+  /** The learner chose an App. */
+  onSelectApp(appId: string): void;
 }
 
 export const HOME_TAGLINE = 'Free after-school lessons from a skeleton who never goes home.';
@@ -197,7 +191,7 @@ export function renderHome(doc: Document, root: HTMLElement, model: HomeModel, h
   for (const app of model.apps) {
     // A door (home-alive Req 5): planks on iron hinges in an arched frame, a lantern above, the App's live preview in the doorway. One click or
     // Enter walks in; the link goes to the route either way, and the handler lets the Shell open the App without a page reload.
-    const door = createDoor({ doc, gate, walk }, { id: app.id, title: app.title, href: `#/${app.route}`, art: doorArt(doc, app.doorArt, app.icon), preview: app.doorPreview, onOpen: () => sound.play('creak'), onEnter: () => handlers.onSelectApp(app.id, !app.cameraless) });
+    const door = createDoor({ doc, gate, walk }, { id: app.id, title: app.title, href: `#/${app.route}`, art: doorArt(doc, app.doorArt, app.icon), preview: app.doorPreview, onOpen: () => sound.play('creak'), onEnter: () => handlers.onSelectApp(app.id) });
     doors.push(door);
     grid.append(door.item);
     doorEls.push(door.item);

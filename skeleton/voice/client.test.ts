@@ -2,9 +2,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FALLBACK_SWITCH_TIME_MS, PING_INTERVAL_MS, RECONNECT_INTERVAL_MS } from '../constants';
 import { createSession, stepSession } from '../lesson/engine';
-import type { TimerHost } from '../tracker/camera';
 import { captionFor } from './captions';
-import { createVoiceClient, resolveRelayUrl, SOCKET_OPEN, type SocketLike, type VoiceClient } from './client';
+import { createVoiceClient, resolveRelayUrl, SOCKET_OPEN, type SocketLike, type TimerHost, type VoiceClient } from './client';
 import type { ClientMessage, RelayMessage } from './events';
 import { validateRelayMessage } from './validate';
 
@@ -208,7 +207,7 @@ describe('voice client with a fake socket', () => {
   });
 
   it('malformed or hostile relay traffic never changes the lesson state', () => {
-    const manifest = { id: 'm', title: 't', description: 'd', order: 1, landmarkers: ['pose' as const], normalisation: 'body' as const, supportLevels: ['s'], items: [{ id: 'a', label: 'a', recording: 'r', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['a'] }] };
+    const manifest = { id: 'm', title: 't', description: 'd', order: 1, normalisation: 'body' as const, supportLevels: ['s'], items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['a'] }] };
     fc.assert(
       fc.property(fc.array(fc.oneof(fc.anything().map((x) => JSON.stringify(x) ?? ''), fc.string(), relayArb.map((m) => JSON.stringify(m))), { maxLength: 30 }), (frames) => {
         const w = world();

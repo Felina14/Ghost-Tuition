@@ -12,10 +12,10 @@ import { setDiagnosticSink } from '../diagnostic';
 // photo-run task 7: the generic work-view hook (`stageArt.mountWork`) and the `tick` and `context` inputs, with a generic fixture Interpreter.
 // No App is imported. No camera, microphone or network.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 const manifest: LessonManifest = {
-  id: 'game', title: 'Game', description: 'd', order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['easy', 'hard'],
+  id: 'game', title: 'Game', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['easy', 'hard'],
   items: [{ id: 'one', label: 'One', pass: { consecutiveCorrect: 1 }, target: { goal: 3 } }, { id: 'two', label: 'Two', pass: { consecutiveCorrect: 1 }, target: { goal: 2 } }],
   levels: [{ id: 'L', items: ['one', 'two'] }],
 };
@@ -57,11 +57,10 @@ afterEach(() => {
 function mount(reg: Partial<AppRegistration>, gate: () => GateState = () => ACTIVE) {
   const container = document.createElement('div');
   document.body.append(container);
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/game/lesson.json' },
     registration: { interpreter: fixture as never, onAppEvent: (e) => (e.type === 'won' ? { status: 'correct' } : null), ...reg } as AppRegistration,
-    camera: false,
     container,
     gateState: gate,
     newSession: () => undefined,

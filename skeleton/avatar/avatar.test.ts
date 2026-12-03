@@ -8,7 +8,6 @@ import type { LandmarkFrame, NormalisedFrame, Point3 } from '../types/frame';
 import type { CheckResult } from '../types/judging';
 import { backingSize, fitView, skeletonGeometry, viewFor } from './geometry';
 import { glowAlpha, nonColourSignals, selectOverlay, type Overlay } from './overlay';
-import { frameBounds, outlineBounds, partBounds, regionsFor } from './regions';
 import { createAvatar, DEFAULT_COLORS, readColors } from './renderer';
 
 const mistake = (bodyPart = 'Left hand', hint = 'move to chin'): CheckResult => ({ status: 'mistake', mistake: { code: 'c', bodyPart, expected: 'chin', actual: 'cheek', hint } });
@@ -82,26 +81,6 @@ describe('glowAlpha', () => {
 const P = (x: number, y: number): Point3 => ({ x, y, z: 0 });
 const pose33 = (): Point3[] => Array.from({ length: 33 }, (_, i) => P(i / 10, (i % 7) / 10));
 const body = (extra: Partial<Extract<NormalisedFrame, { mode: 'body' }>> = {}): NormalisedFrame => ({ mode: 'body', t: 0, confidence: 1, pose: pose33(), ...extra });
-
-describe('body part regions', () => {
-  it('maps generic anatomy names, case-insensitively, with anatomical sides', () => {
-    expect(regionsFor('Left hand')[0]).toMatchObject({ source: 'leftHand' });
-    expect(regionsFor('RIGHT HAND')[0]).toMatchObject({ source: 'rightHand' });
-    expect(regionsFor('hands').map((r) => r.source)).toEqual(['leftHand', 'rightHand']);
-    expect(regionsFor('left shoulder')[0]).toMatchObject({ source: 'pose', indices: [11] });
-    expect(regionsFor('head')[0]?.indices).toHaveLength(11);
-    expect(regionsFor('flux capacitor')).toEqual([]);
-  });
-  it('bounds the named part, and falls back to the whole skeleton for unknown or missing parts', () => {
-    const f = body({ hands: { left: [P(1, 1), P(2, 3)] } });
-    expect(partBounds(f, 'left hand')).toEqual({ minX: 1, minY: 1, maxX: 2, maxY: 3 });
-    expect(partBounds(f, 'right hand')).toBeNull();
-    expect(outlineBounds(f, 'right hand')).toEqual(frameBounds(f));
-    expect(outlineBounds(f, 'flux capacitor')).toEqual(frameBounds(f));
-    expect(outlineBounds(f, null)).toEqual(frameBounds(f));
-    expect(outlineBounds({ mode: 'hand', t: 0, confidence: 1, hands: {} }, 'left hand')).toBeNull();
-  });
-});
 
 describe('skeleton geometry and layout', () => {
   it('body mode: torso, arms, legs, a round head, and hands when present', () => {
@@ -199,12 +178,7 @@ function fakeWorld(reduced = false) {
   return { ...c, avatar, tick, heard, win };
 }
 
-const rawFrame = (): LandmarkFrame => ({
-  t: 0, aspect: 4 / 3, confidence: 0.9, lowConfidence: false,
-  parts: { leftShoulder: { detected: true, confidence: 0.9 }, rightShoulder: { detected: true, confidence: 0.9 }, head: { detected: false, confidence: 0 }, leftHand: { detected: false, confidence: 0 }, rightHand: { detected: false, confidence: 0 } },
-  pose: Array.from({ length: 33 }, (_, i) => ({ x: i === 11 ? 0.6 : i === 12 ? 0.4 : 0.5, y: 0.3 + (i % 5) / 20, z: 0, visibility: 0.9 })),
-});
-const gateState = (phase: GateState['phase']): GateState => ({ phase, required: [], nonCameraPath: false, lowSince: null, holdSince: null });
+const gateState = (phase: GateState['phase']): GateState => ({ phase });
 
 describe('avatar renderer with a fake canvas', () => {
   it('caps the backing store and runs its own frame loop', () => {
@@ -220,48 +194,11 @@ describe('avatar renderer with a fake canvas', () => {
     expect(w.calls.length).toBe(before);
   });
 
-  it('draws Bones and the learner in two strokes, and shadowBlur only while the success glow is active', () => {
-    const w = fakeWorld();
-    w.avatar.setBones(body());
-    w.avatar.setLearner(rawFrame());
-    w.avatar.start();
-    w.tick(0);
-    expect(w.sets.filter((s) => s.prop === 'shadowBlur' && (s.value as number) > 0)).toHaveLength(0);
-    w.avatar.showResult(ok);
-    w.sets.length = 0;
-    w.tick(100);
-    expect(w.sets.some((s) => s.prop === 'shadowBlur' && s.value === GLOW_BLUR_PX)).toBe(true);
-    w.sets.length = 0;
-    w.tick(100 + SUCCESS_GLOW_MS + 1);
-    expect(w.sets.filter((s) => s.prop === 'shadowBlur' && (s.value as number) > 0)).toHaveLength(0);
-  });
-
   // visual-design Req 6.4 (theme.md wins over skeleton-core Req 19.5): under Reduced_Motion a success shows a steady glow,
   // the same on every frame, beside the check icon and text. It never fades or pulses.
-  it('under Reduced_Motion the success glow is steady, never animated, and the icon and text are still drawn', () => {
-    const w = fakeWorld(true);
-    w.avatar.setLearner(rawFrame());
-    w.avatar.start();
-    w.avatar.showResult(ok);
-    const glowAt = (t: number): unknown[] => {
-      w.sets.length = 0;
-      w.tick(t);
-      return w.sets.filter((s) => s.prop === 'shadowBlur' || s.prop === 'globalAlpha').map((s) => s.value);
-    };
-    const early = glowAt(10);
-    expect(w.sets.some((s) => s.prop === 'shadowBlur' && (s.value as number) > 0)).toBe(true);
-    expect(glowAt(SUCCESS_GLOW_MS / 2)).toEqual(early);
-    expect(glowAt(SUCCESS_GLOW_MS * 10)).toEqual(early);
-    expect(w.calls.some((c) => c.startsWith('fillText(Correct'))).toBe(true);
-  });
-
-  it('draws the mistake label and the paused banner as text', () => {
+  it('draws the paused banner as text', () => {
     const w = fakeWorld();
-    w.avatar.setLearner(rawFrame());
     w.avatar.start();
-    w.avatar.showResult(mistake('left shoulder', 'lift it'));
-    w.tick(10);
-    expect(w.calls.some((c) => c.startsWith('fillText(left shoulder: lift it'))).toBe(true);
     w.avatar.onGateEffect({ type: 'pause' }, gateState('Paused'));
     w.calls.length = 0;
     w.tick(20);
@@ -275,17 +212,7 @@ describe('avatar renderer with a fake canvas', () => {
     w.avatar.showResult(unc); // nothing to say
     w.avatar.onGateEffect({ type: 'announce', message: PAUSE_MESSAGE }, gateState('Paused'));
     w.avatar.onGateEffect({ type: 'announce', message: RESUME_MESSAGE }, gateState('Active'));
-    w.avatar.onGateEffect({ type: 'ready' }, gateState('Active')); // not announced
     expect(w.heard).toEqual(['left hand: move to chin', 'Correct', PAUSE_MESSAGE, RESUME_MESSAGE]);
   });
 
-  it('mirroring changes only the drawing: toggling it redraws a copy and never touches the raw frame', () => {
-    const w = fakeWorld();
-    const raw = rawFrame();
-    const before = JSON.stringify(raw);
-    w.avatar.setLearner(raw);
-    w.avatar.setMirror(false);
-    w.avatar.setMirror(true);
-    expect(JSON.stringify(raw)).toBe(before);
-  });
 });

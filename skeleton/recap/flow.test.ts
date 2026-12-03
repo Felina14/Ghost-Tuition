@@ -15,7 +15,7 @@ import { defaultPlainText } from './plain';
 const progress = (o: Partial<ItemProgress> = {}): ItemProgress => ({ attempts: 0, mistakes: 0, streak: 0, runCorrect: 0, runMistake: 0, passed: false, mistakeCodes: [], abandoned: false, recent: [], ...o });
 function manifestOf(labels: readonly string[], coach?: 'bones' | 'ghost'): LessonManifest {
   const items: Item[] = labels.map((label, i) => ({ id: `i${i}`, label, pass: { consecutiveCorrect: 1 } }));
-  return { id: 'lesson-x', title: 't', description: 'd', order: 0, landmarkers: [], inputs: ['touch'], ...(coach ? { coach } : {}), supportLevels: ['s'], items, levels: [{ id: 'L1', items: items.map((i) => i.id) }] };
+  return { id: 'lesson-x', title: 't', description: 'd', order: 0, inputs: ['touch'], ...(coach ? { coach } : {}), supportLevels: ['s'], items, levels: [{ id: 'L1', items: items.map((i) => i.id) }] };
 }
 const stateOf = (m: LessonManifest, ps: readonly ItemProgress[]): LessonState => ({ items: Object.fromEntries(m.items.map((it, i) => [it.id, ps[i] ?? progress()])), currentItem: null, supportLevel: 0, complete: false });
 function deepFreeze<T>(o: T): T {

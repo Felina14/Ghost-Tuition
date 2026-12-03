@@ -28,7 +28,7 @@ describe('immersive-ui constants (task 1.1)', () => {
     expect(c.GOVERNOR_SLOW_GAP_MS).toBe(1000 / c.AMBIENT_FPS_TARGET);
     expect(c.AMBIENT_FPS_TARGET).toBeGreaterThanOrEqual(20);
     expect(c.GOVERNOR_IGNORE_GAP_MS).toBeGreaterThan(c.GOVERNOR_SLOW_GAP_MS);
-    expect(c.GOVERNOR_START_GRACE_MS).toBe(c.FPS_WINDOW_MS);
+    expect(c.GOVERNOR_START_GRACE_MS).toBe(5000);
   });
 
   it('keeps the reward short and the chime quiet', () => {
@@ -57,7 +57,8 @@ describe('immersive-ui constants (task 1.1)', () => {
   it('names the routing constants', () => {
     expect(c.ROUTE_TITLE_PREFIX).toBe('Ghost Tuition');
     expect(c.UNKNOWN_ROUTE_MESSAGE).toBe('That door is locked. Pick another one.');
-    expect([c.AUTHOR_ROUTE_ID, c.STYLEGUIDE_ROUTE_ID]).toEqual(['author', 'styleguide']);
+    expect(c.STYLEGUIDE_ROUTE_ID).toBe('styleguide');
+    expect('AUTHOR_ROUTE_ID' in c).toBe(false); // lean-skeleton 3.3
     expect(c.ROUTE_ID_PATTERN.test('braille')).toBe(true);
     expect(c.ROUTE_ID_PATTERN.test('Bad')).toBe(false);
     expect(c.MAX_INFO_CHARS).toBe(600);

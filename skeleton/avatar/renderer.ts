@@ -1,20 +1,15 @@
 import { expressionFor } from '../coach/expression';
 import { getCoachSkin } from '../coach/skins';
-import { GLOW_BLUR_PX, HAND_ANCHOR_MARGIN_UNITS, HAND_WRIST, MIRRORED_PREVIEW, RENDER_MAX_DPR, STEADY_GLOW_ALPHA } from '../constants';
+import { RENDER_MAX_DPR } from '../constants';
 import type { CoachSkinId } from '../types/coach';
 import type { GateEffect, GateState } from '../gate/gate';
 import { pauseStatus } from '../gate/gate';
 import type { LiveRegion } from '../a11y/liveRegion';
-import { rawXToBoxX, type FrameRect } from '../tracker/convention';
-import { mirrorForPreview } from '../tracker/mirror';
-import { normalise } from '../tracker/normalise';
-import type { LandmarkFrame, NormalisationMode, NormalisedFrame } from '../types/frame';
+import type { NormalisationMode, NormalisedFrame } from '../types/frame';
 import type { CheckResult } from '../types/judging';
-import { backingSize, fitView, skeletonGeometry, viewFor, type Geometry, type HandAnchors, type Projection } from './geometry';
-import { glowAlpha, selectOverlay, type Overlay } from './overlay';
-import { drawAirTrail, hasTrail, type AirTrail } from './trail';
-import { drawGeometry, roundRect } from './draw';
-import { isDrawablePart, outlineBounds, type Bounds } from './regions';
+import { backingSize } from './geometry';
+import { selectOverlay, type Overlay } from './overlay';
+import { roundRect } from './draw';
 
 export interface AvatarColors {
   readonly bone: string;
@@ -59,9 +54,8 @@ export interface AvatarOptions {
   readonly canvas: HTMLCanvasElement;
   /**
    * `split` (default): Bones and the learner in one canvas, with a divider and a title chip on each half.
-   * `panels`: the coach in `canvas` and the learner, its overlays and the air trail in `learnerCanvas`, which is
-   * cleared to transparent so a camera preview behind it shows through. No divider or half chips: the HTML panel
-   * titles name the two sides (visual-design Req 9.9).
+   * `panels`: the coach in `canvas` and the result and pause chips in `learnerCanvas`, which is cleared to transparent.
+   * No divider or half chips: the HTML panel titles name the two sides (visual-design Req 9.9).
    */
   readonly layout?: 'split' | 'panels';
   /** Required for the `panels` layout. */
@@ -72,34 +66,19 @@ export interface AvatarOptions {
   readonly live: LiveRegion;
   readonly reducedMotion: () => boolean;
   readonly mode: NormalisationMode;
-  /** Mirror the learner's preview (default true). Anatomical sides never change (Req 6.1, 6.2). */
-  readonly mirror?: boolean;
   readonly colors?: AvatarColors;
   /** Which coach is drawn on the left. Its display name labels that half (Req 10.5). Defaults to `bones`. */
   readonly coach?: CoachSkinId;
-  /**
-   * The air-pen trail, read on every frame, or null when the App has no air pen. Reading it each frame keeps the
-   * Avatar free of state that would have to be pushed on every fingertip sample.
-   */
-  readonly airTrail?: () => AirTrail | null;
-  /**
-   * Where the camera frame sits inside the learner canvas (default: the whole canvas), read on every frame. In hand mode each hand is drawn at
-   * the wrist's place in the picture, found through this rectangle and the one coordinate convention.
-   */
-  readonly frameRect?: () => FrameRect;
 }
 
 export interface Avatar {
   /** The frame Bones performs, in normalised space (from the Player). */
   setBones(frame: NormalisedFrame | null): void;
-  /** The learner's Raw_Frame. Mirroring for the preview is applied here, to a copy. */
-  setLearner(raw: LandmarkFrame | null): void;
   /** Shows a result overlay and announces it (Req 19.3, 19.4, 27.6). */
   showResult(result: CheckResult): void;
   clearResult(): void;
   /** Feed gate effects: sets the paused look and announces pause and resume. */
   onGateEffect(effect: GateEffect, state: GateState): void;
-  setMirror(mirror: boolean): void;
   /** Call when the canvas changes size. */
   resize(): void;
   start(): void;
@@ -182,18 +161,11 @@ export function createAvatar(opts: AvatarOptions): Avatar {
   const lctx = panels ? learnerCanvas.getContext('2d') : ctx;
   if (!lctx) throw new Error('2D canvas is not available');
   const colors = opts.colors ?? readColors(getComputedStyle(canvas));
-  const view = viewFor(opts.mode);
   const skin = getCoachSkin(opts.coach ?? 'bones');
   const coachName = skin.displayName;
-  let mirror = opts.mirror ?? MIRRORED_PREVIEW;
   let bones: NormalisedFrame | null = null;
-  let lastRaw: LandmarkFrame | null = null;
-  let learner: NormalisedFrame | null = null;
-  /** The raw x of each hand's wrist in the last learner frame, for the hand-mode overlay anchor. */
-  let wristRawX: { left?: number; right?: number } = {};
   let paused = false;
   let result: CheckResult | null = null;
-  let resultAt = 0;
   let handle: number | null = null;
   let cssW = 0;
   let cssH = 0;
@@ -201,38 +173,6 @@ export function createAvatar(opts: AvatarOptions): Avatar {
   let lW = 0;
   let lH = 0;
   let lDpr = 1;
-
-  const recompute = (): void => {
-    const src = lastRaw === null ? null : mirror ? mirrorForPreview(lastRaw) : lastRaw;
-    const n = src === null ? null : normalise(src, opts.mode);
-    learner = n !== null && n.ok ? n.frame : null;
-    wristRawX = {};
-    for (const side of ['left', 'right'] as const) {
-      const wrist = lastRaw?.hands?.[side]?.[HAND_WRIST];
-      if (wrist && Number.isFinite(wrist.x)) wristRawX[side] = wrist.x;
-    }
-  };
-
-  /**
-   * The horizontal anchor of each hand's wrist in view units: where the hand is in the picture, not a slot chosen by its label. The box position comes
-   * from the convention (`rawXToBoxX`, which does the mirror flip) and is turned into view units through the projection, so it holds for any box shape.
-   * The hand is kept HAND_ANCHOR_MARGIN_UNITS inside the learner area.
-   */
-  const anchorsFor = (proj: Projection, area: { x: number; w: number }): HandAnchors => {
-    const rect = opts.frameRect?.() ?? { x: 0, y: 0, w: 1, h: 1 };
-    const origin = proj.project({ x: 0, y: 0 }).x;
-    const toView = (px: number): number => (px - origin) / proj.scale;
-    const lo = toView(area.x) + HAND_ANCHOR_MARGIN_UNITS;
-    const hi = toView(area.x + area.w) - HAND_ANCHOR_MARGIN_UNITS;
-    const out: { left?: number; right?: number } = {};
-    for (const side of ['left', 'right'] as const) {
-      const x = wristRawX[side];
-      if (x === undefined) continue;
-      const v = toView(area.x + rawXToBoxX(x, rect, mirror) * area.w);
-      out[side] = lo <= hi ? Math.min(hi, Math.max(lo, v)) : (lo + hi) / 2;
-    }
-    return out;
-  };
 
   const sizeOf = (c: HTMLCanvasElement): { w: number; h: number; dpr: number } => {
     const w = c.clientWidth || c.width;
@@ -261,17 +201,14 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     ctx.clearRect(0, 0, cssW, cssH);
     if (panels) {
       lctx.setTransform(lDpr, 0, 0, lDpr, 0, 0);
-      lctx.clearRect(0, 0, lW, lH); // transparent: the camera preview behind it shows through
+      lctx.clearRect(0, 0, lW, lH);
     }
     const reduced = opts.reducedMotion();
     const overlay = selectOverlay({ paused, result, reducedMotion: reduced });
-    const gAlpha = overlay.glow === 'fade' ? glowAlpha(t - resultAt, reduced) : overlay.glow === 'steady' ? STEADY_GLOW_ALPHA : 0;
     // The learner area: the right half of the one canvas (split), or the whole learner canvas (panels).
     const half = panels ? 0 : cssW / 2;
-    const top = panels ? 8 : 36;
     const area = panels ? { x: 0, y: 0, w: lW, h: lH } : { x: half, y: 0, w: cssW - half, h: cssH };
     const coachBox = panels ? { x: 0, y: 8, w: cssW, h: cssH - 16 } : { x: 0, y: 36, w: half, h: cssH - 36 };
-    const rightProj = fitView(view, area.x, top, area.w, area.h - top - (panels ? 8 : 0));
     const lc = lctx;
 
     if (!panels) {
@@ -286,54 +223,12 @@ export function createAvatar(opts: AvatarOptions): Avatar {
       drawChip(ctx, { text: 'You', icon: 'none', x: half + 8, y: 4, color: colors.accent, bg: colors.surface, border: colors.border, minX: half, maxX: cssW });
     }
 
-    // The coach is drawn by its skin. The learner skeleton, the mistake outline and label, the success glow and the
-    // paused banner below are drawn here for both skins, so every skin shows the same feedback (Req 10.4, 10.9).
+    // The coach is drawn by its skin. The success chip and the paused chip below are drawn here for both skins (Req 10.4, 10.9).
     if (bones) {
       skin.draw(ctx, bones, coachBox, { expression: expressionFor(paused ? null : result), reducedMotion: reduced, t, tokens: { bone: colors.bone, glow: colors.glow, surface: colors.surface, text: colors.text } });
     }
     const minX = area.x + 4;
     const maxX = area.x + area.w - 4;
-    if (learner) {
-      drawGeometry(lc, skeletonGeometry(learner, learner.mode === 'hand' ? anchorsFor(rightProj, area) : undefined), rightProj, colors.accent, overlay.dimLearner ? 0.3 : 1, { alpha: gAlpha, color: colors.glow, blur: GLOW_BLUR_PX }, colors.surface);
-      const box = (b: Bounds | null): { x: number; y: number; w: number; h: number } | null => {
-        if (!b) return null;
-        const a = rightProj.project({ x: b.minX, y: b.minY });
-        const c = rightProj.project({ x: b.maxX, y: b.maxY });
-        const pad = 14;
-        return { x: a.x - pad, y: a.y - pad, w: c.x - a.x + pad * 2, h: c.y - a.y + pad * 2 };
-      };
-      // A mistake with no body part to point at (a column, a zone) is told in the status dock below the work area, not drawn over the camera picture.
-      if ((overlay.kind === 'mistake' && isDrawablePart(overlay.target ?? '')) || overlay.kind === 'uncertain') {
-        const r = box(outlineBounds(learner, overlay.target));
-        if (r) {
-          lc.save();
-          lc.strokeStyle = overlay.kind === 'mistake' ? colors.mistake : colors.uncertain;
-          lc.lineWidth = 3;
-          lc.setLineDash(overlay.outline === 'dotted' ? [2, 7] : []);
-          lc.lineCap = 'round';
-          roundRect(lc, r.x, r.y, r.w, r.h, 14);
-          lc.stroke();
-          lc.restore();
-          const color = overlay.kind === 'mistake' ? colors.mistake : colors.uncertain;
-          drawChip(lc, { text: overlay.label, icon: overlay.icon, x: r.x, y: r.y - 34, color, bg: colors.surface, border: color, minX, maxX });
-        }
-      }
-    }
-    const trail = opts.airTrail?.() ?? null;
-    if (trail !== null && hasTrail(trail)) {
-      // The writing area: the learner half, in width units. A dashed outline and a text label say what it is, so the
-      // trail never relies on colour alone (Req 3.12, 15.6).
-      const box = { x: area.x + 8, y: top + 8, w: area.w - 16, h: area.h - top - 16 };
-      lc.save();
-      lc.strokeStyle = colors.border;
-      lc.lineWidth = 2;
-      lc.setLineDash([4, 6]);
-      roundRect(lc, box.x, box.y, box.w, box.h, 14);
-      lc.stroke();
-      lc.restore();
-      drawAirTrail(lc, trail, box, { color: colors.accent, reducedMotion: reduced });
-      drawChip(lc, { text: trail.penDown ? 'Air writing: pen down' : 'Air writing: pen up', icon: 'none', x: box.x + 6, y: box.y + box.h - 36, color: colors.accent, bg: colors.surface, border: colors.accent, minX, maxX });
-    }
     if (overlay.kind === 'success') {
       drawChip(lc, { text: overlay.label, icon: overlay.icon, x: area.x + area.w - 150, y: 4, color: colors.success, bg: colors.surface, border: colors.success, minX, maxX });
     }
@@ -349,13 +244,8 @@ export function createAvatar(opts: AvatarOptions): Avatar {
 
   return {
     setBones: (f) => void (bones = f),
-    setLearner(raw) {
-      lastRaw = raw;
-      recompute();
-    },
     showResult(r) {
       result = r;
-      resultAt = opts.now();
       const o = selectOverlay({ paused: false, result: r, reducedMotion: opts.reducedMotion() });
       if (o.announce) live.announce(o.announce);
     },
@@ -363,10 +253,6 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     onGateEffect(effect, state) {
       paused = pauseStatus(state) === 'Paused';
       if (effect.type === 'announce') live.announce(effect.message);
-    },
-    setMirror(m) {
-      mirror = m;
-      recompute();
     },
     resize,
     start() {

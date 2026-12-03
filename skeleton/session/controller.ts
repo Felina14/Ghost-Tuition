@@ -9,8 +9,13 @@ import { FREE_IDLE, freeStep, readFreeInputResult, type FreeEffect, type FreeEve
 import type { FreeAskOutcome, FreeInput, FreeInputMessage, FreeInputRequest, FreePracticeView } from '../types/freeInput';
 import type { AttemptObserver } from '../practice/types';
 import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
-import type { DeliveredFrame } from '../tracker/runner';
-import type { NormalisedFrame } from '../types/frame';
+import type { LandmarkFrame, NormalisedFrame } from '../types/frame';
+
+/** A frame for the frame Checker or the Interpreter: as captured and normalised. Nothing delivers frames now (there is no camera); the type stays for the frame Checker. */
+export interface DeliveredFrame {
+  readonly raw: LandmarkFrame;
+  readonly normalised: NormalisedFrame;
+}
 import type { AppEvent, Checker, CheckResult, Interpreter, InterpreterInput, JsonValue, UnseenFeature } from '../types/judging';
 import type { Action, Item, LessonManifest, LessonState, StepContext } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
@@ -160,7 +165,7 @@ export interface SessionController {
  * Connects the gate, attempt collector, Checker, Interpreter host, Lesson_Engine, Avatar and
  * Voice_Coach for one lesson session. It makes no judgement itself: the Checker or the App's event
  * rule produces every Check_Result, and the engine applies it. A result is only accepted while the
- * gate is Active, so Calibrating and Paused never change the lesson (Req 3.4, 7.4, 7.5).
+ * gate is Active, so Paused never changes the lesson (Req 3.4, 7.4, 7.5).
  */
 export function createSessionController(deps: SessionDeps): SessionController {
   const { manifest, coach, avatar } = deps;
@@ -202,7 +207,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
   };
   const windowFor = (item: Item): number => item.attemptWindowMs ?? DEFAULT_ATTEMPT_WINDOW_MS;
 
-  // The Interpreter is suspended until the gate is Active (Calibrating) and after loss (Paused).
+  // The Interpreter is suspended while the gate is Paused.
   if (host && !active()) host = hostStep(host, { kind: 'suspend' }).host;
 
   // The lesson's own line for an item (`Item.prompt`) is said once when the item becomes the current one, and again on a retry. It is output only.
@@ -468,9 +473,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
     onGateEffect(effect, state) {
       avatar.onGateEffect(effect, state);
       switch (effect.type) {
-        case 'ready':
-          controller.begin();
-          break;
         case 'pause':
           // Clear attempt buffers and reset the Interpreter gesture, with no event (Req 7.6, 12.11).
           collector = collectorStep(collector, { kind: 'pause' }, { windowMs: DEFAULT_ATTEMPT_WINDOW_MS }).state;

@@ -29,10 +29,10 @@ describe('lesson.json sources (Req 7.8, 7.9)', () => {
   });
 
   it('passes the Skeleton manifest parser, which keeps the sources unchanged and round trips them', () => {
-    const r = parseManifest(lessonText, { recordingPaths: new Set<string>() });
+    const r = parseManifest(lessonText);
     if (!r.ok) throw new Error(JSON.stringify(r.errors));
     expect(r.manifest.sources).toEqual(EXPECTED);
-    const again = parseManifest(printManifest(r.manifest), { recordingPaths: new Set<string>() });
+    const again = parseManifest(printManifest(r.manifest));
     expect(again.ok && again.manifest.sources).toEqual(EXPECTED);
   });
 });

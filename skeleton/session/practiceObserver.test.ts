@@ -12,10 +12,10 @@ import { createSessionController } from './controller';
 // A21: practice-test mode never changes judging (app-abacus Req 21.5, 21.11, 20.17). The same operations go through the real
 // session controller with no observer, with the practice log, and with an observer that throws on every call.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const ids = ['a', 'b', 'c', 'd'];
 const items: Item[] = ids.map((id) => ({ id, label: id, pass: { consecutiveCorrect: 2 }, target: null as never }));
-const manifest: LessonManifest = { id: 'fixture', title: 't', description: 'd', order: 1, landmarkers: [], supportLevels: ['full', 'mid', 'none'], inputs: ['voice'], items, levels: [{ id: 'L1', items: ids }] };
+const manifest: LessonManifest = { id: 'fixture', title: 't', description: 'd', order: 1, supportLevels: ['full', 'mid', 'none'], inputs: ['voice'], items, levels: [{ id: 'L1', items: ids }] };
 
 /** correct for "c", a mistake for "m", uncertain for anything else. */
 const checker: Checker<never, 'transcript'> = {

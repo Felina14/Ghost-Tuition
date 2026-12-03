@@ -9,7 +9,7 @@ import type { LessonMount, LessonMountContext } from './shell';
 
 // The lesson screen with declared keys (app-braille task 8.1), with a fake window and a recording Interpreter. Fixtures use made-up keys and ids.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 
 const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({
@@ -17,7 +17,6 @@ const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({
   title: 'Keys app',
   description: 'd',
   order: 0,
-  landmarkers: [],
   supportLevels: ['s'],
   items: [{ id: 'i0', label: 'i0', pass: { consecutiveCorrect: 1 } }],
   levels: [{ id: 'L', items: ['i0'] }],
@@ -80,11 +79,10 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; media?: {
   roots.push(container);
   const w = fakeWindow(o.media);
   const m = o.manifest ?? manifest();
-  const build = createLessonMount({ win: w.win, doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win: w.win, doc: document, clock: { now: () => 0 }, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
     registration: (o.withInterpreter === false ? {} : { interpreter: recordingInterpreter(seen) }) as AppRegistration,
-    camera: false,
     container,
     gateState: o.gate ?? (() => ACTIVE),
     newSession: () => undefined,

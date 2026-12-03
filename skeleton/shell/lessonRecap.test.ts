@@ -10,9 +10,9 @@ import type { LessonMount, LessonMountContext } from './shell';
 // The recap wiring in the lesson screen (task 13.2), with a fake window, no relay and a fake clock.
 
 const items: Item[] = ['cat', 'dog'].map((label, i) => ({ id: `i${i}`, label, pass: { consecutiveCorrect: 1 } }));
-const manifest: LessonManifest = { id: 'words', title: 'Words', description: 'd', order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['i0', 'i1'] }] };
+const manifest: LessonManifest = { id: 'words', title: 'Words', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['i0', 'i1'] }] };
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 
 /** Key c answers correctly, key m wrongly. */
@@ -69,11 +69,10 @@ function mount(opts: { registration?: Partial<AppRegistration>; gate?: () => Gat
   document.body.append(container);
   roots.push(container);
   let sessions = 0;
-  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: 'words', title: 'Words', description: 'd', manifest, path: '/apps/words/lesson.json' },
     registration: { interpreter, onAppEvent, ...(opts.registration ?? {}) } as AppRegistration,
-    camera: false,
     container,
     gateState: opts.gate ?? (() => ACTIVE),
     newSession: () => void sessions++,

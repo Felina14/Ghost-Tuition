@@ -16,7 +16,7 @@ export interface BeadMove {
   readonly direction: Direction;
   /** 1 for the upper bead, 1 to 4 for lower beads. */
   readonly count: number;
-  /** Present only for mid-air moves. */
+  /** The finger that moved, when it is known. Touch and keys never know it, so their moves carry none. */
   readonly finger?: Finger;
 }
 
@@ -27,43 +27,6 @@ export type MoveResult =
 /** The four support levels of the manifest, most support first. */
 export type SupportLevel = 'visible' | 'faded' | 'outline' | 'invisible';
 
-export type Tip3 = readonly [number, number, number];
-
-/** The In_Progress_Gesture of the air detector. Plain JSON. Arrays have one entry per tracked fingertip: thumb, index, middle, ring, pinky ("other" is the largest of the last three). */
-export interface AirGesture {
-  readonly startT: number;
-  readonly lastT: number;
-  /** Raw image x of each fingertip at gesture start. The rod is read from the finger the gesture turns out to move. */
-  readonly startRawX: readonly number[];
-  /** Normalised (wrist-relative) fingertip positions at gesture start (the last rest pose). */
-  readonly starts: readonly Tip3[];
-  /** Raw image y of each fingertip at gesture start. */
-  readonly startRawY: readonly number[];
-  /** Largest distance of each normalised fingertip from its start position so far. */
-  readonly peak: readonly number[];
-  /** Raw image y of each fingertip at the frame of its peak. */
-  readonly peakRawY: readonly number[];
-  /** Time since which every fingertip has been at rest, or null while one is moving. */
-  readonly restSinceT: number | null;
-}
-
-/** The last rest pose: normalised and raw image positions of the five tracked fingertips. */
-export interface AirBaseline {
-  readonly norm: readonly Tip3[];
-  readonly rawX: readonly number[];
-  readonly rawY: readonly number[];
-}
-
-/** Everything the air detector remembers between frames. Plain JSON. */
-export interface AirState {
-  /** The previous accepted frame: time, normalised fingertips and raw wrist position. */
-  readonly prev: { readonly t: number; readonly norm: readonly Tip3[]; readonly wrist: readonly [number, number] } | null;
-  readonly baseline: AirBaseline | null;
-  readonly gesture: AirGesture | null;
-  /** Attempt-end hold: when the hand became still, and whether the hold event was already given. */
-  readonly hold: { readonly sinceT: number | null; readonly fired: boolean };
-}
-
 export interface AbacusState {
   readonly beads: BeadState;
   /** Beads at the start of the attempt, for retry and Backspace. */
@@ -73,10 +36,8 @@ export interface AbacusState {
   readonly support: SupportLevel;
   /** Keyboard rod. */
   readonly selected: RodIndex;
-  /** Accepted moves in this attempt, for the hold rule. */
+  /** Accepted moves in this attempt. */
   readonly moves: number;
-  /** The air detector's memory, including the In_Progress_Gesture. */
-  readonly air: AirState;
   /** Rod of the latest move or key selection, for the board's highlight. Null until one happens in this attempt. */
   readonly highlight: RodIndex | null;
   /** The Problem as the ghost number shows it, built from the Item target at the lesson context. */

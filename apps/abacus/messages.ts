@@ -17,9 +17,6 @@ export const PARSE_MESSAGES: Readonly<Record<ParseErrorCode, string>> = {
   'unsupported-operator': 'I know + and - on the soroban. Try a sum like 47 + 38.',
 };
 
-/** Shown while tracking is lost. Never a mistake (theme.md "Paused state"). */
-export const TRACKING_LOSS_MESSAGE = "I can't see your hand. Hold it up in front of the camera. Nothing counts while I cannot see you.";
-
 /** Shown when the value is right and the path is the solver's. */
 export const CORRECT_SAME_MESSAGE = 'Correct!';
 

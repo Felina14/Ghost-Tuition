@@ -14,9 +14,8 @@ export interface LessonControlsModel {
   /** "Nothing to undo", "Nothing to redo", or empty. */
   readonly notice: string;
   /**
-   * The demonstration (Bones replaying the recording, with slow motion). Available whenever the current item has a recording, in every
-   * session state: before an attempt, after any result, and while Paused, because it needs neither the camera nor the gate
-   * (hand-overlap-tracking, requirement 2.10). How well the item can be graded never changes it.
+   * The recording demonstration (Bones replaying a recording, with slow motion). Never available since lean-skeleton task 3.3 removed
+   * recordings; the speed choices stay for the generated `demo` steps.
    */
   readonly demo: { readonly available: boolean; readonly speeds: readonly { readonly value: number; readonly label: string }[] };
 }
@@ -34,7 +33,7 @@ export function lessonControlsModel(view: SessionView, voiceOn: boolean, coachNa
     voice: { label: voiceOn ? 'Voice: on' : 'Voice: off', pressed: voiceOn },
     question: { label: askLabel(coachName), submitLabel: 'Ask' },
     notice: view.notice ?? '',
-    demo: { available: view.currentItem?.recording !== undefined || (view.currentItem?.recordings?.length ?? 0) > 0, speeds: SPEED_CHOICES.map((value) => ({ value, label: `${value}×` })) },
+    demo: { available: false, speeds: SPEED_CHOICES.map((value) => ({ value, label: `${value}×` })) },
   };
 }
 

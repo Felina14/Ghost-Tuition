@@ -71,8 +71,8 @@ describe('startRouter', () => {
     expect(router).toBeGreaterThan(0);
     const showApp = main.slice(main.indexOf('function showApp'), main.indexOf('if (root) {'));
     expect(showApp).toContain('createShell(');
-    expect(showApp).toContain('createTracker(');
-    expect(main.slice(router)).not.toMatch(/createShell|createTracker|createVoiceClient|WebSocket/);
-    expect(main.slice(0, main.indexOf('function showApp')).replace(/^import .*$/gm, '')).not.toMatch(/createShell\(|createTracker\(/);
+    expect(main).not.toMatch(/createTracker|tracker\//); // lean-skeleton 3.4: there is no tracker
+    expect(main.slice(router)).not.toMatch(/createShell|createVoiceClient|WebSocket/);
+    expect(main.slice(0, main.indexOf('function showApp')).replace(/^import .*$/gm, '')).not.toMatch(/createShell\(/);
   });
 });

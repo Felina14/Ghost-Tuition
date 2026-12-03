@@ -9,7 +9,7 @@ import { createSession, reduceLesson, stepSession, type LessonSession } from './
 
 const items: Item[] = ['a', 'b', 'c'].map((id) => ({ id, label: id, recording: `r/${id}.json`, pass: { consecutiveCorrect: 2 } }));
 const manifest: LessonManifest = {
-  id: 'demo', title: 't', description: 'd', order: 1, landmarkers: ['hands'], normalisation: 'hand', supportLevels: ['full', 'guided', 'none'],
+  id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['full', 'guided', 'none'],
   items, levels: [{ id: 'L1', items: ['a', 'b'] }, { id: 'L2', items: ['c'] }],
 };
 

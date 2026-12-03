@@ -1,4 +1,4 @@
-import type { HandFlags, LandmarkerName, NormalisationMode, NormalisedFrame, Side } from './frame';
+import type { HandFlags, NormalisationMode, NormalisedFrame } from './frame';
 import type { CoachSkinId } from './coach';
 import type { AnyIconId, IconId } from '../ui/icons';
 import type { SpeechLanguage } from './transcript';
@@ -7,7 +7,7 @@ import type { CheckResult, JsonObject } from './judging';
 export type ItemId = string;
 
 /** The values of the manifest `inputs` list. */
-export type InputKind = 'touch' | 'air' | 'voice';
+export type InputKind = 'touch' | 'voice';
 
 export interface RecordingFrame {
   /** Milliseconds relative to the start of the recording. */
@@ -90,13 +90,6 @@ export interface ItemIllustration {
 export interface Item {
   readonly id: ItemId;
   readonly label: string;
-  /** Path of the recording file, relative to the app folder. Absent for Apps that declare no landmarker, since they have nothing to demonstrate. */
-  readonly recording?: string;
-  /**
-   * Paths of several reference recordings (takes) of the same item, 0 to MAX_TAKES_PER_ITEM, relative to the app folder. An item lists
-   * `recording` or `recordings`, never both. An empty list says the item has no take yet.
-   */
-  readonly recordings?: readonly string[];
   /** Text the coach says, with its caption, when the item starts (for example a question). */
   readonly prompt?: string;
   /** Short notes shown with the item, each with an icon and text (never colour alone). */
@@ -106,13 +99,8 @@ export interface Item {
   readonly target?: JsonObject;
   /** A small picture for the Demo_Panel, drawn from data. Optional. */
   readonly illustration?: ItemIllustration;
-  /**
-   * Steps that describe how to do this item, in order, in plain words (1 to MAX_DEMO_STEPS). They are the text of a generated demonstration, and they count as a
-   * demonstration for an App that declares a landmarker, so the item needs no recording.
-   */
+  /** Steps that describe how to do this item, in order, in plain words (1 to MAX_DEMO_STEPS). They are the text of a generated demonstration. */
   readonly demo?: readonly string[];
-  /** The hands this item needs. It replaces the manifest's `requiredHands` for this item; absent: the manifest's list. */
-  readonly requiredHands?: readonly Side[];
 }
 
 /** A short note about an item, shown with an icon from the Skeleton's fixed set (any shell icon, for example a warning) and its text. */
@@ -126,22 +114,6 @@ export interface Level {
   readonly items: readonly ItemId[];
   /** A reason the level cannot start yet. The shell shows this text and does not start the level. */
   readonly unavailable?: string;
-}
-
-/**
- * Labelled vertical bands over the camera preview, and one optional horizontal line, so the learner sees where each zone is.
- * Bands have equal widths and are listed in camera-image order, the image's left first (so the learner's right first for a front camera).
- */
-export interface ZoneGuideSpec {
-  readonly bands: readonly string[];
-  /** A line across the preview, `at` of the way down from the top of the camera image (greater than 0, less than 1), with its label. */
-  readonly line?: { readonly at: number; readonly label: string };
-  /**
-   * The part of the camera frame height the bands cover, as fractions from the top (`from` below `to`, at least ZONE_RANGE_MIN_HEIGHT apart).
-   * Absent: the whole height. A hand outside this range picks no zone, so what is drawn is what is judged (camera-mirror-fix). Keeps the guide off the face.
-   */
-  readonly from?: number;
-  readonly to?: number;
 }
 
 /** The small live picture on an App's Hub door: a counter board with ticking counters, or a road with a running sticker. The drawings stay inside the Skeleton. */
@@ -162,34 +134,19 @@ export interface LessonManifest {
   readonly route?: string;
   /** Extra text for the App's info sheet: its limits and variants (at most MAX_INFO_CHARS characters). Absent: the Skeleton's generic text. */
   readonly infoSheet?: string;
-  /** True shows the "Practise without the camera" switch on the App's intro. Absent: it follows whether the App registered a non-camera path. */
-  readonly cameraFreePath?: boolean;
   /** True keeps the App off the home hub. Its route, registry entry and tests still work (for development). Absent: shown. */
   readonly hidden?: boolean;
   readonly order: number;
   /** Makes this App the first card and the hero action of the home screen. Defaults to false. If several Apps set it, the first by `(order, id)` is the featured one. */
   readonly featured?: boolean;
-  readonly landmarkers: readonly LandmarkerName[];
-  /** Absent only for Apps with no landmarker (touch or voice only), which have nothing to normalise. */
-  readonly normalisation?: NormalisationMode;
-  readonly requiredHands?: readonly Side[];
-  /** Input slots the App uses beyond landmark frames: touch strokes, air-pen strokes, spoken or typed transcripts. */
+  /** Input slots the App uses: touch strokes, spoken or typed transcripts. */
   readonly inputs?: readonly InputKind[];
-  /** Which hand holds the air pen. Only with the `air` input. Defaults to `right`. */
-  readonly penHand?: Side;
-  /** Labelled bands and a line drawn over the camera preview. Only for an App that declares a landmarker. */
-  readonly zones?: ZoneGuideSpec;
   /** Languages the learner may speak in. Required with the `voice` input. */
   readonly speechLanguages?: readonly SpeechLanguage[];
   /** The coach character. Defaults to `bones`. */
   readonly coach?: CoachSkinId;
   /** Allows practice-test mode for this App. It still needs the hidden `?test=1` query to turn on (practice-test mode, Req 21). */
   readonly practiceTest?: boolean;
-  /**
-   * The camera is an optional extra for this App: its page opens with touch and keys working and the camera off, and a switch labelled "Air mode (beta)" turns the
-   * camera path on and off in place (camera-mirror-fix). Needs a declared landmarker. Absent or false: the camera-first flow.
-   */
-  readonly airOptIn?: boolean;
   /** Short lines shown as visible text under the board, saying which keys do what ("Up: move a counter up"). For an App whose keys are not a `keys` list. */
   readonly keyHints?: readonly string[];
   /** Which help mode each support level names. Keys are declared `supportLevels`. Read by the App; the Skeleton only checks it. */
@@ -213,7 +170,7 @@ export interface LessonManifest {
   readonly noDemoText?: string;
   /**
    * True: the App's own work area is the whole lesson, so the generic lesson parts it does not use are not drawn: the no-demonstration
-   * panel, the "No camera needed here" box, the Start, Retry, Undo and Redo controls, the Ask control, and the bottom primary action except
+   * panel, the Start, Retry, Undo and Redo controls, the Ask control, and the bottom primary action except
    * for the recap at the end. The top bar, the Tools tray, the Settings and info sheets, Motion, voice and pause stay. Absent or false: the
    * full lesson screen.
    */

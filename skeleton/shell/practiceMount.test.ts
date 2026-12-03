@@ -9,10 +9,10 @@ import type { LessonMount, LessonMountContext } from './shell';
 
 // Practice-test mode on the lesson screen (app-abacus Req 21.1, 21.2, 21.6, 21.7). Generic fixture manifests only; no App, camera or network.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'wrong', bodyPart: 'answer', expected: 'x', actual: 'y', hint: 'try again' } };
 const items: Item[] = ['cat', 'dog'].map((expected, i) => ({ id: `i${i}`, label: expected, pass: { consecutiveCorrect: 1 }, target: { expected } }));
-const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'fixture', title: 'Fixture', description: 'd', order: 0, landmarkers: [], supportLevels: ['s'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
+const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'fixture', title: 'Fixture', description: 'd', order: 0, supportLevels: ['s'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
 const wordChecker: Checker<never, 'transcript'> = { check: (input, target) => (input.text === (target as { expected: string }).expected ? { status: 'correct' } : MISTAKE) };
 
 let mounts: LessonMount[] = [];
@@ -47,11 +47,10 @@ function mount(m: LessonManifest, search: string | undefined) {
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
-  const build = createLessonMount({ win: fakeWindow(search), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(search), doc: document, clock: { now: () => 0 }, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
     registration: { transcriptChecker: { checker: wordChecker as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration,
-    camera: false,
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,

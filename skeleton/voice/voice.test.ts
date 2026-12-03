@@ -351,7 +351,7 @@ describe('P27 voice cooldown and Paused suppression', () => {
 
 describe('P28 voice output never affects judgement', () => {
   const m: LessonManifest = {
-    id: 'm', title: 't', description: 'd', order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['s0', 's1', 's2'],
+    id: 'm', title: 't', description: 'd', order: 1, supportLevels: ['s0', 's1', 's2'],
     items: ['a', 'b', 'c'].map((id) => ({ id, label: id, recording: `r/${id}.json`, pass: { consecutiveCorrect: 2 } })),
     levels: [{ id: 'L1', items: ['a', 'b'] }, { id: 'L2', items: ['c'] }],
   };

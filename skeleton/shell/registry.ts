@@ -1,4 +1,4 @@
-import { AUTHOR_ROUTE_ID, STYLEGUIDE_ROUTE_ID } from '../constants';
+import { STYLEGUIDE_ROUTE_ID } from '../constants';
 import { parseManifest } from '../manifest/parse';
 import type { ManifestError } from '../manifest/validate';
 import type { LessonManifest } from '../types/lesson';
@@ -32,12 +32,6 @@ export interface Registry {
   readonly diagnostics?: readonly string[];
 }
 
-export interface RegistryContext {
-  /** Every recording file found at build time, as full paths such as `/apps/demo/recordings/hello.json`. */
-  readonly recordingPaths: ReadonlySet<string>;
-}
-
-const FOLDER = /^(\/apps\/[^/]+)\/lesson\.json$/;
 /** The route id of an entry: its `routeId`, else its manifest `route`, else the folder name (lower case). */
 function routeIdOf(app: AppEntry): string {
   return (app.routeId ?? app.manifest.route ?? appIdOf(app.path)).toLowerCase();
@@ -48,15 +42,6 @@ function appIdOf(path: string): string {
   return /^\/apps\/([^/]+)\//.exec(path)?.[1] ?? path;
 }
 
-/** The recording paths of one App, written relative to its folder as `item.recording` is. */
-function recordingsOf(path: string, all: ReadonlySet<string>): Set<string> {
-  const folder = FOLDER.exec(path)?.[1];
-  const out = new Set<string>();
-  if (folder === undefined) return out;
-  for (const p of all) if (p.startsWith(`${folder}/`)) out.add(p.slice(folder.length + 1));
-  return out;
-}
-
 /**
  * Builds the registry from bundled manifest texts, keyed by path (Req 22.4 to 22.8). Valid Apps
  * are listed by `(order, id)`, then path, except that the Featured_App comes first (Req 22.2 of the featured-app spec): of the valid Apps
@@ -64,12 +49,12 @@ function recordingsOf(path: string, all: ReadonlySet<string>): Set<string> {
  * texts are supplied: texts are processed in path order, and when two Apps share an id the one
  * that sorts later by `(order, id, path)` is excluded with an error naming the id.
  */
-export function buildRegistry(manifestTexts: Readonly<Record<string, string>>, ctx: RegistryContext): Registry {
+export function buildRegistry(manifestTexts: Readonly<Record<string, string>>): Registry {
   const valid: AppEntry[] = [];
   const failures: AppFailure[] = [];
 
   for (const path of Object.keys(manifestTexts).sort(byCodePoint)) {
-    const result = parseManifest(manifestTexts[path] as string, { recordingPaths: recordingsOf(path, ctx.recordingPaths) });
+    const result = parseManifest(manifestTexts[path] as string);
     if (result.ok) {
       const m = result.manifest;
       valid.push({ id: m.id, title: m.title, description: m.description, manifest: m, routeId: (m.route ?? appIdOf(path)).toLowerCase(), path });
@@ -100,7 +85,7 @@ export function buildRegistry(manifestTexts: Readonly<Record<string, string>>, c
   const firstByRoute = new Map<string, AppEntry>();
   for (const app of apps) {
     const routeId = routeIdOf(app);
-    const reserved = routeId === AUTHOR_ROUTE_ID || routeId === STYLEGUIDE_ROUTE_ID;
+    const reserved = routeId === STYLEGUIDE_ROUTE_ID;
     const first = firstByRoute.get(routeId);
     if (reserved) {
       failures.push({ appId: appIdOf(app.path), path: app.path, errors: [{ path: 'route', message: `The route id "${routeId}" is reserved. Set a "route" in the manifest` }] });

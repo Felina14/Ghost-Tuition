@@ -5,16 +5,19 @@ import { describe, expect, it } from 'vitest';
 import { parseManifest } from '../skeleton/manifest/parse';
 import type { Item, LessonManifest, PassCriteria } from '../skeleton/types/lesson';
 
-// lean-skeleton P65 (Req 1.7, 2.1 to 2.5, 2.8): the dead manifest fields are gone. Both real manifests still parse; a manifest built only from kept fields
+// lean-skeleton P65 (Req 1.7, 2.1 to 2.5, 2.8) and P66 (Req 1.1, hand-tracking part): the dead manifest fields are gone. Both real manifests still parse; a manifest built only from kept fields
 // parses to exactly the value it was built from (an independent reference: the generator writes the expected object, not the parser); and every removed field
 // is now treated exactly like any other unknown field.
 
 const appsDir = join(import.meta.dirname, '../apps');
 const read = (app: string): string => readFileSync(join(appsDir, app, 'lesson.json'), 'utf8');
 
-/** Fields removed by lean-skeleton task 2, at the root and on an item. Each must now be an "Unknown field" error at its own path. */
-const REMOVED_ROOT = ['pad', 'readout', 'stepNoun', 'requiresCitation'] as const;
-const REMOVED_ITEM = ['steps', 'citation'] as const;
+/** Fields removed by lean-skeleton tasks 2 and 3, at the root and on an item. Each must now be an "Unknown field" error at its own path. */
+const REMOVED_ROOT = [
+  'pad', 'readout', 'stepNoun', 'requiresCitation', // task 2
+  'landmarkers', 'normalisation', 'requiredHands', 'penHand', 'zones', 'airOptIn', 'cameraFreePath', // task 3: hand tracking and Author Mode
+] as const;
+const REMOVED_ITEM = ['steps', 'citation', 'recording', 'recordings', 'requiredHands'] as const;
 
 const word = fc.stringMatching(/^[a-z][a-z0-9-]{0,7}$/);
 const text = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s.trim().length > 0 && s === s.trim());
@@ -53,7 +56,6 @@ const keptManifest: fc.Arbitrary<LessonManifest> = fc
       title: b.title,
       description: b.description,
       order: b.order,
-      landmarkers: [],
       inputs: ['touch'],
       ...(b.keys ? { keys: b.keys } : {}),
       ...(b.keyHints ? { keyHints: b.keyHints } : {}),
@@ -63,12 +65,10 @@ const keptManifest: fc.Arbitrary<LessonManifest> = fc
     };
   });
 
-const ctx = { recordingPaths: new Set<string>() };
-
 describe('lean-skeleton P65: the manifest without the dead fields', () => {
   it('parses both real manifests', () => {
     for (const app of ['abacus', 'run']) {
-      const r = parseManifest(read(app), ctx);
+      const r = parseManifest(read(app));
       expect(r.ok, `${app}: ${r.ok ? '' : JSON.stringify(r.errors)}`).toBe(true);
     }
   });
@@ -81,10 +81,28 @@ describe('lean-skeleton P65: the manifest without the dead fields', () => {
     }
   });
 
+  // P66 (hand-tracking part, lean-skeleton Req 1.1): no camera input is declared any more, and `air` is an unknown input.
+  it('P66: neither real manifest declares the air input, and a manifest that does is refused at that input', () => {
+    for (const app of ['abacus', 'run']) {
+      const doc = JSON.parse(read(app)) as Record<string, unknown>;
+      const inputs = Array.isArray(doc['inputs']) ? (doc['inputs'] as unknown[]) : [];
+      expect(inputs, app).not.toContain('air');
+    }
+    fc.assert(
+      fc.property(keptManifest, fc.nat(), (m, at) => {
+        const inputs: string[] = [...(m.inputs ?? [])];
+        inputs.splice(at % (inputs.length + 1), 0, 'air');
+        const r = parseManifest(JSON.stringify({ ...m, inputs }));
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.errors.map((e) => e.path)).toContain(`inputs[${inputs.indexOf('air')}]`);
+      }),
+    );
+  });
+
   it('a manifest built from the kept fields parses to exactly the value it was built from', () => {
     fc.assert(
       fc.property(keptManifest, (m) => {
-        const r = parseManifest(JSON.stringify(m), ctx);
+        const r = parseManifest(JSON.stringify(m));
         expect(r.ok, r.ok ? '' : JSON.stringify(r.errors)).toBe(true);
         if (r.ok) expect(r.manifest).toEqual(m);
       }),
@@ -107,8 +125,8 @@ describe('lean-skeleton P65: the manifest without the dead fields', () => {
           removed[k] = value;
           madeUp['zzMadeUp'] = value;
         }
-        const a = parseManifest(JSON.stringify(removed), ctx);
-        const b = parseManifest(JSON.stringify(madeUp), ctx);
+        const a = parseManifest(JSON.stringify(removed));
+        const b = parseManifest(JSON.stringify(madeUp));
         expect(a.ok).toBe(false);
         expect(b.ok).toBe(false);
         if (a.ok || b.ok) return;

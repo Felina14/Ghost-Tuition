@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // lean-ui task 8 (P10): the App screens are the lean frame. The real shell, the real lesson screen and the real registered Phantom Abacus and Photo Run Apps run
-// here; only the camera device, the landmark models and the clock are fake. It lives in the host `tests/` folder because it mounts the real Apps.
+// here; only the window and the clock are fake. It lives in the host `tests/` folder because it mounts the real Apps.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../apps/abacus/index';
 import '../apps/run/index';
@@ -9,12 +9,11 @@ import type { GateState } from '../skeleton/gate/gate';
 import { discoverRegistry } from '../skeleton/shell/discovery';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { createShell, type LessonMount, type LessonMountContext, type Shell, type ShellHost } from '../skeleton/shell/shell';
-import type { Tracker } from '../skeleton/tracker/tracker';
 import type { LessonManifest } from '../skeleton/types/lesson';
 import { primaryButtons } from '../skeleton/ui/components/button';
 import { tabbables } from './fixtures/accessibleName';
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true })) as never);
@@ -35,10 +34,10 @@ function visibleControls(root: ParentNode): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>('button, input, select, textarea, [role="switch"]')].filter((e) => e.closest('[hidden]') === null && e.closest('dialog:not([open])') === null);
 }
 
-/** The controls that may be outside the tray: the top bar, the tray toggle itself, the one primary action, the air switch, the ask control (in Bones' column, Req 3.12) and whatever an App draws in its own work area. */
+/** The controls that may be outside the tray: the top bar, the tray toggle itself, the one primary action, the ask control (in Bones' column, Req 3.12) and whatever an App draws in its own work area. */
 function outsideTheTray(root: HTMLElement): HTMLElement[] {
   // screens-look: the small replay button on the bubble is allowed beside the bubble too.
-  return visibleControls(root).filter((e) => e.closest('.bones-tray') === null && e.closest('.bones-lean-bar, .bones-lean-tools, .bones-lean-action, .bones-air-switch, .bones-free, .bones-work-view, .bones-replay') === null && !e.classList.contains('bones-replay'));
+  return visibleControls(root).filter((e) => e.closest('.bones-tray') === null && e.closest('.bones-lean-bar, .bones-lean-tools, .bones-lean-action, .bones-free, .bones-work-view, .bones-replay') === null && !e.classList.contains('bones-replay'));
 }
 
 // ---- The real shell on a fake window with history ---------------------------------------------------------------------------------
@@ -66,8 +65,6 @@ function page(initial: string) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
   const host = fakeHost(initial);
-  const log = { trackers: 0, launched: 0, confirmed: 0 };
-  const tracker: Tracker = { launch: () => void log.launched++, confirmCamera: async () => void log.confirmed++, leave: () => undefined, state: () => ({ ...ACTIVE, phase: 'Calibrating' }) };
   const motion = createMotionStore({ reduced: false });
   const frames = { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined };
   const shell: Shell = createShell({
@@ -77,10 +74,9 @@ function page(initial: string) {
     host,
     motion,
     frames,
-    createTracker: () => (log.trackers++, tracker),
-    mountLesson: createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null }),
+    mountLesson: createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 }, relayUrl: null }),
   });
-  return { root, host, log, shell };
+  return { root, host, shell };
 }
 
 describe('every App route is one lean screen (P10)', () => {
@@ -121,31 +117,7 @@ describe('every App route is one lean screen (P10)', () => {
     shell.destroy();
   });
 
-  it('with the air switch off there is no camera element and no camera is started; turning it on puts the picture in the corner window', () => {
-    const { root, log, shell } = page('#/abacus');
-    const camera = root.querySelector('.bones-lean-camera') as HTMLElement;
-    expect(camera.hidden).toBe(true);
-    expect(camera.children).toHaveLength(0);
-    expect(root.querySelector('video')).toBeNull();
-    expect(log.trackers).toBe(0);
-    const sw = root.querySelector('[role="switch"]') as HTMLButtonElement;
-    expect(sw.getAttribute('aria-checked')).toBe('false');
-    sw.click();
-    expect(log.trackers).toBe(1); // the learner's yes starts the camera path, and nothing else does
-    expect(camera.hidden).toBe(false);
-    expect(camera.querySelector('video.bones-preview')).not.toBeNull();
-    expect(camera.querySelector('canvas.bones-learner-canvas')).not.toBeNull();
-    expect(root.querySelector('.bones-lean-work video')).toBeNull();
-    // The corner window has its place and size from the pure layout (screens-look `lookLayout`), not from the page.
-    expect(camera.style.width).toMatch(/^\d+px$/);
-    expect(camera.style.height).toMatch(/^\d+px$/);
-    sw.click();
-    expect(camera.hidden).toBe(true);
-    expect(root.querySelector('video')).toBeNull();
-    shell.destroy();
-  });
-
-  it('the tools toggle is last in tab order before the camera slot, and the work comes before the primary action', () => {
+  it('the tools toggle is the last slot in tab order, and the work comes before the primary action', () => {
     const { root, shell } = page('#/abacus');
     const order = tabbables(root.querySelector('.bones-lean') as HTMLElement);
     const lean = root.querySelector('.bones-lean') as HTMLElement;
@@ -153,7 +125,7 @@ describe('every App route is one lean screen (P10)', () => {
     const idx = (sel: string): number => [...lean.children].indexOf(slot(sel));
     expect(idx('.bones-lean-work')).toBeLessThan(idx('.bones-lean-action'));
     expect(idx('.bones-lean-action')).toBeLessThan(idx('.bones-lean-tools'));
-    expect(idx('.bones-lean-tools')).toBeLessThan(idx('.bones-lean-camera'));
+    expect(root.querySelector('.bones-lean-camera')).toBeNull(); // lean-skeleton 3.2: no camera slot
     const toggle = slot('.bones-tray-toggle');
     expect(order.indexOf(toggle)).toBeGreaterThan(order.indexOf(slot('.bones-primary-action')));
     // The Look bar screen puts the Tools button last in the bottom row, after Check and the ask pill (screens-look Req 2.11, 2.12).
@@ -201,12 +173,12 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     const container = document.createElement('div');
     document.body.append(container);
     const manifest: LessonManifest = {
-      id: 'sample', title: 'Sample', description: 'd', order: 1, landmarkers: inputs?.includes('air') ? ['hands'] : [], supportLevels: ['full'], ...(inputs ? { inputs } : {}),
+      id: 'sample', title: 'Sample', description: 'd', order: 1, supportLevels: ['full'], ...(inputs ? { inputs } : {}),
       ...(inputs?.includes('voice') ? { speechLanguages: ['en-US'] } : {}),
       items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['i1'] }],
     } as LessonManifest;
-    const ctx = { app: { id: 'sample', title: 'Sample', description: 'd', manifest, path: '/apps/sample/lesson.json' }, registration: undefined, camera: false, container, gateState: () => ACTIVE, newSession: () => undefined } as LessonMountContext;
-    const mounted: LessonMount = createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })(ctx);
+    const ctx = { app: { id: 'sample', title: 'Sample', description: 'd', manifest, path: '/apps/sample/lesson.json' }, registration: undefined, container, gateState: () => ACTIVE, newSession: () => undefined } as LessonMountContext;
+    const mounted: LessonMount = createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 }, relayUrl: null })(ctx);
     mounted.start();
     const all = (): HTMLElement[] => [...container.querySelectorAll<HTMLElement>('button, input, select, textarea, [role="switch"]')];
     const inTray = (re: RegExp): HTMLElement[] => all().filter((e) => e.closest('.bones-tray') !== null && re.test(textOf(e)));
@@ -220,8 +192,8 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     for (const [name, re] of Object.entries(NAMES)) expect(outside.filter((e) => re.test(textOf(e))).map((e) => `${name}: ${e.outerHTML.slice(0, 70)}`), name).toEqual([]);
     expect(outside.filter((e) => e.tagName === 'SELECT' || e.tagName === 'INPUT').filter((e) => e.closest('.bones-free') === null)).toEqual([]);
     const tray = root.querySelector('.bones-tray') as HTMLElement;
-    // The abacus declares touch, air and voice, so the controls for those are there, in the tray.
-    expect([...tray.querySelectorAll('button')].some((b) => NAMES.pen.test(textOf(b)))).toBe(true);
+    // The abacus declares touch and voice (lean-skeleton 3.1 removed air), so there is no pen anywhere, and the voice and typed controls are in the tray.
+    expect([...root.querySelectorAll('button')].some((b) => NAMES.pen.test(textOf(b)))).toBe(false);
     // No Done on the Look bar board: Check ends the attempt (screens-look Req 2.17).
     expect([...root.querySelectorAll<HTMLElement>('.bones-lean button')].some((b) => NAMES.done.test(textOf(b)))).toBe(false);
     expect(tray.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
@@ -242,24 +214,6 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     const t = mountSample(undefined);
     for (const re of Object.values(NAMES)) expect(t.all().filter((e) => re.test(textOf(e))).map((e) => e.outerHTML.slice(0, 60))).toEqual([]);
     expect(t.container.querySelector('form[aria-label="Type your answer"]')).toBeNull();
-    t.mounted.unmount();
-  });
-
-  it('air: the pen, Done and the typed answer are in the tray and the P key works with the tray closed; no microphone', () => {
-    const t = mountSample(['air']);
-    expect(t.inTray(NAMES.pen)).toHaveLength(1);
-    expect(t.inTray(NAMES.done)).toHaveLength(1);
-    expect(t.inTray(NAMES.typed).length + t.container.querySelectorAll('.bones-tray form[aria-label="Type your answer"]').length).toBeGreaterThan(0);
-    expect(t.outside(NAMES.pen)).toEqual([]);
-    expect(t.outside(NAMES.done)).toEqual([]);
-    expect(t.container.querySelector('.bones-tray')?.hasAttribute('hidden')).toBe(true); // closed
-    const pen = t.inTray(NAMES.pen)[0] as HTMLElement;
-    expect(pen.getAttribute('aria-pressed')).toBe('false');
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', bubbles: true }));
-    expect(pen.getAttribute('aria-pressed')).toBe('true'); // the shortcut reached the pen with the tray closed
-    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'p', bubbles: true }));
-    expect(pen.getAttribute('aria-pressed')).toBe('false');
-    expect(t.container.querySelector('[aria-label="Say your answer"]')).toBeNull();
     t.mounted.unmount();
   });
 

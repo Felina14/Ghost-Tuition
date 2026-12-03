@@ -24,7 +24,7 @@ function rig(reduced: boolean, random: () => number = Math.random) {
   const motion = createMotionStore({ reduced });
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
-  const view: HomeView = renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { motion, frames, reducedMotion: reduced, random });
+  const view: HomeView = renderHome(document, root, buildHomeModel(discoverRegistry()), { onSelectApp: () => undefined }, { motion, frames, reducedMotion: reduced, random });
   const step = (ms: number, times = 1): void => {
     for (let i = 0; i < times; i += 1) {
       now += ms;

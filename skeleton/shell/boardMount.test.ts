@@ -10,9 +10,9 @@ import type { LessonMount, LessonMountContext } from './shell';
 
 // The counter board on the lesson screen (tasks.md 15.7). Since screens-look the board is drawn in the Look bar view: one canvas, the value above it. A fixture Interpreter with made-up ids; no App, camera, microphone or network.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const items: Item[] = [{ id: 'i0', label: 'first', pass: { consecutiveCorrect: 1 } }];
-const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'fixture', title: 'Fixture', description: 'd', order: 0, landmarkers: [], supportLevels: ['full'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['i0'] }], ...over });
+const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'fixture', title: 'Fixture', description: 'd', order: 0, supportLevels: ['full'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['i0'] }], ...over });
 
 /** Counts typed answers. Commits a one-column board whose lower count and value follow the count, and a live text. */
 function counter(commit: (n: number) => JsonValue = defaultCommit): Interpreter<{ n: number }> {
@@ -51,11 +51,10 @@ function mount(m: LessonManifest, interpreter: Interpreter<{ n: number }> | unde
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
     registration: (interpreter ? { interpreter } : {}) as unknown as AppRegistration,
-    camera: false,
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,

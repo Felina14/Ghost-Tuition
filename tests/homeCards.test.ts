@@ -20,7 +20,7 @@ const rawOf = (id: string): { title: string; description: string; audience?: str
 function page(): HTMLElement {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
-  renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
+  renderHome(document, root, buildHomeModel(discoverRegistry()), { onSelectApp: () => undefined }, { reducedMotion: true });
   return root;
 }
 /** The App doors of the Hub (screens-look: two doors; the card notes and per-card disclaimers moved to the info sheet and the lesson screen). */

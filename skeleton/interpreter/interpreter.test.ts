@@ -2,7 +2,6 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chattyInterpreter, holdInterpreter, type HoldState } from '../../tests/fixtures/holdInterpreter';
 import { setDiagnosticSink } from '../diagnostic';
-import { gateStep, initialGate, type GateInput, type GateState } from '../gate/gate';
 import type { LandmarkFrame, PartStatus, RequiredPartName } from '../types/frame';
 import type { AppEvent, Interpreter, InterpreterInput } from '../types/judging';
 import { createHost, hostStep, type HostInput, type InterpreterHost } from './host';
@@ -246,72 +245,6 @@ describe('P30 registration rules and event validation', () => {
 });
 
 // P8
-describe('P8 loss and low confidence never make an Interpreter emit an App_Event', () => {
-  const start = (): GateState => {
-    let g = initialGate();
-    for (const i of [{ kind: 'launch', needsTracking: true, required: ALL, nonCameraPath: false }, { kind: 'cameraGranted' }, { kind: 'frame', t: 0, parts: parts(true), confidence: 1, normalisable: true }, { kind: 'frame', t: 1000, parts: parts(true), confidence: 1, normalisable: true }] as const) g = gateStep(g, i).state;
-    return g;
-  };
-
-  /** Gate -> host. Frames reach the host only when the gate emits `deliver`; pause and resume are forwarded. */
-  function pipeline(gate: GateState, inputs: readonly GateInput[]): AppEvent[] {
-    let g = gate;
-    let h = createHost('chatty', chattyInterpreter());
-    const events: AppEvent[] = [];
-    for (const input of inputs) {
-      const r = gateStep(g, input);
-      g = r.state;
-      for (const e of r.effects) {
-        let out;
-        if (e.type === 'deliver' && input.kind === 'frame') out = hostStep(h, frameIn(e.t, 0));
-        else if (e.type === 'pause') out = hostStep(h, { kind: 'suspend' });
-        else if (e.type === 'resume') out = hostStep(h, { kind: 'resume' });
-        else continue;
-        h = out.host;
-        events.push(...out.events);
-      }
-    }
-    return events;
-  }
-  const dt = fc.integer({ min: 1, max: 200 });
-
-  it('Active gate: only low-confidence, undetected and non-normalisable frames', () => {
-    fc.assert(
-      fc.property(fc.array(fc.tuple(fc.constantFrom('low', 'undetected', 'nonNormalisable'), dt), { maxLength: 80 }), (stream) => {
-        let t = 2000;
-        const inputs: GateInput[] = stream.map(([k, d]) => {
-          t += d;
-          if (k === 'low') return { kind: 'frame', t, parts: parts(true), confidence: 0.49, normalisable: true };
-          if (k === 'undetected') return { kind: 'frame', t, parts: parts(false), confidence: 0, normalisable: true };
-          return { kind: 'frame', t, parts: parts(true), confidence: 1, normalisable: false };
-        });
-        return pipeline(start(), inputs).length === 0;
-      }),
-    );
-  });
-
-  it('control: good frames do reach the Interpreter', () => {
-    const inputs: GateInput[] = [2000, 2050].map((t) => ({ kind: 'frame', t, parts: parts(true), confidence: 1, normalisable: true }));
-    expect(pipeline(start(), inputs)).toHaveLength(2);
-  });
-
-  it('a Paused host stays silent for any run of frames and keys', () => {
-    fc.assert(
-      fc.property(fc.array(fc.oneof(fc.double({ min: -1, max: 1, noNaN: true }).map((x) => ({ k: 'f' as const, x })), fc.constant({ k: 'key' as const, x: 0 })), { maxLength: 50 }), (stream) => {
-        let h = hostStep(createHost('chatty', chattyInterpreter()), { kind: 'suspend' }).host;
-        let t = 0;
-        for (const s of stream) {
-          t += 10;
-          const r = hostStep(h, s.k === 'f' ? frameIn(t, s.x) : key(t, 'Enter'));
-          if (r.events.length > 0) return false;
-          h = r.host;
-        }
-        return true;
-      }),
-    );
-  });
-});
-
 describe('fixture sanity', () => {
   it('HoldState type is exported for tests', () => {
     const s: HoldState = holdInterpreter(1).initial();

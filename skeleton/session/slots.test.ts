@@ -10,9 +10,9 @@ import type { Transcript } from '../types/transcript';
 import { createSessionController, type SessionController } from './controller';
 
 const items: Item[] = ['a', 'b'].map((id) => ({ id, label: id, pass: { consecutiveCorrect: 1 }, target: { expected: id === 'a' ? 'cat' : 'dog' } }));
-const manifest: LessonManifest = { id: 'words', title: 't', description: 'd', order: 0, landmarkers: [], inputs: ['touch', 'voice'], supportLevels: ['full', 'none'], items, levels: [{ id: 'L', items: ['a', 'b'] }] };
+const manifest: LessonManifest = { id: 'words', title: 't', description: 'd', order: 0, inputs: ['touch', 'voice'], supportLevels: ['full', 'none'], items, levels: [{ id: 'L', items: ['a', 'b'] }] };
 
-const gate = (phase: GateState['phase']): GateState => ({ phase, required: [], nonCameraPath: true, lowSince: null, holdSince: null });
+const gate = (phase: GateState['phase']): GateState => ({ phase });
 const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'wrong', bodyPart: 'word', expected: 'x', actual: 'y', hint: 'try again' } };
 
 interface Spy { calls: unknown[] }
@@ -99,8 +99,8 @@ describe('strokes, Done and Transcripts reach the lesson only through a Checker 
     expect(s.controller.view().lesson).toBe(before);
   });
 
-  it('Done while the gate is Paused or Calibrating is ignored: no Checker call and no change', () => {
-    for (const phase of ['Paused', 'Calibrating'] as const) {
+  it('Done while the gate is Paused is ignored: no Checker call and no change', () => {
+    for (const phase of ['Paused'] as const) {
       const spy: Spy = { calls: [] };
       const s = setup({ stroke: spy, phase });
       const before = s.controller.view().lesson;
@@ -185,7 +185,7 @@ describe('strokes, Done and Transcripts reach the lesson only through a Checker 
 describe('judging is unchanged: the lesson equals the Check_Results of the Checker, replayed', () => {
   const op = fc.oneof(
     fc.constantFrom('cat', 'dog', '', 'cow', 'cat ').map((text) => ({ k: 'say' as const, text })),
-    fc.constantFrom<GateState['phase']>('Active', 'Paused', 'Calibrating', 'Active').map((phase) => ({ k: 'gate' as const, phase })),
+    fc.constantFrom<GateState['phase']>('Active', 'Paused', 'Active').map((phase) => ({ k: 'gate' as const, phase })),
   );
   it('for any mix of answers and gate changes', () => {
     fc.assert(

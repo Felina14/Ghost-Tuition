@@ -90,7 +90,7 @@ function rig(o: { reduced?: boolean; storage?: ReturnType<typeof memory>; random
   const f = frames();
   const { sound, calls } = soundStub();
   const storage = o.storage ?? memory();
-  view = renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { motion, frames: f.host, sound, storage, random: o.random ?? (() => 0.6) });
+  view = renderHome(document, root, buildHomeModel(discoverRegistry()), { onSelectApp: () => undefined }, { motion, frames: f.host, sound, storage, random: o.random ?? (() => 0.6) });
   return { root, motion, f, calls, storage, hub: () => root.querySelector('.bones-hub') as HTMLElement, door: (id) => root.querySelector(`a.bones-door[data-app="${id}"]`) as HTMLAnchorElement };
 }
 
@@ -168,7 +168,7 @@ describe('the arrival (P25; Req 6.2 to 6.6)', () => {
     motion.setUser(false);
     const root = document.getElementById('app') as HTMLElement;
     const storage = memory();
-    view = renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { motion, frames: frames().host, sound: soundStub().sound, storage });
+    view = renderHome(document, root, buildHomeModel(discoverRegistry()), { onSelectApp: () => undefined }, { motion, frames: frames().host, sound: soundStub().sound, storage });
     expect(root.querySelector('.bones-hub')?.getAttribute('data-arrival')).toBeNull();
     expect([...root.querySelectorAll<HTMLElement>('.bones-door-lantern')].every((l) => l.dataset['lit'] === 'true')).toBe(true);
   });
@@ -282,7 +282,7 @@ describe('motion off across the Home (P31, P32; Req 9)', () => {
       const motion = createMotionStore({ reduced: how.startsWith('the device') });
       if (how.startsWith('the Motion')) motion.setUser(false);
       const f = frames();
-      view = renderHome(document, root, buildHomeModel(discoverRegistry(), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { motion, frames: f.host, sound: soundStub().sound, storage: memory(), random: () => 0.1 });
+      view = renderHome(document, root, buildHomeModel(discoverRegistry()), { onSelectApp: () => undefined }, { motion, frames: f.host, sound: soundStub().sound, storage: memory(), random: () => 0.1 });
       expect(root.dataset['motion']).toBe('off');
       expect(root.querySelector('.bones-hub')?.getAttribute('data-arrival')).toBeNull();
       expect(f.pending()).toBe(false);

@@ -9,7 +9,7 @@ import { demonstrationFor, derivedSteps, placeholderText, validateDemoSteps, typ
 // first-run-fixes tasks 1.5 and 5.2: P-F12 (the demonstration model) and the P-F15 sample (the instruction order; the full P-F15 is in instruction.test.ts).
 
 const manifest = (noDemoText?: string): LessonManifest => ({
-  id: 'fixture', title: 'Fixture', description: 'd', order: 0, landmarkers: ['hands'], normalisation: 'hand', supportLevels: ['s'], items: [], levels: [],
+  id: 'fixture', title: 'Fixture', description: 'd', order: 0, supportLevels: ['s'], items: [], levels: [],
   ...(noDemoText !== undefined ? { noDemoText } : {}),
 } as LessonManifest);
 

@@ -101,17 +101,16 @@ describe('styleguide page (visual-design 6.2)', () => {
     expect(s('speech-bubble').querySelector('.bones-bubble-text')?.textContent).not.toBe('');
     expect([...s('bones').querySelectorAll('svg[data-character="bones"]')].map((e) => e.getAttribute('data-expression'))).toEqual(['happy', 'thinking', 'cheering']);
     expect([...s('ghost').querySelectorAll('svg[data-character="ghost"]')].map((e) => e.getAttribute('data-expression'))).toEqual(['happy', 'thinking', 'cheering']);
-    expect([...s('calibration-checklist').querySelectorAll('li')].map((li) => li.getAttribute('data-status'))).toEqual(['done', 'attention', 'waiting']);
     expect(s('paused-card').querySelector('.bones-overlay-card h2')?.textContent).toBe('Paused');
-    expect(s('pause-banner').querySelector('[role="status"].bones-pause-banner')?.textContent).toContain("I can't see you");
     expect(s('cards').querySelector('.bones-card:not(.bones-card--author)')).not.toBeNull();
-    expect(s('cards').querySelector('.bones-card--author')).not.toBeNull();
+    expect(s('cards').querySelector('.bones-card--author')).toBeNull(); // lean-skeleton 3.3: no Author Mode
   });
 
-  it('shows the lean-ui samples: the Hub scene and doors, the lean screen, the corner camera and the ghosts (lean-ui Req 8)', () => {
+  it('shows the lean-ui samples: the Hub scene and doors, the lean screen and the ghosts (lean-ui Req 8); no corner camera (lean-skeleton 3.2)', () => {
     const root = render();
     const s = (id: string): HTMLElement => root.querySelector(`section[aria-labelledby="bones-sg-${id}"]`) as HTMLElement;
-    for (const t of ['Hub scene and doors', 'Lean screen', 'Corner camera', 'Ghosts']) expect([...STYLEGUIDE_SECTIONS]).toContain(t);
+    for (const t of ['Hub scene and doors', 'Lean screen', 'Ghosts']) expect([...STYLEGUIDE_SECTIONS]).toContain(t);
+    for (const t of ['Corner camera', 'Calibration checklist', 'Pause banner']) expect([...STYLEGUIDE_SECTIONS] as string[]).not.toContain(t);
     const hub = s('hub-scene-and-doors');
     expect(hub.querySelector('svg.bones-scene[aria-hidden="true"]')).not.toBeNull();
     // screens-look: two doors with the live pictures, no "Make your own lesson" and no disclaimer on the Hub (it is in the Hub's info sheet).
@@ -135,9 +134,7 @@ describe('styleguide page (visual-design 6.2)', () => {
     expect(frames.map((f) => f.querySelector('.bones-tray')?.hasAttribute('hidden'))).toEqual([true, false]); // closed, then open
     expect(frames.map((f) => f.querySelector('.bones-tray-toggle')?.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
     for (const f of frames) expect(f.querySelectorAll('.bones-lean-action .bones-btn--primary')).toHaveLength(1);
-    const corner = s('corner-camera');
-    expect(corner.querySelector('.bones-lean-camera [role="img"]')?.getAttribute('aria-label')).toContain('Placeholder');
-    expect(corner.querySelector('video')).toBeNull();
+    expect(root.querySelector('.bones-lean-camera')).toBeNull();
     const ghosts = s('ghosts');
     expect(ghosts.querySelectorAll('.bones-sg-ghost-box')).toHaveLength(2);
     for (const box of ghosts.querySelectorAll('.bones-sg-ghost-box')) {
@@ -182,16 +179,6 @@ describe('styleguide page (visual-design 6.2)', () => {
   });
 
   // first-run-fixes task 4.6: the banner sample is shown open, is a status and not a dialog, and has nothing to tab to.
-  it('the pause banner sample is open, a polite status, not a dialog, and adds no tab stop', () => {
-    const root = render();
-    const section = root.querySelector('section[aria-labelledby="bones-sg-pause-banner"]') as HTMLElement;
-    const banner = section.querySelector('.bones-pause-banner') as HTMLElement;
-    expect(banner.dataset['open']).toBe('true');
-    expect(banner.getAttribute('aria-live')).toBe('polite');
-    expect(section.querySelector('[role="dialog"], [aria-modal="true"], button, [tabindex]')).toBeNull();
-    expect(banner.outerHTML).not.toMatch(/danger/);
-  });
-
   it('the paused card is an inline sample: not a dialog, not modal, and it does not trap focus', () => {
     const root = render();
     const card = root.querySelector('section[aria-labelledby="bones-sg-paused-card"] .bones-overlay-card') as HTMLElement;

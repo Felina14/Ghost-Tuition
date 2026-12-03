@@ -6,37 +6,35 @@ import { bundledManifests, discoverRegistry } from '../shell/discovery';
 import { knownRouteIds } from '../shell/registry';
 import { parseManifest } from './parse';
 import { printManifest } from './print';
-
-const ctx = { recordingPaths: new Set(['recordings/a.json']) };
 type Doc = Record<string, unknown>;
 const base = (): Doc => ({
-  id: 'demo', title: 'Demo', description: 'A demo', order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['full', 'none'],
-  items: [{ id: 'a', label: 'a', recording: 'recordings/a.json', pass: { consecutiveCorrect: 2 } }],
+  id: 'demo', title: 'Demo', description: 'A demo', order: 1, supportLevels: ['full', 'none'],
+  items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 2 } }],
   levels: [{ id: 'L1', items: ['a'] }],
 });
-const parse = (doc: unknown) => parseManifest(JSON.stringify(doc), ctx);
+const parse = (doc: unknown) => parseManifest(JSON.stringify(doc));
 const errorsOf = (doc: unknown): { path: string; message: string }[] => {
   const r = parse(doc);
   if (r.ok) throw new Error('expected errors');
   return [...r.errors];
 };
 
-const routeArb = fc.stringMatching(/^[a-z][a-z0-9-]{0,23}$/).filter((r) => r !== 'author' && r !== 'styleguide');
+const routeArb = fc.stringMatching(/^[a-z][a-z0-9-]{0,23}$/).filter((r) => r !== 'styleguide');
 const infoArb = fc.string({ minLength: 1, maxLength: MAX_INFO_CHARS }).filter((s) => s.trim().length > 0 && s.trim().length <= MAX_INFO_CHARS);
 
 const manifestArb: fc.Arbitrary<LessonManifest> = fc
-  .record({ route: fc.option(routeArb, { nil: undefined }), infoSheet: fc.option(infoArb, { nil: undefined }), cameraFreePath: fc.option(fc.boolean(), { nil: undefined }) })
+  .record({ route: fc.option(routeArb, { nil: undefined }), infoSheet: fc.option(infoArb, { nil: undefined }) })
   .map((r) => {
-    const m = parseManifest(JSON.stringify(base()), ctx);
+    const m = parseManifest(JSON.stringify(base()));
     if (!m.ok) throw new Error(JSON.stringify(m.errors));
-    return { ...m.manifest, ...(r.route !== undefined ? { route: r.route } : {}), ...(r.infoSheet !== undefined ? { infoSheet: r.infoSheet } : {}), ...(r.cameraFreePath !== undefined ? { cameraFreePath: r.cameraFreePath } : {}) };
+    return { ...m.manifest, ...(r.route !== undefined ? { route: r.route } : {}), ...(r.infoSheet !== undefined ? { infoSheet: r.infoSheet } : {}) };
   });
 
-describe('P33: manifest fields route, infoSheet, cameraFreePath', () => {
+describe('P33: manifest fields route and infoSheet', () => {
   it('parse(print(m)) equals m, with and without the fields', () => {
     fc.assert(
       fc.property(manifestArb, (m) => {
-        const r = parseManifest(printManifest(m), ctx);
+        const r = parseManifest(printManifest(m));
         expect(r.ok).toBe(true);
         if (r.ok) expect(r.manifest).toEqual(m);
       }),
@@ -48,7 +46,7 @@ describe('P33: manifest fields route, infoSheet, cameraFreePath', () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 40 }), (route) => {
         const r = parse({ ...base(), route });
-        const valid = ROUTE_ID_PATTERN.test(route) && route !== 'author' && route !== 'styleguide';
+        const valid = ROUTE_ID_PATTERN.test(route) && route !== 'styleguide'; // lean-skeleton 3.3: `author` is no longer reserved
         expect(r.ok).toBe(valid);
         if (!r.ok) expect(r.errors.some((e) => e.path === 'route')).toBe(true);
       }),
@@ -56,8 +54,9 @@ describe('P33: manifest fields route, infoSheet, cameraFreePath', () => {
     );
   });
 
-  it('rejects the reserved ids and a non-string route', () => {
-    for (const route of ['author', 'styleguide']) expect(errorsOf({ ...base(), route }).map((e) => e.path)).toContain('route');
+  it('rejects the reserved id and a non-string route, and accepts author now that Author Mode is gone', () => {
+    expect(parse({ ...base(), route: 'author' }).ok).toBe(true);
+    for (const route of ['styleguide']) expect(errorsOf({ ...base(), route }).map((e) => e.path)).toContain('route');
     for (const route of [1, true, null, ['x']]) expect(errorsOf({ ...base(), route }).map((e) => e.path)).toContain('route');
   });
 
@@ -74,10 +73,8 @@ describe('P33: manifest fields route, infoSheet, cameraFreePath', () => {
     expect(errorsOf({ ...base(), infoSheet: 5 }).map((e) => e.path)).toContain('infoSheet');
   });
 
-  it('accepts exactly a boolean cameraFreePath', () => {
-    expect(parse({ ...base(), cameraFreePath: true }).ok).toBe(true);
-    expect(parse({ ...base(), cameraFreePath: false }).ok).toBe(true);
-    for (const v of ['yes', 1, null]) expect(errorsOf({ ...base(), cameraFreePath: v }).map((e) => e.path)).toContain('cameraFreePath');
+  it('rejects cameraFreePath in any form (lean-skeleton 3.2 removed it)', () => {
+    for (const v of [true, false, 'yes']) expect(errorsOf({ ...base(), cameraFreePath: v }).map((e) => e.path)).toContain('cameraFreePath');
   });
 
   it('accepts exactly a boolean hidden, and print then parse keeps it', () => {
@@ -86,7 +83,7 @@ describe('P33: manifest fields route, infoSheet, cameraFreePath', () => {
     fc.assert(fc.property(fc.boolean(), (hidden) => {
       const r = parse({ ...base(), hidden });
       if (!r.ok) return false;
-      const again = parseManifest(printManifest(r.manifest), ctx);
+      const again = parseManifest(printManifest(r.manifest));
       return again.ok && again.manifest.hidden === hidden;
     }), { numRuns: 100 });
   });

@@ -53,7 +53,7 @@ function hub(size = LAPTOP, o: { frames?: FrameHost; onSelectApp?: (id: string) 
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
   const reg = discoverRegistry();
-  const view = renderHome(document, root, buildHomeModel(reg, () => false, HOME_SUBLINE), { onSelectApp: (id) => o.onSelectApp?.(id), onAuthorMode: () => undefined }, {
+  const view = renderHome(document, root, buildHomeModel(reg, HOME_SUBLINE), { onSelectApp: (id) => o.onSelectApp?.(id) }, {
     motion: createMotionStore({ reduced: false }), frames: o.frames ?? { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined },
   });
   views.push(view);

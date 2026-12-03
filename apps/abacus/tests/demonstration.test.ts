@@ -10,7 +10,7 @@ import type { DemoVisual, Item, LessonManifest } from '../../../skeleton/index';
 
 const raw = JSON.parse(readFileSync(new URL('../lesson.json', import.meta.url), 'utf8')) as { items: Array<Record<string, unknown> & { id: string; target: { answer: number } }> };
 const manifest = raw as unknown as LessonManifest;
-const items = raw.items.map((i) => ({ ...i, recordings: [] }) as unknown as Item & { target: { answer: number } });
+const items = raw.items.map((i) => ({ ...i }) as unknown as Item & { target: { answer: number } });
 
 /** The number a board stands for, from the counters alone: each column is 5 for the upper counter plus the lower counters, column 0 being the ones. */
 function boardValue(visual: DemoVisual | undefined): number {

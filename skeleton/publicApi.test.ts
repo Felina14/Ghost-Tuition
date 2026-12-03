@@ -46,8 +46,8 @@ describe('public API surface (8.4)', () => {
     expect(Object.keys(api).sort()).toEqual(
       [
         'registerApp', 'registerChecker', 'registerInterpreter', 'comparePose', 'compareSequence', 'createPlayer',
-        'parseManifest', 'printManifest', 'closestTake', 'symmetricDistance', 'takeDistances', 'parseRecording', 'framesOfRecording', 'diagnostic',
-        'POSE_LEFT_ELBOW', 'POSE_RIGHT_ELBOW', 'POSE_LEFT_WRIST', 'POSE_RIGHT_WRIST', 'POSE_CONTACT_DISTANCE', 'MIN_FEATURE_VISIBLE_FRAMES', 'HAND_OVERLAP_SETTLE_MS', 'MAX_TAKES_PER_ITEM', 'SIGNER_LABEL_MAX_CHARS',
+        'parseManifest', 'printManifest', 'diagnostic',
+        'POSE_LEFT_ELBOW', 'POSE_RIGHT_ELBOW', 'POSE_LEFT_WRIST', 'POSE_RIGHT_WRIST', 'POSE_CONTACT_DISTANCE', 'MIN_FEATURE_VISIBLE_FRAMES',
         'judgeFeatures', 'contactFromPose', 'gradeability', 'featureKind', 'isFeatureVisible', 'visibleFrames',
         'normaliseStrokes', 'normaliseTranscript', 'demonstrationFor',
         'tallyOf', 'attemptsToCsv', 'parseAttemptsCsv', 'attemptsToJson', 'parseAttemptsJson',
@@ -56,7 +56,6 @@ describe('public API surface (8.4)', () => {
         'UNCERTAIN_MARGIN', 'DTW_MATCH_THRESHOLD', 'DTW_BAND_FRACTION', 'DTW_MIN_TIME_SCALE', 'DTW_MAX_TIME_SCALE', 'MIN_SEQUENCE_FRAMES',
         'RECORDING_FRAME_RATE_HZ', 'DEFAULT_ATTEMPT_WINDOW_MS', 'WEAK_ITEM_THRESHOLD', 'LOWER_SUPPORT_TRIGGER', 'RAISE_SUPPORT_TRIGGER',
         'PLAYBACK_SPEED_MIN', 'PLAYBACK_SPEED_MAX', 'MIN_STROKE_EXTENT', 'MAX_TRANSCRIPT_CHARS', 'MAX_RECAP_CHARS', 'MAX_PUSH_TO_TALK_MS',
-        'toDisplayX', 'sideOfRawX', 'sideOfDisplayX', 'zoneIndexAtRawX', 'displayBand', 'frameRect', 'rawXToBoxX', 'zoneAt', 'SIDE_BORDER_TOLERANCE', 'displayIsMirrored', // the one coordinate convention (camera-mirror-fix)
         'createInteractiveSegmenter', 'fitSize', 'setDiagnosticSink', // the segmenter loader and a photo sizing helper (lean-skeleton)
         'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (photo-run)
         'createPlayfield', // a generic playing surface (photo-run)

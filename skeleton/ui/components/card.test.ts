@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { accessibleName } from '../../../tests/fixtures/accessibleName';
 import { DEFAULT_ICON, iconSvg } from '../icons';
-import { AUTHOR_CARD_TITLE, appCard, authorCard } from './card';
+import { appCard } from './card';
 
 const opts = { title: 'Sample lesson', description: 'A short one-line description.', audience: 'For anyone who wants to try', onStart: () => undefined };
 
@@ -38,17 +38,5 @@ describe('app card', () => {
     const c = appCard(document, { ...opts, title: '<img src=x onerror=alert(1)>' });
     expect(c.querySelector('img')).toBeNull();
     expect(c.querySelector('.bones-card-title')?.textContent).toBe('<img src=x onerror=alert(1)>');
-  });
-});
-
-describe('author card', () => {
-  it('has the dashed-border class, a plus icon and one focusable button', () => {
-    const onOpen = vi.fn();
-    const c = authorCard(document, { onOpen });
-    expect(c.classList.contains('bones-card--author')).toBe(true);
-    expect(c.querySelector('svg')?.innerHTML).toBe(iconSvg(document, 'plus').innerHTML);
-    expect(accessibleName(c)).toContain(AUTHOR_CARD_TITLE);
-    c.click();
-    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });

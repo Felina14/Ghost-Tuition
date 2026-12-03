@@ -11,13 +11,13 @@ import type { LessonMount, LessonMountContext } from './shell';
 
 // App_Event results in the lesson screen, and the recap of a lesson made of Items judged from events (app-braille task 10.3). A made-up App.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const items: Item[] = ['x', 'y'].map((id) => ({
   id,
   label: id,
   pass: { consecutiveCorrect: 2 },
 }));
-const manifest: LessonManifest = { id: 'steps-app', title: 'Steps app', description: 'd', order: 0, landmarkers: [], inputs: ['voice'], speechLanguages: ['en-US'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['x', 'y'] }] };
+const manifest: LessonManifest = { id: 'steps-app', title: 'Steps app', description: 'd', order: 0, inputs: ['voice'], speechLanguages: ['en-US'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['x', 'y'] }] };
 
 const interpreter: Interpreter<null> = {
   eventTypes: ['verdict'],
@@ -83,11 +83,10 @@ function mount(recap: RecapGenerator) {
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
-  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: 'wss://relay.test/voice' });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: 'wss://relay.test/voice' });
   const ctx: LessonMountContext = {
     app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/steps-app/lesson.json' },
     registration: { interpreter, onAppEvent, recap } as unknown as AppRegistration,
-    camera: false,
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,

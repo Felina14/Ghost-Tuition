@@ -8,10 +8,10 @@ import type { SessionController, SessionView } from './controller';
 import { lessonControlsModel, renderLessonControls } from './controls';
 
 // hand-overlap-tracking, task 6.4: the demonstration is part of the lesson controls whenever the item has a recording.
-const withRecording: Item = { id: 'a', label: 'a', recording: 'r/a.json', pass: { consecutiveCorrect: 2 } };
+const withRecording: Item = { id: 'a', label: 'a', pass: { consecutiveCorrect: 2 } };
 const noRecording: Item = { id: 'b', label: 'b', pass: { consecutiveCorrect: 2 } };
 const manifest: LessonManifest = {
-  id: 'demo', title: 't', description: 'd', order: 1, landmarkers: [], supportLevels: ['full', 'none'],
+  id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['full', 'none'],
   items: [withRecording, noRecording], levels: [{ id: 'L1', items: ['a', 'b'] }],
 };
 const view = (currentItem: Item | null, over: Partial<SessionView> = {}): SessionView => ({
@@ -19,10 +19,10 @@ const view = (currentItem: Item | null, over: Partial<SessionView> = {}): Sessio
 });
 
 describe('lessonControlsModel demo', () => {
-  it('is available for an item with a recording, with the speed choices down to PLAYBACK_SPEED_MIN, also while paused', () => {
+  it('is not available even for an item that once had a recording (lean-skeleton 3.3), and keeps the speed choices down to PLAYBACK_SPEED_MIN', () => {
     for (const paused of [false, true]) {
       const m = lessonControlsModel(view(withRecording, { paused, started: false }), true);
-      expect(m.demo.available).toBe(true);
+      expect(m.demo.available).toBe(false);
       expect(m.demo.speeds.map((s) => s.value)).toContain(PLAYBACK_SPEED_MIN);
       expect(m.demo.speeds.every((s) => s.label.length > 0)).toBe(true);
     }
@@ -43,8 +43,8 @@ describe('renderLessonControls and the demonstration', () => {
     return root;
   };
 
-  it('says so when the item has a recording that could not be loaded (no Player)', () => {
-    expect(mount(view(withRecording)).textContent).toContain('The demonstration could not be loaded for this item.');
+  it('never says a recording could not be loaded, since there are no recordings (lean-skeleton 3.3)', () => {
+    expect(mount(view(withRecording)).textContent).not.toContain('The demonstration could not be loaded for this item.');
   });
 
   it('says nothing about the demonstration for an item that has none', () => {

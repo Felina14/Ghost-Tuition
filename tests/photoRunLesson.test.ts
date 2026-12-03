@@ -25,11 +25,11 @@ import type { LessonManifest } from '../skeleton/types/lesson';
  * suite runs in parallel. 60 s keeps that from timing out without hiding a run that never ends (the loops are bounded).
  */
 const LONG_TEST_MS = 60000;
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const manifestText = readFileSync(join(process.cwd(), 'apps/run/lesson.json'), 'utf8');
 
 function parsed(): LessonManifest {
-  const r = parseManifest(manifestText, { recordingPaths: new Set() });
+  const r = parseManifest(manifestText);
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
   return r.manifest;
 }
@@ -76,13 +76,11 @@ function mountLesson() {
     onAppEvent: (e, item) => onAppEvent(e, item),
     noticeFor: (e, item) => noticeFor(e, item),
     stageArt: { mountWork: (host) => mountWork(host, { setup: { cut: async () => ({ sticker: bmp(), mask: null, record: { usedFallback: false, reason: null, maskCoverage: 0.2 } }), loadScene: async () => bmp() }, reducedMotion: () => false, raf: (cb) => (frames.push(cb), frames.length), caf: () => void (frames.length = 0) }) },
-    nonCameraPath: true,
   };
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => frameNow }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => frameNow }, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: 'run', title: manifest.title, description: manifest.description, manifest, path: '/apps/run/lesson.json' },
     registration,
-    camera: false,
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,

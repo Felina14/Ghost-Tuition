@@ -8,19 +8,15 @@ const LEAN_PANEL_PAD_PX = 24;
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar, readColors } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
-import { demoCanvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
-import { gradeability } from '../checker/features';
-import { framesOfRecording } from '../recorder/frames';
-import { AMBIENT_STAGE_GHOSTS, LEAN_PHONE_TEACHER_PX, MIRRORED_PREVIEW, PEN_KEY, STREAM_ASPECT_FALLBACK, STREAM_ASPECT_MAX, STREAM_ASPECT_MIN, TALK_KEY } from '../constants';
-import { frameRect, type FrameRect } from '../tracker/convention';
-import { DEFAULT_COACH, DEFAULT_PEN_HAND } from '../manifest/validate';
+import { demoCanvasLabel, heardText, liveRegionLabel, micExplanation } from '../coach/text';
+import { AMBIENT_STAGE_GHOSTS, LEAN_PHONE_TEACHER_PX, TALK_KEY } from '../constants';
+import { DEFAULT_COACH } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
 import { demonstrationFor } from '../demo/model';
 import { instructionText, itemContext } from '../demo/instruction';
 import { createDemoPlayer, type DemoPlayer } from '../demo/player';
 import { renderFreeInput, type FreeInputControl } from '../freePractice/control';
 import { createDemoView } from '../demo/view';
-import { createPlayer, type Player } from '../player/player';
 import { bindChecker, bindInterpreter, createSessionController, type SessionController } from '../session/controller';
 import { renderLessonControls, type LessonControls } from '../session/controls';
 import { pauseStatus } from '../gate/gate';
@@ -28,16 +24,12 @@ import { createAudioOutput, type AudioContextLike } from '../voice/audio';
 import { createRecapFlow } from '../recap/flow';
 import { renderRecapPanel } from '../recap/panel';
 import { createRecapRelay } from '../recap/relayAdapter';
-import { lostPartsText, lostRequiredParts, NO_OVERLAP, OVERLAP_NOTICE_TEXT, overlapNoticeStep, type OverlapNoticeState } from '../gate/handNotices';
 import { renderIllustration, type IllustrationView } from '../illustration/illustration';
 import { filterKey, focusKind, NO_KEYS_HELD, releaseAllKeys, type KeyFilterResult, type KeyHold } from '../session/keys';
-import { createAirPenController, type AirPenController } from '../strokes/airPenController';
 import { createAttemptStore } from '../strokes/attemptStore';
-import { renderPenControl, type PenControl } from '../strokes/penControl';
 import { renderStrokeControls, showsEditing, type StrokeControls } from '../strokes/strokeControls';
 import { mountTouchCanvas, type MountedTouchCanvas } from '../strokes/touchCanvas';
 import { renderTypedAnswer, showsTypedAnswer, typedLanguage, type TypedAnswer } from '../strokes/typedAnswer';
-import { normalise } from '../tracker/normalise';
 import { createAnswerPushToTalk, type AnswerPushToTalk } from '../transcript/pushToTalkClient';
 import { renderTalkControl as renderAnswerTalkControl, type TalkControl as AnswerTalkControl } from '../transcript/talkControl';
 import { createCaptionPanel } from '../voice/captionPanel';
@@ -46,14 +38,11 @@ import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '..
 import type { Clock } from '../clock';
 import type { CheckResult } from '../types/judging';
 import type { WorkView } from '../stage/art';
-import type { LandmarkFrame } from '../types/frame';
 import type { AvatarLike } from '../session/controller';
-import type { Item, Recording, StepContext } from '../types/lesson';
+import type { Item, StepContext } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
-import { bundledRecordings } from './discovery';
-import { demonstrationPaths, loadTakes } from './takes';
-import { demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
-import { noteList, takePicker } from './notesView';
+import { demoSpeedFor, itemNoticeRows, lessonNoteRows, unavailableRows } from './notes';
+import { noteList } from './notesView';
 import type { LessonChrome, LessonMount, LessonMountContext } from './shell';
 import type { GateState } from '../gate/gate';
 import type { SessionView } from '../session/controller';
@@ -61,17 +50,10 @@ import { mistakeColumnFor } from '../board/render';
 import { renderSourcesLine } from './sources';
 import { coachCharacter, demoPanelTitle } from '../ui/characters/coach';
 import { speechBubble } from '../ui/components/bubble';
-import { pauseBanner } from '../ui/components/banner';
 import { dockPriority } from '../ui/components/dock';
 import { statusCard } from '../ui/components/statusCard';
-import { isDrawablePart } from '../avatar/regions';
 import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
-import { cameraPlaceholder, cameraPreview, type CameraPreview } from '../ui/components/preview';
-import { airSwitch } from '../ui/components/airSwitch';
-import type { ZoneGuideView } from '../zones/render';
-import type { AirStatus } from './shell';
-import { renderZoneGuide } from '../zones/render';
 import { leanFrame, type LeanFrame } from '../ui/components/leanFrame';
 import { motionBarControl } from '../ui/components/motionToggle';
 import { topBar } from '../ui/components/topbar';
@@ -108,8 +90,6 @@ export interface LessonScreenEnv {
   readonly win: Window & typeof globalThis;
   readonly doc: Document;
   readonly clock: Clock;
-  /** Recording texts by full path. Defaults to the ones bundled at build time. */
-  readonly recordings?: Readonly<Record<string, string>>;
   /** The Relay's WebSocket URL (from the Vite env), or null for text-only captions. */
   readonly relayUrl?: string | null;
   /** Makes the board sounds of a Look bar screen. Default: Web Audio. Tests pass a fake. */
@@ -186,52 +166,27 @@ let lessonCounter = 0;
 /**
  * The real lesson screen: canvas with the Avatar, caption panel, lesson controls, the demonstration Player, the
  * session controller, the Voice_Coach and the recap, plus the input slots the App declares in `inputs`: the Touch_Canvas,
- * the air pen, the writing controls, the typed answer and the answer microphone. Strokes, Done and Transcripts go to the
+ * the writing controls, the typed answer and the answer microphone. Strokes, Done and Transcripts go to the
  * session controller, which hands them to the slot router, so they reach an App's Checker or Interpreter and nothing
  * else (Req 9.1). Browser-bound; it is exercised in Node with a fake window in `lessonInputs.test.ts`.
  */
-/** The name of the switch that turns the optional camera path on and off. */
-const AIR_SWITCH_LABEL = 'Air mode (beta)';
-/** One sentence on why the camera is needed, on screen before any permission request. */
-const AIR_SWITCH_REASON = 'Air mode uses your camera, only inside your browser, so I can follow your hand, and it stays off until you turn it on.';
 
 export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContext) => LessonMount {
-  const recordings = env.recordings ?? bundledRecordings;
   const { doc, win, clock } = env;
 
   return (ctx) => {
     const m = ctx.app.manifest;
     const reg = ctx.registration;
-    // The takes of each item, parsed once (a bad file is reported once, naming its path).
-    interface Loaded {
-      readonly takes: readonly Recording[];
-      readonly paths: readonly string[];
-      /** The position of each loaded take in the manifest's list, for take numbers. */
-      readonly index: readonly number[];
-    }
-    const takeCache = new Map<string, Loaded>();
-    const loadedTakes = (item: Item): Loaded => {
-      const cached = takeCache.get(item.id);
-      if (cached) return cached;
-      const { takes, index } = loadTakes(ctx.app.id, ctx.app.path, item, recordings);
-      const all = demonstrationPaths(item);
-      const loaded = { takes, paths: index.map((i) => all[i] as string), index };
-      takeCache.set(item.id, loaded);
-      return loaded;
-    };
-    const takesOf = (item: Item): readonly Recording[] => loadedTakes(item).takes;
     // The coach comes from the manifest (default `bones`). Its display name replaces "Bones" wherever the coach speaks.
     const coachId = m.coach ?? DEFAULT_COACH;
     const coachName = getCoachSkin(coachId).displayName;
-    // The input slots this App declares (Req 1.6). Only these are started; an App without `inputs` is a camera App as before.
+    // The input slots this App declares (Req 1.6). Only these are started.
     const inputs = m.inputs ?? [];
     // An App that mounts its own work area (`stageArt.mountWork`) takes the touch input itself, so the Skeleton's touch canvas and stroke controls are not made.
     const ownsWork = reg?.stageArt?.mountWork !== undefined;
     const usesTouch = inputs.includes('touch') && !ownsWork;
-    const usesAir = inputs.includes('air');
     const usesVoice = inputs.includes('voice');
     const store = createAttemptStore();
-    let airPen: AirPenController | null = null;
     // The Look bar screen (screens-look): when the App's Interpreter commits a counter board and the App does not draw its own work, the board is the screen.
     // One board, Bones and one bubble beside it, Check and the ask pill below, and every other control in the Tools tray or the info sheet.
     const startCommitted = reg?.interpreter ? initialCommitted(reg.interpreter) : null;
@@ -290,10 +245,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     wrap.className = 'bones-lesson';
     const reduced = watchReducedMotion(win, () => undefined);
     reducedNow = () => reduced.current();
-    const hasCamera = ctx.camera && m.landmarkers.length > 0;
-    // Air mode: the camera is an optional extra. The page opens with touch and keys, the board first, and the camera block (picture, zones, calibration list,
-    // tracking messages) exists only while the learner has the switch on (camera-mirror-fix 2.15, 2.16).
-    const airOpt = m.airOptIn === true && ctx.air !== undefined && m.landmarkers.length > 0;
 
     // Demo_Panel: the coach replays the recording, with the demonstration and lesson controls under it.
     const character = coachCharacter(doc, coachId, { size: 64, reducedMotion: reduced.current() });
@@ -309,7 +260,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     itemLine.className = 'bones-item-line';
     const controlsHost = doc.createElement('div');
     controlsHost.className = 'bones-demo-controls';
-    // What the manifest says about the lesson and the current item: lesson notes, the item's notices, its citation, and levels that are not available yet.
+    // What the manifest says about the lesson and the current item: lesson notes, the item's notices, and levels that are not available yet.
     // Each row is an icon and its text (K7, K8).
     const notesHost = doc.createElement('div');
     notesHost.className = 'bones-lesson-notes';
@@ -330,67 +281,20 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The Item picture (manifest `illustration`), between the item line and the notes. It only shows what the Item and the last result say.
     const illustration: IllustrationView | null = m.items.some((it) => it.illustration !== undefined) ? renderIllustration(doc, demo.body) : null;
 
-    // You_Panel: the dimmed, mirrored camera image behind the learner skeleton, then the learner's own inputs.
+    // You_Panel: the learner's own inputs.
     const you = panel(doc, { title: 'You', titleId: `${uid}-you`, tone: 'learner' });
     you.element.classList.add('bones-you-panel');
-    const youStack = doc.createElement('div');
-    youStack.className = 'bones-you-stack';
-    let preview: CameraPreview | null = hasCamera ? cameraPreview(doc) : null;
+    // The avatar's second canvas. Nothing is drawn on it any more (there is no camera), and it is not on the page.
     const learnerCanvas = doc.createElement('canvas');
-    learnerCanvas.width = 480;
-    learnerCanvas.height = 420;
-    learnerCanvas.className = 'bones-canvas bones-learner-canvas';
-    learnerCanvas.setAttribute('role', 'img');
-    learnerCanvas.setAttribute('aria-label', 'Your skeleton as the camera sees it');
-    // The zone guide sits between the camera image and the learner skeleton, only where the preview is. The preview is mirrored by CSS (MIRRORED_PREVIEW).
-    let zoneGuide: ZoneGuideView | null = null;
-    /** Puts the camera picture, the zone guide and the skeleton canvas into the box, in that order. */
-    const fillCameraBox = (): void => {
-      if (preview) youStack.insertBefore(preview.element, youStack.firstChild);
-      zoneGuide = preview && m.zones ? renderZoneGuide(doc, m.zones, MIRRORED_PREVIEW) : null;
-      if (zoneGuide) {
-        zoneGuide.setHidden(true); // the preview has no stream yet
-        youStack.insertBefore(zoneGuide.element, learnerCanvas.parentNode === youStack ? learnerCanvas : null);
-      }
-      if (learnerCanvas.parentNode !== youStack) youStack.append(learnerCanvas);
-    };
-    fillCameraBox();
-    // The box takes the camera's own shape once the video reports it, and the frame is contained in it, so the zone bands, the overlay and the judged frame
-    // are the same picture (camera-mirror-fix 2.8). Until then the box has the fallback shape. `currentRect` is where the frame sits in the box.
-    let streamAspect: number | null = null;
-    const boxAspectNow = (): number => {
-      const w = youStack.clientWidth;
-      const h = youStack.clientHeight;
-      return w > 0 && h > 0 ? w / h : Math.min(STREAM_ASPECT_MAX, Math.max(STREAM_ASPECT_MIN, streamAspect ?? STREAM_ASPECT_FALLBACK));
-    };
-    const currentRect = (): FrameRect => frameRect(streamAspect, boxAspectNow());
-    const sizeBox = (): void => {
-      const v = preview?.element;
-      streamAspect = v && v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth / v.videoHeight : null;
-      youStack.style.aspectRatio = String(Math.min(STREAM_ASPECT_MAX, Math.max(STREAM_ASPECT_MIN, streamAspect ?? STREAM_ASPECT_FALLBACK)));
-      zoneGuide?.setFrameRect(currentRect());
-    };
-    const watchPreview = (): void => {
-      preview?.element.addEventListener('loadedmetadata', sizeBox);
-      preview?.element.addEventListener('resize', sizeBox);
-    };
-    watchPreview();
-    // The status dock sits in the flow directly below the camera and skeleton box, so a message never covers the picture, the board or the face
-    // (camera-mirror-fix 2.13, 2.14). One message at a time: the manual pause card, the tracking-loss banner (not a dialog, never takes focus) or a hint card.
+    // The status dock sits in the flow, so a message never covers the board. One message at a time: the manual pause card or a hint card.
     const statusDock = doc.createElement('div');
     statusDock.className = 'bones-status-dock';
-    const banner = pauseBanner(doc, { reducedMotion: reduced.current });
     const hintCard = statusCard(doc);
     // With `minimalChrome` the App's work area is the whole lesson: none of the generic parts below that it does not use are drawn.
     const minimal = m.minimalChrome === true;
-    // With no camera the box holds nothing of use to a minimal screen, so it is not shown at all and the work area comes first.
-    if (!hasCamera && minimal) youStack.hidden = true;
-    if (!hasCamera && !airOpt && !minimal) youStack.append(cameraPlaceholder(doc, reg?.nonCameraPath || m.landmarkers.length === 0 ? 'No camera needed here. Use the controls below.' : 'The camera is off.'));
-    const calibrationHost = doc.createElement('div');
-    calibrationHost.className = 'bones-calibration-host';
     const heard = doc.createElement('p');
     heard.setAttribute('role', 'status');
-    const inputHost = doc.createElement('div'); // the Touch_Canvas, the pen, the writing controls, the typed answer, the answer microphone
+    const inputHost = doc.createElement('div'); // the Touch_Canvas, the writing controls, the typed answer, the answer microphone
     inputHost.className = 'bones-input-host';
     // The keyboard hints are plain visible text (manifest `keyHints`), so the keys are never a secret.
     const keyHints = m.keyHints ? doc.createElement('ul') : null;
@@ -403,61 +307,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         keyHints.append(li);
       }
     }
-    // Air mode: the switch, its status handler, and the camera block that exists only while the switch is on.
-    let airSw: ReturnType<typeof airSwitch> | null = null;
-    let airNotice: string | null = null; // one sentence in the dock when the camera could not start
-    let cameraBlockOn = false;
     let relayout: () => void = () => undefined; // set where the ambient layer is made, below
-    const showCameraBlock = (): void => {
-      if (cameraBlockOn) return;
-      cameraBlockOn = true;
-      preview = cameraPreview(doc);
-      fillCameraBox();
-      watchPreview();
-      // The camera picture, the zone guide and the skeleton overlay stay together as one box, now in the small corner window (lean-ui Req 4.2).
-      lean.camera.append(youStack);
-      lean.camera.hidden = false;
-      statusDock.insertBefore(banner.element, hintCard.element);
-      relayout();
-    };
-    const hideCameraBlock = (): void => {
-      if (!cameraBlockOn) return;
-      cameraBlockOn = false;
-      preview?.destroy(); // clears the stream reference, so no camera track stays alive through the page
-      preview = null;
-      zoneGuide?.destroy();
-      zoneGuide = null;
-      streamAspect = null;
-      youStack.style.removeProperty('aspect-ratio');
-      youStack.remove();
-      lean.camera.hidden = true;
-      relayout();
-      banner.hide();
-      banner.element.remove();
-      lostText = null;
-      avatar.setLearner(null);
-    };
-    const setAirStatus = (st: AirStatus): void => {
-      if (st.kind === 'off' || st.kind === 'unavailable') {
-        airSw?.setOn(false);
-        hideCameraBlock();
-        airNotice = st.kind === 'unavailable' ? st.message : null;
-      } else {
-        airNotice = null;
-        airSw?.setOn(true);
-        showCameraBlock();
-      }
-      syncDock();
-    };
-    if (airOpt) {
-      airSw = airSwitch(doc, {
-        label: AIR_SWITCH_LABEL,
-        reason: AIR_SWITCH_REASON,
-        onToggle: (next) => (next ? ctx.air?.enable() : ctx.air?.disable()),
-      });
-    }
     // ---- Look bar screen parts (screens-look). Made only when `look`. ----
-    // The status side: the dock (pause card, tracking banner, hint card) and the short status lines, under Bones on a wide screen. Never over the board.
+    // The status side: the dock (pause card, hint card) and the short status lines, under Bones on a wide screen. Never over the board.
     const lookSide = doc.createElement('div');
     lookSide.className = 'bones-look-side';
     // The free-practice card and the ask messages, under Bones too; the ask field itself is the pill beside Check.
@@ -474,28 +326,17 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       itemLine.classList.add('bones-sr-only');
       lean.work.append(itemLine);
       heard.classList.add('bones-sr-only');
-      lookSide.append(statusDock, calibrationHost, heard, freeDetail);
+      lookSide.append(statusDock, heard, freeDetail);
       lean.root.append(lookSide);
-      // A camera App that is not Air mode shows its camera in the corner window from the start.
-      if (!airOpt && hasCamera) {
-        cameraBlockOn = true;
-        lean.camera.append(youStack);
-        lean.camera.hidden = false;
-      }
-      if (airSw) lean.tray.add('air', airSw.element);
       // Disclaimers, sources and the key list live in the info sheet (theme.md, "Look bar").
       sheet = infoSheet(doc, {
         title: m.title,
         sections: [{ heading: 'About this lesson', body: [notesHost] }, ...(keyHints ? [{ heading: 'Keyboard', body: [keyHints] }] : [])],
       });
       lean.root.append(sheet.element);
-    } else if (airOpt) {
-      // Touch and keys first: the board (inside inputHost) and the hints, then the switch, then the messages. The camera block (picture, zones, skeleton) lives in the corner window while the switch is on.
-      you.body.append(inputHost, ...(keyHints ? [keyHints] : []), (airSw as NonNullable<typeof airSw>).element, statusDock, calibrationHost, heard);
     } else {
-      // Camera apps show the camera box first. With no camera at all the box holds only the friendly placeholder, which lean.css shrinks to one line.
       // With `minimalChrome` the work area says its own keys, so the generic key list is not repeated under it, and the work area may use the whole slot.
-      you.body.append(youStack, statusDock, calibrationHost, heard, inputHost, ...(keyHints && !minimal ? [keyHints] : []));
+      you.body.append(statusDock, heard, inputHost, ...(keyHints && !minimal ? [keyHints] : []));
       if (minimal) lean.root.classList.add('bones-lean--minimal');
     }
     if (!look) lean.work.append(you.element);
@@ -547,7 +388,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The bubble repeats the active prompt; while the transcript log is visible, the log is the one that announces it.
     bubble.setLive('off');
 
-    // A manual pause (the Top_Bar Pause control) makes the lesson see a Paused gate, exactly as tracking loss does,
+    // A manual pause (the Top_Bar Pause control) makes the lesson see a Paused gate,
     // so nothing can start, be judged or be committed while it lasts (correctness.md). The gate itself is unchanged.
     let manualPause = false;
     const gateState = (): GateState => {
@@ -557,7 +398,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const live = createLiveRegion(doc);
     live.element.setAttribute('aria-label', liveRegionLabel(coachName));
     wrap.append(live.element as unknown as HTMLElement);
-    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: m.normalisation ?? 'body', coach: coachId, frameRect: currentRect, ...(usesAir ? { airTrail: () => airPen?.trail() ?? null } : {}) });
+    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: 'body', coach: coachId });
 
     let voiceOn = true;
     const audio = createAudioOutput(() => new win.AudioContext() as unknown as AudioContextLike);
@@ -698,7 +539,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       showResult: (r) => {
         avatar.showResult(r);
         // On a Look bar screen the mistake is said once, in the bubble (Felina's review after task 6); the column keeps its outline and label.
-        setDockHint(!look && r.status === 'mistake' && !isDrawablePart(r.mistake.bodyPart) ? r.mistake.hint : null);
+        setDockHint(!look && r.status === 'mistake' ? r.mistake.hint : null);
         lastResult = r.status === 'uncertain' ? null : r;
         lastResultItem = r.status === 'uncertain' ? null : controller.view().currentItem?.id ?? null;
         if (look) lookFeedback(r);
@@ -720,7 +561,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       now: () => clock.now(),
       coach,
       avatar: sessionAvatar,
-      ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item, takesOf(item), loadedTakes(item).paths)) } : {}),
+      ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item, [], [])) } : {}),
       ...(reg?.interpreter ? { interpreter: bindInterpreter(ctx.app.id, reg.interpreter) } : {}),
       ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.strokeChecker!.targetFor(item, ctx) : reg.strokeChecker!.targetFor(item)) } } : {}),
       ...(reg?.transcriptChecker ? { transcriptChecker: { checker: reg.transcriptChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.transcriptChecker!.targetFor(item, ctx) : reg.transcriptChecker!.targetFor(item)) } } : {}),
@@ -736,7 +577,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const gateActive = (): boolean => gateState().phase === 'Active';
     const accent = readColors(win.getComputedStyle ? win.getComputedStyle(canvas) : { getPropertyValue: () => '' }).accent;
     let touch: MountedTouchCanvas | null = null;
-    let penControl: PenControl | null = null;
     let strokeControls: StrokeControls | null = null;
     let typed: TypedAnswer | null = null;
     let freeControl: FreeInputControl | null = null;
@@ -874,19 +714,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     };
     refreshPrompt();
     const offPrompt = controller.subscribe(refreshPrompt);
-    if (usesAir) {
-      airPen = createAirPenController({
-        penHand: m.penHand ?? DEFAULT_PEN_HAND,
-        store,
-        initialActive: gateActive(),
-        onStroke: (stroke) => controller.onStroke(stroke),
-      });
-      const penHost = doc.createElement('div');
-      penControl = renderPenControl(doc, penHost, airPen);
-      lean.tray.add('pen', penHost);
-    }
     // A Look bar board needs no Done: Check ends the attempt (screens-look Req 2.17).
-    if ((usesTouch || usesAir) && !look) {
+    if (usesTouch && !look) {
       const strokeHost = doc.createElement('div');
       lean.tray.add('strokes', strokeHost);
       strokeControls = renderStrokeControls(doc, strokeHost, {
@@ -937,7 +766,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     }
     const setInputsActive = (active: boolean): void => {
       touch?.controller.setActive(active);
-      airPen?.setActive(active);
       answerPtt?.setGateActive(active);
     };
 
@@ -955,8 +783,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     endButton.addEventListener('click', () => recapFlow.endSession(controller.view().lesson));
 
     // The demonstration Player follows the current item.
-    let player: Player | null = null;
-    let demoPlayer: DemoPlayer | null = null; // the player of a generated demonstration, when the item has no recording
+    let demoPlayer: DemoPlayer | null = null; // the player of a generated demonstration
     let playerItem: string | null = null;
     let controls: LessonControls | null = null;
     let appliedSupport = controller.view().lesson.supportLevel;
@@ -964,7 +791,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // ---- The demonstration on the board (screens-look Req 2.13): the step's board on the learner's board, a bone hand over the counter that moves, the
     // step's words in the bubble, then the learner's board again and "Your turn". It only draws: nothing here reaches the Interpreter or the Checker. ----
     const lookFrame = (): Rect => {
-      const l = lookLayout(typeof win.innerWidth === 'number' && win.innerWidth > 0 ? win.innerWidth : 1280, typeof win.innerHeight === 'number' && win.innerHeight > 0 ? win.innerHeight : 720, cameraBlockOn);
+      const l = lookLayout(typeof win.innerWidth === 'number' && win.innerWidth > 0 ? win.innerWidth : 1280, typeof win.innerHeight === 'number' && win.innerHeight > 0 ? win.innerHeight : 720, false);
       return { x: 0, y: 0, w: l.frame.w, h: l.frame.h };
     };
     const refreshLookBubble = (): void => {
@@ -1047,12 +874,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       onLookStep();
       refreshPrimary();
     };
-    const loadPlayer = (item: Item | null, pick = 0, changedByLearner = false): void => {
+    const loadPlayer = (item: Item | null): void => {
       offDemoPlayer?.();
       offDemoPlayer = null;
       controls?.destroy();
       controlsHost.replaceChildren();
-      player = null;
       demoPlayer = null;
       // A new item: its demonstration has not been shown yet, and nothing of the last one stays on the board.
       lookDemo.on = false;
@@ -1062,34 +888,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       onceMore = false;
       stoppedAt = -1;
       hand?.show(null, 1, true, true, 1);
-      let options: readonly { readonly value: number; readonly label: string }[] = [];
-      if (item && demonstrationPaths(item).length > 0) {
-        // The first take that loads is shown by default; "Show another signer" picks another by number (K1).
-        const loaded = loadedTakes(item);
-        options = pickerOptions(loaded.takes, loaded.index);
-        const chosen = loaded.takes[pick] ?? loaded.takes[0];
-        if (chosen) {
-          player = createPlayer(chosen, { clock, reducedMotion: reduced.current(), onFrame: (f) => avatar.setBones(f) });
-          // The speed of the demonstration follows the support level (K6). The learner can still change it with the speed control.
-          appliedSupport = controller.view().lesson.supportLevel;
-          player.setSpeed(demoSpeedFor(m, appliedSupport));
-          player.autoplay();
-          // If the recording cannot be fully graded, say so now, in words, and point at the demonstration (requirement 2.10).
-          const features = reg?.features?.(item);
-          if (features && !changedByLearner) {
-            const text = ungradableCaption(gradeability(framesOfRecording(chosen), features), coachName);
-            if (text) {
-              captionPanel.show(text, 'local');
-              bubble.setText(text);
-            }
-          }
-        } else {
-          diagnostic('lesson', ctx.app.id, `no recording for item "${item.id}" could be loaded`);
-        }
-      }
       playerItem = item?.id ?? null;
-      // No recording that loaded: the App's hook, the item's own data, or the coach with a placeholder (first-run-fixes 2.12, 2.15).
-      const demonstration = item === null ? null : demonstrationFor({ item, manifest: m, coachName, coachId, appId: ctx.app.id, recordingLoaded: player !== null, ...(reg?.demonstrate ? { hook: reg.demonstrate } : {}) });
+      // The App's hook, the item's own data, or the coach with a placeholder (first-run-fixes 2.12, 2.15).
+      const demonstration = item === null ? null : demonstrationFor({ item, manifest: m, coachName, coachId, appId: ctx.app.id, recordingLoaded: false, ...(reg?.demonstrate ? { hook: reg.demonstrate } : {}) });
       if (demonstration?.kind === 'generated') {
         createdSteps = demonstration.steps;
         demoPlayer = createDemoPlayer(demonstration.steps, { clock, reducedMotion: reduced.current(), onStep: () => {
@@ -1112,7 +913,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       canvas.hidden = demonstration?.kind === 'generated' || demonstration?.kind === 'placeholder';
       controls = renderLessonControls(doc, controlsHost, {
         controller,
-        ...(player ? { player } : demoPlayer ? { player: demoPlayer } : {}),
+        ...(demoPlayer ? { player: demoPlayer } : {}),
         coachName,
         toggleVoice: () => {
           voiceOn = !voiceOn;
@@ -1124,11 +925,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         initialVoiceOn: voiceOn,
         showVoice: false,
       });
-      if (item && options.length > 1) {
-        const picker = takePicker(doc, options, Math.min(pick, options.length - 1), (value) => loadPlayer(item, value, true));
-        controlsHost.append(picker);
-        if (changedByLearner) picker.querySelector('select')?.focus();
-      }
     };
     // The instruction bubble: deterministic text from the lesson data, recomputed only when the item, the step, the demonstration step or the support level changes,
     // and shown or hidden by whether the coach is speaking aloud.
@@ -1270,17 +1066,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       chrome.topBar.setPressed('captions', on);
     };
     const overlay = pausedOverlay(doc, { reducedMotion: reduced.current, dock: true, onResume: () => resumeManual() });
-    statusDock.append(overlay.element, ...(airOpt ? [] : [banner.element]), hintCard.element); // with Air mode the banner joins the dock only while the camera is on
-    let lostText: string | null = null; // what the camera lost, in words; the banner shows it
-    // Shows the one message the dock has room for (`dockPriority`): the pause card, else the tracking-loss banner, else the hint card.
+    statusDock.append(overlay.element, hintCard.element);
+    // Shows the one message the dock has room for (`dockPriority`): the pause card, else the hint card.
     syncDock = (): void => {
-      const realPaused = pauseStatus(ctx.gateState()) === 'Paused';
-      const shownHint = dockHint ?? airNotice;
-      const which = dockPriority({ manualPause, trackingLoss: realPaused, hint: shownHint });
+      const shownHint = dockHint;
+      const which = dockPriority({ manualPause, hint: shownHint });
       if (which === 'pause-card') overlay.open('manual');
       else overlay.close();
-      if (which === 'tracking-banner') banner.show(lostText);
-      else banner.hide();
       if (which === 'status-card' && shownHint !== null) hintCard.show(shownHint);
       else hintCard.hide();
       if (look) relayout(); // a message in the side under Bones keeps the ghosts out of it
@@ -1292,7 +1084,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       const state = gateState();
       controller.onGateEffect({ type: 'pause' }, state);
       setInputsActive(false);
-      player?.pause();
       live.announce('Paused');
       syncOverlay();
     };
@@ -1398,7 +1189,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         lean.root.parentElement?.insertBefore(layer.element, lean.root);
       }
     }
-    // The pure layout of this viewport gives the corner camera its size and the ghosts their keep-out rectangles: the work, Bones, the bubble, the camera,
+    // The pure layout of this viewport gives the ghosts their keep-out rectangles: the work, Bones, the bubble,
     // an open tray and the recap while it is open.
     /** Puts a slot at its rectangle of the Look bar layout (absolute px inside the screen). */
     const place = (el: HTMLElement, r: Rect): void => {
@@ -1408,7 +1199,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       el.style.height = `${r.h}px`;
     };
     const relayoutLook = (vw: number, vh: number): void => {
-      const l = lookLayout(vw, vh, cameraBlockOn);
+      const l = lookLayout(vw, vh, false);
       place(lean.bar, l.bar);
       place(lean.work, { x: l.frame.x, y: l.readout.y, w: l.frame.w, h: l.labels.y + l.labels.h - l.readout.y });
       // The bubble grows so its whole text shows, and Bones moves down under it (Felina's review after task 6).
@@ -1421,15 +1212,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.action.style.setProperty('--look-margin', `${LOOK_MARGIN_PX}px`);
       place(lean.tray.panel, l.tray);
       place(lookSide, col.dock);
-      if (l.camera) place(lean.camera, l.camera);
       board?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
       hand?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
       if (!layer) return;
       const recapOpen = recapFlow.view().phase !== 'Idle' && recapFlow.view().phase !== 'Closed';
       // Ghosts stay off the top bar (the title and the icons), the value, the board with its frame and labels, Bones and his bubble, the bottom controls,
-      // the camera, an open tray, the recap, and the status side while it shows a message (screens-look review). At rest the side under Bones is theirs.
+      // an open tray, the recap, and the status side while it shows a message (screens-look review). At rest the side under Bones is theirs.
       const sideBusy = visibleWords(lookSide) > 0;
-      const rects: Rect[] = [l.bar, l.frame, l.readout, l.labels, col.teacher, col.bubble, l.action, ...(sideBusy ? [col.dock] : []), ...(l.camera ? [l.camera] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
+      const rects: Rect[] = [l.bar, l.frame, l.readout, l.labels, col.teacher, col.bubble, l.action, ...(sideBusy ? [col.dock] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
       layer.setBounds({ x: 0, y: 0, w: vw, h: vh });
       layer.setKeepOut(rects);
     };
@@ -1440,9 +1230,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         relayoutLook(vw, vh);
         return;
       }
-      const l = leanLayout({ vw, vh, airOn: cameraBlockOn, minimal });
-      if (l.camera) lean.root.style.setProperty('--bones-lean-camera-w', `${l.camera.w}px`);
-      else lean.root.style.removeProperty('--bones-lean-camera-w');
+      const l = leanLayout({ vw, vh, airOn: false, minimal });
       // The App's own work area is told its room from the same layout (a minimal work slot has no padding; a panel keeps its 24 px padding).
       const inset = minimal ? 0 : 2 * LEAN_PANEL_PAD_PX;
       workView?.resize?.(Math.max(1, l.work.w - inset), Math.max(1, l.work.h - inset));
@@ -1457,15 +1245,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     if (typeof win.addEventListener === 'function') win.addEventListener('resize', relayout);
     relayout();
 
-    // The preview shows the tracker's own stream. It is checked on every frame because the tracker may reopen the
-    // camera at a lower resolution (the frame-rate ladder), which gives a new stream.
-    const syncPreview = (): void => {
-      const stream = ctx.cameraStream?.() ?? null;
-      preview?.setStream(stream);
-      // The preview shows nothing without a stream, so the guide is hidden with it.
-      zoneGuide?.setHidden(stream === null);
-    };
-
     const refreshItem = (): void => {
       const v = controller.view();
       const item = shownItem(v);
@@ -1477,12 +1256,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         loadPlayer(item);
         showItemNotes(item);
         refreshInstruction();
-        // Only the hands this item needs can pause the lesson (first-run-fixes). Called once per item change, and for the first item at mount.
-        if (v.currentItem) ctx.setRequiredHands?.(v.currentItem.requiredHands ?? m.requiredHands);
       } else if (v.lesson.supportLevel !== appliedSupport) {
         // A change of support level sets the demonstration speed again (K6); a speed the learner chose in between is replaced, as the support changed.
         appliedSupport = v.lesson.supportLevel;
-        player?.setSpeed(demoSpeedFor(m, appliedSupport));
         demoPlayer?.setSpeed(demoSpeedFor(m, appliedSupport));
       }
     };
@@ -1491,8 +1267,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
 
     refreshPrimary();
     let frameHandle = win.requestAnimationFrame(function loop() {
-      syncPreview();
-      player?.tick();
       demoPlayer?.tick();
       if (look && lookDemo.on) paintHand(); // the bone hand moves with the counter
       refreshInstruction(); // shows or hides the instruction bubble when the voice becomes available or not
@@ -1522,9 +1296,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       if (e.type === 'keyup') return;
       const tag = target?.tagName;
       if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
-      // P and T belong to the air pen and the answer microphone when the App declares them.
+      // T belongs to the answer microphone when the App declares it.
       const k = e.key.toLowerCase();
-      if ((usesAir && k === PEN_KEY) || (usesVoice && k === TALK_KEY)) return;
+      if (usesVoice && k === TALK_KEY) return;
       controller.key(e.key, e.repeat);
     };
     const onBlur = (): void => sendKeys(releaseAllKeys(hold));
@@ -1534,48 +1308,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       win.addEventListener('blur', onBlur);
     }
 
-    // What the camera lost, in words, and a hint when two hands are too close to tell apart. Output only: the gate, the pause and the lesson are untouched.
-    // The hint is only for an App that needs both hands in hand mode, where hands that overlap cannot be told apart.
-    const needsTwoHands = m.normalisation === 'hand' && (m.requiredHands ?? ['left', 'right']).length >= 2;
-    let overlapState: OverlapNoticeState = NO_OVERLAP;
-    const sayHint = (text: string): void => coach.sayPrompt(controller.view().currentItem?.id ?? m.id, text, pauseStatus(gateState()) === 'Paused', 'notice');
-    const watchHands = (f: LandmarkFrame): void => {
-      lostText = lostPartsText(lostRequiredParts(ctx.gateState().required, f.parts));
-      if (banner.isShown()) banner.show(lostText); // the banner says what was lost, and changes only when that changes
-      if (!needsTwoHands) return;
-      const out = overlapNoticeStep(overlapState, f.handFlags, f.t);
-      overlapState = out.state;
-      if (out.say && gateState().phase === 'Active') sayHint(OVERLAP_NOTICE_TEXT);
-    };
-
     return {
-      sink: {
-        onDeliver: (f) => controller.onDeliver(f),
-        onGateEffect: (e, s) => {
-          const seen = manualPause && s.phase === 'Active' ? { ...s, phase: 'Paused' as const } : s;
-          controller.onGateEffect(e, seen);
-          if (e.type === 'pause' && !manualPause) {
-            if (lostText !== null) sayHint(lostText); // the banner (shown by syncOverlay below) says what was lost
-          }
-          setInputsActive(seen.phase === 'Active');
-          if (e.type === 'resume' && !manualPause) recapFlow.resume();
-          if (e.type === 'pause' || e.type === 'resume' || e.type === 'ready') syncOverlay();
-          syncPreview();
-          refreshPrimary();
-        },
-        onRawFrame: (f) => {
-          avatar.setLearner(f);
-          if (airPen !== null) airPen.onFrame(f, normalise(f, m.normalisation ?? 'body').ok);
-          watchHands(f);
-        },
-      },
       start: () => {
         controller.begin();
         // The coach's welcome line goes to the captions log; on a Look bar screen the bubble starts with the instruction (screens-look review).
         if (look) refreshLookBubble();
       },
-      calibrationHost: () => calibrationHost,
-      ...(airOpt ? { setAirStatus } : {}),
       unmount() {
         sound?.close();
         for (const cancel of [...pending]) cancel();
@@ -1599,11 +1337,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         layer?.destroy();
         lean.destroy();
         overlay.destroy();
-        banner.destroy();
         hintCard.destroy();
-        preview?.destroy();
-        zoneGuide?.destroy();
-        airSw?.destroy();
         ownStage?.remove();
         doc.removeEventListener('keydown', onKey);
         if (m.keys !== undefined) {
@@ -1623,8 +1357,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         offDemoPlayer?.();
         freeControl?.destroy();
         strokeControls?.destroy();
-        penControl?.destroy();
-        airPen?.destroy();
         touch?.controller.destroy();
         avatar.stop();
         offView();

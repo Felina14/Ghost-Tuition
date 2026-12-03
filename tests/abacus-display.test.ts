@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Task 9.3: the display contract end to end. The real registered `abacus` App and the real lesson.json are mounted on the Skeleton's
-// lesson screen (no camera device, no network), and the Skeleton draws from the JSON the App commits and from the manifest `zones`.
+// lesson screen (no camera device, no network), and the Skeleton draws from the JSON the App commits.
 // The App draws nothing. It lives in the host `tests/` folder because it reads Skeleton internals an App may not import.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,21 +15,15 @@ import type { GateState } from '../skeleton/gate/gate';
 import type { Interpreter, JsonObject } from '../skeleton/types/judging';
 import type { LessonManifest } from '../skeleton/types/lesson';
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const doc0 = JSON.parse(readFileSync(join(import.meta.dirname, '../apps/abacus/lesson.json'), 'utf8')) as Record<string, unknown> & { items: Array<Record<string, unknown>> };
 
-/** lesson.json as the parser takes it today: `demo` set aside and a recording path per Item (Skeleton addition S5 is not built). */
+/** lesson.json with `demo` set aside, so no demonstration steps play over the board. Items need no recording (lean-skeleton 3.3). */
 function parsed(supportLevels?: readonly string[]): LessonManifest {
   const copy = structuredClone(doc0);
-  const paths = new Set<string>();
-  for (const it of copy.items) {
-    delete it['demo'];
-    const path = `recordings/${String(it['id'])}.json`;
-    it['recording'] = path;
-    paths.add(path);
-  }
+  for (const it of copy.items) delete it['demo'];
   if (supportLevels) copy['supportLevels'] = [...supportLevels];
-  const r = parseManifest(JSON.stringify(copy), { recordingPaths: paths });
+  const r = parseManifest(JSON.stringify(copy));
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
   return r.manifest;
 }
@@ -58,7 +52,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mount(m: LessonManifest, o: { camera?: boolean; stream?: () => MediaStream | null } = {}) {
+function mount(m: LessonManifest) {
   const reg = getAppRegistration('abacus');
   if (!reg?.interpreter) throw new Error('abacus is not registered');
   const registration = { ...reg, interpreter: withContext(reg.interpreter as Interpreter<unknown>, m.supportLevels[0] as string) };
@@ -68,12 +62,10 @@ function mount(m: LessonManifest, o: { camera?: boolean; stream?: () => MediaStr
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
-  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: null });
   const ctx = {
     app: { id: m.id, title: m.title, description: m.description, manifest: m, path: '/apps/abacus/lesson.json' },
     registration: registration as never,
-    camera: o.camera ?? false,
-    ...(o.stream ? { cameraStream: o.stream } : {}),
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,
@@ -151,24 +143,6 @@ describe('9.3: the Skeleton draws what the registered abacus App commits', () =>
     t.answer('9');
     expect(t.container.querySelectorAll('.bones-prompt-token--solved')).toHaveLength(0);
     expect(t.announced()).not.toContain('Banished');
-  });
-
-  it('draws the three zone bands and the beam line from the manifest `zones`, over the camera preview', () => {
-    let stream: MediaStream | null = null;
-    const t = mount(parsed(), { camera: true, stream: () => stream });
-    const guide = t.container.querySelector('.bones-you-stack > .bones-zones') as HTMLElement;
-    expect(guide).not.toBeNull();
-    expect([...guide.querySelectorAll('.bones-zone-label')].map((e) => e.textContent)).toEqual(['Ones', 'Tens', 'Hundreds']);
-    expect(guide.querySelector('.bones-zone-line')?.textContent).toBe('Beam');
-    expect((guide.querySelector('.bones-zone-line') as HTMLElement).style.top).toBe('50%');
-    expect(guide.querySelector('.bones-sr-only')?.textContent).toBe('Zone 1 of 3: Ones. Zone 2 of 3: Tens. Zone 3 of 3: Hundreds. Line: Beam, half way down.');
-    stream = {} as MediaStream;
-    t.tick();
-    expect(guide.hidden).toBe(false);
-  });
-
-  it('draws no zone guide without a camera', () => {
-    expect(mount(parsed()).container.querySelector('.bones-zones')).toBeNull();
   });
 
   it('has no drawing code of its own: the App registers JSON and a manifest only', () => {

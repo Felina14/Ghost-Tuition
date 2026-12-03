@@ -8,10 +8,10 @@ import { parseManifest } from './parse';
 import { printManifest } from './print';
 
 const base = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
-  id: 'demo', title: 'Demo', description: 'A demo', order: 1, landmarkers: [], inputs: ['touch'], supportLevels: ['full'],
+  id: 'demo', title: 'Demo', description: 'A demo', order: 1, inputs: ['touch'], supportLevels: ['full'],
   items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }], ...extra,
 });
-const parse = (doc: unknown) => parseManifest(JSON.stringify(doc), { recordingPaths: new Set() });
+const parse = (doc: unknown) => parseManifest(JSON.stringify(doc));
 
 describe('doorArt in the manifest (screens-look 2.7)', () => {
   it('accepts exactly board and road, or nothing', () => {
@@ -66,20 +66,20 @@ describe('doors follow the manifests, doorArt included (screens-look P26, manife
         const texts = Object.fromEntries(
           entries.map((e) => {
             const m: LessonManifest = {
-              id: e.id, title: `T ${e.id}`, description: `D ${e.id}`, order: e.order, landmarkers: [], inputs: ['touch'], supportLevels: ['full'],
+              id: e.id, title: `T ${e.id}`, description: `D ${e.id}`, order: e.order, inputs: ['touch'], supportLevels: ['full'],
               ...(e.featured ? { featured: true } : {}), ...(e.hidden ? { hidden: true } : {}), ...(e.art ? { doorArt: e.art } : {}),
               items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }],
             };
             return [`/apps/${e.id}/lesson.json`, printManifest(m)];
           }),
         );
-        const reg = buildRegistry(texts, { recordingPaths: new Set() });
+        const reg = buildRegistry(texts);
         expect(reg.failures).toEqual([]);
         // Independent reference.
         const byKey = [...entries].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
         const lead = byKey.find((e) => e.featured);
         const ordered = (lead ? [lead, ...byKey.filter((e) => e !== lead)] : byKey).filter((e) => !e.hidden);
-        const doors = buildHomeModel(reg, () => false).apps;
+        const doors = buildHomeModel(reg).apps;
         expect(doors.map((d) => d.id)).toEqual(ordered.map((e) => e.id));
         for (const d of doors) expect(d.doorArt).toBe(entries.find((e) => e.id === d.id)?.art);
         for (const e of entries.filter((x) => x.hidden)) {

@@ -13,12 +13,9 @@ export type { PartContribution, SequenceComparison, SequenceConfig, SequenceStat
 export type { LandmarkSource, PartSpec } from './checker/landmarks';
 export { contactFromPose, featureKind, gradeability, isFeatureVisible, judgeFeatures, visibleFrames } from './checker/features';
 export type { ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability } from './checker/features';
-export { closestTake, symmetricDistance, takeDistances } from './checker/takes';
-export type { ClosestTakeResult, CrossDistance, TakeDistance, TakeDistanceMatrix, TakeGroup, TakeInput, WithinDistance } from './checker/takes';
 export { createPlayer } from './player/player';
 export type { Player, PlayerOptions, PlayerState } from './player/player';
 export type { Clock } from './clock';
-export type { ConfusionConfig } from './author/confusionView';
 // Input slots (skeleton-extensions). Apps get strokes and transcripts only as Interpreter inputs or as the
 // normalised strokes and Transcript a Checker receives. The pure helpers are exported so an App's own tests
 // can build the same input the Skeleton delivers. No pointer handler, canvas, microphone or socket is exposed.
@@ -34,13 +31,9 @@ export { columnAtX, columnCenterX, columnWidth, counterAt, counterPositions, low
 export type { BoardColumn, BoardMode, BoardState, CounterColumn, CounterKind, CounterPos, CounterRef } from './board/types';
 // The manifest parser and printer, so an App's own tests and tools can check its lesson.json with the same rules the Skeleton uses.
 export { parseManifest } from './manifest/parse';
-export type { ManifestContext, ParseManifestResult } from './manifest/parse';
+export type { ParseManifestResult } from './manifest/parse';
 export { printManifest } from './manifest/print';
 export type { ManifestError } from './manifest/validate';
-// Recordings: the parser an App's tools and tests use to read a take file, and the frames of a Recording as the Checker sees them.
-export { parseRecording } from './recorder/parse';
-export type { ParseRecordingResult, RecordingError } from './recorder/parse';
-export { framesOfRecording } from './recorder/frames';
 // Reports a problem in an App-supplied module through the Skeleton's diagnostic sink.
 export { diagnostic, setDiagnosticSink } from './diagnostic';
 // Constants Apps may read. Camera, tracker and relay settings are deliberately not exported.
@@ -53,9 +46,6 @@ export {
   POSE_RIGHT_WRIST,
   POSE_CONTACT_DISTANCE,
   MIN_FEATURE_VISIBLE_FRAMES,
-  HAND_OVERLAP_SETTLE_MS,
-  MAX_TAKES_PER_ITEM,
-  SIGNER_LABEL_MAX_CHARS,
   HAND_WRIST,
   HAND_MIDDLE_MCP,
   CONFIDENCE_THRESHOLD,
@@ -80,16 +70,12 @@ export {
   BOARD_BEAM_Y,
   BOARD_COUNTER_H,
   PROMPT_MAX_CHARS,
-  SIDE_BORDER_TOLERANCE,
 } from './constants';
 export type * from './types';
 // The icon ids an App may name in its manifest (`icon`). The drawings stay inside the Skeleton.
 export type { IconId } from './ui/icons';
 // The picture an App may ask for on its Hub door (`doorArt`). The drawings stay inside the Skeleton.
 export type { DoorArt } from './types/lesson';
-// The one coordinate convention for the camera: which side, zone and place a raw x belongs to (camera-mirror-fix). Pure.
-export { displayBand, displayIsMirrored, frameRect, rawXToBoxX, sideOfDisplayX, sideOfRawX, toDisplayX, zoneAt, zoneIndexAtRawX } from './tracker/convention';
-export type { FrameRect, ZoneRange } from './tracker/convention';
 // The demonstration model: what the "Bones shows you" panel shows for an item (first-run-fixes).
 export { demonstrationFor } from './demo/model';
 export type { DemoStep, DemoVisual, Demonstration, DemonstrationInput } from './demo/model';
@@ -100,7 +86,7 @@ export { createInteractiveSegmenter } from './mediapipe/segmenter';
 export type { InteractiveSegmenterLike, MaskLike } from './mediapipe/segmenter';
 // A pure sizing helper for decoded photos.
 export { fitSize } from './stillImage/fit';
-// Choosing a still picture (photo-run Req 2): a plain file input, kept in memory, never uploaded, never the tracking camera. `showBitmap` shows a bitmap as an element without handing out a drawing context.
+// Choosing a still picture (photo-run Req 2): a plain file input, kept in memory, never uploaded. `showBitmap` shows a bitmap as an element without handing out a drawing context.
 export { pickStillImage, stillImageButtons, showBitmap, bitmapFromMarkup, STILL_IMAGE_ERROR_TEXT } from './stillImage/pick';
 export type { StillImageChoice, StillImageSource, StillImageButtons } from './stillImage/pick';
 // A generic playing surface (photo-run Req 4.1 to 4.4): one focusable stage with key and tap hooks, a frame loop and an output-only drawing surface. No judging, no device handle.

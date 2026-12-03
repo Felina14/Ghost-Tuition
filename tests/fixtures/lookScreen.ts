@@ -12,10 +12,10 @@ import type { AppEvent, CheckResult, Interpreter, InterpreterInput, JsonValue } 
 import type { BoardState } from '../../skeleton/board/types';
 import type { Item, LessonManifest } from '../../skeleton/types/lesson';
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 export const LABEL = 'Column 0';
 const item: Item = { id: 'i0', label: 'Show 2', pass: { consecutiveCorrect: 3 }, target: { start: 0, answer: 2 } };
-const manifest: LessonManifest = { id: 'fixture', title: 'Fixture', description: 'd', order: 0, landmarkers: [], supportLevels: ['visible'], inputs: ['touch'], items: [item], levels: [{ id: 'L', items: ['i0'] }] };
+const manifest: LessonManifest = { id: 'fixture', title: 'Fixture', description: 'd', order: 0, supportLevels: ['visible'], inputs: ['touch'], items: [item], levels: [{ id: 'L', items: ['i0'] }] };
 
 const boardOf = (lower: 0 | 1 | 2 | 3 | 4, highlight: number | null = null): BoardState => ({ columns: [{ upper: 0, lower, value: lower, label: LABEL, short: '1s' }], inUse: 1, selected: null, highlight });
 /** The demonstration: push one counter up, push another, then the board shows 2. */
@@ -85,9 +85,9 @@ export function mountLookScreen(o: { reduced?: boolean } = {}): LookScreen {
   const container = document.createElement('div');
   document.body.append(container);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : n === 'createLinearGradient' ? () => ({ addColorStop: () => undefined }) : () => undefined), set: () => true })) as never);
-  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, recordings: {}, relayUrl: null, makeSound: () => sound });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, relayUrl: null, makeSound: () => sound });
   const registration = { interpreter, onAppEvent, demonstrate: (it: Item) => (it.id === 'i0' ? demoSteps : null) } as unknown as AppRegistration;
-  const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, camera: false, container, gateState: () => ACTIVE, newSession: () => undefined };
+  const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);
   mounted.start();
   const q = <T extends Element = HTMLElement>(sel: string): T | null => container.querySelector(sel) as T | null;

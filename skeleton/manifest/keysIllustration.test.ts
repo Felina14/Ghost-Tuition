@@ -5,9 +5,7 @@ import { parseManifest } from './parse';
 import { printManifest } from './print';
 
 // Declared keys and the Item illustration (kept when the pad, the readout and ordered steps were removed, lean-skeleton task 2.2). Fixtures use made-up ids and keys.
-
-const ctx = { recordingPaths: new Set<string>() };
-const parse = (doc: unknown) => parseManifest(JSON.stringify(doc), ctx);
+const parse = (doc: unknown) => parseManifest(JSON.stringify(doc));
 type Doc = Record<string, any>;
 
 const shape = (id: string, on = false): Doc => ({ id, kind: 'dot', x: 0.25, y: 0.5, label: id, part: `part ${id}`, on });
@@ -16,7 +14,6 @@ const baseDoc = (): Doc => ({
   title: 'Demo',
   description: 'A demo',
   order: 1,
-  landmarkers: [],
   inputs: ['touch'],
   keys: ['a', 'b', 'c', 'x'],
   supportLevels: ['full', 'none'],

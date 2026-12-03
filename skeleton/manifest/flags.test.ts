@@ -9,17 +9,16 @@ import { printManifest } from './print';
 const FLAGS = ['practiceTest', 'featured'] as const;
 
 const base = (): LessonManifest => ({
-  id: 'fixture', title: 'Fixture', description: 'd', order: 1, landmarkers: [], supportLevels: ['s'], inputs: ['touch'],
+  id: 'fixture', title: 'Fixture', description: 'd', order: 1, supportLevels: ['s'], inputs: ['touch'],
   items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }],
 });
-const ctx = { recordingPaths: new Set<string>() };
 const textWith = (extra: Record<string, unknown>): string => JSON.stringify({ ...JSON.parse(printManifest(base())), ...extra });
 
 describe('A30: manifest flags', () => {
   it('rejects a flag that is not a boolean, naming its path', () => {
     fc.assert(
       fc.property(fc.constantFrom(...FLAGS), fc.oneof(fc.string(), fc.integer(), fc.constant(null), fc.constant([]), fc.constant({}), fc.constantFrom('true', 'false', 'yes', 1, 0)), (flag, value) => {
-        const r = parseManifest(textWith({ [flag]: value }), ctx);
+        const r = parseManifest(textWith({ [flag]: value }));
         expect(r.ok).toBe(false);
         if (!r.ok) expect(r.errors.map((e) => e.path)).toContain(flag);
       }),
@@ -29,11 +28,11 @@ describe('A30: manifest flags', () => {
   it('accepts true and false, and a manifest without the flag has none', () => {
     for (const flag of FLAGS) {
       for (const v of [true, false]) {
-        const r = parseManifest(textWith({ [flag]: v }), ctx);
+        const r = parseManifest(textWith({ [flag]: v }));
         expect(r.ok, `${flag} ${String(v)}`).toBe(true);
         if (r.ok) expect((r.manifest as unknown as Record<string, unknown>)[flag]).toBe(v);
       }
-      const none = parseManifest(printManifest(base()), ctx);
+      const none = parseManifest(printManifest(base()));
       expect(none.ok && flag in none.manifest).toBe(false);
     }
   });
@@ -45,11 +44,11 @@ describe('A30: manifest flags', () => {
         const text = printManifest(m);
         expect(text.includes('practiceTest')).toBe(practiceTest !== undefined);
         expect(text.includes('"featured"')).toBe(featured !== undefined);
-        const first = parseManifest(text, ctx);
+        const first = parseManifest(text);
         expect(first.ok).toBe(true);
         if (!first.ok) return;
         expect(first.manifest).toEqual(m);
-        const second = parseManifest(printManifest(first.manifest), ctx);
+        const second = parseManifest(printManifest(first.manifest));
         expect(second.ok && second.manifest).toEqual(first.manifest);
       }),
     );
@@ -58,7 +57,7 @@ describe('A30: manifest flags', () => {
   it('prints `featured` straight after `order`, and `practiceTest` after `coach` and before `supportLevels`', () => {
     const f = printManifest({ ...base(), featured: true });
     expect(f.indexOf('"order"')).toBeLessThan(f.indexOf('"featured"'));
-    expect(f.indexOf('"featured"')).toBeLessThan(f.indexOf('"landmarkers"'));
+    expect(f.indexOf('"featured"')).toBeLessThan(f.indexOf('"supportLevels"'));
     const text = printManifest({ ...base(), coach: 'ghost', practiceTest: true });
     expect(text.indexOf('"coach"')).toBeLessThan(text.indexOf('"practiceTest"'));
     expect(text.indexOf('"practiceTest"')).toBeLessThan(text.indexOf('"supportLevels"'));

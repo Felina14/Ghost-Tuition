@@ -44,18 +44,18 @@ describe('every real lesson.json loads through the registry the home page uses (
     const text = readFileSync(`${appsDir}abacus/lesson.json`, 'utf8');
     const broken = JSON.parse(text) as { items: Record<string, unknown>[] };
     broken.items[0]!['demo'] = 42;
-    const registry = buildRegistry({ [path]: JSON.stringify(broken) }, { recordingPaths: new Set() });
+    const registry = buildRegistry({ [path]: JSON.stringify(broken) });
     expect(registry.apps).toEqual([]);
     const lines = describeFailures(registry.failures);
     expect(lines.some((l) => l.startsWith(`abacus (${path}): items[0].demo`))).toBe(true);
     // The same file, unbroken, loads.
-    expect(buildRegistry({ [path]: text }, { recordingPaths: new Set() }).failures).toEqual([]);
+    expect(buildRegistry({ [path]: text }).failures).toEqual([]);
   });
 
   it('reports an unknown field and a file that is not JSON in the same way', () => {
     const text = readFileSync(`${appsDir}run/lesson.json`, 'utf8');
     const extra = JSON.stringify({ ...JSON.parse(text), requiresCitations: true });
-    const registry = buildRegistry({ '/apps/run/lesson.json': extra, '/apps/bad/lesson.json': '{ not json' }, { recordingPaths: new Set() });
+    const registry = buildRegistry({ '/apps/run/lesson.json': extra, '/apps/bad/lesson.json': '{ not json' });
     const lines = describeFailures(registry.failures);
     expect(lines.some((l) => l.startsWith('run (/apps/run/lesson.json): requiresCitations: Unknown field'))).toBe(true);
     expect(lines.some((l) => l.startsWith('bad (/apps/bad/lesson.json): (file): Malformed JSON'))).toBe(true);
@@ -66,8 +66,8 @@ describe('the home page for the real registry (the page the first run showed)', 
   function render() {
     document.body.innerHTML = '<div id="app"></div>';
     const root = document.getElementById('app') as HTMLElement;
-    const model = buildHomeModel(discoverRegistry(), () => false);
-    renderHome(document, root, model, { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
+    const model = buildHomeModel(discoverRegistry());
+    renderHome(document, root, model, { onSelectApp: () => undefined }, { reducedMotion: true });
     return { root, model };
   }
 
@@ -104,8 +104,8 @@ describe('the home page for the real registry (the page the first run showed)', 
     const text = readFileSync(`${appsDir}abacus/lesson.json`, 'utf8');
     const broken = JSON.parse(text) as { items: Record<string, unknown>[] };
     broken.items[0]!['demo'] = 42;
-    const registry = buildRegistry({ '/apps/abacus/lesson.json': JSON.stringify(broken) }, { recordingPaths: new Set() });
-    renderHome(document, root, buildHomeModel(registry, () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
+    const registry = buildRegistry({ '/apps/abacus/lesson.json': JSON.stringify(broken) });
+    renderHome(document, root, buildHomeModel(registry), { onSelectApp: () => undefined }, { reducedMotion: true });
     // screens-look: the list is in the info sheet (a development build), never on the screen itself.
     expect(root.querySelector('dialog.bones-sheet')?.textContent).toContain('Apps that could not be loaded');
     expect(root.querySelector('.bones-problem-list')?.textContent).toContain('items[0].demo');

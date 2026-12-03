@@ -35,19 +35,3 @@ export function appCard(doc: Document, opts: AppCardOptions): HTMLButtonElement 
   card.addEventListener('click', () => opts.onStart());
   return card;
 }
-
-export const AUTHOR_CARD_TITLE = 'Make your own lesson';
-export const AUTHOR_CARD_LINE = 'Record a movement with your camera and save it as a lesson recording.';
-
-/** The "Make your own lesson" card: dashed warm border and a plus icon, so it reads as different from an App (Req 13.1). */
-export function authorCard(doc: Document, opts: { readonly onOpen: () => void }): HTMLButtonElement {
-  const card = h(doc, 'button', 'bones-card bones-card--author');
-  card.type = 'button';
-  const icon = h(doc, 'span', 'bones-card-icon');
-  icon.append(iconSvg(doc, 'plus'));
-  const text = h(doc, 'span', 'bones-card-text');
-  text.append(h(doc, 'span', 'bones-card-title', AUTHOR_CARD_TITLE), h(doc, 'span', 'bones-card-line', AUTHOR_CARD_LINE));
-  card.append(icon, text);
-  card.addEventListener('click', () => opts.onOpen());
-  return card;
-}

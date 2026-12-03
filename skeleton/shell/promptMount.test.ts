@@ -10,9 +10,9 @@ import type { LessonMount, LessonMountContext } from './shell';
 
 // The prompt token on the lesson screen (tasks.md 16.4). A fixture Interpreter and Checker with made-up ids; no App, camera or network.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const items: Item[] = ['one', 'two'].map((id) => ({ id, label: id, pass: { consecutiveCorrect: 1 } }));
-const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'fixture', title: 'Fixture', description: 'd', order: 0, landmarkers: [], supportLevels: ['full'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['one', 'two'] }], ...over });
+const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'fixture', title: 'Fixture', description: 'd', order: 0, supportLevels: ['full'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['one', 'two'] }], ...over });
 
 /** Commits one prompt text, whatever the state. */
 const prompting = (commit: JsonValue = { prompt: { text: 'Problem' } }): Interpreter<null> => ({ eventTypes: ['x'], initial: () => null, step: (s) => ({ state: s, events: [] }), inProgress: () => false, resetGesture: (s) => s, committed: () => commit });
@@ -43,9 +43,9 @@ function mount(m: LessonManifest, reg: { interpreter?: Interpreter<null>; transc
     crypto: { randomUUID: () => 'id' }, URL: { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }, Blob, matchMedia: undefined,
     ...(o.search !== undefined ? { location: { search: o.search } } : {}),
   } as unknown as Window & typeof globalThis;
-  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: null });
   const registration = { ...(reg.interpreter ? { interpreter: reg.interpreter } : {}), ...(reg.transcriptChecker ? { transcriptChecker: { checker: checker as never, targetFor: (i: Item) => i.target } } : {}) } as unknown as AppRegistration;
-  const ctx: LessonMountContext = { app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` }, registration, camera: false, container, gateState: () => ACTIVE, newSession: () => undefined };
+  const ctx: LessonMountContext = { app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);
   mounts.push(mounted);
   mounted.start();

@@ -7,7 +7,7 @@ import { buildHomeModel, renderHome } from '../skeleton/shell/home';
 
 describe('Photo Run on the hub (Req 5.9)', () => {
   const registry = discoverRegistry();
-  const model = buildHomeModel(registry, () => true);
+  const model = buildHomeModel(registry);
 
   it('is found by the existing discovery, with no load failure', () => {
     expect(registry.failures).toEqual([]);
@@ -27,7 +27,7 @@ describe('Photo Run on the hub (Req 5.9)', () => {
   it('renders two doors and no app UI: no game, no setup, no camera, no picture chooser', () => {
     document.body.innerHTML = '<div id="app"></div>';
     const root = document.getElementById('app') as HTMLElement;
-    renderHome(document, root, model, { onSelectApp: () => undefined, onAuthorMode: () => undefined }, { reducedMotion: true });
+    renderHome(document, root, model, { onSelectApp: () => undefined }, { reducedMotion: true });
     const doors = [...root.querySelectorAll<HTMLElement>('a.bones-door')].map((c) => c.dataset['app']);
     expect(doors).toEqual(['abacus', 'run']);
     for (const sel of ['.run-work', '.run-setup', '.playfield', 'canvas', 'video', 'input[type="file"]', '.scene-button']) expect(root.querySelector(sel), sel).toBeNull();

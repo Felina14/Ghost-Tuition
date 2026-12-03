@@ -7,38 +7,15 @@
   "audience": "Children and adults learning soroban",
   "order": 1,
   "featured": true,
-  "landmarkers": [
-    "hands"
-  ],
-  "normalisation": "hand",
-  "requiredHands": [
-    "right"
-  ],
   "inputs": [
     "touch",
-    "air",
     "voice"
   ],
-  "penHand": "right",
-  "zones": {
-    "bands": [
-      "Ones",
-      "Tens",
-      "Hundreds"
-    ],
-    "line": {
-      "at": 0.5,
-      "label": "Beam"
-    },
-    "from": 0.35,
-    "to": 0.95
-  },
   "speechLanguages": [
     "en-US"
   ],
   "coach": "bones",
   "practiceTest": true,
-  "airOptIn": true,
   "keyHints": [
     "Left and Right: choose a rod. Left goes to the hundreds.",
     "Up: push a bead up to the beam. Down: pull one away.",

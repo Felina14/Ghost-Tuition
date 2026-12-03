@@ -10,9 +10,9 @@ import { lessonControlsModel } from './controls';
 // in every session state for an item that has a recording (requirements 1.9, 2.10). Was an expected failure until task 6.4
 // (`lessonControlsModel` had no `demo` field).
 
-const item: Item = { id: 'a', label: 'a', recording: 'r/a.json', pass: { consecutiveCorrect: 2 } };
+const item: Item = { id: 'a', label: 'a', pass: { consecutiveCorrect: 2 } };
 const manifest: LessonManifest = {
-  id: 'demo', title: 't', description: 'd', order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['full', 'none'],
+  id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['full', 'none'],
   items: [item], levels: [{ id: 'L1', items: ['a'] }],
 };
 
@@ -22,7 +22,7 @@ interface DemoModel {
 }
 
 describe('P-H10: the demonstration is available in every session state', () => {
-  it('lessonControlsModel offers the demonstration, with the slowest speed, for any view of an item with a recording', () => {
+  it('lessonControlsModel never offers the recording demonstration (lean-skeleton 3.3 removed recordings), and keeps the slowest speed, for any view', () => {
     fc.assert(
       fc.property(
         fc.record({
@@ -38,7 +38,7 @@ describe('P-H10: the demonstration is available in every session state', () => {
           const view: SessionView = { lesson: initialLessonState(manifest), currentItem: item, ...flags };
           const demo = (lessonControlsModel(view, voiceOn) as unknown as { demo?: DemoModel }).demo;
           expect(demo, 'the controls model has no demo entry').toBeDefined();
-          expect(demo?.available).toBe(true);
+          expect(demo?.available).toBe(false);
           const speeds = (demo?.speeds ?? []).map((s) => (typeof s === 'number' ? s : s.value));
           expect(speeds).toContain(PLAYBACK_SPEED_MIN);
         },

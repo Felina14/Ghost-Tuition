@@ -6,7 +6,6 @@ import { leanFrame, type LeanFrame } from '../ui/components/leanFrame';
 import { sceneSvg, schoolhouseSvg } from '../ui/scene';
 import { iconSvg } from '../ui/icons';
 import { FOOTER_LINE } from './home';
-import { calibrationChecklist } from '../ui/components/checklist';
 import { bonesSvg } from '../ui/characters/bones';
 import { EXPRESSIONS, type Expression } from '../ui/characters/expression';
 import { ghostSvg } from '../ui/characters/ghost';
@@ -18,11 +17,9 @@ import { doorArt } from '../ui/components/doorArt';
 import { popBanner } from '../ui/components/popBanner';
 import type { BoardState } from '../board/types';
 import { speechBubble } from '../ui/components/bubble';
-import { appCard, authorCard } from '../ui/components/card';
-import { pauseBanner } from '../ui/components/banner';
+import { appCard } from '../ui/components/card';
 import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
-import { cameraPlaceholder } from '../ui/components/preview';
 import { stage } from '../ui/components/stage';
 import { PRODUCT_NAME, topBar } from '../ui/components/topbar';
 import { contrast, parseTokens } from '../ui/contrast';
@@ -43,15 +40,12 @@ export const STYLEGUIDE_SECTIONS = [
   'Speech bubble',
   'Bones',
   'Ghost',
-  'Calibration checklist',
   'Paused card',
-  'Pause banner',
   'Cards',
   'Hub scene and doors',
   'Feedback and demonstration',
   'Counter board',
   'Lean screen',
-  'Corner camera',
   'Ghosts',
 ] as const;
 
@@ -172,7 +166,7 @@ const DIAGRAM_SCALE = 0.25;
  * picture is never the only way to read it.
  */
 function layoutDiagram(doc: Document, vw: number, vh: number): HTMLElement {
-  const l = leanLayout({ vw, vh, airOn: true });
+  const l = leanLayout({ vw, vh, airOn: false });
   const entries: ReadonlyArray<readonly [string, { x: number; y: number; w: number; h: number }]> = [
     ['Top bar', l.bar],
     ['Work area', l.work],
@@ -181,7 +175,6 @@ function layoutDiagram(doc: Document, vw: number, vh: number): HTMLElement {
     ['Result feedback', l.feedback],
     ['Ask control', l.ask],
     ['Primary action', l.action],
-    ...(l.camera ? ([['Corner camera', l.camera]] as const) : []),
     ['Tools tray (when open)', l.tray],
   ];
   const frame = h(doc, 'div', 'bones-sg-box-frame bones-sg-diagram');
@@ -328,7 +321,7 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
   demo.body.append(bonesSvg(doc, { expression: 'happy', size: 160, waving: true, reducedMotion: reduced }));
   const you = panel(doc, { title: 'You', titleId: 'bones-sg-you', tone: 'learner' });
   const stack = h(doc, 'div', 'bones-you-stack');
-  stack.append(cameraPlaceholder(doc, 'The camera image and your glowing skeleton appear here.'));
+  stack.append(h(doc, 'p', 'bones-sg-placeholder', 'Your work goes here.'));
   you.body.append(stack);
   panels.append(demo.element, you.element);
   add('Panels').append(panels);
@@ -347,33 +340,15 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
   for (const e of EXPRESSIONS) ghostRow.append(figure(doc, ghostSvg(doc, { expression: e, size: 140, reducedMotion: reduced }), EXPRESSION_NAMES[e]));
   add('Ghost').append(ghostRow);
 
-  // Calibration checklist.
-  add('Calibration checklist').append(
-    calibrationChecklist(doc, 'Sample calibration steps', [
-      { key: 'camera', icon: 'camera', label: 'Camera on', status: 'done' },
-      { key: 'body', icon: 'body', label: 'Shoulders in the picture', status: 'attention', hint: 'Step back so I can see your elbows.' },
-      { key: 'light', icon: 'light', label: 'Enough light', status: 'waiting' },
-    ]).element,
-  );
-
   // Paused card: an inline sample with no backdrop, no modal flag and no focus trap.
   const paused = pausedOverlay(doc, { onResume: noop, reducedMotion: () => reduced, inline: true });
   add('Paused card').append(paused.element);
-
-  // Pause banner: the compact tracking-loss notice, shown open inside a box that stands in for the camera and skeleton stack.
-  const bannerHost = h(doc, 'div', 'bones-sg-banner-host');
-  const banner = pauseBanner(doc, { reducedMotion: () => reduced });
-  bannerHost.append(banner.element);
-  banner.show('I lost your right hand. Hold it up in front of the camera.');
-  add('Pause banner').append(bannerHost);
 
   // Cards.
   const grid = h(doc, 'ul', 'bones-card-grid');
   const one = h(doc, 'li');
   one.append(appCard(doc, { title: SAMPLE.title, description: SAMPLE.line, audience: SAMPLE.audience, icon: 'star', onStart: noop }));
-  const two = h(doc, 'li');
-  two.append(authorCard(doc, { onOpen: noop }));
-  grid.append(one, two);
+  grid.append(one);
   add('Cards').append(grid);
 
   // Hub scene and doors (screens-look Req 3): the night scene with the crooked schoolhouse, and two sample doors with the two live pictures. The one
@@ -473,17 +448,6 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
     lean.append(box);
   }
 
-  // Corner camera: the slot with a placeholder picture and no camera.
-  const corner = h(doc, 'div', 'bones-sg-box-frame bones-sg-corner-box');
-  const slot = h(doc, 'div', 'bones-lean-camera');
-  const picture = h(doc, 'div', 'bones-sg-camera-picture');
-  picture.setAttribute('role', 'img');
-  picture.setAttribute('aria-label', 'Placeholder for the small camera picture, mirrored, with your skeleton drawn over it');
-  picture.append(iconSvg(doc, 'camera'));
-  slot.append(picture);
-  corner.append(h(doc, 'p', 'bones-sg-placeholder', 'The work is here. The camera picture is the small window in the corner, and only while Air mode is on.'), slot);
-  add('Corner camera').append(corner);
-
   // Ghosts: the layer in a bordered box, once following the device's motion setting and once always still.
   const ghostLayers: Array<{ destroy(): void }> = [];
   const frames: FrameHost = view?.requestAnimationFrame ? { requestAnimationFrame: (cb) => view.requestAnimationFrame(cb), cancelAnimationFrame: (id) => view.cancelAnimationFrame(id) } : { requestAnimationFrame: () => 0, cancelAnimationFrame: () => undefined };
@@ -515,7 +479,6 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
         f.destroy();
       }
       paused.destroy();
-      banner.destroy();
       s.root.remove();
     },
   };

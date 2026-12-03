@@ -14,20 +14,19 @@ import { PRODUCT_NAME } from '../ui/components/topbar';
 
 function manifest(id: string, over: Partial<LessonManifest> = {}): LessonManifest {
   return {
-    id, title: `Title ${id}`, description: `About ${id}`, order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['full'],
-    items: [{ id: 'i1', label: 'One', recording: 'recordings/i1.json', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }], ...over,
+    id, title: `Title ${id}`, description: `About ${id}`, order: 1, supportLevels: ['full'],
+    items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }], ...over,
   };
 }
 const registryOf = (...ms: LessonManifest[]): Registry =>
-  buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, printManifest(m)])), { recordingPaths: new Set(ms.map((m) => `/apps/${m.id}/recordings/i1.json`)) });
+  buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, printManifest(m)])));
 
-function render(reg: Registry, nonCamera: (id: string) => boolean = () => false, subline?: string) {
+function render(reg: Registry, subline?: string) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
   const onSelectApp = vi.fn();
-  const onAuthorMode = vi.fn();
-  renderHome(document, root, buildHomeModel(reg, nonCamera, subline), { onSelectApp, onAuthorMode }, { reducedMotion: true });
-  return { root, onSelectApp, onAuthorMode };
+  renderHome(document, root, buildHomeModel(reg, subline), { onSelectApp }, { reducedMotion: true });
+  return { root, onSelectApp };
 }
 
 describe('the Home screen (screens-look Req 3)', () => {
@@ -44,7 +43,7 @@ describe('the Home screen (screens-look Req 3)', () => {
   });
 
   it('shows the host\'s one line under the title, as a line and not a paragraph', () => {
-    const { root } = render(registryOf(manifest('a')), () => false, 'A host-supplied line.');
+    const { root } = render(registryOf(manifest('a')), 'A host-supplied line.');
     const line = root.querySelector('.bones-hub-line') as HTMLElement;
     expect(line.textContent).toBe('A host-supplied line.');
     expect(line.tagName).toBe('DIV');
@@ -76,7 +75,7 @@ describe('the Home screen (screens-look Req 3)', () => {
     expect(doors[1]?.querySelector('.bones-door-art--road')).not.toBeNull();
     for (const d of doors) expect(d.querySelectorAll('button, a')).toHaveLength(0); // one control per door
     doors[1]?.click();
-    expect(onSelectApp.mock.calls).toEqual([['b', true]]);
+    expect(onSelectApp.mock.calls).toEqual([['b']]);
   });
 
   it('with no Apps: the message in the line, no door, and no "Make your own lesson"', () => {
@@ -87,7 +86,7 @@ describe('the Home screen (screens-look Req 3)', () => {
   });
 
   it('lists failed Apps with their errors only in the info sheet (a development build), never on the screen', () => {
-    const reg = buildRegistry({ '/apps/ok/lesson.json': printManifest(manifest('ok')), '/apps/bad/lesson.json': '{ nope' }, { recordingPaths: new Set(['/apps/ok/recordings/i1.json']) });
+    const reg = buildRegistry({ '/apps/ok/lesson.json': printManifest(manifest('ok')), '/apps/bad/lesson.json': '{ nope' });
     const { root } = render(reg);
     const sheet = root.querySelector('dialog.bones-sheet') as HTMLElement;
     expect(sheet.querySelector('.bones-problem-list strong')?.textContent).toBe('bad');
@@ -96,7 +95,7 @@ describe('the Home screen (screens-look Req 3)', () => {
   });
 
   it('every control has a name, the tab order is Bones, the doors, the bell, the sound toggle, then About, and there is no primary button', () => {
-    const { root } = render(registryOf(manifest('a'), manifest('b', { order: 2 })), () => true);
+    const { root } = render(registryOf(manifest('a'), manifest('b', { order: 2 })));
     for (const e of operables(root)) expect(accessibleName(e), e.outerHTML).not.toBe('');
     expect(tabbables(root).filter((e) => e.closest('dialog') === null).map((e) => accessibleName(e))).toEqual(['Bones, activate for a trick', 'Title a', 'Title b', 'Ring the bell', 'Sound', ABOUT_LABEL]);
     expect(primaryButtons(root)).toHaveLength(0);

@@ -1,10 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { LOWER_SUPPORT_TRIGGER, LOSS_DEBOUNCE_WINDOW_MS, RAISE_SUPPORT_TRIGGER, UNDO_DEPTH, WEAK_ITEM_THRESHOLD } from '../constants';
+import { LOWER_SUPPORT_TRIGGER, RAISE_SUPPORT_TRIGGER, UNDO_DEPTH, WEAK_ITEM_THRESHOLD } from '../constants';
 import { collectorStep, IDLE_COLLECTOR } from '../checker/collector';
 import { runChecker } from '../checker/run';
-import { gateStep, initialGate, pauseStatus, type GateInput, type GateState } from '../gate/gate';
-import type { NormalisedFrame, PartStatus, RequiredPartName } from '../types/frame';
 import type { CheckResult, Checker } from '../types/judging';
 import type { Action, Item, LessonManifest, LessonState, PassCriteria } from '../types/lesson';
 import { createSession, initialLessonState, nextItem, reduceLesson, stepSession, type LessonSession } from './engine';
@@ -18,11 +16,11 @@ function manifestOf(levels: readonly (readonly [string, PassCriteria][])[], supp
   const lv = levels.map((l, i) => ({
     id: `L${i + 1}`,
     items: l.map(([id, pass]) => {
-      items.push({ id, label: id, recording: `r/${id}.json`, pass });
+      items.push({ id, label: id, pass });
       return id;
     }),
   }));
-  return { id: 'm', title: 't', description: 'd', order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: support, items, levels: lv };
+  return { id: 'm', title: 't', description: 'd', order: 1, supportLevels: support, items, levels: lv };
 }
 const two = (n: number): PassCriteria => ({ consecutiveCorrect: n });
 
@@ -302,52 +300,6 @@ describe('P23 uncertain and Paused leave the lesson state unchanged', () => {
     );
   });
 
-  const ALL: RequiredPartName[] = ['leftShoulder', 'rightShoulder', 'head', 'leftHand', 'rightHand'];
-  const parts = (d: boolean): Record<RequiredPartName, PartStatus> => Object.fromEntries(ALL.map((n) => [n, { detected: d, confidence: d ? 1 : 0 }])) as Record<RequiredPartName, PartStatus>;
-  const f = (t: number): NormalisedFrame => ({ mode: 'body', t, confidence: 1, pose: [{ x: t, y: 0, z: 0 }] });
-
-  it('no result action is dispatched while the gate is Paused, and the engine state is untouched across a pause', () => {
-    const m = manifestOf([[['a', two(999)]]]);
-    const checker: Checker<null> = { check: () => bad() }; // would record a mistake if it ever ran
-    fc.assert(
-      fc.property(fc.array(fc.tuple(fc.constantFrom('good', 'bad'), fc.integer({ min: 1, max: 150 })), { maxLength: 120 }), (stream) => {
-        let g: GateState = initialGate();
-        for (const i of [{ kind: 'launch', needsTracking: true, required: ALL, nonCameraPath: false }, { kind: 'cameraGranted' }, { kind: 'frame', t: 0, parts: parts(true), confidence: 1, normalisable: true }, { kind: 'frame', t: 1000, parts: parts(true), confidence: 1, normalisable: true }] as const) g = gateStep(g, i).state;
-        let session = createSession(m);
-        const cfg = { windowMs: 400 };
-        let c = collectorStep(IDLE_COLLECTOR, { kind: 'start', t: 1000 }, cfg).state;
-        let t = 1000;
-        let sawPaused = false;
-        let atPause: LessonSession | null = null;
-        for (const [kind, dt] of stream) {
-          t += dt;
-          const input: GateInput = kind === 'good' ? { kind: 'frame', t, parts: parts(true), confidence: 1, normalisable: true } : { kind: 'frame', t, parts: parts(false), confidence: 0, normalisable: true };
-          const r = gateStep(g, input);
-          g = r.state;
-          if (g.phase === 'Paused') {
-            if (!sawPaused) atPause = session;
-            sawPaused = true;
-            expect(session).toBe(atPause); // untouched while paused
-          } else sawPaused = false;
-          for (const e of r.effects) {
-            let o;
-            if (e.type === 'deliver') o = collectorStep(c, { kind: 'frame', t: e.t, frame: f(e.t) }, cfg);
-            else if (e.type === 'pause') o = collectorStep(c, { kind: 'pause' }, cfg);
-            else if (e.type === 'resume') o = collectorStep(c, { kind: 'resume', t }, cfg);
-            else continue;
-            c = o.state;
-            if (o.complete) {
-              expect(pauseStatus(g)).toBe('Active'); // a result is only ever dispatched while Active
-              const result = runChecker('x', checker, o.complete, null);
-              session = stepSession(session, res('a', result), m).session;
-              c = collectorStep(c, { kind: 'start', t }, cfg).state;
-            }
-          }
-        }
-        return LOSS_DEBOUNCE_WINDOW_MS > 0;
-      }),
-    );
-  });
 });
 
 // P25

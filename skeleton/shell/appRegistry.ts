@@ -5,14 +5,13 @@ import type { RecapGenerator } from '../types/recap';
 import type { Item, Recording, StepContext } from '../types/lesson';
 import type { FeatureSpec } from '../checker/features';
 import type { DemoStep } from '../demo/model';
-import type { ConfusionConfig } from '../author/confusionView';
 import type { StageArt } from '../stage/art';
 import type { FreeInput } from '../types/freeInput';
 import type { DoorPreviewFactory } from '../types/doorPreview';
 
 /**
  * What an App registers (Req 25.1). An App is its lesson.json plus this: a Checker or an
- * Interpreter, and whether it can be used without the camera. The Skeleton does the rest.
+ * Interpreter. The Skeleton does the rest.
  */
 export interface AppRegistration<TTarget = unknown, TState = unknown> {
   /**
@@ -21,7 +20,7 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
    */
   readonly checker?: { readonly checker: Checker<TTarget>; targetFor(item: Item, takes: readonly Recording[], paths: readonly string[]): TTarget };
   /**
-   * Judges a normalised stroke attempt (touch or air-pen). Registered in the `stroke` slot. For an Item with ordered steps, `targetFor` also
+   * Judges a normalised stroke attempt (touch). Registered in the `stroke` slot. For an Item with ordered steps, `targetFor` also
    * receives the `StepContext` of the step being judged (an Item without steps is called with the item alone, as before).
    */
   readonly strokeChecker?: { readonly checker: Checker<TTarget, 'stroke'>; targetFor(item: Item, ctx?: StepContext): TTarget };
@@ -45,7 +44,7 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
   readonly noticeFor?: (event: AppEvent, item: Item | null, ctx?: StepContext) => string | null;
   /**
    * The features the App's checker judges for an item (see `judgeFeatures`). Optional. With it, the Skeleton can tell from the item's
-   * recording which of them can be graded (`gradeability`): Author Mode warns the author, and the learner is told what cannot be checked.
+   * recording which of them can be graded (`gradeability`).
    */
   readonly features?: (item: Item) => readonly FeatureSpec[];
   /**
@@ -54,13 +53,6 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
    * what the item's own data gives. A recording that loaded always wins.
    */
   readonly demonstrate?: (item: Item) => readonly DemoStep[] | null;
-  /**
-   * Optional. Lets Author_Mode list the items of this App whose takes are too alike: the landmarks to compare on and the distance at or below which a pair is
-   * too alike. Advice only; it changes nothing.
-   */
-  readonly confusion?: ConfusionConfig;
-  /** True when the App can be used without the camera, for example with the keyboard (Req 2.3, 23.4). */
-  readonly nonCameraPath?: boolean;
   /**
    * Optional. Lets the learner start a one-off practice item from what they type or say (a free-practice pass). `resolve` turns the text into an Item or a
    * message; the Skeleton demonstrates the item, judges it with the App's Interpreter and `onAppEvent`, and never changes Lesson_State, progress, stars, the
@@ -90,9 +82,4 @@ export function registerApp<TTarget, TState>(appId: string, registration: AppReg
 
 export function getAppRegistration(appId: string): AppRegistration | undefined {
   return registrations.get(appId) as AppRegistration | undefined;
-}
-
-/** True when the App registered a path that needs no camera. */
-export function hasNonCameraPath(appId: string): boolean {
-  return getAppRegistration(appId)?.nonCameraPath === true;
 }

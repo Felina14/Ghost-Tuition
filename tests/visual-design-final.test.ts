@@ -3,15 +3,13 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkRepo, readAppIds } from '../scripts/check-boundaries.mjs';
-import { mountAuthorScreen } from '../skeleton/author/screen';
 import type { GateState } from '../skeleton/gate/gate';
 import { printManifest } from '../skeleton/manifest/print';
 import { buildHomeModel, renderHome } from '../skeleton/shell/home';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { buildRegistry, type Registry } from '../skeleton/shell/registry';
-import { createShell, type LessonMount, type TrackerCallbacks } from '../skeleton/shell/shell';
+import { createShell, type LessonMount } from '../skeleton/shell/shell';
 import { renderStyleguide } from '../skeleton/shell/styleguide';
-import type { Tracker } from '../skeleton/tracker/tracker';
 import type { Checker } from '../skeleton/types/judging';
 import type { Item, LessonManifest } from '../skeleton/types/lesson';
 import { watchMotion } from '../skeleton/ui/motion';
@@ -48,7 +46,7 @@ describe('P5: no hard-coded colours outside the tokens', () => {
   }
 
   it('the shell screens that build UI use no literal colour either', () => {
-    for (const f of ['skeleton/shell/home.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/shell/styleguide.ts', 'skeleton/shell/shell.ts', 'skeleton/tracker/ui.ts', 'skeleton/recap/panel.ts', 'skeleton/author/screen.ts']) {
+    for (const f of ['skeleton/shell/home.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/shell/styleguide.ts', 'skeleton/shell/shell.ts', 'skeleton/recap/panel.ts']) {
       const code = strip(read(f));
       expect(code, f).not.toMatch(/['"`]#[0-9a-fA-F]{3,8}['"`]|\b(rgb|rgba|hsl|hsla)\(/);
     }
@@ -58,7 +56,7 @@ describe('P5: no hard-coded colours outside the tokens', () => {
 describe('P9: the design names no App', () => {
   const productNames = /Phantom Abacus|Bones Sign|Ghost Writer|Air Braille/;
   const appIds = [...new Set([...readAppIds(repo), 'abacus', 'sign', 'ghostwriter', 'braille'])];
-  const sources = [...files('skeleton/ui', /\.(ts|css)$/), 'skeleton/shell/styleguide.ts', 'skeleton/shell/home.ts', 'skeleton/shell/route.ts', 'skeleton/tracker/ui.ts'].filter((f) => !f.endsWith('.test.ts'));
+  const sources = [...files('skeleton/ui', /\.(ts|css)$/), 'skeleton/shell/styleguide.ts', 'skeleton/shell/home.ts', 'skeleton/shell/route.ts'].filter((f) => !f.endsWith('.test.ts'));
 
   for (const f of sources) {
     it(f, () => {
@@ -77,11 +75,11 @@ describe('the Skeleton boundary', () => {
 
 // ---- Screens, rendered with fakes -------------------------------------------------------------------------
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const items = (...t: string[]): Item[] => t.map((expected, i) => ({ id: `i${i}`, label: expected, pass: { consecutiveCorrect: 1 }, target: { expected } }));
-const touchApp = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'sample', title: 'Sample lesson', description: 'A sample', order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['s'], items: items('cat', 'dog'), levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
-const cameraApp = (id: string): LessonManifest => ({ id, title: `Title ${id}`, description: `About ${id}`, order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['s'], items: [{ id: 'i1', label: 'One', recording: 'recordings/i1.json', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['i1'] }] });
-const registryOf = (...ms: LessonManifest[]): Registry => buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, printManifest(m)])), { recordingPaths: new Set(ms.map((m) => `/apps/${m.id}/recordings/i1.json`)) });
+const touchApp = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'sample', title: 'Sample lesson', description: 'A sample', order: 0, inputs: ['touch'], supportLevels: ['s'], items: items('cat', 'dog'), levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
+const cameraApp = (id: string): LessonManifest => ({ id, title: `Title ${id}`, description: `About ${id}`, order: 1, supportLevels: ['s'], items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['i1'] }] });
+const registryOf = (...ms: LessonManifest[]): Registry => buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, printManifest(m)])));
 const wordChecker: Checker<never, 'transcript'> = { check: (input, target) => (input.text === (target as { expected: string }).expected ? { status: 'correct' } : { status: 'uncertain' }) };
 
 interface Recorder {
@@ -153,10 +151,9 @@ function lesson(motion: ReturnType<typeof fakeMotion>, manifest = touchApp()) {
   document.body.append(container);
   const w = fakeWindow(motion);
   let now = 0;
-  const m: LessonMount = createLessonMount({ win: w.win, doc: document, clock: { now: () => now }, recordings: {}, relayUrl: null })({
+  const m: LessonMount = createLessonMount({ win: w.win, doc: document, clock: { now: () => now }, relayUrl: null })({
     app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: `/apps/${manifest.id}/lesson.json` },
     registration: { transcriptChecker: { checker: wordChecker as never, targetFor: (i: Item) => i.target } } as never,
-    camera: false,
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,
@@ -177,7 +174,7 @@ describe('structural accessibility pass on each screen', () => {
   it('home', () => {
     const root = document.createElement('div');
     document.body.append(root);
-    renderHome(document, root, buildHomeModel(registryOf(cameraApp('a'), cameraApp('b')), () => true), { onSelectApp: () => undefined, onAuthorMode: () => undefined });
+    renderHome(document, root, buildHomeModel(registryOf(cameraApp('a'), cameraApp('b'))), { onSelectApp: () => undefined });
     expect(structureProblems(root)).toEqual([]);
   });
 
@@ -189,42 +186,6 @@ describe('structural accessibility pass on each screen', () => {
     (document.activeElement as HTMLButtonElement).click(); // Resume
     [...t.container.querySelectorAll('button')].find((b) => b.textContent === 'End lesson and see recap')?.click();
     expect(structureProblems(t.container)).toEqual([]);
-  });
-
-  it('explanation, unavailable and calibration through the Shell', () => {
-    document.body.innerHTML = '<div id="app"></div>';
-    const root = document.getElementById('app') as HTMLElement;
-    let cb!: TrackerCallbacks;
-    const tracker: Tracker = { launch: () => undefined, confirmCamera: async () => undefined, leave: () => undefined, state: () => ({ ...ACTIVE, phase: 'Calibrating' }) };
-    const shell = createShell({ doc: document, root, registry: registryOf(cameraApp('a')), createTracker: (_c, c) => ((cb = c), tracker), mountLesson: (ctx) => createLessonMount({ win: fakeWindow(motion).win, doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })(ctx), hasNonCameraPath: () => true, getRegistration: () => undefined });
-    toDestroy.push(shell);
-    shell.showHome();
-    expect(structureProblems(root)).toEqual([]);
-    (root.querySelector('a.bones-door[data-app="a"]') as HTMLAnchorElement).click(); // screens-look: the Hub door is a link
-    cb.onGateEffect({ type: 'showExplanation' }, { ...ACTIVE, phase: 'Explaining' });
-    expect(structureProblems(root)).toEqual([]);
-    cb.onGateEffect({ type: 'showUnavailable', reason: 'denied', offerNonCameraPath: true }, { ...ACTIVE, phase: 'Idle' });
-    expect(structureProblems(root)).toEqual([]);
-    (root.querySelector('[aria-label="Back to home"], [data-control="back"]') as HTMLButtonElement).click();
-    (root.querySelector('a.bones-door[data-app="a"]') as HTMLAnchorElement).click(); // screens-look: the Hub door is a link
-    cb.onGateEffect({ type: 'startTracker' }, { ...ACTIVE, phase: 'Calibrating' });
-    expect(root.querySelector('.bones-you-panel section[aria-label="Calibration"]')).not.toBeNull();
-    expect(structureProblems(root)).toEqual([]);
-  });
-
-  it('Author Mode', () => {
-    const container = document.createElement('div');
-    document.body.append(container);
-    const screen = mountAuthorScreen({
-      doc: document, container, registry: registryOf(cameraApp('a')),
-      createTracker: () => ({ launch: () => undefined, confirmCamera: async () => undefined, leave: () => undefined, state: () => ACTIVE }),
-      leave: () => undefined,
-      win: { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined, Blob, URL, setTimeout: (f: () => void) => void f() } as never,
-      clock: { now: () => 0 }, timers: { setInterval: () => 1, clearInterval: () => undefined }, reducedMotion: () => false,
-      makeAvatar: () => ({ setBones: () => undefined, setLearner: () => undefined, onGateEffect: () => undefined, start: () => undefined, stop: () => undefined }),
-    });
-    toDestroy.push(screen);
-    expect(structureProblems(container)).toEqual([]);
   });
 
   it('styleguide, including its Tamil samples', () => {
@@ -254,7 +215,7 @@ describe('reduced motion, switched while screens are open (visual-design 7.2)', 
     toDestroy.push(watch);
     const homeRoot = document.createElement('div');
     document.body.append(homeRoot);
-    renderHome(document, homeRoot, buildHomeModel(registryOf(cameraApp('a')), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined });
+    renderHome(document, homeRoot, buildHomeModel(registryOf(cameraApp('a'))), { onSelectApp: () => undefined });
     const t = lesson(motion);
     (t.container.querySelector('[data-control="pause"]') as HTMLButtonElement).click(); // the overlay, with the Ghost
     const overlay = document.querySelector('.bones-overlay') as HTMLElement;
@@ -292,50 +253,10 @@ describe('reduced motion, switched while screens are open (visual-design 7.2)', 
     expect(document.querySelector('.bones-overlay')?.querySelector(LOOPS)).toBeNull();
     const root = document.createElement('div');
     document.body.append(root);
-    renderHome(document, root, buildHomeModel(registryOf(cameraApp('a')), () => false), { onSelectApp: () => undefined, onAuthorMode: () => undefined });
+    renderHome(document, root, buildHomeModel(registryOf(cameraApp('a'))), { onSelectApp: () => undefined });
     expect(root.querySelector(LOOPS)).toBeNull();
   });
 
-  it('a success under reduced motion shows a steady glow, the check icon and the word Correct', () => {
-    const motion = fakeMotion(false);
-    const t = lesson(motion, holdApp());
-    const raw = {
-      t: 0, aspect: 4 / 3, confidence: 0.9, lowConfidence: false,
-      parts: { leftShoulder: { detected: true, confidence: 0.9 }, rightShoulder: { detected: true, confidence: 0.9 }, head: { detected: false, confidence: 0 }, leftHand: { detected: false, confidence: 0 }, rightHand: { detected: false, confidence: 0 } },
-      pose: Array.from({ length: 33 }, (_, i) => ({ x: i === 11 ? 0.6 : i === 12 ? 0.4 : 0.5, y: 0.3 + (i % 5) / 20, z: 0, visibility: 0.9 })),
-    };
-    t.m.sink.onRawFrame(raw as never);
-    motion.set(true); // switched while the lesson is open
-    t.answer('cat');
-    const glowAt = (time: number): unknown[] => {
-      t.setNow(time);
-      recorder.sets.length = 0;
-      recorder.texts.length = 0;
-      t.frame();
-      return recorder.sets.filter((s) => s.prop === 'shadowBlur' || s.prop === 'globalAlpha').map((s) => s.value);
-    };
-    const first = glowAt(10);
-    expect(recorder.sets.some((s) => s.prop === 'shadowBlur' && (s.value as number) > 0)).toBe(true);
-    expect(recorder.texts).toContain('Correct');
-    expect(glowAt(400)).toEqual(first);
-    expect(glowAt(5000)).toEqual(first);
-    expect(t.container.querySelector('.bones-sr-only[role="status"]')?.textContent ?? '').toContain('Correct');
-  });
-
-  it('without reduced motion the same success fades instead (it is not steady)', () => {
-    const motion = fakeMotion(false);
-    const t = lesson(motion, holdApp());
-    t.m.sink.onRawFrame({ t: 0, aspect: 4 / 3, confidence: 0.9, lowConfidence: false, parts: { leftShoulder: { detected: true, confidence: 0.9 }, rightShoulder: { detected: true, confidence: 0.9 }, head: { detected: false, confidence: 0 }, leftHand: { detected: false, confidence: 0 }, rightHand: { detected: false, confidence: 0 } }, pose: Array.from({ length: 33 }, (_, i) => ({ x: i === 11 ? 0.6 : i === 12 ? 0.4 : 0.5, y: 0.3 + (i % 5) / 20, z: 0, visibility: 0.9 })) } as never);
-    t.answer('cat');
-    const blurAt = (time: number): boolean => {
-      t.setNow(time);
-      recorder.sets.length = 0;
-      t.frame();
-      return recorder.sets.some((s) => s.prop === 'shadowBlur' && (s.value as number) > 0);
-    };
-    expect(blurAt(10)).toBe(true);
-    expect(blurAt(5000)).toBe(false);
-  });
 });
 
 it('every source file is covered by the boundary check (the design added no file outside its rules)', () => {

@@ -61,15 +61,14 @@ describe('skeleton-extensions types', () => {
     expect(Object.keys(recap).sort()).toEqual(['coach', 'learned', 'lessonId', 'practise', 'totals']);
   });
 
-  it('let a manifest declare inputs, pen hand, languages and coach, and an item omit its recording', () => {
+  it('let a manifest declare inputs, languages and coach', () => {
     const item: Item = { id: 'cat', label: 'cat', pass: { consecutiveCorrect: 2 } };
-    const m: Pick<LessonManifest, 'inputs' | 'penHand' | 'speechLanguages' | 'coach'> = {
-      inputs: ['touch', 'air', 'voice'],
-      penHand: 'left',
+    const m: Pick<LessonManifest, 'inputs' | 'speechLanguages' | 'coach'> = {
+      inputs: ['touch', 'voice'],
       speechLanguages: ['en-IN', 'en-US', 'ta-IN', 'hi-IN'],
       coach: 'ghost',
     };
-    expect(item.recording).toBeUndefined();
+    expect(item.id).toBe('cat');
     expect(m.speechLanguages).toHaveLength(4);
   });
 });

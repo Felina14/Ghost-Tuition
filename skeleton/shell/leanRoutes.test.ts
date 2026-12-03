@@ -2,8 +2,6 @@
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UNKNOWN_ROUTE_MESSAGE } from '../constants';
-import type { GateState } from '../gate/gate';
-import type { Tracker } from '../tracker/tracker';
 import { discoverRegistry } from './discovery';
 import { knownRouteIds } from './registry';
 import { createShell, type LessonMount, type LessonMountContext, type ShellHost } from './shell';
@@ -40,24 +38,21 @@ function fakeHost(initial: string): ShellHost & { back(): void; entries(): strin
   };
 }
 
-function setup(initial: string, opts: { withAuthor?: boolean } = {}) {
+function setup(initial: string) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
   const host = fakeHost(initial);
-  const log = { mounts: [] as LessonMountContext[], unmounted: 0, trackers: 0, launched: 0, confirmed: 0, authors: 0, authorsGone: 0 };
-  const tracker: Tracker = { launch: () => void log.launched++, confirmCamera: async () => void log.confirmed++, leave: () => undefined, state: () => ({ phase: 'Calibrating', required: [], nonCameraPath: false, lowSince: null, holdSince: null }) as GateState };
+  const log = { mounts: [] as LessonMountContext[], unmounted: 0 };
   const registry = discoverRegistry();
   const shell = createShell({
     doc: document,
     root,
     registry,
     host,
-    createTracker: () => (log.trackers++, tracker),
     mountLesson: (ctx): LessonMount => {
       log.mounts.push(ctx);
-      return { sink: { onDeliver: () => undefined, onGateEffect: () => undefined, onRawFrame: () => undefined }, start: () => undefined, unmount: () => void log.unmounted++ };
+      return { start: () => undefined, unmount: () => void log.unmounted++ };
     },
-    ...(opts.withAuthor ? { mountAuthor: () => (log.authors++, { unmount: () => void log.authorsGone++ }) } : {}),
   });
   return { root, host, log, shell, registry };
 }
@@ -65,8 +60,8 @@ const screens = (root: HTMLElement): number => root.querySelectorAll('.bones-sta
 const door = (root: HTMLElement, id: string): HTMLButtonElement => root.querySelector(`[data-app="${id}"]`) as HTMLButtonElement;
 
 let shells: Array<{ destroy(): void }> = [];
-const make = (initial: string, opts: { withAuthor?: boolean } = {}): ReturnType<typeof setup> => {
-  const s = setup(initial, opts);
+const make = (initial: string): ReturnType<typeof setup> => {
+  const s = setup(initial);
   shells.push(s.shell);
   return s;
 };
@@ -76,8 +71,8 @@ afterEach(() => {
 });
 
 describe('routes (P1)', () => {
-  it('builds exactly one screen for #/, #/abacus, #/run and #/author, tearing the old one down first', () => {
-    const { root, host, log } = make('', { withAuthor: true });
+  it('builds exactly one screen for #/, #/abacus and #/run, tearing the old one down first; #/author is the Hub', () => {
+    const { root, host, log } = make('');
     expect(root.querySelector('[data-view="home"]')).not.toBeNull();
     expect(screens(root)).toBe(1);
     host.location.hash = '#/abacus';
@@ -89,11 +84,10 @@ describe('routes (P1)', () => {
     expect(log.unmounted).toBe(1); // the first lesson was taken down before the second was built
     expect(screens(root)).toBe(1);
     host.location.hash = '#/author';
-    expect(log.authors).toBe(1);
     expect(log.unmounted).toBe(2);
     expect(screens(root)).toBe(1);
+    expect(root.querySelector('[data-view="home"]')).not.toBeNull(); // Author Mode was removed (lean-skeleton): an unknown route
     host.location.hash = '#/';
-    expect(log.authorsGone).toBe(1);
     expect(root.querySelector('[data-view="home"]')).not.toBeNull();
     expect(screens(root)).toBe(1);
   });
@@ -135,11 +129,38 @@ describe('routes (P1)', () => {
     expect(root.querySelector('.bones-hub-status')).toBeNull();
   });
 
-  it('Author Mode without a screen in this build stays on the Hub with a note', () => {
+  // skeleton-extensions P53, kept after lean-skeleton task 3.2: there is no camera, so every lesson's gate is Active (never Calibrating) and the Shell
+  // has no tracker to start. Only the learner's own Pause, inside the lesson screen, pauses a lesson.
+  it('P53 cameraless gate: for any sequence of App routes, every mounted lesson sees an Active gate, and the Shell takes no tracker', () => {
+    const ids = [...knownRouteIds(discoverRegistry())].filter((id) => id !== 'styleguide');
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom(...ids, 'nope', ''), { minLength: 1, maxLength: 6 }), (route) => {
+        const s = setup('#/');
+        for (const r of route) s.host.location.hash = `#/${r}`;
+        for (const ctx of s.log.mounts) {
+          expect(ctx.gateState().phase).toBe('Active');
+          expect(Object.keys(ctx)).not.toEqual(expect.arrayContaining(['camera']));
+        }
+        s.shell.destroy();
+      }),
+    );
+  });
+
+  it('P67 (lean-skeleton Req 1.4, 1.6): #/author and any hash that is not a route show the Hub with the locked-door line', () => {
     const { root, host } = make('#/author');
     expect(root.querySelector('[data-view="home"]')).not.toBeNull();
-    expect(root.querySelector('.bones-hub-status')?.textContent).toContain('Author Mode is not available');
+    expect(root.querySelector('.bones-hub-status')?.textContent).toBe(UNKNOWN_ROUTE_MESSAGE);
     expect(host.location.hash).toBe('#/author');
+    const known = new Set(['', 'abacus', 'run', 'styleguide']);
+    fc.assert(
+      fc.property(fc.string({ maxLength: 16 }), (word) => {
+        fc.pre(!known.has(word.replace(/\/+$/, '').toLowerCase()) && !word.includes('/'));
+        const s = setup(`#/${word}`);
+        expect(s.root.querySelector('[data-view="home"]')).not.toBeNull();
+        expect(s.log.mounts).toHaveLength(0);
+        s.shell.destroy();
+      }),
+    );
   });
 
   it('sets a title that starts with Ghost Tuition on every page, with the App title on an App page', () => {
@@ -165,17 +186,17 @@ describe('routes (P1)', () => {
     const hashes = ['#/', '#/abacus', '#/run', '#/author', '#/nope', '', '#/RUN/'];
     fc.assert(
       fc.property(fc.array(fc.constantFrom(...hashes), { minLength: 1, maxLength: 12 }), (seq) => {
-        const { root, host, log } = setup('', { withAuthor: true });
+        const { root, host, log } = setup('');
         for (const h of seq) host.location.hash = h;
         const last = seq.at(-1) as string;
         const body = last.replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase();
         expect(screens(root)).toBe(1);
         const isApp = ['abacus', 'run'].includes(body); // camera-free Apps mount at once
-        if (isApp || body === 'author') expect(root.querySelector('[data-view="home"]')).toBeNull();
+        if (isApp) expect(root.querySelector('[data-view="home"]')).toBeNull();
         else expect(root.querySelector('[data-view="home"]')).not.toBeNull();
         // Everything that was built and is no longer shown was torn down.
-        expect(log.mounts.length + log.authors).toBeGreaterThanOrEqual(log.unmounted + log.authorsGone);
-        expect(log.mounts.length - log.unmounted + (log.authors - log.authorsGone)).toBe(isApp || body === 'author' ? 1 : 0);
+        expect(log.mounts.length).toBeGreaterThanOrEqual(log.unmounted);
+        expect(log.mounts.length - log.unmounted).toBe(isApp ? 1 : 0);
         host.location.hash = '#/';
         expect(host.listeners()).toBeGreaterThan(0);
       }),
@@ -190,8 +211,7 @@ describe('a direct load never opens the camera (Req 4.1)', () => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: gum } });
     for (const h of ['#/abacus', '#/run']) {
       const { log } = make(h);
-      expect(log.trackers, h).toBe(0);
-      expect(log.mounts[0]?.camera, h).toBe(false);
+      expect(log.mounts, h).toHaveLength(1);
     }
     expect(gum).not.toHaveBeenCalled();
   });

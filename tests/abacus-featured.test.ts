@@ -13,22 +13,14 @@ import { primaryButtons } from '../skeleton/ui/components/button';
 const text = readFileSync(join(import.meta.dirname, '../apps/abacus/lesson.json'), 'utf8');
 const doc = JSON.parse(text) as Record<string, unknown> & { items: Array<Record<string, unknown>> };
 
-/** The App's manifest with the parts today's parser does not know yet set aside (`demo` with no recording, Skeleton addition S5). */
-function parseableAbacus(): { readonly text: string; readonly recordings: Set<string> } {
-  const copy = structuredClone(doc);
-  const recordings = new Set<string>();
-  for (const it of copy.items) {
-    delete it['demo'];
-    const rel = `recordings/${String(it['id'])}.json`;
-    it['recording'] = rel;
-    recordings.add(`/apps/abacus/${rel}`);
-  }
-  return { text: JSON.stringify(copy), recordings };
+/** The App's manifest as it is (items need no recording since lean-skeleton 3.3). */
+function parseableAbacus(): { readonly text: string } {
+  return { text: JSON.stringify(doc) };
 }
 
-/** A made-up other App: touch only, so it needs no recording. */
+/** A made-up other App: touch only. */
 const other = (id: string, over: Partial<LessonManifest> = {}): LessonManifest => ({
-  id, title: `Other ${id}`, description: `About ${id}`, order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['s'],
+  id, title: `Other ${id}`, description: `About ${id}`, order: 0, inputs: ['touch'], supportLevels: ['s'],
   items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }], ...over,
 });
 
@@ -36,14 +28,14 @@ function registryWith(...others: LessonManifest[]) {
   const a = parseableAbacus();
   const texts: Record<string, string> = { '/apps/abacus/lesson.json': a.text };
   for (const m of others) texts[`/apps/${m.id}/lesson.json`] = printManifest(m);
-  return buildRegistry(texts, { recordingPaths: a.recordings });
+  return buildRegistry(texts);
 }
 
 function home(reg: ReturnType<typeof registryWith>) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
   const onSelectApp = vi.fn();
-  renderHome(document, root, buildHomeModel(reg, (id) => id === 'abacus'), { onSelectApp, onAuthorMode: vi.fn() }, { reducedMotion: true });
+  renderHome(document, root, buildHomeModel(reg), { onSelectApp }, { reducedMotion: true });
   return { root, onSelectApp };
 }
 
@@ -52,7 +44,7 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     expect(doc['featured']).toBe(true);
     expect(doc['order']).toBe(1);
     const a = parseableAbacus();
-    const r = parseManifest(a.text, { recordingPaths: new Set([...a.recordings].map((p) => p.replace('/apps/abacus/', ''))) });
+    const r = parseManifest(a.text);
     expect(r.ok, r.ok ? '' : JSON.stringify(r.errors)).toBe(true);
     if (r.ok) expect(r.manifest).toMatchObject({ featured: true, order: 1, practiceTest: true });
   });
@@ -74,7 +66,7 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     expect(door.textContent).not.toContain('camera');
     expect(onSelectApp).not.toHaveBeenCalled();
     door.click();
-    expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('abacus', false);
+    expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('abacus');
   });
 
   it('wins by (order, id) when another App is also featured, and the diagnostic names the other', () => {
@@ -93,12 +85,12 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     expect(reg.apps.map((a) => a.id)).toEqual(['early', 'abacus']);
     const { root, onSelectApp } = home(reg);
     (root.querySelector('[data-app="early"]') as HTMLButtonElement).click();
-    expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('early', false);
+    expect(onSelectApp).toHaveBeenCalledExactlyOnceWith('early');
   });
 
   it('as written today (before the Skeleton reads `demo` with no recording), it shows no hero action and the App is in the failures panel', () => {
-    const reg = buildRegistry({ '/apps/abacus/lesson.json': text }, { recordingPaths: new Set() });
-    const parsed = parseManifest(text, { recordingPaths: new Set() });
+    const reg = buildRegistry({ '/apps/abacus/lesson.json': text });
+    const parsed = parseManifest(text);
     if (parsed.ok) {
       // Once S5 lands the file parses and the card leads.
       expect(reg.featuredId).toBe('abacus');

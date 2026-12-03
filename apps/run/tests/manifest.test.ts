@@ -10,7 +10,7 @@ const raw = (id: string): string => readFileSync(join(root, id, 'lesson.json'), 
 const json = (id: string): Record<string, unknown> => JSON.parse(raw(id)) as Record<string, unknown>;
 
 describe('Photo Run manifest (task 7.1, Req 5.1, 5.3, 5.9)', () => {
-  const parsed = parseManifest(raw("run"), { recordingPaths: new Set() });
+  const parsed = parseManifest(raw("run"));
 
   it('parses with the skeleton parser, with no errors', () => {
     expect(parsed.ok, JSON.stringify(parsed.ok ? [] : parsed.errors)).toBe(true);
@@ -22,7 +22,7 @@ describe('Photo Run manifest (task 7.1, Req 5.1, 5.3, 5.9)', () => {
     expect(m['title']).toBe('Photo Run');
     expect(m['order']).toBe(2);
     expect(m['hidden']).toBeUndefined();
-    expect(m['landmarkers']).toEqual([]);
+    expect('landmarkers' in m).toBe(false);
     expect(m['inputs']).toEqual(['touch']);
     expect(m['normalisation']).toBeUndefined();
     for (const item of m['items'] as Record<string, unknown>[]) {

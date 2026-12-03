@@ -9,8 +9,8 @@ import { demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailabl
 
 // SP6 (pure parts): the words and numbers the lesson screen shows about takes, notes, citations and unavailable levels. Generic fixtures, made-up ids.
 const base = (over: Partial<LessonManifest> = {}): LessonManifest => ({
-  id: 'demo', title: 't', description: 'd', order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['slow', 'normal'],
-  items: [{ id: 'a', label: 'a', recordings: ['r/1.json', 'r/2.json', 'r/3.json'], pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['a'] }], ...over,
+  id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['slow', 'normal'],
+  items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['a'] }], ...over,
 });
 const rec = (meta?: Recording['meta']): Recording => ({ formatVersion: 1, frameRate: 20, mode: 'body', hasGap: false, frames: [{ t: 0, pose: [{ x: 0, y: 0, z: 0 }] }], ...(meta ? { meta } : {}) });
 
@@ -64,7 +64,7 @@ describe('SP6: notes, notices, citations and unavailable levels are icon plus te
     const m = base({
       lessonNotes: ['First note.', 'Second note.'],
       levels: [{ id: 'L1', items: ['a'] }, { id: 'L2', items: ['a'], unavailable: 'Not yet available: waiting' }],
-      items: [{ id: 'a', label: 'a', recordings: [], notices: [{ icon: 'warning', text: 'Not yet checked' }], pass: { consecutiveCorrect: 1 } }],
+      items: [{ id: 'a', label: 'a', notices: [{ icon: 'warning', text: 'Not yet checked' }], pass: { consecutiveCorrect: 1 } }],
     });
     expect(lessonNoteRows(m)).toEqual([{ icon: 'spark', text: 'First note.' }, { icon: 'spark', text: 'Second note.' }]);
     expect(itemNoticeRows(m.items[0])).toEqual([{ icon: 'warning', text: 'Not yet checked' }]);
@@ -86,18 +86,18 @@ describe('SP6: the demonstration controls are available in every session state',
   const item = m.items[0] as Item;
   const view = (over: Partial<SessionView>): SessionView => ({ lesson: initialLessonState(m), currentItem: item, started: true, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null, ...over });
 
-  it('SP6 property: for any combination of started, paused, in progress, result and notice, an item with takes has its demonstration', () => {
+  it('SP6 property: for any combination of started, paused, in progress, result and notice, there is no recording demonstration (lean-skeleton 3.3)', () => {
     fc.assert(
       fc.property(fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), (started, paused, attemptInProgress, hasResult, canStart) => {
         const model = lessonControlsModel(view({ started, paused, attemptInProgress, hasResult, canStart }), true);
-        expect(model.demo.available).toBe(true);
+        expect(model.demo.available).toBe(false);
         expect(model.demo.speeds.map((s) => s.value)).toContain(PLAYBACK_SPEED_MIN);
       }),
     );
   });
 
-  it('an item with an empty list of takes has none, and a single recording still has one', () => {
-    expect(lessonControlsModel(view({ currentItem: { ...item, recordings: [] } }), true).demo.available).toBe(false);
-    expect(lessonControlsModel(view({ currentItem: { id: 'b', label: 'b', recording: 'r/b.json', pass: { consecutiveCorrect: 1 } } }), true).demo.available).toBe(true);
+  it('no item has a recording demonstration', () => {
+    expect(lessonControlsModel(view({ currentItem: { ...item } }), true).demo.available).toBe(false);
+    expect(lessonControlsModel(view({ currentItem: { id: 'b', label: 'b', pass: { consecutiveCorrect: 1 } } }), true).demo.available).toBe(false);
   });
 });

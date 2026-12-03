@@ -6,7 +6,6 @@
   "doorArt": "road",
   "audience": "Anyone who likes a photo game",
   "order": 2,
-  "landmarkers": [],
   "inputs": [
     "touch"
   ],

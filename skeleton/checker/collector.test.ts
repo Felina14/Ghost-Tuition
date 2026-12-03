@@ -1,8 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { LOSS_DEBOUNCE_WINDOW_MS, RESUME_HOLD_DURATION_MS } from '../constants';
 import { frameOf } from '../../tests/sequences';
-import { gateStep, initialGate, type GateInput, type GateState } from '../gate/gate';
 import type { NormalisedFrame, PartStatus, RequiredPartName } from '../types/frame';
 import type { CheckResult, Checker } from '../types/judging';
 import { collectorStep, IDLE_COLLECTOR, type CollectorInput, type CollectorState } from './collector';
@@ -61,100 +59,3 @@ describe('attempt collector', () => {
 });
 
 // P1
-describe('P1 tracking loss and low confidence never yield correct or mistake', () => {
-  const ALL: RequiredPartName[] = ['leftShoulder', 'rightShoulder', 'head', 'leftHand', 'rightHand'];
-  const parts = (detected: boolean): Record<RequiredPartName, PartStatus> =>
-    Object.fromEntries(ALL.map((n) => [n, { detected, confidence: detected ? 1 : 0 }])) as Record<RequiredPartName, PartStatus>;
-  const alwaysCorrect: Checker<null> = { check: (): CheckResult => ({ status: 'correct' }) };
-
-  /** Pushes a stream through gate, collector and runChecker. Returns every Check_Result produced. */
-  function pipeline(gate: GateState, inputs: readonly GateInput[]): CheckResult[] {
-    const results: CheckResult[] = [];
-    let g = gate;
-    const first = inputs[0];
-    let c = collectorStep(IDLE_COLLECTOR, { kind: 'start', t: first && first.kind === 'frame' ? first.t : 0 }, cfg).state;
-    for (const input of inputs) {
-      const r = gateStep(g, input);
-      g = r.state;
-      for (const e of r.effects) {
-        let out;
-        if (e.type === 'deliver' && input.kind === 'frame') out = collectorStep(c, { kind: 'frame', t: e.t, frame: f(e.t) }, cfg);
-        else if (e.type === 'pause') out = collectorStep(c, { kind: 'pause' }, cfg);
-        else if (e.type === 'resume') out = collectorStep(c, { kind: 'resume', t: input.kind === 'frame' ? input.t : 0 }, cfg);
-        else continue;
-        c = out.state;
-        if (out.complete) results.push(runChecker('always-correct', alwaysCorrect, out.complete, null));
-      }
-    }
-    return results;
-  }
-
-  const activeGate = (): GateState => {
-    let s = initialGate();
-    for (const i of [
-      { kind: 'launch', needsTracking: true, required: ALL, nonCameraPath: false },
-      { kind: 'cameraGranted' },
-      { kind: 'frame', t: 0, parts: parts(true), confidence: 1, normalisable: true },
-      { kind: 'frame', t: 1000, parts: parts(true), confidence: 1, normalisable: true },
-    ] as const) s = gateStep(s, i).state;
-    return s;
-  };
-  const pausedGate = (): GateState =>
-    [
-      { kind: 'frame', t: 2000, parts: parts(false), confidence: 0, normalisable: true },
-      { kind: 'frame', t: 2000 + LOSS_DEBOUNCE_WINDOW_MS + 1, parts: parts(false), confidence: 0, normalisable: true },
-    ].reduce((s, i) => gateStep(s, i as GateInput).state, activeGate());
-
-  const dt = fc.integer({ min: 1, max: 200 });
-
-  it('Active gate, stream of low-confidence, undetected and non-normalisable frames: no results', () => {
-    const kind = fc.constantFrom('low', 'undetected', 'nonNormalisable');
-    fc.assert(
-      fc.property(fc.array(fc.tuple(kind, dt), { maxLength: 80 }), (stream) => {
-        let t = 3000;
-        const inputs: GateInput[] = stream.map(([k, d]) => {
-          t += d;
-          if (k === 'low') return { kind: 'frame', t, parts: parts(true), confidence: 0.49, normalisable: true };
-          if (k === 'undetected') return { kind: 'frame', t, parts: parts(false), confidence: 0, normalisable: true };
-          return { kind: 'frame', t, parts: parts(true), confidence: 1, normalisable: false };
-        });
-        return pipeline(activeGate(), inputs).every((r) => r.status !== 'correct' && r.status !== 'mistake');
-      }),
-    );
-  });
-
-  it('Paused gate: good frames that never reach the resume hold produce no results', () => {
-    const kind = fc.constantFrom('low', 'undetected', 'goodThenBad');
-    fc.assert(
-      fc.property(fc.array(fc.tuple(kind, dt), { maxLength: 60 }), (stream) => {
-        let t = 5000;
-        const inputs: GateInput[] = [];
-        for (const [k, d] of stream) {
-          t += d;
-          if (k === 'low') inputs.push({ kind: 'frame', t, parts: parts(true), confidence: 0.2, normalisable: true });
-          else if (k === 'undetected') inputs.push({ kind: 'frame', t, parts: parts(false), confidence: 0, normalisable: true });
-          else {
-            inputs.push({ kind: 'frame', t, parts: parts(true), confidence: 1, normalisable: true });
-            inputs.push({ kind: 'frame', t: t + RESUME_HOLD_DURATION_MS - 1, parts: parts(false), confidence: 0, normalisable: true });
-            t += RESUME_HOLD_DURATION_MS - 1;
-          }
-        }
-        return pipeline(pausedGate(), inputs).every((r) => r.status !== 'correct' && r.status !== 'mistake');
-      }),
-    );
-  });
-
-  it('control: good, delivered frames do reach the checker', () => {
-    const inputs: GateInput[] = [];
-    for (let t = 3000; t <= 4200; t += 50) inputs.push({ kind: 'frame', t, parts: parts(true), confidence: 1, normalisable: true });
-    expect(pipeline(activeGate(), inputs)).toEqual([{ status: 'correct' }]);
-  });
-
-  it('control: a loss in the middle of a window restarts the attempt, so a short tail never completes', () => {
-    const inputs: GateInput[] = [];
-    for (let t = 3000; t <= 3400; t += 50) inputs.push({ kind: 'frame', t, parts: parts(true), confidence: 1, normalisable: true });
-    inputs.push({ kind: 'frame', t: 3450, parts: parts(false), confidence: 0, normalisable: true });
-    inputs.push({ kind: 'frame', t: 3450 + LOSS_DEBOUNCE_WINDOW_MS + 1, parts: parts(false), confidence: 0, normalisable: true });
-    expect(pipeline(activeGate(), inputs)).toEqual([]);
-  });
-});

@@ -18,17 +18,16 @@ The spec is in `.kiro/specs/app-abacus/` (`requirements.md`, `design.md`, `tasks
 
 | Way | How |
 |---|---|
-| **In the air** (camera, **Air mode (beta)**, off by default) | Turn on the "Air mode (beta)" switch under the board, which asks for the camera, then hold the right hand in front of it. The camera image is split into three vertical thirds, one per rod. The ones rod is on the learner's right, which is the **left** third of the unmirrored camera image. The zones cover only the lower part of the image (`zones.from` 0.35 to `zones.to` 0.95 in `lesson.json`, constants `AIR_ZONE_FROM` and `AIR_ZONE_TO`), so they stay off the face, and a fingertip outside them or on the edge between two zones moves nothing and is never a mistake. The middle of the image (y 0.5) is the beam: a fingertip above it works the upper bead, below it works the lower beads. The preview is mirrored like a mirror, so in it the ones rod is on the right of the screen. |
 | **Touch** (phone or tablet) | Tap a bead to move it and every bead between it and the beam, or drag a bead toward or away from the beam. |
 | **Keyboard** | `Left` and `Right` choose the rod (`Left` goes to a higher rod, as drawn). `Up` pushes one lower bead to the beam, `Down` pulls one away. `B` moves the upper bead. `Enter` checks the answer. `Backspace` puts the rods back to where the Problem starts. |
 
-Every part of a lesson works with the keyboard alone and with no camera or microphone.
+Every part of a lesson works with the keyboard alone. There is no camera: lean-skeleton task 3 removed Air mode.
 
-The page opens with touch and the keyboard first: the board is the biggest thing on it (two thirds of the width on a wide screen, the full width on a phone), the key hints are visible text under it (`keyHints` in `lesson.json`), and the "Air mode (beta)" switch (`airOptIn`) sits below them. The camera, its zones and the tracking messages appear only while the switch is on. Messages (a wrong rod, a pause) appear in a strip below the board and the camera, never over them.
+The page opens with touch and the keyboard first: the board is the biggest thing on it (two thirds of the width on a wide screen, the full width on a phone), and the key hints are visible text under it (`keyHints` in `lesson.json`). Messages (a wrong rod, a pause) appear in a strip below the board, never over it.
 
-### How the technique is judged (mid-air only)
+### The technique Bones teaches
 
-The App follows real soroban technique:
+The demonstrations and hints follow real soroban technique:
 
 | Move | Finger |
 |---|---|
@@ -36,7 +35,7 @@ The App follows real soroban technique:
 | Pull lower beads down from the beam (**remove**) | index finger |
 | Move the upper bead, either way | index finger |
 
-The finger is decided from the wrist-relative hand, so moving the whole hand does not count as moving a finger. The rod, the bead and the direction are decided from where the fingertip is in the camera image. A wrong finger gets a short, kind hint such as "You used your thumb to remove. Use your index finger." A move on a rod the Problem does not use gets "Move your hand over the Ones column, on your right." (it names the side the learner sees in the mirrored preview, and is never given when the hand is already over that rod) When the finger cannot be told apart, or a bead is already at its limit, the result is **uncertain**: it is never counted as a mistake. Touch and keyboard moves are never judged for technique.
+Touch and keyboard moves name no finger, so they are never judged for technique. (Mid-air finger detection went with Air mode in lean-skeleton task 3.)
 
 ### The levels
 
@@ -71,7 +70,7 @@ How to ask:
 - **Spoken:** say the sum with the answer microphone. The same rules apply to the words that come back.
 - **Keyboard only:** the field, Ask, the demonstration controls and the board all work from the keyboard. Esc closes the field.
 
-Bones then shows the moves on the board, one rod at a time from the hundreds rod to the ones rod, as the soroban is taught. Each step names the rod, the beads and the method. With reduced motion (or Motion off) the steps do not play by themselves; "Step forward" moves through them. Then the board goes back to the start and the learner does the sum by camera, touch or keyboard.
+Bones then shows the moves on the board, one rod at a time from the hundreds rod to the ones rod, as the soroban is taught. Each step names the rod, the beads and the method. With reduced motion (or Motion off) the steps do not play by themselves; "Step forward" moves through them. Then the board goes back to the start and the learner does the sum by touch or keyboard.
 
 The four methods, with one example each. Every example is checked against the solver by a test, so the method shown here is the one Bones uses.
 
@@ -82,7 +81,7 @@ The four methods, with one example each. Every example is checked against the so
 | ten-complement | 1 is carried to (or borrowed from) the next rod, and the change on this rod is direct. | 1 + 9 | 10 - 1 |
 | combined | 1 is carried or borrowed, and the change on this rod needs the five-complement too. | 5 + 6 | 11 - 6 |
 
-**The learner is judged by the final value of the beads**, never by the path. If the value is right but the learner took a different legal path, Bones says "Correct - we are practising the <method> method", naming the method it showed. If the value is wrong, Bones names the first rod from the left that differs ("Your tens rod shows 7, I expected 8"), outlines it and labels it. Tracking loss is never a mistake: nothing counts until the hand is back. An asked sum is free practice: it never changes the lesson's progress, stars or recap.
+**The learner is judged by the final value of the beads**, never by the path. If the value is right but the learner took a different legal path, Bones says "Correct - we are practising the <method> method", naming the method it showed. If the value is wrong, Bones names the first rod from the left that differs ("Your tens rod shows 7, I expected 8"), outlines it and labels it. An asked sum is free practice: it never changes the lesson's progress, stars or recap.
 
 ### Ghost numbers and the recap
 
@@ -90,10 +89,7 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 
 ## Limits
 
-- **The air-gesture numbers are untuned.** Every threshold in `constants.ts` is a starting value from the design. They have not been checked on a real camera yet, so the mid-air finger, rod and direction detection may be too strict or too loose. A very slow, deliberate finger movement (under 0.02 of a palm length between two frames) is treated as drift and does nothing. Real accuracy numbers will be added here once they are measured (see task 15.6).
-- **Right hand only.** Left-handed learners use touch or the keyboard.
 - **English speech only.** Answers are understood in English (`en-US`) only, spoken or typed.
-- **Tracking loss in invisible mode.** The lesson still pauses when the camera loses the hand, even though invisible mode does not need the hand. Typing the answer works after the learner returns, and the non-camera path avoids the camera altogether.
 - **A typed answer also counts in the visible modes.** The Skeleton shows the typed-answer box at every support level, and the answer Checker does not know the support level.
 - **Not a sign of mastery.** Passing the levels shows the learner can work the beads and give answers. It does not replace a teacher's assessment.
 - **Not yet reviewed by a soroban teacher.** The hints, the demo wording and the level order should be checked by a person who teaches the soroban (task 11.6).
@@ -107,8 +103,7 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 |---|---|
 | `lesson.json` | The manifest: 28 Problems in three levels, the four support levels and the inputs. |
 | `soroban.ts` | The bead model: `stateOf`, `valueOf`, `applyMove`, `clampCount`. Each number from 0 to 999 has exactly one bead state. |
-| `layout.ts` | Board and camera geometry: rods, bead positions, the three camera zones (`rodAtRawX`, `rodAtRaw`, through the Skeleton's one coordinate convention: zone 0 is the learner's right, undecided near an edge), the beam. |
-| `airGesture.ts` | Mid-air detection: finger, rod, bead, direction, count, and the hold-still end of an attempt. |
+| `layout.ts` | Board geometry: rods (rod 0, the ones rod, is on the learner's right), bead positions, the beam. |
 | `interpreter.ts` | Turns frames, touch, keys and the lesson context into bead events. Holds the bead state. |
 | `technique.ts`, `hints.ts` | The thumb and index rules and the one table of hint texts. |
 | `rules.ts` | Turns an event into `correct`, `mistake` or `uncertain`. |
@@ -123,7 +118,7 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 
 ## Tests
 
-`npm test` runs everything. The judging code is pure and tested without a camera, a microphone, a network or any AWS credential. Properties include: the bead/number bijection for 0 to 999, every move keeping the state in range, set then remove restoring the state, tracking loss and flagged hand frames never changing the beads, and the same input always giving the same events. The method solver is tested exhaustively, not by random samples: every start and every number from 0 to 999, for both + and -, is solved, and each move is checked to be legal, the moves to give exactly the answer, and each step's method to match an independent reference written in the test.
+`npm test` runs everything. The judging code is pure and tested without a camera, a microphone, a network or any AWS credential. Properties include: the bead/number bijection for 0 to 999, every move keeping the state in range, set then remove restoring the state, and the same input always giving the same events. The method solver is tested exhaustively, not by random samples: every start and every number from 0 to 999, for both + and -, is solved, and each move is checked to be legal, the moves to give exactly the answer, and each step's method to match an independent reference written in the test.
 
 `npm run stats` prints the lines of code in `/skeleton` and in `apps/abacus` as separate rows. `lesson.json` is counted as code, so the App's row includes its 28 Problems.
 
@@ -135,7 +130,7 @@ Checked against `skeleton/index.ts`, `skeleton/types/` and the manifest parser (
 |---|---|---|---|
 | S1 | Rod board, with an exported layout function | built (task 15) | The Skeleton's counter board in `skeleton/board/`: it draws what the App commits as `board`, in the four modes, and exports its layout, which `layout.ts` uses. It is mounted on the lesson screen under the touch surface. The look check (10.5) is still to do. |
 | S2 | Prompt tokens (ghost numbers, Banish) | built (task 16) | `skeleton/prompt/`: a little ghost carrying the committed `prompt.text`, banished on a correct result (static under reduced motion). It is mounted above the board in the learner's panel. The look check (10.5) is still to do. |
-| S3 | Zone guide with a beam line | built (task 17) | `skeleton/zones/`: the manifest field `zones` (labelled bands and one labelled line) is drawn over the camera preview, behind the learner skeleton, with the bands in camera-image order and drawn at their mirrored places. `lesson.json` declares Ones, Tens, Hundreds and a Beam line at 0.5. The real-camera look check (17.7) is still to do. |
+| S3 | Zone guide with a beam line | removed (lean-skeleton task 3.4) | Was `skeleton/zones/`, drawn over the camera preview in Air mode. The manifest field `zones` is gone. |
 | S4 | `context` Interpreter_Input | **missing** | `InterpreterInput` has `frame`, `key`, `stroke`, `attempt-end`, `transcript` only. |
 | S5 | Items with `demo` and no `recording` | built (first-run-fixes, task 3) | The manifest parser reads an item's `demo` (1 to `MAX_DEMO_STEPS` short steps), prints it back, and counts it as the item's demonstration, so an App that declares `hands` loads with no recordings. `tests/abacus-manifest.test.ts` and `tests/lessonsLoad.test.ts` load the real file as it is. |
 | S6 | Practice-test mode (generic) | built (task 13) | In `skeleton/practice/`. On only with `practiceTest: true` in the manifest and `?test=1` in the address. The real-camera check (13.13) is still to do. |
@@ -149,7 +144,7 @@ None of them is worked around with App code.
 
 | # | Need | Status | Notes |
 |---|---|---|---|
-| S8 | A "Show me the abacus" help control | **missing** | Requirement 14.8. The Skeleton has no control that raises the support level for one Item and records it as helped, and the Lesson_Engine has no `helped` record. The typed-answer control does exist and is shown for this App's inputs (`touch`, `air`, `voice`), so the non-voice path is covered (14.2, 14.9, 18.3). |
+| S8 | A "Show me the abacus" help control | **missing** | Requirement 14.8. The Skeleton has no control that raises the support level for one Item and records it as helped, and the Lesson_Engine has no `helped` record. The typed-answer control does exist and is shown for this App's inputs (`touch`, `voice`), so the non-voice path is covered (14.2, 14.9, 18.3). |
 | S9 | An App theme hook | **missing** | `theme.css` is scoped to `[data-app='abacus']`, but the lesson stage does not set a `data-app` attribute yet. Until it does (a generic attribute carrying the manifest id), the decoration does not show. Nothing breaks without it. |
 | S10 | Support level for the answer Checker | **missing** | The transcript Checker cannot tell the support level, and the typed-answer control is shown at every level. A correct typed answer therefore also counts when the beads are visible. It is still the right answer, so this is accepted for now. |
 

@@ -13,12 +13,12 @@ import { bindInterpreter, createSessionController } from './controller';
 
 // P17: a fixture lesson whose Items are judged from key events and typed answers. Fixtures use a made-up App, made-up keys and events.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 
 const plain = (id: string): Item => ({ id, label: id, pass: { consecutiveCorrect: 2 } });
 const manifest = (items: Item[]): LessonManifest => ({
-  id: 'demo', title: 'Demo', description: 'd', order: 1, landmarkers: [], supportLevels: ['guided', 'unguided'], items, levels: [{ id: 'L', items: items.map((i) => i.id) }],
+  id: 'demo', title: 'Demo', description: 'd', order: 1, supportLevels: ['guided', 'unguided'], items, levels: [{ id: 'L', items: items.map((i) => i.id) }],
 });
 
 /** Keys: a is a right answer, b a wrong one that names a part, f a doubtful one, d a thing thrown away (no result), r a repeat. */

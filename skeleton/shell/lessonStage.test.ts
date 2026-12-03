@@ -14,10 +14,10 @@ import type { LessonMount, LessonMountContext } from './shell';
 
 // visual-design 5.3 and 5.5: the lesson Stage, its Top_Bar controls and the paused overlay, with fakes only.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 const items = (...targets: string[]): Item[] => targets.map((expected, i) => ({ id: `i${i}`, label: expected, pass: { consecutiveCorrect: 1 }, target: { expected } }));
-const base = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'app', title: 'Sample', description: 'd', order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['s'], items: items('cat', 'dog'), levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
+const base = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'app', title: 'Sample', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['s'], items: items('cat', 'dog'), levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
 const wordChecker = (calls: string[]): Checker<never, 'transcript'> => ({
   check: (input, target): CheckResult => (calls.push(input.text), input.text === (target as { expected: string }).expected ? { status: 'correct' } : { status: 'mistake', mistake: { code: 'w', bodyPart: 'answer', expected: 'x', actual: 'y', hint: 'h' } }),
 });
@@ -47,7 +47,7 @@ function fakeWindow() {
   } as unknown as Window & typeof globalThis;
 }
 
-function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?: boolean; camera?: boolean; stream?: MediaStream | null; setRequiredHands?: (hands: readonly ('left' | 'right')[] | undefined) => void; registration?: Partial<AppRegistration> } = {}) {
+function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?: boolean; registration?: Partial<AppRegistration> } = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   const calls: string[] = [];
@@ -56,14 +56,11 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?:
   const ctx: LessonMountContext = {
     app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: `/apps/${manifest.id}/lesson.json` },
     registration,
-    camera: o.camera ?? false,
     container,
     gateState: o.gate ?? (() => ACTIVE),
     newSession: () => undefined,
-    ...(o.stream !== undefined ? { cameraStream: () => o.stream ?? null } : {}),
-    ...(o.setRequiredHands ? { setRequiredHands: o.setRequiredHands } : {}),
   };
-  const m = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })(ctx);
+  const m = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null })(ctx);
   mounts.push(m);
   m.start();
   const q = <T extends Element>(sel: string): T => container.querySelector(sel) as T;
@@ -80,7 +77,7 @@ describe('lesson Stage layout', () => {
   it('is the lean frame: a header, the work in main, Bones with his bubble, the action row and the tools, with the two panels titled by the coach and "You"', () => {
     const t = mount();
     const lean = t.q<HTMLElement>('.bones-lean');
-    expect([...lean.children].map((c) => c.className.split(' ')[0])).toEqual(['bones-lean-bar', 'bones-lean-work', 'bones-lean-teacher', 'bones-lean-bubble', 'bones-lean-action', 'bones-lean-tools', 'bones-lean-camera', 'bones-lesson']); // the last holds the live region and the recap
+    expect([...lean.children].map((c) => c.className.split(' ')[0])).toEqual(['bones-lean-bar', 'bones-lean-work', 'bones-lean-teacher', 'bones-lean-bubble', 'bones-lean-action', 'bones-lean-tools', 'bones-lesson']); // the last holds the live region and the recap
     expect(t.q('.bones-lean-bar').tagName).toBe('HEADER');
     expect(t.q('.bones-lean-work').tagName).toBe('MAIN');
     const work = [...t.q('main').querySelectorAll(':scope > .bones-panel')];
@@ -89,7 +86,6 @@ describe('lesson Stage layout', () => {
     const column = [...t.q('.bones-lean-bubble').querySelectorAll(':scope > .bones-panel')];
     expect(column.map((p) => accessibleName(p))).toEqual(['Bones shows you']);
     expect(t.q('.bones-demo-panel canvas.bones-demo-canvas')).not.toBeNull();
-    expect(t.q('.bones-you-panel .bones-you-stack canvas.bones-learner-canvas')).not.toBeNull();
   });
 
   it('a ghost coach titles the demo panel "Ghost shows you" and puts the Ghost in the bubble', () => {
@@ -125,7 +121,7 @@ describe('lesson Stage layout', () => {
   it('tab order: Top_Bar controls, then the work, then the primary action, then the tools toggle', () => {
     const t = mount();
     const order = tabbables(t.container);
-    const slots = ['.bones-lean-bar', '.bones-lean-work', '.bones-lean-bubble', '.bones-lean-action', '.bones-lean-tools', '.bones-lean-camera', '.bones-lesson'].map((sel) => t.q<HTMLElement>(sel));
+    const slots = ['.bones-lean-bar', '.bones-lean-work', '.bones-lean-bubble', '.bones-lean-action', '.bones-lean-tools', '.bones-lesson'].map((sel) => t.q<HTMLElement>(sel));
     const where = order.map((e) => slots.findIndex((sl) => sl.contains(e)));
     expect(where.map((w, i) => (w >= 0 ? '' : order[i]?.outerHTML.slice(0, 80))).filter(Boolean)).toEqual([]);
     expect([...where].sort((x, y) => x - y)).toEqual(where); // DOM order is the tab order, slot by slot
@@ -134,26 +130,6 @@ describe('lesson Stage layout', () => {
     expect(order[where.indexOf(4)]).toBe(t.q('.bones-tray-toggle')); // the toggle comes first in the tools slot, its tools after it
   });
 
-  it('without a camera the You panel shows the friendly placeholder and no video', () => {
-    const t = mount();
-    expect(t.q('.bones-you-stack .bones-preview-placeholder')).not.toBeNull();
-    expect(t.q('video')).toBeNull();
-  });
-
-  it('with a camera the preview plays the tracker stream behind the learner canvas, and leaves with the lesson', () => {
-    const stream = { id: 's' } as unknown as MediaStream;
-    const t = mount({ manifest: base({ landmarkers: ['pose'], normalisation: 'body', inputs: undefined, items: items('cat').map((i) => ({ ...i, recording: 'r.json' })), levels: [{ id: 'L', items: ['i0'] }] }), camera: true, stream, gate: () => ({ ...ACTIVE, phase: 'Calibrating' }) });
-    const video = t.q<HTMLVideoElement>('.bones-you-stack video.bones-preview');
-    expect(video).not.toBeNull();
-    t.m.sink.onGateEffect({ type: 'ready' }, ACTIVE);
-    expect(video.srcObject).toBe(stream);
-    expect(video.nextElementSibling?.classList.contains('bones-learner-canvas')).toBe(true);
-    expect(t.m.calibrationHost?.()).toBe(t.q('.bones-you-panel .bones-calibration-host'));
-    t.m.unmount();
-    mounts = [];
-    expect(video.srcObject).toBeNull();
-    expect(t.container.querySelector('video')).toBeNull();
-  });
 });
 
 describe('Top_Bar controls', () => {
@@ -233,32 +209,6 @@ describe('paused overlay wiring (5.5)', () => {
     expect(t.calls).toEqual(['cat']);
   });
 
-  it('tracking loss shows the "I can\'t see you" banner, not a dialog, Esc does not dismiss it, and it closes when the gate resumes', () => {
-    let gate = ACTIVE;
-    const t = mount({ gate: () => gate });
-    gate = PAUSED;
-    t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
-    const banner = t.q<HTMLElement>('.bones-pause-banner');
-    expect(banner.dataset['open']).toBe('true');
-    expect(banner.querySelector('.bones-pause-banner-title')?.textContent).toBe("I can't see you");
-    expect((t.container.ownerDocument.querySelector('.bones-overlay') as HTMLElement).hidden).toBe(true); // the dialog stays closed
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(banner.dataset['open']).toBe('true');
-    gate = ACTIVE;
-    t.m.sink.onGateEffect({ type: 'resume' }, ACTIVE);
-    expect(banner.dataset['open']).toBe('false');
-  });
-
-  it('the Pause control does nothing while a tracking loss already pauses the lesson', () => {
-    let gate = ACTIVE;
-    const t = mount({ gate: () => gate });
-    gate = PAUSED;
-    t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
-    t.control('pause').click();
-    // The pause control does nothing while the gate is already paused for tracking loss: no dialog opens, the banner stays.
-    expect((t.container.ownerDocument.querySelector('.bones-overlay') as HTMLElement).hidden).toBe(true);
-    expect(t.q<HTMLElement>('.bones-pause-banner').dataset['open']).toBe('true');
-  });
 });
 
 describe('recap and the primary action', () => {
@@ -293,21 +243,6 @@ describe('primaryActionFor', () => {
 describe('first-run-fixes: the tracking-loss pause', () => {
   // Reproduction of first-run-fixes 1.7 (P-F11), a normal test since task 4.6: a tracking pause is a compact, non-modal status banner (it used to be a modal
   // dialog with a backdrop that moved focus into the card).
-  it('shows a status banner, not a dialog, takes no focus and opens no backdrop', () => {
-    let gate = ACTIVE;
-    const t = mount({ gate: () => gate });
-    const before = document.activeElement;
-    gate = PAUSED;
-    t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
-    const banner = [...document.querySelectorAll('[role="status"]')].find((e) => e.textContent?.includes("I can't see you")) as HTMLElement | undefined;
-    expect(banner).toBeDefined();
-    expect(banner?.getAttribute('aria-live')).toBe('polite');
-    expect(banner?.hasAttribute('aria-modal')).toBe(false);
-    expect(banner?.querySelector('button, [tabindex]')).toBeNull();
-    expect(document.activeElement).toBe(before);
-    expect((document.querySelector('.bones-overlay') as HTMLElement | null)?.hidden ?? true).toBe(true);
-  });
-
   // Preservation (clause 3.7, task 2.5), adjusted by camera-mirror-fix 5.3 for role and place: the manual pause is a labelled region named "Paused" in the dock.
   it('a manual pause is a region named "Paused" with an enabled Resume button and no danger styling', () => {
     const t = mount();
@@ -338,37 +273,6 @@ describe('first-run-fixes: an item with no demonstration', () => {
 });
 
 // ---- first-run-fixes task 4.4: the lesson tells the tracker which hands the item needs ----
-describe('first-run-fixes: required hands follow the item', () => {
-  const twoHanded = (): LessonManifest =>
-    base({
-      landmarkers: [], inputs: ['touch'], requiredHands: ['right'],
-      items: [
-        { id: 'i0', label: 'cat', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' }, requiredHands: ['left'] },
-        { id: 'i1', label: 'dog', pass: { consecutiveCorrect: 1 }, target: { expected: 'dog' } },
-        { id: 'i2', label: 'owl', pass: { consecutiveCorrect: 1 }, target: { expected: 'owl' }, requiredHands: ['left', 'right'] },
-      ],
-      levels: [{ id: 'L', items: ['i0', 'i1', 'i2'] }],
-    });
-
-  it('calls setRequiredHands once for the first item, and once with the new list for each item change (the manifest list when the item has none)', () => {
-    const calls: unknown[] = [];
-    const t = mount({ manifest: twoHanded(), setRequiredHands: (h) => void calls.push(h) });
-    expect(calls).toEqual([['left']]);
-    t.answer('cat');
-    expect(calls).toEqual([['left'], ['right']]);
-    t.answer('dog');
-    expect(calls).toEqual([['left'], ['right'], ['left', 'right']]);
-    t.answer('owl'); // the lesson is complete: there is no item, so nothing more is sent
-    expect(calls).toHaveLength(3);
-  });
-
-  it('a mount with no setRequiredHands (the non-camera path) works as before', () => {
-    const t = mount({ manifest: twoHanded() });
-    t.answer('cat');
-    expect(t.q('.bones-item-line').textContent).toContain('dog');
-  });
-});
-
 // ---- first-run-fixes task 5.4: the panel follows the item ----
 describe('first-run-fixes: the demonstration panel', () => {
   const twoItems = (second: Partial<Item>, over: Partial<LessonManifest> = {}): LessonManifest =>

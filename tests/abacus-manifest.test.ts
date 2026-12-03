@@ -9,31 +9,24 @@ import { printManifest } from '../skeleton/manifest/print';
 const text = readFileSync(new URL('../apps/abacus/lesson.json', import.meta.url), 'utf8');
 const doc = JSON.parse(text) as Record<string, unknown> & { items: Array<Record<string, unknown>> };
 
-/** The real file, as it is: `demo` steps and no recordings (the Skeleton reads `demo` since first-run-fixes task 3). */
-const NO_RECORDINGS: ReadonlySet<string> = new Set();
 
 describe('lesson.json and the Skeleton parser (A11)', () => {
   // Reproduction of first-run-fixes 1.1, 1.2, 1.4, flipped to a normal test by task 3.5: the real file, as it is, with no workaround.
   it('parses as it is, with demo and no recording', () => {
-    const r = parseManifest(text, { recordingPaths: NO_RECORDINGS });
+    const r = parseManifest(text);
     expect(r.ok, r.ok ? '' : JSON.stringify(r.errors.slice(0, 3))).toBe(true);
-    if (r.ok) expect(r.manifest.items.every((i) => (i.demo?.length ?? 0) > 0 && i.recording === undefined && i.recordings === undefined)).toBe(true);
+    if (r.ok) expect(r.manifest.items.every((i) => (i.demo?.length ?? 0) > 0 && !('recording' in i) && !('recordings' in i))).toBe(true);
   });
 
   it('keeps every field it reads', () => {
-    const r = parseManifest(text, { recordingPaths: NO_RECORDINGS });
+    const r = parseManifest(text);
     expect(r.ok, r.ok ? '' : JSON.stringify(r.errors)).toBe(true);
     if (!r.ok) return;
     const m = r.manifest;
     expect(m.id).toBe('abacus');
     expect(m.icon).toBe('beads');
     expect(m.coach).toBe('bones');
-    expect(m.landmarkers).toEqual(['hands']);
-    expect(m.normalisation).toBe('hand');
-    expect(m.requiredHands).toEqual(['right']);
-    expect(m.inputs).toEqual(['touch', 'air', 'voice']);
-    expect(m.penHand).toBe('right');
-    expect(m.zones).toEqual({ bands: ['Ones', 'Tens', 'Hundreds'], line: { at: 0.5, label: 'Beam' }, from: 0.35, to: 0.95 });
+    expect(m.inputs).toEqual(['touch', 'voice']);
     expect(m.speechLanguages).toEqual(['en-US']);
     expect(m.supportLevels).toEqual(['visible', 'faded', 'outline', 'invisible']);
     expect(m.items).toHaveLength(28);
@@ -42,10 +35,10 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
   });
 
   it('prints and parses back to an equal manifest (parse then print then parse)', () => {
-    const first = parseManifest(text, { recordingPaths: NO_RECORDINGS });
+    const first = parseManifest(text);
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    const second = parseManifest(printManifest(first.manifest), { recordingPaths: NO_RECORDINGS });
+    const second = parseManifest(printManifest(first.manifest));
     expect(second.ok).toBe(true);
     if (second.ok) expect(second.manifest).toEqual(first.manifest);
     expect(printManifest(first.manifest)).toBe(printManifest((second as { manifest: typeof first.manifest }).manifest));
@@ -59,20 +52,20 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
       ['audience over 80 characters', (m) => (m['audience'] = 'x'.repeat(81))],
       ['empty audience', (m) => (m['audience'] = '  ')],
       ['unknown coach', (m) => (m['coach'] = 'robot')],
-      ['air without hands', (m) => (m['landmarkers'] = [])],
-      ['normalisation without landmarker mode', (m) => delete m['normalisation']],
+      ['air input (removed)', (m) => (m['inputs'] = ['touch', 'air', 'voice'])],
+      ['landmarkers (removed)', (m) => (m['landmarkers'] = ['hands'])],
       ['unknown input', (m) => (m['inputs'] = ['touch', 'smell'])],
       ['duplicate item id', (m) => (m.items[1]!['id'] = m.items[0]!['id'])],
       ['level names an unknown item', (m) => m.levels[0]!.items.push('digit-42')],
       ['bad pass', (m) => (m.items[0]!['pass'] = { consecutiveCorrect: 0 })],
       ['unknown field', (m) => (m['requiresCitations'] = true)],
       ['no supportLevels', (m) => (m['supportLevels'] = [])],
-      ['pen hand without air', (m) => (m['inputs'] = ['touch', 'voice'])],
+      ['pen hand (removed)', (m) => (m['penHand'] = 'right')],
     ];
     for (const [name, change] of damage) {
       const m = structuredClone(base);
       change(m);
-      const r = parseManifest(JSON.stringify(m), { recordingPaths: NO_RECORDINGS });
+      const r = parseManifest(JSON.stringify(m));
       expect(r.ok, name).toBe(false);
       if (!r.ok) expect(r.errors.length, name).toBeGreaterThan(0);
     }
@@ -80,7 +73,7 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
       fc.property(fc.integer({ min: 0, max: damage.length - 1 }), (k) => {
         const m = structuredClone(base);
         damage[k]![1](m);
-        return !parseManifest(JSON.stringify(m), { recordingPaths: NO_RECORDINGS }).ok;
+        return !parseManifest(JSON.stringify(m)).ok;
       }),
     );
   });

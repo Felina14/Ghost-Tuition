@@ -503,13 +503,6 @@
   font-size: 0.9375rem;
 }
 
-.bones-card--author {
-  background: transparent;
-  border-style: dashed;
-  border-color: var(--bones-accent-warm);
-  box-shadow: none;
-}
-
 /* ---- Speech bubble ---------------------------------------------------------------------------------------- */
 
 .bones-bubble {

@@ -13,18 +13,6 @@ export const HAND_MIDDLE_MCP = 9;
 
 /** Equals MediaPipe's default detection and presence cut-off, so a frame is judged only when the model itself considers the parts present. */
 export const CONFIDENCE_THRESHOLD = 0.5;
-/** About 6 frames at 20 fps. Rides through single or double dropped detections without pausing, yet pauses before a learner who left the frame could be judged. */
-export const LOSS_DEBOUNCE_WINDOW_MS = 300;
-/** Long enough to avoid flicker between pause and resume, short enough that the learner does not wait. Shorter than calibration because the learner is already in position. */
-export const RESUME_HOLD_DURATION_MS = 500;
-/** One second of stable detection shows parts are really visible and the learner has settled. */
-export const CALIBRATION_HOLD_DURATION_MS = 1000;
-/** In image-width units after aspect correction. Below 5% of the image the learner is too far away or the shoulders are collapsed, so landmark jitter would dominate the unit length and amplify noise 20x. */
-export const MIN_SHOULDER_DISTANCE = 0.05;
-/** A typical wrist-to-middle-MCP length at normal distance is 0.08 to 0.15 of image width. 0.02 still admits hands pointing toward the camera and rejects degenerate detections. */
-export const MIN_WRIST_MCP_DISTANCE = 0.02;
-/** Above the 0.5 detection default so left/right is not guessed from the label alone. Since hand-overlap-tracking it only applies when neither the pose wrists nor the previous frame can place a hand; such a hand below this score is omitted (Req 1.8). */
-export const HAND_LABEL_MIN_SCORE = 0.7;
 /** In normalised units (shoulder widths in body mode, wrist-to-MCP lengths in hand mode). About 4x typical landmark jitter (0.05 to 0.08), so a held pose does not flicker. Apps can set a tolerance per body part. */
 export const DEFAULT_POSE_TOLERANCE = 0.3;
 /** Added above a tolerance or match threshold. About 1.5 to 2x jitter: results inside it are too close to call, so they return uncertain rather than mistake (correctness.md). */
@@ -57,24 +45,6 @@ export const VOICE_EVENT_COOLDOWN_MS = 5000;
 export const FALLBACK_SWITCH_TIME_MS = 2000;
 /** Fixed interval (no backoff). Frequent enough to restore voice soon after an outage, rare enough not to hammer the relay. */
 export const RECONNECT_INTERVAL_MS = 10000;
-/** MediaPipe default, a known-good balance of recall and stability. */
-export const MP_MIN_DETECTION_CONFIDENCE = 0.5;
-/** MediaPipe default, a known-good balance of recall and stability. */
-export const MP_MIN_TRACKING_CONFIDENCE = 0.5;
-/** The models resize input internally, so extra pixels cost time without improving accuracy. */
-export const CAMERA_WIDTH = 640;
-/** See CAMERA_WIDTH. */
-export const CAMERA_HEIGHT = 480;
-/** 30 fps leaves headroom over the 20 fps requirement. */
-export const CAMERA_FPS = 30;
-/** Matches the measurement window in Req 1.3. */
-export const FPS_WINDOW_MS = 5000;
-/** Slightly above 20 so the degrade ladder steps down before the requirement is broken. */
-export const FPS_DEGRADE_THRESHOLD = 22;
-/** Avoids stepping down on a transient spike (for example during model loading). */
-export const FPS_DEGRADE_HOLD_MS = 2000;
-/** Fine enough against a 300 ms debounce window (at most 33% error), cheap at 10 Hz. */
-export const GATE_WATCHDOG_MS = 100;
 /** Slowest playback speed. Taken from Req 10.2. */
 export const PLAYBACK_SPEED_MIN = 0.25;
 /** Fastest playback speed. Taken from Req 10.2. */
@@ -89,16 +59,8 @@ export const STEADY_GLOW_ALPHA = 0.6;
 export const MAX_AUDIENCE_CHARS = 80;
 /** Caps canvas fill cost on high-density displays. */
 export const RENDER_MAX_DPR = 1.5;
-/** First rung of the frame-rate ladder: 480x360 has about 40% fewer pixels than 640x480, which cuts detection time without changing the models. */
-export const DEGRADED_CAMERA_WIDTH = 480;
-/** See DEGRADED_CAMERA_WIDTH. */
-export const DEGRADED_CAMERA_HEIGHT = 360;
-/** Last rung of the ladder: the face landmarker runs on every second frame and its last result is carried forward. */
-export const DEGRADED_FACE_FRAME_STRIDE = 2;
 /** The sustained frame rate Req 1.3 asks for, used by the benchmark verdict. */
 export const TARGET_MIN_FPS = 20;
-/** Length of the manual `?bench=1` run (design.md, "Measurement"): long enough to contain many 5-second windows. */
-export const BENCH_DURATION_MS = 60000;
 /** Pinned @mediapipe/tasks-vision version for the wasm files. A test checks it equals the installed package version. */
 export const MEDIAPIPE_VERSION = '1.2.3';
 /** The delegate for the interactive segmenter. One cut per tap does not need the GPU, and the CPU delegate avoids GPU context loss on low-end phones. */
@@ -115,28 +77,8 @@ export const SPEECH_SAMPLE_RATE = 24000;
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
 // Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
 
-/** About 5 frames at the 20 fps minimum, long enough for the tracker to re-acquire after palm detection re-runs (one to three frames at 20 to 30 fps) and for a short occlusion. Short enough that a stale hand is never shown or judged for long. It adds to LOSS_DEBOUNCE_WINDOW_MS, so a really lost hand pauses after about 550 ms. */
+/** About 5 frames at the 20 fps minimum, long enough for the tracker to re-acquire after palm detection re-runs (one to three frames at 20 to 30 fps) and for a short occlusion. Short enough that a stale hand is never shown or judged for long. */
 export const HAND_HOLD_MS = 250;
-/** In image-width units after aspect correction. A hand's wrist and the pose wrist are normally within 0.05; 0.15 is the upper end of a wrist-to-MCP length (0.08 to 0.15), so a hand more than a hand-length from every pose wrist is not matched by pose. */
-export const HAND_POSE_WRIST_MAX_DIST = 0.15;
-/** The previous-frame reference for a hand is trusted for one second only; after that the hand may be anywhere. */
-export const HAND_CONTINUITY_MAX_AGE_MS = 1000;
-/** In image-width units. The largest horizontal wrist move since the last live frame that still counts as the same hand within HAND_CONTINUITY_MAX_AGE_MS; a quarter of the image in one second is a fast arm swing. */
-export const HAND_CONTINUITY_MAX_DX = 0.25;
-/** In image-width units, about 2x wrist landmark jitter (0.01). When the best and second-best side assignments differ by less, the pair is too close to call and both hands are flagged as overlapping. */
-export const HAND_ASSIGN_MARGIN = 0.02;
-/** Intersection over union of the two aspect-corrected hand bounding boxes. Hands side by side in a neutral pose share a thin border (under 0.05); at a sixth of their area the fingers occlude each other and landmarks are often swapped or distorted. A start value to tune on camera. */
-export const HAND_OVERLAP_IOU = 0.15;
-/** Two frames at 20 fps. After the boxes separate the tracker needs a frame or two to recover clean landmarks, and just before contact the IoU is under the threshold while fingers already hide each other, so hand frames near an overlap are not clear. */
-export const HAND_OVERLAP_SETTLE_MS = 100;
-/** A learner has two hands. More would only add ghost detections that label resolution would have to reject. */
-export const HAND_NUM_HANDS = 2;
-/** MediaPipe's default (0.5) for palm detection. Lowering it admits false palms (faces, fists on a table) that then compete in label resolution, so it stays. */
-export const HAND_MIN_DETECTION_CONFIDENCE = 0.5;
-/** Slightly under the 0.5 default. A lower presence threshold keeps the cheap tracker alive through partial occlusion by the other hand, so palm detection re-runs less often. Not much lower, because a very low value keeps tracking a distorted hand. */
-export const HAND_MIN_PRESENCE_CONFIDENCE = 0.4;
-/** MediaPipe defines it as the frame-to-frame bounding-box IoU needed to keep tracking. When hands meet the boxes jump and merge, and 0.5 declares tracking failed; 0.3 tolerates faster motion and partial overlap. The distortion risk is covered by the overlap flag. */
-export const HAND_MIN_TRACKING_CONFIDENCE = 0.3;
 /** At the 20 Hz sampling rate this is 150 ms of visibility. It rules out a one-frame glitch deciding a result, yet a fast sign of 0.5 s still has room to show every feature. */
 export const MIN_FEATURE_VISIBLE_FRAMES = 3;
 /** In shoulder widths (normalised units). With hands touching, the two pose wrists are typically 0.1 to 0.3 apart because the wrist landmark sits at the wrist, not at the touching fingers. Between this value and + UNCERTAIN_MARGIN the result is uncertain, as elsewhere. A start value to tune on camera. */
@@ -164,13 +106,6 @@ export const BOARD_MAX_COLUMNS = 8;
 export const BOARD_LABEL_MAX_CHARS = 40;
 /** How long counters take to slide when the board shows a described move. Long enough to follow with the eye (more than a third of a second), short enough not to hold the learner up; a jump under Reduced_Motion. */
 export const BOARD_MOVE_MS = 600;
-
-// Zone guide (the zone-guide addition, tasks.md task 17).
-
-/** Most bands a manifest can declare over the camera preview. Eight bands are still 35 px wide on a 320 px screen, enough for a short label to wrap inside; a manifest needs a handful, so the cap only stops a bad shape from drawing a wall of text. */
-export const ZONE_MAX_BANDS = 8;
-/** Longest band or line label, in characters. "Hundreds" is 8; 24 leaves room for another language and still wraps inside a band on a phone. */
-export const ZONE_LABEL_MAX_CHARS = 24;
 
 // Prompt tokens (the prompt-token addition, tasks.md task 16).
 
@@ -221,9 +156,7 @@ export const GHOST_FILL_ALPHA = 0.9;
 export const GHOST_BOB_PX = 3;
 /** One slow cycle every three seconds: calm, and far below any flashing rate. */
 export const GHOST_BOB_PERIOD_MS = 3000;
-/** Pen-down key for the air pen. A letter that does not clash with the letter keys an App is likely to declare (F, D, S, J, K, L, R, H). Ignored while a text field has focus. */
-export const PEN_KEY = 'p';
-/** Push-to-talk key for spoken answers. Does not clash with those declared-key letters or PEN_KEY. Ignored while a text field has focus. */
+/** Push-to-talk key for spoken answers. Does not clash with those declared-key letters. Ignored while a text field has focus. */
 export const TALK_KEY = 't';
 
 // Idle motion of the bones skin (skeleton-extensions task 12.3). The ghost's bob uses GHOST_BOB_PX and GHOST_BOB_PERIOD_MS.
@@ -237,8 +170,6 @@ export const BONES_SWAY_PERIOD_MS = 4000;
 
 /** Most reference recordings (takes) one item may list. Two or three takes already show that people differ; five is enough to cover different signers and still small to record and bundle (about 1 MB each as JSON at 20 Hz for a few seconds). More would slow the closest-take search without adding variety. */
 export const MAX_TAKES_PER_ITEM = 5;
-/** Longest signer label on a recording, in characters. A role such as "Volunteer" or "Teacher" is under 20; 40 leaves room for another language and stops a name or a sentence from being stored in a file. */
-export const SIGNER_LABEL_MAX_CHARS = 40;
 /** Most lines a manifest may show as lesson notes. Two short notes (what the App is, and what it checks) are enough; four leaves a little room and stops the lesson screen from filling with text. */
 export const MAX_LESSON_NOTES = 4;
 /** Longest lesson note, notice or item prompt, in characters. One clear sentence is about 100 to 120 characters; 160 fits two lines on a 320 px screen and stops a bad shape from filling the panel. */
@@ -252,8 +183,6 @@ export const RECAP_MAX_CODES_PER_ITEM = 10;
 
 /** Most keys a manifest may declare for delivery to an App. The largest need is eight keys (six that are pressed together, plus two help keys); 12 leaves room without letting an App claim the whole keyboard, which would take keys from the learner's screen reader and browser. */
 export const MAX_DECLARED_KEYS = 12;
-/** How long a hand must stay flagged as overlapping or duplicate-labelled before the coach speaks a hint to move the hands apart, in milliseconds. One second is longer than HAND_OVERLAP_SETTLE_MS and HAND_HOLD_MS, so hands that cross for a moment are not nagged, and short enough to help a learner who is stuck. */
-export const HAND_NOTICE_MS = 1000;
 /** Longest line an App's `promptFor` or `noticeFor` may return, in characters. The longest line an App is expected to write is a hand-position guide of about 350 characters; 600 leaves room and still bounds what is spoken and captioned at once. A longer value is refused, not cut, so a line is never read half-way. */
 export const APP_TEXT_MAX_CHARS = 600;
 
@@ -270,10 +199,6 @@ export const DEMO_SPEED_MAX = PLAYBACK_SPEED_MAX;
 /** How much larger the instruction bubble in the demonstration panel is than body text. 1.25 times the 16 px body minimum is 20 px: clearly a prominent line, still wrapping at 320 px. The token `--bones-font-size-bubble` in tokens.css is this value in rem. */
 export const BUBBLE_FONT_SCALE = 1.25;
 
-// First-run fixes: the tracking-loss banner.
-
-/** Largest share of the "You" panel the tracking-loss banner may take, as a ratio of its height. "About one fifth" (bugfix 2.10): the banner has one line of title and one of reason, so it normally takes less, and the cap keeps it from covering the learner's head and hands if a long line wraps on a narrow phone. A start value to check on a real screen. */
-export const PAUSE_BANNER_MAX_HEIGHT_RATIO = 0.2;
 
 // First-run fixes: compact home cards with one disclaimer.
 
@@ -294,8 +219,6 @@ export const CARD_NOTES_MAX = 1;
 export const ROUTE_TITLE_PREFIX = 'Ghost Tuition';
 /** The one polite line the Hub shows when the hash names no known route (Req 1.6). Friendly and blame-free: the learner did nothing wrong. */
 export const UNKNOWN_ROUTE_MESSAGE = 'That door is locked. Pick another one.';
-/** Reserved route id of Author Mode. An App may not use it. */
-export const AUTHOR_ROUTE_ID = 'author';
 /** Reserved route id of the styleguide. An App may not use it. */
 export const STYLEGUIDE_ROUTE_ID = 'styleguide';
 /** What a manifest `route` may look like: lower case letters, digits and hyphens, starting with a letter. 24 characters is long enough for any app name and short enough for a tidy URL. */
@@ -338,7 +261,7 @@ export const AMBIENT_FRAME_MS = 33;
 /** Width in px of the free band along each stage side where sprites may drift when the work fills the middle. About two sprites wide. */
 export const AMBIENT_EDGE_BAND_PX = 96;
 
-// FPS governor (ambient decoration only; the camera-resolution degrade logic keeps FPS_DEGRADE_*).
+// FPS governor (ambient decoration only).
 
 /** Target camera-loop rate in frames per second (tech.md: at least 20). Ambient motion turns itself off when the loop stays below it. */
 export const AMBIENT_FPS_TARGET = 20;
@@ -350,8 +273,8 @@ export const GOVERNOR_IGNORE_GAP_MS = 1000;
 export const GOVERNOR_OFF_STREAK = 30;
 /** Consecutive fast frames that turn ambient motion back on: about 5 s at 30 fps. Longer than the off streak on purpose, so the state does not flicker (hysteresis). */
 export const GOVERNOR_ON_STREAK = 150;
-/** The governor makes no decision until this much time has passed since the first frame, so model loading never switches motion. The same 5 s window the camera FPS meter uses. */
-export const GOVERNOR_START_GRACE_MS = FPS_WINDOW_MS;
+/** The governor makes no decision until this much time has passed since the first frame, so model loading never switches motion. Five seconds covers model and image loading on a slow phone. */
+export const GOVERNOR_START_GRACE_MS = 5000;
 
 // Lesson stage layout.
 
@@ -448,8 +371,6 @@ export const PROGRESS_ICON_MIN_PX = 28;
 
 /** The polite line the Hub shows when a route's view threw while it was being built (immersive-ui task 2.2). Friendly and blame-free. */
 export const ROUTE_ERROR_MESSAGE = 'Something went wrong opening that door.';
-/** Title suffix of the author route: "Ghost Tuition: Make your own lesson". */
-export const AUTHOR_ROUTE_TITLE = 'Make your own lesson';
 /** Title suffix of the styleguide route. */
 export const STYLEGUIDE_ROUTE_TITLE = 'Styleguide';
 /** The plain line shown when an App's free-input `resolve` or its demonstration fails. Friendly and blame-free; the details go to a diagnostic. */
@@ -459,28 +380,12 @@ export const MAX_SOURCES = 20;
 /** Longest text, in characters, of any one field of a source entry. A long title with an author line is about 150 characters; 300 allows a note without letting a manifest fill the info sheet. */
 export const MAX_SOURCE_FIELD_CHARS = 300;
 
-// Camera mirror fix: one coordinate convention (skeleton/tracker/convention.ts).
+// Stage layout constants from camera-mirror-fix (the coordinate convention itself was removed by lean-skeleton task 3.4).
 
-/** Whether the camera preview the learner sees is mirrored, like a mirror. True because a mirrored preview is what learners expect when they watch their own hands, and the CSS mirror on the video, the overlay, the zone bands and the zone order all read this one value (camera-mirror-fix design, "The convention"). */
-export const MIRRORED_PREVIEW = true;
-/** Whether MediaPipe's Left and Right hand label is the opposite of the learner's own side for the un-mirrored video this app feeds the tracker. False: the label already names the subject's own hand, as the MediaPipe documentation reads literally, and Felina's first real camera test (30 Nov 2026) showed a real right hand arriving as the left hand while the code swapped. Needs a real-camera recheck; this is the one line to flip if a retest disagrees. */
-export const HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT = false;
-/** How close a point may be to a side or zone edge, as a fraction of the frame width, before it is undecided. Wrist jitter at 20 to 30 frames a second is about 0.005 to 0.01 of the frame width, so twice the upper figure keeps a steady hand from flickering between two zones. A start value to tune with a camera. */
-export const SIDE_BORDER_TOLERANCE = 0.02;
-/** Smallest height of a zone band range (`zones.from` to `zones.to`), as a fraction of the frame height. A band shorter than a fifth of the frame is too small to hold a hand, so the parser refuses it. */
-export const ZONE_RANGE_MIN_HEIGHT = 0.2;
-/** Fraction of the frame height, counted from the top, that the zone guide and the status messages never cover. A learner sitting at a desk has the head and face down to about this line, and the guide must not draw over them. A start value to tune with a real face. */
-export const ZONE_FACE_SAFE_TOP = 0.3;
-/** How far from the edge of the learner view a hand overlay is anchored, in wrist-to-knuckle units. A spread hand is about 3.2 units wide, so half of it keeps the whole hand inside the box when the wrist is at the edge of the frame. */
-export const HAND_ANCHOR_MARGIN_UNITS = 1.6;
 /** Widest a playfield is when its caller sets no `maxWidth`, in CSS pixels. 960 is the value the playfield always had, so existing callers do not change size. */
 export const PLAYFIELD_DEFAULT_MAX_WIDTH_PX = 960;
 /** Aspect ratio (width over height) the preview box assumes until the video reports its size. 4:3 is the most common webcam shape, and a box that is a little wrong for a moment is better than one that jumps. */
 export const STREAM_ASPECT_FALLBACK = 4 / 3;
-/** Narrowest camera frame the preview box follows (width over height). A portrait phone camera is about 0.56, so 0.5 includes it without letting a bad report make the box absurdly tall. */
-export const STREAM_ASPECT_MIN = 0.5;
-/** Widest camera frame the preview box follows (width over height). An ultra-wide webcam is about 2.4, so 2.5 includes it and stops a bad report from making a sliver. */
-export const STREAM_ASPECT_MAX = 2.5;
 /** Largest share of the stage height a status card may take, as a ratio. "About 15%" (camera-mirror-fix 2.13): the card holds one or two lines of 16 px text, so it normally takes less and never hides the work above it. */
 export const STATUS_CARD_MAX_HEIGHT_RATIO = 0.15;
 /** Smallest share of the stage width the board takes in the touch-first layout at 900 px and wider. Two thirds (camera-mirror-fix 2.15) makes the board the largest and clearly tappable element on the page. */

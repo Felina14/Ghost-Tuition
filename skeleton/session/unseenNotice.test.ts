@@ -9,13 +9,13 @@ import { bindChecker, createSessionController, type CoachLike } from './controll
 // hand-overlap-tracking, task 6.2: an uncertain result that says what could not be seen gives the learner a notice, once per attempt,
 // and changes nothing else.
 const WINDOW = 100;
-const item: Item = { id: 'a', label: 'a', recording: 'r/a.json', attemptWindowMs: WINDOW, pass: { consecutiveCorrect: 2 } };
+const item: Item = { id: 'a', label: 'a', attemptWindowMs: WINDOW, pass: { consecutiveCorrect: 2 } };
 const manifest: LessonManifest = {
-  id: 'demo', title: 't', description: 'd', order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['full', 'none'],
+  id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['full', 'none'],
   items: [item], levels: [{ id: 'L1', items: ['a'] }],
 };
 const unseen: UnseenFeature[] = [{ feature: 'handshape-right', bodyPart: 'right hand' }];
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: false, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 
 function harness(result: () => CheckResult, withNotify = true) {
   const notices: { item: string; unseen: readonly UnseenFeature[]; paused: boolean }[] = [];

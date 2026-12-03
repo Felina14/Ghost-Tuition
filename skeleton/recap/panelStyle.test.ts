@@ -10,7 +10,7 @@ import { MADE_BY_AI, RECAP_HEADING, RECAP_HOME_LABEL, RECAP_WAITING, renderRecap
 
 const progress = (o: Partial<ItemProgress> = {}): ItemProgress => ({ attempts: 0, mistakes: 0, streak: 0, runCorrect: 0, runMistake: 0, passed: false, mistakeCodes: [], abandoned: false, recent: [], ...o });
 const items: Item[] = ['cat', 'dog'].map((label, i) => ({ id: `i${i}`, label, pass: { consecutiveCorrect: 1 } }));
-const manifest: LessonManifest = { id: 'm', title: 't', description: 'd', order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['i0', 'i1'] }] };
+const manifest: LessonManifest = { id: 'm', title: 't', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['i0', 'i1'] }] };
 const lesson: LessonState = { items: { i0: progress({ attempts: 1, passed: true }), i1: progress({ attempts: 2, mistakes: 2 }) }, currentItem: null, supportLevel: 0, complete: true };
 
 const made: { destroy(): void }[] = [];

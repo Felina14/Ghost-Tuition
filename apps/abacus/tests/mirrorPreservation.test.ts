@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { InterpreterInput, JsonObject } from '../../../skeleton/index';
 import { columnAtX, columnCenterX } from '../../../skeleton/index';
 import { initialState, interpreter } from '../interpreter';
-import { rodAtBoardX, rodAtRawX, rodCenterX } from '../layout';
+import { rodAtBoardX, rodCenterX } from '../layout';
 import { valueOf } from '../soroban';
 import type { AbacusState, ContextInput, Finger, RodIndex } from '../types';
-import { gestureFrames, toFrameInput } from './helpers';
 
-// camera-mirror-fix, task 2.2 (clause 3.6): board column order, rod order, the key map and the raw-frame rod rule. These pass today and must pass after every
-// later task. Sentences and numbers are written from the convention (rod 0 is the learner's right; in the raw frame the learner's right is the image's left),
-// not computed from the code under test.
+// camera-mirror-fix, task 2.2 (clause 3.6): board column order, rod order and the key map. Rod 0 stays the learner's right on the touch board
+// (lean-skeleton Req 1.9). Sentences and numbers are written from the convention (rod 0 is the learner's right), not computed from the code under test.
 
 type Any = InterpreterInput | ContextInput;
 const step = (s: AbacusState, i: Any) => interpreter.step(s, i as InterpreterInput);
@@ -17,7 +15,6 @@ const target: JsonObject = { kind: 'add', operands: [1, 2], start: 0, answer: 3,
 const started = (): AbacusState => step(initialState(), { kind: 'context', t: 0, itemId: 'x', target, supportLevel: 'visible', reason: 'start' } as ContextInput).state;
 const feed = (s: AbacusState, inputs: readonly Any[]): AbacusState => inputs.reduce<AbacusState>((st, i) => step(st, i).state, s);
 const key = (k: string): Any => ({ kind: 'key', t: 10, key: k });
-const gesture = (finger: Finger, dy: number, zone: 0 | 1 | 2): Any[] => gestureFrames(finger, 0, dy, zone, { startT: 0, tipStartY: 0.8 }).map((a) => toFrameInput(a));
 
 describe('camera-mirror-fix preservation: the board and the rods', () => {
   it('board column 0 is the rightmost column, and board x maps back to the same column', () => {
@@ -27,17 +24,7 @@ describe('camera-mirror-fix preservation: the board and the rods', () => {
     expect([0.05, 0.5, 0.95].map(rodAtBoardX)).toEqual([2, 1, 0]);
   });
 
-  it('the raw-frame rule: the learner\'s right (raw x below 1/3) is rod 0, the middle is rod 1, the learner\'s left (raw x above 2/3) is rod 2', () => {
-    // An independent table: raw x, then the rod.
-    const table: ReadonlyArray<readonly [number, RodIndex]> = [[0, 0], [0.1, 0], [0.2, 0], [0.3, 0], [0.4, 1], [0.5, 1], [0.6, 1], [0.7, 2], [0.8, 2], [0.95, 2], [1, 2]];
-    for (const [x, rod] of table) expect(rodAtRawX(x), `raw x ${x}`).toBe(rod);
-  });
 
-  it('a mid-air gesture in the image-left third moves rod 0, in the middle rod 1, in the image-right third rod 2', () => {
-    // The rod that holds beads after the gesture, by index (0 is ones).
-    const movedRods = (zone: 0 | 1 | 2): number[] => feed(started(), gesture('thumb', -0.6, zone)).beads.flatMap((r, i) => (r.lower > 0 || r.upper > 0 ? [i] : []));
-    expect([movedRods(0), movedRods(1), movedRods(2)]).toEqual([[0], [1], [2]]);
-  });
 
   it('the key map: Left goes to a higher rod, Right to a lower one, Up sets a lower bead, Down removes it, B toggles the upper bead, Backspace resets', () => {
     let s = started();

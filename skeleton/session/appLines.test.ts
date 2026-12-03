@@ -8,7 +8,7 @@ import { bindInterpreter, createSessionController, type SessionController } from
 
 // P24 (browser part, controller level): the App's own lines (noticeFor) are output only. Fixtures use a made-up App, keys and events.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 
 const item = (id: string, prompt?: string): Item => ({
   id,
@@ -17,7 +17,7 @@ const item = (id: string, prompt?: string): Item => ({
   ...(prompt ? { prompt } : {}),
 });
 const manifest = (): LessonManifest => ({
-  id: 'demo', title: 'Demo', description: 'd', order: 1, landmarkers: [], supportLevels: ['guided', 'unguided'],
+  id: 'demo', title: 'Demo', description: 'd', order: 1, supportLevels: ['guided', 'unguided'],
   items: [item('i0', 'Manifest item line'), item('i1', 'Manifest item line 1')], levels: [{ id: 'L', items: ['i0', 'i1'] }],
 });
 

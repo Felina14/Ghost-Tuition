@@ -25,7 +25,7 @@ export interface SlotApp {
 
 export interface SlotContext {
   readonly app: SlotApp;
-  /** The session gate phase. Only `Active` delivers (Req 9.7): Calibrating and Paused never do. */
+  /** The session gate phase. Only `Active` delivers (Req 9.7): Paused never does. */
   readonly phase: GatePhase;
   /** The Interpreter host of this lesson session, or null when the App has no Interpreter. */
   readonly host: InterpreterHost<unknown> | null;
@@ -101,7 +101,7 @@ export function deliverAttemptEnd(ctx: SlotContext, t: number): SlotOutcome {
 /**
  * A Transcript, spoken or typed, goes to the App's transcript Checker and/or Interpreter and nowhere else
  * (Req 9.1). With neither registered it is discarded and a diagnostic names the App (Req 9.2). Nothing is
- * judged in `Paused` or `Calibrating` (Req 9.7).
+ * judged in `Paused` (Req 9.7).
  */
 export function deliverTranscript(ctx: SlotContext, transcript: Transcript): SlotOutcome {
   if (ctx.phase !== 'Active') return nothing(ctx, 'gate');

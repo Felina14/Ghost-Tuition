@@ -24,9 +24,9 @@ import type { LessonManifest } from '../skeleton/types/lesson';
 // sizes come from the same pure layout the lesson screen uses (leanLayout) and are set by the code as exact pixel sizes; how it looks is a
 // human check (scripts/smoke-run.mjs takes a real browser screenshot).
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const manifest = ((): LessonManifest => {
-  const r = parseManifest(readFileSync(join(process.cwd(), 'apps/run/lesson.json'), 'utf8'), { recordingPaths: new Set() });
+  const r = parseManifest(readFileSync(join(process.cwd(), 'apps/run/lesson.json'), 'utf8'));
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
   return r.manifest;
 })();
@@ -58,13 +58,11 @@ function mount(vw: number, vh: number) {
     onAppEvent: (e, item) => onAppEvent(e, item),
     noticeFor: (e, item) => noticeFor(e, item),
     stageArt: { mountWork: (host) => mountWork(host, { setup: { cut: async () => ({ sticker: bmp(80, 120), mask: null, record: { usedFallback: false, reason: null, maskCoverage: 0.2 } }), loadScene: async () => bmp() }, reducedMotion: () => false, raf: (cb) => (frames.push(cb), frames.length), caf: () => void (frames.length = 0) }) },
-    nonCameraPath: true,
   };
-  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, relayUrl: null });
   const ctx: LessonMountContext = {
     app: { id: 'run', title: manifest.title, description: manifest.description, manifest, path: '/apps/run/lesson.json' },
     registration,
-    camera: false,
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,

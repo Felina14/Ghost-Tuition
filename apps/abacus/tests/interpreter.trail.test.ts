@@ -6,7 +6,6 @@ import { MAX_TRAIL_LENGTH } from '../constants';
 import { initialState, interpreter } from '../interpreter';
 import { stateOf, valueOf } from '../soroban';
 import type { AbacusState, ContextInput } from '../types';
-import { FRAME_MS, handFrame, toFrameInput } from './helpers';
 
 type Any = InterpreterInput | ContextInput;
 const step = (s: AbacusState, i: Any) => interpreter.step(s, i as InterpreterInput);
@@ -97,22 +96,6 @@ describe('Attempt_Trail properties', () => {
     );
   });
 
-  it('never grows from low-confidence, flagged or right-hand-less frames', () => {
-    const kinds = fc.constantFrom('low', 'no-hand', 'held', 'overlap', 'duplicate-label');
-    fc.assert(
-      fc.property(fc.array(keyArb, { maxLength: 12 }), fc.array(kinds, { minLength: 1, maxLength: 30 }), (keys, losses) => {
-        const before = feed(started(), keys.map((k) => key(k))).state;
-        const inputs: Any[] = losses.map((k, i) => {
-          const a = handFrame({ t: 1000 + i * FRAME_MS }).input;
-          return k === 'low' ? toFrameInput(a, { lowConfidence: true }) : k === 'no-hand' ? toFrameInput(a, { noRightHand: true }) : toFrameInput(a, { flags: k as 'held' | 'overlap' | 'duplicate-label' });
-        });
-        const after = feed(before, inputs);
-        expect(after.events).toEqual([]);
-        expect(after.state.trail).toEqual(before.trail);
-        expect(after.state.beads).toEqual(before.beads);
-      }),
-    );
-  });
 
   it('is the same on two runs of the same inputs (determinism)', () => {
     fc.assert(

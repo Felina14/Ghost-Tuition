@@ -7,7 +7,7 @@ import { initialLessonState, nextItem, reduceLesson } from './engine';
 const mk = (flags: readonly boolean[]): LessonManifest => {
   const items: Item[] = flags.flatMap((_f, l) => [0, 1].map((k): Item => ({ id: `l${l}i${k}`, label: `l${l}i${k}`, pass: { consecutiveCorrect: 1 } })));
   return {
-    id: 'demo', title: 't', description: 'd', order: 1, landmarkers: [], inputs: ['touch'], supportLevels: ['s'], items,
+    id: 'demo', title: 't', description: 'd', order: 1, inputs: ['touch'], supportLevels: ['s'], items,
     levels: flags.map((off, l) => ({ id: `L${l}`, items: [`l${l}i0`, `l${l}i1`], ...(off ? { unavailable: 'Not yet available' } : {}) })),
   };
 };

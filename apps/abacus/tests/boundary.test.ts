@@ -66,7 +66,7 @@ describe('A13: the App stays inside the boundary (Req 1.9, 1.10, 4.5, 19.1, 20.1
 
   it('finds the App\'s own code to scan', () => {
     const names = appFiles.map((f) => f.path.replace('apps/abacus/', ''));
-    for (const n of ['index.ts', 'interpreter.ts', 'rules.ts', 'checker.ts', 'recap.ts', 'soroban.ts', 'airGesture.ts']) expect(names).toContain(n);
+    for (const n of ['index.ts', 'interpreter.ts', 'rules.ts', 'checker.ts', 'recap.ts', 'soroban.ts']) expect(names).toContain(n);
     expect(names.some((n) => n.startsWith('tests/'))).toBe(false);
   });
 

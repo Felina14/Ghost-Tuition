@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // screens-look task 5.4 and 5.5 (P17, P18, P19, P20, P22, P30): the Phantom Abacus screen at 1280x720 and 360x640, through the real shell, the real lesson
-// screen and the real registered App. Only the camera device, the landmark models and the clock are fake. It lives in the host `tests/` folder because it
+// screen and the real registered App. Only the window and the clock are fake. It lives in the host `tests/` folder because it
 // mounts the real App. The must-not-appear texts are written here as plain strings from Felina's brief.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,10 +18,9 @@ import { discoverRegistry } from '../skeleton/shell/discovery';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { createShell, type Shell, type ShellHost } from '../skeleton/shell/shell';
 import { lookLayout } from '../skeleton/stage/lookLayout';
-import type { Tracker } from '../skeleton/tracker/tracker';
 import { primaryButtons } from '../skeleton/ui/components/button';
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 // 1280x720: a common laptop, the size of Felina's brief. 360x640: a common small phone.
 const LAPTOP = { w: 1280, h: 720 };
 const PHONE = { w: LOOK_PHONE_W_PX, h: LOOK_PHONE_H_PX };
@@ -63,7 +62,6 @@ function fakeHost(initial: string): ShellHost {
 function page(size = LAPTOP, frames: FrameHost = { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined }): { root: HTMLElement; lean: HTMLElement; shell: Shell } {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
-  const tracker: Tracker = { launch: () => undefined, confirmCamera: async () => undefined, leave: () => undefined, state: () => ({ ...ACTIVE, phase: 'Calibrating' }) };
   const shell = createShell({
     doc: document,
     root,
@@ -71,8 +69,7 @@ function page(size = LAPTOP, frames: FrameHost = { requestAnimationFrame: () => 
     host: fakeHost('#/abacus'),
     motion: createMotionStore({ reduced: false }),
     frames,
-    createTracker: () => tracker,
-    mountLesson: createLessonMount({ win: fakeWin(size), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null }),
+    mountLesson: createLessonMount({ win: fakeWin(size), doc: document, clock: { now: () => 0 }, relayUrl: null }),
   });
   return { root, lean: root.querySelector('.bones-lean') as HTMLElement, shell };
 }
@@ -219,7 +216,7 @@ describe('Phantom Abacus: the rod labels (screens-look Req 2.7)', () => {
 });
 
 describe('Phantom Abacus: the Tools tray holds the rest (screens-look P19, Req 2.12, 2.23)', () => {
-  it('opens with voice, air mode, typed answer, speed and keyboard help; Esc closes it and gives focus back; it never covers the board', () => {
+  it('opens with voice, typed answer, speed and keyboard help and no Air mode switch; Esc closes it and gives focus back; it never covers the board', () => {
     const { lean, shell } = page();
     const toggle = lean.querySelector('.bones-tray-toggle') as HTMLButtonElement;
     const tray = lean.querySelector('.bones-tray') as HTMLElement;
@@ -227,7 +224,7 @@ describe('Phantom Abacus: the Tools tray holds the rest (screens-look P19, Req 2
     toggle.click();
     expect(tray.hidden).toBe(false);
     expect(tray.querySelector('[data-tool="voice"] button')).not.toBeNull();
-    expect(tray.querySelector('[role="switch"]')?.textContent).toMatch(/Air mode/);
+    expect(lean.textContent).not.toMatch(/Air mode/i); // lean-skeleton 3.1
     expect(tray.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
     expect([...tray.querySelectorAll('label')].some((l) => /^Speed/.test(l.textContent ?? '') && l.querySelector('select') !== null)).toBe(true);
     expect([...tray.querySelectorAll('button')].some((b) => /Keyboard help/.test(nameOf(b)))).toBe(true);
@@ -377,10 +374,9 @@ describe('the value always equals what the board shows, and the bubble gives the
     document.body.append(container);
     const win = fakeWin(LAPTOP);
     if (o.reduced) (win as unknown as { matchMedia: unknown }).matchMedia = (q: string) => ({ matches: q.includes('reduce'), addEventListener: () => undefined, removeEventListener: () => undefined });
-    const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null })({
+    const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: null })({
       app: { id: app.id, title: app.title, description: app.description, manifest: app.manifest, path: app.path },
       registration: { ...reg, interpreter } as never,
-      camera: false,
       container,
       gateState: () => ACTIVE,
       newSession: () => undefined,

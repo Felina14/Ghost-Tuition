@@ -10,12 +10,12 @@ import { bindChecker, createSessionController, type CoachLike } from './controll
 // (`Item.prompt`) is said when the item starts. Generic fixtures with made-up ids.
 const WINDOW = 100;
 const items: Item[] = [
-  { id: 'a', label: 'a', recording: 'r/a.json', attemptWindowMs: WINDOW, prompt: 'Say a.', pass: { consecutiveCorrect: 1 } },
-  { id: 'b', label: 'b', recording: 'r/b.json', attemptWindowMs: WINDOW, prompt: 'Say b.', pass: { consecutiveCorrect: 1 } },
-  { id: 'c', label: 'c', recording: 'r/c.json', attemptWindowMs: WINDOW, pass: { consecutiveCorrect: 1 } },
+  { id: 'a', label: 'a', attemptWindowMs: WINDOW, prompt: 'Say a.', pass: { consecutiveCorrect: 1 } },
+  { id: 'b', label: 'b', attemptWindowMs: WINDOW, prompt: 'Say b.', pass: { consecutiveCorrect: 1 } },
+  { id: 'c', label: 'c', attemptWindowMs: WINDOW, pass: { consecutiveCorrect: 1 } },
 ];
-const manifest: LessonManifest = { id: 'demo', title: 't', description: 'd', order: 1, landmarkers: ['pose'], normalisation: 'body', supportLevels: ['full'], items, levels: [{ id: 'L1', items: ['a', 'b', 'c'] }] };
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: false, lowSince: null, holdSince: null };
+const manifest: LessonManifest = { id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['full'], items, levels: [{ id: 'L1', items: ['a', 'b', 'c'] }] };
+const ACTIVE: GateState = { phase: 'Active' };
 const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'x', bodyPart: 'p', expected: 'e', actual: 'a', hint: 'h' } };
 
 function harness(withPrompt = true) {

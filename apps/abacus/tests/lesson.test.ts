@@ -123,11 +123,9 @@ describe('lesson.json header (Req 1.2 to 1.6)', () => {
     expect(manifest['order']).toBe(1);
     expect(manifest['featured']).toBe(true);
     expect(manifest['practiceTest']).toBe(true);
-    expect(manifest['landmarkers']).toEqual(['hands']);
-    expect(manifest['normalisation']).toBe('hand');
-    expect(manifest['requiredHands']).toEqual(['right']);
-    expect(manifest['inputs']).toEqual(['touch', 'air', 'voice']);
-    expect(manifest['penHand']).toBe('right');
+    expect(manifest['inputs']).toEqual(['touch', 'voice']);
+    // No camera (lean-skeleton P66): no landmarkers, mode, hands, pen hand, zones or Air mode.
+    for (const k of ['landmarkers', 'normalisation', 'requiredHands', 'penHand', 'zones', 'airOptIn']) expect(k in manifest, k).toBe(false);
     expect(manifest['supportLevels']).toEqual(['visible', 'faded', 'outline', 'invisible']);
     const audience = manifest['audience'] as string;
     expect(Array.from(audience).length).toBeGreaterThanOrEqual(1);

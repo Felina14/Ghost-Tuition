@@ -24,7 +24,7 @@ function hub(): HTMLElement {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
   const reg = discoverRegistry();
-  view = renderHome(document, root, buildHomeModel(reg, () => false, HOME_SUBLINE), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, {
+  view = renderHome(document, root, buildHomeModel(reg, HOME_SUBLINE), { onSelectApp: () => undefined }, {
     motion: createMotionStore({ reduced: false }),
     frames: { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined },
     storage: { getItem: () => '1', setItem: () => undefined },

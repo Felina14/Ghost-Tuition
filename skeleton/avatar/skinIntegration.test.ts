@@ -13,12 +13,7 @@ function body(): NormalisedFrame {
   Object.assign(pose, { 7: P(-0.4, -0.9), 8: P(0.4, -0.9), 11: P(-0.5, 0), 12: P(0.5, 0), 13: P(-0.8, 0.8), 14: P(0.8, 0.8), 15: P(-0.7, 1.6), 16: P(0.7, 1.6), 23: P(-0.4, 1.9), 24: P(0.4, 1.9) });
   return { mode: 'body', t: 0, confidence: 1, pose };
 }
-const raw = (): LandmarkFrame => ({
-  t: 0, aspect: 4 / 3, confidence: 0.9, lowConfidence: false,
-  parts: { leftShoulder: { detected: true, confidence: 0.9 }, rightShoulder: { detected: true, confidence: 0.9 }, head: { detected: false, confidence: 0 }, leftHand: { detected: false, confidence: 0 }, rightHand: { detected: false, confidence: 0 } },
-  pose: Array.from({ length: 33 }, (_, i) => ({ x: i === 11 ? 0.6 : i === 12 ? 0.4 : 0.5, y: 0.3 + (i % 5) / 20, z: 0, visibility: 0.9 })),
-});
-const gate = (phase: GateState['phase']): GateState => ({ phase, required: [], nonCameraPath: false, lowSince: null, holdSince: null });
+const gate = (phase: GateState['phase']): GateState => ({ phase });
 const mistake: CheckResult = { status: 'mistake', mistake: { code: 'c', bodyPart: 'Left hand', expected: 'chin', actual: 'cheek', hint: 'move to chin' } };
 const correct: CheckResult = { status: 'correct' };
 
@@ -42,7 +37,6 @@ function world(coach: CoachSkinId, reduced = true) {
   live.announce = (m) => (heard.push(m), speak(m));
   const avatar = createAvatar({ canvas, win, now: () => 0, live, reducedMotion: () => reduced, mode: 'body', colors: DEFAULT_COLORS, coach });
   avatar.setBones(body());
-  avatar.setLearner(raw());
   avatar.start();
   const frame = (): void => {
     calls.length = 0;
@@ -75,33 +69,24 @@ describe('the Avatar draws the coach through its skin (12.1)', () => {
     }
   });
 
-  it('draws the learner skeleton, the mistake outline and label, and the paused banner the same way for both skins (Req 10.9)', () => {
+  it('draws the paused banner the same way for both skins (Req 10.9)', () => {
     const run = (coach: CoachSkinId) => {
       const w = world(coach);
-      w.avatar.showResult(mistake);
-      w.frame();
-      const mistakeTexts = texts(w).filter((t) => t !== 'Bones' && t !== 'Ghost');
-      const learnerStrokeColours = w.sets.filter((s) => s.prop === 'strokeStyle' && s.value === DEFAULT_COLORS.accent).length;
-      const outline = w.sets.filter((s) => s.prop === 'strokeStyle' && s.value === DEFAULT_COLORS.mistake).length;
       w.avatar.onGateEffect({ type: 'pause' }, gate('Paused'));
       w.frame();
-      return { mistakeTexts, learnerStrokeColours, outline, paused: texts(w).filter((t) => t !== 'Bones' && t !== 'Ghost') };
+      return texts(w).filter((t) => t !== 'Bones' && t !== 'Ghost');
     };
     const a = run('bones');
-    const b = run('ghost');
-    expect(b).toEqual(a);
-    expect(a.mistakeTexts).toContain('Left hand: move to chin');
-    expect(a.outline).toBeGreaterThan(0);
-    expect(a.paused.join()).toContain('Paused');
+    expect(run('ghost')).toEqual(a);
+    expect(a.join()).toContain('Paused');
   });
 
-  it('the success glow and the label are drawn by the Avatar for both skins', () => {
+  it('the success label is drawn by the Avatar for both skins', () => {
     for (const coach of ['bones', 'ghost'] as const) {
       const w = world(coach, false);
       w.avatar.showResult(correct);
       w.frame();
       expect(texts(w)).toContain('Correct');
-      expect(w.sets.some((s) => s.prop === 'shadowBlur' && (s.value as number) > 0)).toBe(true); // the learner's glow
     }
   });
 });

@@ -37,7 +37,7 @@ export interface AnswerPushToTalk {
   allow(): void;
   decline(): void;
   dismiss(): void;
-  /** The session gate is Active (true) or Paused, Calibrating or lost (false). */
+  /** The session gate is Active (true) or Paused (false). */
   setGateActive(active: boolean): void;
   /** Call now and then (for example every 250 ms) so a long recording stops and a missing reply times out. */
   tick(): void;

@@ -8,7 +8,6 @@ import { parseManifest } from './parse';
 import { printManifest } from './print';
 
 const recordings = new Set(['recordings/a.json']);
-const ctx = { recordingPaths: recordings };
 type Doc = Record<string, unknown>;
 
 const base = (): Doc => ({
@@ -16,13 +15,11 @@ const base = (): Doc => ({
   title: 'Demo',
   description: 'A demo',
   order: 1,
-  landmarkers: ['pose'],
-  normalisation: 'body',
   supportLevels: ['full', 'none'],
-  items: [{ id: 'a', label: 'a', recording: 'recordings/a.json', pass: { consecutiveCorrect: 2 } }],
+  items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 2 } }],
   levels: [{ id: 'L1', items: ['a'] }],
 });
-const parse = (doc: unknown) => parseManifest(JSON.stringify(doc), ctx);
+const parse = (doc: unknown) => parseManifest(JSON.stringify(doc));
 const errorsOf = (doc: unknown): { path: string; message: string }[] => {
   const r = parse(doc);
   if (r.ok) throw new Error('expected errors');
@@ -34,7 +31,7 @@ const iconArb = fc.constantFrom<IconId>(...ICON_IDS);
 const manifestArb: fc.Arbitrary<LessonManifest> = fc
   .record({ icon: fc.option(iconArb, { nil: undefined }), audience: fc.option(audienceArb, { nil: undefined }), title: fc.string({ minLength: 1, maxLength: 20 }).filter((s) => s.trim().length > 0) })
   .map((r) => {
-    const m = parseManifest(JSON.stringify({ ...base(), title: r.title }), ctx);
+    const m = parseManifest(JSON.stringify({ ...base(), title: r.title }));
     if (!m.ok) throw new Error(JSON.stringify(m.errors));
     return { ...m.manifest, ...(r.icon !== undefined ? { icon: r.icon } : {}), ...(r.audience !== undefined ? { audience: r.audience } : {}) };
   });
@@ -43,7 +40,7 @@ describe('P8 manifest icon and audience', () => {
   it('parse(print(m)) equals m, with and without the fields', () => {
     fc.assert(
       fc.property(manifestArb, (m) => {
-        const r = parseManifest(printManifest(m), ctx);
+        const r = parseManifest(printManifest(m));
         expect(r.ok, JSON.stringify(r.ok ? '' : r.errors)).toBe(true);
         if (r.ok) expect(r.manifest).toEqual(m);
       }),

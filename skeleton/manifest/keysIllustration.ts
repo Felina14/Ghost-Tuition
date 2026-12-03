@@ -1,6 +1,6 @@
 // Declared keys and the Item illustration in the manifest (generic; it names no App and no key set).
 // Parsing and validation of `keys` and `items[i].illustration`, and the copy the printer uses. Every error names its path.
-import { MAX_DECLARED_KEYS, PEN_KEY, TALK_KEY } from '../constants';
+import { MAX_DECLARED_KEYS, TALK_KEY } from '../constants';
 import type { IllustrationShape, ItemIllustration } from '../types/lesson';
 import { noteProblem, type ManifestError } from './validate';
 
@@ -38,7 +38,6 @@ export function validateKeys(doc: Readonly<Record<string, unknown>>): ManifestEr
     if (k !== k.toLowerCase()) errors.push({ path: at, message: `Key ${show(k)} must be lower case` });
     if (seen.has(k)) errors.push({ path: at, message: `Duplicate key ${show(k)}` });
     seen.add(k);
-    if (k === PEN_KEY && inputs.includes('air')) errors.push({ path: at, message: `Key ${show(k)} is the air-pen key and cannot be declared with the \`air\` input` });
     if (k === TALK_KEY && inputs.includes('voice')) errors.push({ path: at, message: `Key ${show(k)} is the talk key and cannot be declared with the \`voice\` input` });
   });
   return errors;

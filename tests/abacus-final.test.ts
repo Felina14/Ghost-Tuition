@@ -32,9 +32,11 @@ describe('18.1: the properties A1 to A31 are all present and mapped (Req 20.1 to
     }
   });
 
-  it('has a test titled with each of A1 to A31', () => {
+  /** A4 (tracking loss) and A17 (finger decision) were Air mode properties. lean-skeleton task 3.1 removed Air mode, its frames and their tests. */
+  const RETIRED: ReadonlySet<string> = new Set(['A4', 'A17']);
+  it('has a test titled with each of A1 to A31, except the retired Air mode ones', () => {
     const titles = testFiles.flatMap((f) => [...read(f).matchAll(/(?:describe|it)(?:\.\w+)?\(\s*(['"`])(.*?)\1/g)].map((m) => m[2] as string));
-    const missing = Array.from({ length: 31 }, (_, i) => `A${i + 1}`).filter((id) => !titles.some((t) => new RegExp(`\\b${id}\\b`).test(t)));
+    const missing = Array.from({ length: 31 }, (_, i) => `A${i + 1}`).filter((id) => !RETIRED.has(id)).filter((id) => !titles.some((t) => new RegExp(`\\b${id}\\b`).test(t)));
     expect(missing).toEqual([]);
   });
 
@@ -70,8 +72,8 @@ describe('18.2: no secret, credential or AWS resource in what this spec added (R
   const added = [
     ...walk(join(root, 'apps/abacus'), () => true),
     ...walk(join(root, 'skeleton/practice'), () => true),
-    // Added by tasks 15 to 17: the counter board, the prompt tokens and the zone guide.
-    ...['skeleton/board', 'skeleton/prompt', 'skeleton/zones'].flatMap((d) => walk(join(root, d), () => true)),
+    // Added by tasks 15 to 17: the counter board and the prompt tokens (lean-skeleton 3.4 removed the zone guide).
+    ...['skeleton/board', 'skeleton/prompt'].flatMap((d) => walk(join(root, d), () => true)),
     ...walk(join(root, '.kiro/specs/app-abacus'), () => true),
     ...walk(join(root, 'tests'), (p) => /abacus/.test(p)),
   ].filter((p) => rel(p) !== SELF); // this file holds the patterns it searches for
@@ -126,7 +128,7 @@ describe('18.7: the five generic features name no App (Req 19.6, 22.9)', () => {
 
   it('has no "rod" or "bead" in the counter board, prompt tokens, zone guide or anywhere else in the Skeleton, outside tests and the existing `beads` icon id', () => {
     const files = walk(join(root, 'skeleton'), (p) => /\.(ts|css|json|mjs)$/.test(p) && !/\.test\.ts$/.test(p));
-    for (const d of ['skeleton/board', 'skeleton/prompt', 'skeleton/zones', 'skeleton/practice']) expect(files.filter((f) => rel(f).startsWith(`${d}/`)).length, d).toBeGreaterThan(0);
+    for (const d of ['skeleton/board', 'skeleton/prompt', 'skeleton/practice']) expect(files.filter((f) => rel(f).startsWith(`${d}/`)).length, d).toBeGreaterThan(0);
     const hits = files.filter((f) => /\brods?\b|\bbeads?\b/i.test(read(f).replace(/['"`]beads['"`]|^\s*beads:/gm, ''))).map(rel);
     expect(hits).toEqual([]);
   });

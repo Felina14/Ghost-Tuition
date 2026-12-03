@@ -5,8 +5,8 @@ import type { Interpreter } from '../types/judging';
 import type { LessonManifest } from '../types/lesson';
 import { bindInterpreter, createSessionController } from './controller';
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
-const manifest: LessonManifest = { id: 'fixture', title: 't', description: 'd', order: 1, landmarkers: [], supportLevels: ['s'], inputs: ['touch'], items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['a'] }] };
+const ACTIVE: GateState = { phase: 'Active' };
+const manifest: LessonManifest = { id: 'fixture', title: 't', description: 'd', order: 1, supportLevels: ['s'], inputs: ['touch'], items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['a'] }] };
 const deps = { manifest, gateState: () => ACTIVE, now: () => 0, coach: { startLesson: () => undefined, handleEffect: () => undefined, ask: () => undefined }, avatar: { showResult: () => undefined, clearResult: () => undefined, onGateEffect: () => undefined } };
 
 const counting = (committed: (n: number) => unknown): Interpreter<{ n: number }> => ({

@@ -170,8 +170,8 @@ describe('P52 coach naming', () => {
 
 // P42: the whole lesson glue, once per skin.
 const ITEMS: Item[] = ['a', 'b', 'c'].map((id) => ({ id, label: id, pass: { consecutiveCorrect: 2 } }));
-const MANIFEST: LessonManifest = { id: 'm', title: 't', description: 'd', order: 0, landmarkers: [], inputs: ['touch'], supportLevels: ['full', 'mid', 'none'], items: ITEMS, levels: [{ id: 'L1', items: ['a', 'b'] }, { id: 'L2', items: ['c'] }] };
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null, cameraless: true };
+const MANIFEST: LessonManifest = { id: 'm', title: 't', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['full', 'mid', 'none'], items: ITEMS, levels: [{ id: 'L1', items: ['a', 'b'] }, { id: 'L2', items: ['c'] }] };
+const ACTIVE: GateState = { phase: 'Active' };
 
 /** Key c, m or u produce a verdict event; the App's rule turns it into a Check_Result. */
 const verdictInterpreter: Interpreter<null> = {

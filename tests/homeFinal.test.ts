@@ -51,7 +51,7 @@ function hub(size: { w: number; h: number }): HTMLElement {
   setSize(size);
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
-  view = renderHome(document, root, buildHomeModel(discoverRegistry(), () => false, HOME_SUBLINE), { onSelectApp: () => undefined, onAuthorMode: () => undefined }, {
+  view = renderHome(document, root, buildHomeModel(discoverRegistry(), HOME_SUBLINE), { onSelectApp: () => undefined }, {
     motion: createMotionStore({ reduced: false }),
     frames: { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined },
     storage: { getItem: () => '1', setItem: () => undefined },

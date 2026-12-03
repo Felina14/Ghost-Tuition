@@ -17,7 +17,6 @@ interface Spec {
   readonly order: number;
   readonly featured: boolean | undefined;
   readonly title: string;
-  readonly camera: boolean;
 }
 
 const manifestOf = (s: Spec): LessonManifest => ({
@@ -26,29 +25,27 @@ const manifestOf = (s: Spec): LessonManifest => ({
   description: `About ${s.id}`,
   order: s.order,
   ...(s.featured !== undefined ? { featured: s.featured } : {}),
-  landmarkers: s.camera ? ['pose'] : [],
-  ...(s.camera ? { normalisation: 'body' as const } : { inputs: ['touch' as const] }),
+  inputs: ['touch' as const],
   supportLevels: ['s'],
-  items: [{ id: 'i1', label: 'One', ...(s.camera ? { recording: 'recordings/i1.json' } : {}), pass: { consecutiveCorrect: 1 } }],
+  items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }],
   levels: [{ id: 'L1', items: ['i1'] }],
 });
 const pathOf = (id: string): string => `/apps/${id}/lesson.json`;
-const recordingsFor = (specs: readonly Spec[]): Set<string> => new Set(specs.filter((s) => s.camera).map((s) => `/apps/${s.id}/recordings/i1.json`));
 
 /** Texts keyed by path, inserted in the order given (so a shuffle changes the key order). */
 function texts(specs: readonly Spec[], broken: readonly string[] = []): Record<string, string> {
   const out: Record<string, string> = {};
   for (const s of specs) out[pathOf(s.id)] = printManifest(manifestOf(s));
-  for (const id of broken) out[pathOf(id)] = JSON.stringify({ ...JSON.parse(printManifest(manifestOf({ id, order: 0, featured: undefined, title: 'T', camera: false }))), featured: 'yes' });
+  for (const id of broken) out[pathOf(id)] = JSON.stringify({ ...JSON.parse(printManifest(manifestOf({ id, order: 0, featured: undefined, title: 'T' }))), featured: 'yes' });
   return out;
 }
-const registryOf = (specs: readonly Spec[], broken: readonly string[] = []): Registry => buildRegistry(texts(specs, broken), { recordingPaths: recordingsFor(specs) });
+const registryOf = (specs: readonly Spec[], broken: readonly string[] = []): Registry => buildRegistry(texts(specs, broken));
 
 const arbTitle = fc.stringMatching(/^[A-Za-z][A-Za-z0-9]{0,11}$/);
 const arbSpecs: fc.Arbitrary<Spec[]> = fc
   .uniqueArray(fc.stringMatching(/^[a-z][a-z0-9]{0,5}$/), { minLength: 0, maxLength: 8 })
   .chain((ids) =>
-    fc.tuple(...ids.map((id) => fc.record({ id: fc.constant(id), order: fc.integer({ min: 0, max: 4 }), featured: fc.constantFrom(true, false, undefined, undefined), title: arbTitle, camera: fc.boolean() }))),
+    fc.tuple(...ids.map((id) => fc.record({ id: fc.constant(id), order: fc.integer({ min: 0, max: 4 }), featured: fc.constantFrom(true, false, undefined, undefined), title: arbTitle }))),
   ) as fc.Arbitrary<Spec[]>;
 
 // ---- A28: the order -----------------------------------------------------------------------------------------------
@@ -106,7 +103,7 @@ describe('A28: featured order (Req 22.2, 22.7, 20.19)', () => {
   });
 
   it('has no featuredId and keeps the plain order when no App is featured', () => {
-    const specs: Spec[] = [{ id: 'b', order: 2, featured: false, title: 'B', camera: false }, { id: 'a', order: 2, featured: undefined, title: 'A', camera: false }, { id: 'z', order: 1, featured: false, title: 'Z', camera: false }];
+    const specs: Spec[] = [{ id: 'b', order: 2, featured: false, title: 'B' }, { id: 'a', order: 2, featured: undefined, title: 'A' }, { id: 'z', order: 1, featured: false, title: 'Z' }];
     const reg = registryOf(specs);
     expect(reg.apps.map((a) => a.id)).toEqual(['z', 'a', 'b']);
     expect('featuredId' in reg).toBe(false);
@@ -129,11 +126,9 @@ describe('A28: featured order (Req 22.2, 22.7, 20.19)', () => {
   });
 
   it('does not feature the loser of a duplicate id', () => {
-    const a: Spec = { id: 'dup', order: 1, featured: true, title: 'A', camera: false };
+    const a: Spec = { id: 'dup', order: 1, featured: true, title: 'A' };
     const reg = buildRegistry(
-      { '/apps/one/lesson.json': printManifest(manifestOf(a)), '/apps/two/lesson.json': printManifest({ ...manifestOf(a), order: 2 }), '/apps/three/lesson.json': printManifest(manifestOf({ ...a, id: 'other', featured: false })) },
-      { recordingPaths: new Set() },
-    );
+      { '/apps/one/lesson.json': printManifest(manifestOf(a)), '/apps/two/lesson.json': printManifest({ ...manifestOf(a), order: 2 }), '/apps/three/lesson.json': printManifest(manifestOf({ ...a, id: 'other', featured: false })) });
     expect(reg.apps.map((x) => x.path)).toEqual(['/apps/one/lesson.json', '/apps/three/lesson.json']);
     expect(reg.featuredId).toBe('dup');
     expect(reg.diagnostics).toBeUndefined();
@@ -150,9 +145,8 @@ function render(reg: Registry) {
   document.body.innerHTML = '<div id="app"></div>';
   const root = document.getElementById('app') as HTMLElement;
   const onSelectApp = vi.fn();
-  const onAuthorMode = vi.fn();
-  renderHome(document, root, buildHomeModel(reg, () => false), { onSelectApp, onAuthorMode }, { reducedMotion: true });
-  return { root, onSelectApp, onAuthorMode };
+  renderHome(document, root, buildHomeModel(reg), { onSelectApp }, { reducedMotion: true });
+  return { root, onSelectApp };
 }
 
 describe('A29: featured door (the hero action was removed by lean-ui Req 1.1, 1.8)', () => {
@@ -161,17 +155,16 @@ describe('A29: featured door (the hero action was removed by lean-ui Req 1.1, 1.
       fc.property(arbSpecs.filter((s) => s.some((x) => x.featured === true)), (specs) => {
         const reg = registryOf(specs);
         const lead = specs.filter((s) => s.featured === true).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1))[0] as Spec;
-        const { root, onSelectApp, onAuthorMode } = render(reg);
+        const { root, onSelectApp } = render(reg);
         expect(root.querySelector('.bones-hero-action')).toBeNull();
         expect(primaryButtons(root)).toHaveLength(0);
         const door = root.querySelector(`[data-app="${lead.id}"]`) as HTMLAnchorElement;
         // screens-look: a door is a link named by the App's own title.
         expect(accessibleName(door)).toBe(lead.title);
         expect(onSelectApp).not.toHaveBeenCalled();
-        expect(onAuthorMode).not.toHaveBeenCalled();
         door.click();
         expect(onSelectApp).toHaveBeenCalledTimes(1);
-        expect(onSelectApp).toHaveBeenCalledWith(lead.id, lead.camera);
+        expect(onSelectApp).toHaveBeenCalledWith(lead.id);
       }),
     );
   });
@@ -198,14 +191,14 @@ describe('A29: featured door (the hero action was removed by lean-ui Req 1.1, 1.
         const { root } = render(reg);
         expect(root.querySelector('.bones-hero-action')).toBeNull();
         expect(primaryButtons(root)).toHaveLength(0);
-        expect(buildHomeModel(reg, () => false).featured).toBeNull();
+        expect(buildHomeModel(reg).featured).toBeNull();
         expect([...root.querySelectorAll<HTMLElement>('[data-app]')].map((c) => c.dataset['app'])).toEqual(reference(specs).apps);
       }),
     );
   });
 
   it('shows no hero action for a featured App that failed to load, and lists it in the failures panel', () => {
-    const reg = registryOf([{ id: 'ok', order: 1, featured: false, title: 'Fine', camera: false }], ['Bad']);
+    const reg = registryOf([{ id: 'ok', order: 1, featured: false, title: 'Fine' }], ['Bad']);
     const { root } = render(reg);
     expect(root.querySelector('.bones-hero-action')).toBeNull();
     expect(primaryButtons(root)).toHaveLength(0);
@@ -215,7 +208,7 @@ describe('A29: featured door (the hero action was removed by lean-ui Req 1.1, 1.
   });
 
   it('takes the words only from the manifest: the door shows the title as text and the title is not changed', () => {
-    const odd: Spec = { id: 'x', order: 1, featured: true, title: 'A <b>bold</b> "title" & more', camera: false };
+    const odd: Spec = { id: 'x', order: 1, featured: true, title: 'A <b>bold</b> "title" & more' };
     const { root } = render(registryOf([odd]));
     const title = root.querySelector('[data-app="x"] .bones-door-title') as HTMLElement;
     expect(title.textContent).toBe('A <b>bold</b> "title" & more');

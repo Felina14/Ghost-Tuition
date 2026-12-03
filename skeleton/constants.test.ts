@@ -12,7 +12,7 @@ describe('constants', () => {
   });
 
   it('has the take and note constants (app-sign K1, K5 to K9)', () => {
-    expect([c.MAX_TAKES_PER_ITEM, c.SIGNER_LABEL_MAX_CHARS, c.MAX_LESSON_NOTES, c.NOTE_MAX_CHARS, c.MAX_ITEM_NOTICES, c.RECAP_MAX_CODES_PER_ITEM]).toEqual([5, 40, 4, 160, 3, 10]);
+    expect([c.MAX_TAKES_PER_ITEM, c.MAX_LESSON_NOTES, c.NOTE_MAX_CHARS, c.MAX_ITEM_NOTICES, c.RECAP_MAX_CODES_PER_ITEM]).toEqual([5, 4, 160, 3, 10]);
     expect(c.PLAYBACK_SPEED_MIN).toBeLessThan(c.PLAYBACK_SPEED_MAX);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Several recordings per item'));
@@ -26,7 +26,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(6);
+    expect(count).toBe(5); // SIGNER_LABEL_MAX_CHARS went with the recordings (lean-skeleton 3.3)
   });
 
   it('documents every exported constant with a rationale comment', () => {
@@ -52,7 +52,6 @@ describe('constants', () => {
     expect(c.GHOST_FILL_ALPHA).toBe(0.9);
     expect(c.GHOST_BOB_PX).toBe(3);
     expect(c.GHOST_BOB_PERIOD_MS).toBe(3000);
-    expect(c.PEN_KEY).toBe('p');
     expect(c.TALK_KEY).toBe('t');
     expect(c.BONES_SWAY_PX).toBe(2);
     expect(c.BONES_SWAY_PERIOD_MS).toBe(4000);
@@ -64,9 +63,8 @@ describe('constants', () => {
     expect(c.MAX_TRANSCRIPT_CHARS).toBeLessThanOrEqual(500); // relay MAX_FIELD_CHARS
     expect(c.RECAP_MAX_LABELS * c.RECAP_LABEL_MAX_CHARS * 4).toBeLessThan(16384); // relay MAX_MESSAGE_BYTES, 4 bytes per char worst case
     expect(c.MAX_PUSH_TO_TALK_MS).toBeLessThan(c.TRANSCRIPT_WAIT_MS * 2);
-    expect(c.PEN_KEY).not.toBe(c.TALK_KEY);
     for (const k of ['f', 'd', 's', 'j', 'k', 'l']) {
-      expect([c.PEN_KEY, c.TALK_KEY]).not.toContain(k); // keys an App is likely to declare
+      expect(c.TALK_KEY).not.toBe(k); // keys an App is likely to declare
     }
   });
 
@@ -83,46 +81,25 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(18); // the 16 of design.md plus the two sway constants of task 12.3
+    expect(count).toBe(17); // the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2)
   });
 
   it('has the hand-overlap-tracking constants with their start values and sane ranges', () => {
     // Values from .kiro/specs/hand-overlap-tracking/design.md, "New named constants".
     expect([c.POSE_LEFT_ELBOW, c.POSE_RIGHT_ELBOW, c.POSE_LEFT_WRIST, c.POSE_RIGHT_WRIST]).toEqual([13, 14, 15, 16]);
     expect(c.HAND_HOLD_MS).toBe(250);
-    expect(c.HAND_POSE_WRIST_MAX_DIST).toBe(0.15);
-    expect(c.HAND_CONTINUITY_MAX_AGE_MS).toBe(1000);
-    expect(c.HAND_CONTINUITY_MAX_DX).toBe(0.25);
-    expect(c.HAND_ASSIGN_MARGIN).toBe(0.02);
-    expect(c.HAND_OVERLAP_IOU).toBe(0.15);
-    expect(c.HAND_OVERLAP_SETTLE_MS).toBe(100);
-    expect([c.HAND_NUM_HANDS, c.HAND_MIN_DETECTION_CONFIDENCE, c.HAND_MIN_PRESENCE_CONFIDENCE, c.HAND_MIN_TRACKING_CONFIDENCE]).toEqual([2, 0.5, 0.4, 0.3]);
     expect(c.MIN_FEATURE_VISIBLE_FRAMES).toBe(3);
     expect(c.POSE_CONTACT_DISTANCE).toBe(0.3);
     expect(c.MAX_UNSEEN_FEATURES).toBe(8);
 
     // Positive durations and distances.
-    for (const v of [c.HAND_HOLD_MS, c.HAND_CONTINUITY_MAX_AGE_MS, c.HAND_OVERLAP_SETTLE_MS, c.HAND_POSE_WRIST_MAX_DIST, c.HAND_CONTINUITY_MAX_DX, c.HAND_ASSIGN_MARGIN, c.POSE_CONTACT_DISTANCE]) {
+    for (const v of [c.HAND_HOLD_MS, c.POSE_CONTACT_DISTANCE]) {
       expect(v).toBeGreaterThan(0);
     }
-    // Thresholds are probabilities or overlap ratios, strictly inside 0..1.
-    for (const v of [c.HAND_OVERLAP_IOU, c.HAND_MIN_DETECTION_CONFIDENCE, c.HAND_MIN_PRESENCE_CONFIDENCE, c.HAND_MIN_TRACKING_CONFIDENCE]) {
-      expect(v).toBeGreaterThan(0);
-      expect(v).toBeLessThan(1);
-    }
-    expect(Number.isInteger(c.HAND_NUM_HANDS) && c.HAND_NUM_HANDS === 2).toBe(true);
     expect(Number.isInteger(c.MIN_FEATURE_VISIBLE_FRAMES) && c.MIN_FEATURE_VISIBLE_FRAMES >= 1).toBe(true);
 
     // Relations that matter to behaviour.
-    expect(c.HAND_HOLD_MS).toBeLessThan(c.LOSS_DEBOUNCE_WINDOW_MS); // a short hold, added to the debounce, not a second pause timer
-    expect(c.HAND_HOLD_MS + c.LOSS_DEBOUNCE_WINDOW_MS).toBeLessThan(1000); // a really lost hand still pauses in under a second
     expect(c.HAND_HOLD_MS).toBeGreaterThanOrEqual(3 * (1000 / c.RECORDING_FRAME_RATE_HZ) - 1); // several frames at the minimum rate
-    expect(c.HAND_OVERLAP_SETTLE_MS).toBeLessThanOrEqual(c.HAND_HOLD_MS);
-    expect(c.HAND_CONTINUITY_MAX_AGE_MS).toBeGreaterThan(c.HAND_HOLD_MS);
-    expect(c.HAND_ASSIGN_MARGIN).toBeLessThan(c.HAND_POSE_WRIST_MAX_DIST);
-    expect(c.HAND_MIN_TRACKING_CONFIDENCE).toBeLessThanOrEqual(c.MP_MIN_TRACKING_CONFIDENCE); // looser than the default, on purpose
-    expect(c.HAND_MIN_PRESENCE_CONFIDENCE).toBeLessThanOrEqual(c.MP_MIN_DETECTION_CONFIDENCE);
-    expect(c.HAND_MIN_DETECTION_CONFIDENCE).toBe(c.MP_MIN_DETECTION_CONFIDENCE); // palm detection stays at the default
     expect(c.POSE_CONTACT_DISTANCE).toBeGreaterThan(c.UNCERTAIN_MARGIN); // the uncertain band is narrower than the contact distance
     expect(c.MIN_FEATURE_VISIBLE_FRAMES / c.RECORDING_FRAME_RATE_HZ).toBeLessThan(0.5); // under half a second of a fast sign
   });
@@ -142,7 +119,7 @@ describe('constants', () => {
       const doc = lines[i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     }
-    expect(count).toBe(18);
+    expect(count).toBe(8); // the tracker-only hand constants went with skeleton/tracker (lean-skeleton 3.4)
   });
 
   it('has the practice-test constants with their values and a rationale comment of at least a sentence each', () => {
@@ -170,7 +147,7 @@ describe('constants', () => {
     expect(c.BOARD_BEAM_Y + 4 * c.BOARD_COUNTER_H).toBeLessThanOrEqual(1);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Counter board'));
-    const end = lines.findIndex((l) => l.startsWith('// Zone guide'));
+    const end = lines.findIndex((l) => l.startsWith('// Prompt tokens'));
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
     let count = 0;
@@ -204,33 +181,13 @@ describe('constants', () => {
     expect(count).toBe(3);
   });
 
-  it('has the zone-guide constants with their values and a rationale comment of at least a sentence each', () => {
-    expect([c.ZONE_MAX_BANDS, c.ZONE_LABEL_MAX_CHARS]).toEqual([8, 24]);
-    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    const start = lines.findIndex((l) => l.startsWith('// Zone guide'));
-    const end = lines.findIndex((l) => l.startsWith('// Prompt tokens'));
-    expect(start).toBeGreaterThan(0);
-    expect(end).toBeGreaterThan(start);
-    let count = 0;
-    for (let i = start; i < end; i++) {
-      const line = lines[i] as string;
-      if (!line.startsWith('export const ')) continue;
-      count += 1;
-      const doc = lines[i - 1] ?? '';
-      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
-    }
-    expect(count).toBe(2);
-  });
   it('has the declared-keys and notice constants with documented values and rationale comments', () => {
     expect(c.MAX_DECLARED_KEYS).toBe(12);
-    expect(c.HAND_NOTICE_MS).toBe(1000);
     expect(c.APP_TEXT_MAX_CHARS).toBe(600);
     expect(c.APP_TEXT_MAX_CHARS).toBeGreaterThanOrEqual(c.NOTE_MAX_CHARS); // longer than a manifest note, since an App writes whole guides
     expect(Number.isInteger(c.MAX_DECLARED_KEYS) && c.MAX_DECLARED_KEYS >= 8).toBe(true); // six dots and two help keys fit
-    expect(c.HAND_NOTICE_MS).toBeGreaterThan(c.HAND_OVERLAP_SETTLE_MS);
-    expect(c.HAND_NOTICE_MS).toBeGreaterThan(c.HAND_HOLD_MS);
-    // The pen and talk keys never clash with a key an App is likely to declare for keys pressed together and help keys.
-    for (const k of ['f', 'd', 's', 'j', 'k', 'l', 'r', 'h']) expect([c.PEN_KEY, c.TALK_KEY]).not.toContain(k);
+    // The talk key never clashes with a key an App is likely to declare for keys pressed together and help keys.
+    for (const k of ['f', 'd', 's', 'j', 'k', 'l', 'r', 'h']) expect(c.TALK_KEY).not.toBe(k);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Declared keys and the lost-hand notice'));
     expect(start).toBeGreaterThan(0);
@@ -243,7 +200,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(3);
+    expect(count).toBe(2); // HAND_NOTICE_MS went with the lost-hand notices (lean-skeleton 3.2)
   });
 
   it('has the demonstration step limit (first-run-fixes 3.1)', () => {
@@ -251,15 +208,6 @@ describe('constants', () => {
     expect(Number.isInteger(c.MAX_DEMO_STEPS) && c.MAX_DEMO_STEPS >= 4).toBe(true); // the longest real item has 4 steps
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const at = lines.findIndex((l) => l.startsWith('export const MAX_DEMO_STEPS'));
-    expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40).toBe(true);
-  });
-
-  it('has the pause banner height ratio, "about one fifth" (first-run-fixes 4.5)', () => {
-    expect(c.PAUSE_BANNER_MAX_HEIGHT_RATIO).toBe(0.2);
-    expect(c.PAUSE_BANNER_MAX_HEIGHT_RATIO).toBeGreaterThan(0);
-    expect(c.PAUSE_BANNER_MAX_HEIGHT_RATIO).toBeLessThanOrEqual(0.25); // it must leave the learner visible
-    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    const at = lines.findIndex((l) => l.startsWith('export const PAUSE_BANNER_MAX_HEIGHT_RATIO'));
     expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40).toBe(true);
   });
 
@@ -294,24 +242,13 @@ describe('constants', () => {
   });
 
   it('has the camera-mirror-fix constants with documented values in range, each with a rationale comment (camera-mirror-fix 3.1)', () => {
-    expect(c.MIRRORED_PREVIEW).toBe(true);
-    expect(c.HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT).toBe(false);
-    expect(c.SIDE_BORDER_TOLERANCE).toBeGreaterThan(0.01); // wrist jitter is about 0.005 to 0.01 of the frame width
-    expect(c.SIDE_BORDER_TOLERANCE).toBeLessThan(1 / 3 / 2); // far under half a zone, so a zone keeps a decided middle
-    expect(c.ZONE_RANGE_MIN_HEIGHT).toBeGreaterThan(0);
-    expect(c.ZONE_RANGE_MIN_HEIGHT).toBeLessThanOrEqual(0.5);
-    expect(c.ZONE_FACE_SAFE_TOP).toBeGreaterThan(0);
-    expect(c.ZONE_FACE_SAFE_TOP).toBeLessThan(0.5);
-    expect(c.HAND_ANCHOR_MARGIN_UNITS).toBeGreaterThan(0);
-    expect(c.STREAM_ASPECT_MIN).toBeLessThan(c.STREAM_ASPECT_FALLBACK);
-    expect(c.STREAM_ASPECT_FALLBACK).toBeLessThan(c.STREAM_ASPECT_MAX);
+    expect(c.STREAM_ASPECT_FALLBACK).toBeGreaterThan(1);
     expect(c.STATUS_CARD_MAX_HEIGHT_RATIO).toBeGreaterThan(0);
-    expect(c.STATUS_CARD_MAX_HEIGHT_RATIO).toBeLessThanOrEqual(c.PAUSE_BANNER_MAX_HEIGHT_RATIO);
+    expect(c.STATUS_CARD_MAX_HEIGHT_RATIO).toBeLessThanOrEqual(0.2);
     expect(c.BOARD_MIN_WIDTH_RATIO).toBeGreaterThan(0.5);
     expect(c.BOARD_MIN_WIDTH_RATIO).toBeLessThan(1);
-    expect(c.PAUSE_BANNER_MAX_HEIGHT_RATIO).toBe(0.2); // unchanged
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    for (const name of ['MIRRORED_PREVIEW', 'HANDEDNESS_SWAPPED_FOR_UNMIRRORED_INPUT', 'SIDE_BORDER_TOLERANCE', 'ZONE_RANGE_MIN_HEIGHT', 'ZONE_FACE_SAFE_TOP', 'HAND_ANCHOR_MARGIN_UNITS', 'STREAM_ASPECT_FALLBACK', 'STREAM_ASPECT_MIN', 'STREAM_ASPECT_MAX', 'STATUS_CARD_MAX_HEIGHT_RATIO', 'BOARD_MIN_WIDTH_RATIO']) {
+    for (const name of ['STREAM_ASPECT_FALLBACK', 'STATUS_CARD_MAX_HEIGHT_RATIO', 'BOARD_MIN_WIDTH_RATIO']) {
       const at = lines.findIndex((l) => l.startsWith(`export const ${name} `));
       expect(at, name).toBeGreaterThan(0);
       expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 80, name).toBe(true);

@@ -8,9 +8,9 @@ import type { SpeechLanguage, Transcript } from '../types/transcript';
 /** The language of a typed answer when the App declares none (Req 8.1). */
 export const DEFAULT_TYPED_LANGUAGE: SpeechLanguage = 'en-US';
 
-/** The typed-answer control is shown for an App that declares `voice`, `touch` or `air` (Req 5.1, 8.1). */
+/** The typed-answer control is shown for an App that declares `voice` or `touch` (Req 5.1, 8.1). */
 export function showsTypedAnswer(inputs: readonly InputKind[] | undefined): boolean {
-  return inputs !== undefined && inputs.some((i) => i === 'touch' || i === 'air' || i === 'voice');
+  return inputs !== undefined && inputs.some((i) => i === 'touch' || i === 'voice');
 }
 
 /** The first speech language the App lists, or `en-US` (design.md, Decision 22). */

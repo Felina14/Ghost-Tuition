@@ -7,19 +7,17 @@ import { parseManifest } from './parse';
 import { printManifest } from './print';
 
 type Doc = Record<string, unknown>;
-const ctx = { recordingPaths: new Set<string>() };
 const base = (): Doc => ({
   id: 'demo',
   title: 'Demo',
   description: 'A demo',
   order: 1,
-  landmarkers: [],
   inputs: ['touch'],
   supportLevels: ['full'],
   items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } }],
   levels: [{ id: 'L1', items: ['a'] }],
 });
-const parse = (doc: unknown) => parseManifest(JSON.stringify(doc), ctx);
+const parse = (doc: unknown) => parseManifest(JSON.stringify(doc));
 const ok = (doc: Doc): LessonManifest => {
   const r = parse(doc);
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
@@ -80,7 +78,7 @@ describe('sources: parse and print (S16, Req 7.1 to 7.4)', () => {
     fc.assert(
       fc.property(fc.array(entry, { maxLength: MAX_SOURCES }), (sources) => {
         const m = ok({ ...base(), sources });
-        const again = parseManifest(printManifest(m), ctx);
+        const again = parseManifest(printManifest(m));
         expect(again.ok).toBe(true);
         if (!again.ok) return;
         expect(again.manifest).toEqual(m);

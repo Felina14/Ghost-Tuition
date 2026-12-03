@@ -33,7 +33,7 @@ function hitRule(e: Element): { z: number; pointer: string } {
   const r = cls ? ruleFor(LAYERS[cls] as string) : '';
   return { z: Number(/z-index:\s*(-?\d+)/.exec(r)?.[1] ?? 0), pointer: /pointer-events:\s*none/.test(r) ? 'none' : 'auto' };
 }
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const VW = 1280;
 const VH = 720;
 let mounts: LessonMount[] = [];
@@ -67,9 +67,9 @@ function mount(dpr: number) {
   } as unknown as Window & typeof globalThis;
   const container = document.createElement('div');
   document.body.append(container);
-  const m = createLessonMount({ win, doc: document, clock: { now: () => performance.now() }, recordings: {}, relayUrl: null })({
+  const m = createLessonMount({ win, doc: document, clock: { now: () => performance.now() }, relayUrl: null })({
     app: { id: app.id, title: app.title, description: app.description, manifest: app.manifest, path: app.path },
-    registration: { ...reg, interpreter } as never, camera: false, container, gateState: () => ACTIVE, newSession: () => undefined,
+    registration: { ...reg, interpreter } as never, container, gateState: () => ACTIVE, newSession: () => undefined,
   });
   mounts.push(m);
   m.start();

@@ -12,12 +12,12 @@ import type { LessonMount, LessonMountContext } from './shell';
 
 // Task 15.3: the lesson screen with fake sources and generic fixture Checkers. No camera, no microphone, no network.
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'wrong', bodyPart: 'answer', expected: 'x', actual: 'y', hint: 'try again' } };
 
 const items = (...targets: string[]): Item[] => targets.map((expected, i) => ({ id: `i${i}`, label: expected, pass: { consecutiveCorrect: 1 }, target: { expected } }));
-const base = (over: Partial<LessonManifest>): LessonManifest => ({ id: 'app', title: 'App', description: 'd', order: 0, landmarkers: [], supportLevels: ['s'], items: items('cat', 'dog'), levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
+const base = (over: Partial<LessonManifest>): LessonManifest => ({ id: 'app', title: 'App', description: 'd', order: 0, supportLevels: ['s'], items: items('cat', 'dog'), levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
 
 /** A stroke Checker: correct when the attempt has one or more strokes, wrong otherwise. */
 const strokeChecker = (calls: unknown[]): Checker<never, 'stroke'> => ({ check: (input) => (calls.push(input), input.strokes.length >= 1 ? { status: 'correct' } : MISTAKE) });
@@ -121,12 +121,11 @@ function mount(o: Opts) {
   document.body.append(container);
   roots.push(container);
   let now = 0;
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => now }, recordings: {}, relayUrl: o.relay ? 'wss://relay.test/voice' : null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => now }, relayUrl: o.relay ? 'wss://relay.test/voice' : null });
   let sessions = 0;
   const ctx: LessonMountContext = {
     app: { id: o.manifest.id, title: o.manifest.title, description: 'd', manifest: o.manifest, path: `/apps/${o.manifest.id}/lesson.json` },
     registration: (o.registration ?? {}) as AppRegistration,
-    camera: false,
     container,
     gateState: o.gate ?? (() => ACTIVE),
     newSession: () => void sessions++,
@@ -231,24 +230,6 @@ describe('a touch-only cameraless App (15.3)', () => {
     expect(input.value).toBe('cat');
   });
 
-  it('the Touch_Canvas stops working when the gate stops being Active and starts again when it is', () => {
-    let gate = ACTIVE;
-    const calls: unknown[] = [];
-    const t = mount({ manifest, gate: () => gate, registration: { strokeChecker: { checker: strokeChecker(calls) as never, targetFor: (i) => i.target } } });
-    const canvas = t.container.querySelector('canvas.bones-touch-canvas') as HTMLElement;
-    gate = PAUSED;
-    t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
-    drawLine(canvas, 40, 340);
-    t.by('Done').click();
-    expect(calls).toEqual([]);
-    expect(t.container.textContent).toContain('Paused');
-    gate = ACTIVE;
-    t.m.sink.onGateEffect({ type: 'resume' }, ACTIVE);
-    drawLine(canvas, 40, 340);
-    t.by('Done').click();
-    expect(calls).toHaveLength(1);
-  });
-
   it('writing for one item is not carried over to the next', () => {
     const calls: { strokes: unknown[] }[] = [];
     const t = mount({ manifest, registration: { strokeChecker: { checker: strokeChecker(calls) as never, targetFor: (i) => i.target } } });
@@ -274,64 +255,6 @@ const handFrame = (t: number, x: number): LandmarkFrame => ({
   hands: { right: Array.from({ length: 21 }, (_, i) => (i === HAND_INDEX_TIP ? lm(x, 0.3) : i === 0 ? lm(0.5, 0.6) : i === 9 ? lm(0.5, 0.45) : lm(0.5, 0.5))) },
 });
 const key = (type: 'keydown' | 'keyup', k: string): void => void document.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
-
-describe('an air-pen App (15.3)', () => {
-  const manifest = base({ id: 'air-app', landmarkers: ['hands'], normalisation: 'hand', inputs: ['air'], penHand: 'right' });
-  const reg = (calls: unknown[]): Partial<AppRegistration> => ({ strokeChecker: { checker: strokeChecker(calls) as never, targetFor: (i) => i.target } });
-
-  it('mounts the pen control and the writing controls, and no Touch_Canvas', () => {
-    const t = mount({ manifest, registration: reg([]) });
-    expect(t.container.querySelector('[aria-label="Air pen"]')).not.toBeNull();
-    expect(t.by('Done')).toBeDefined();
-    expect(t.container.querySelector('canvas.bones-touch-canvas')).toBeNull();
-  });
-
-  it('holding P while the fingertip moves writes a stroke, and Done judges it with the stroke Checker', () => {
-    const calls: unknown[] = [];
-    const t = mount({ manifest, registration: reg(calls) });
-    key('keydown', 'p');
-    [0.9, 0.7, 0.5, 0.3].forEach((x, i) => t.m.sink.onRawFrame(handFrame(i * 50, x)));
-    key('keyup', 'p');
-    expect(t.itemLine()).toBe('Now practising: cat');
-    t.by('Done').click();
-    expect(calls).toHaveLength(1);
-    expect(t.itemLine()).toBe('Now practising: dog');
-  });
-
-  it('frames while the pen is up draw nothing, so Done has nothing to judge', () => {
-    const calls: unknown[] = [];
-    const t = mount({ manifest, registration: reg(calls) });
-    [0.9, 0.5].forEach((x, i) => t.m.sink.onRawFrame(handFrame(i, x)));
-    t.by('Done').click();
-    expect(calls).toEqual([]);
-    expect(t.container.textContent).toContain('Please write a bit bigger');
-  });
-
-  it('a pause discards the stroke in progress, and nothing is delivered for it', () => {
-    let gate = ACTIVE;
-    const calls: unknown[] = [];
-    const t = mount({ manifest, gate: () => gate, registration: reg(calls) });
-    key('keydown', 'p');
-    [0.9, 0.7].forEach((x, i) => t.m.sink.onRawFrame(handFrame(i, x)));
-    gate = PAUSED;
-    t.m.sink.onGateEffect({ type: 'pause' }, PAUSED);
-    key('keyup', 'p');
-    gate = ACTIVE;
-    t.m.sink.onGateEffect({ type: 'resume' }, ACTIVE);
-    t.by('Done').click();
-    expect(calls).toEqual([]);
-  });
-
-  it('the P key is not passed on to an Interpreter\'s key input when the App declares the air pen', () => {
-    const seen: string[] = [];
-    const interpreter = { eventTypes: ['x'], initial: () => 0, step: (s: number, i: { kind: string; key?: string }) => (i.kind === 'key' && seen.push(i.key ?? ''), { state: s, events: [] }), inProgress: () => false, resetGesture: (s: number) => s, committed: () => null };
-    mount({ manifest, registration: { interpreter: interpreter as never } });
-    key('keydown', 'p');
-    key('keyup', 'p');
-    key('keydown', 'q');
-    expect(seen).toEqual(['q']);
-  });
-});
 
 // ---- Voice: an answer microphone, with and without a relay -----------------------------------------------------
 
@@ -478,7 +401,6 @@ describe('the manifest coach reaches the Avatar and the Voice_Coach (15.2)', () 
     t.ws()!.open();
     // visual-design 5.3: the coach and the learner now have a canvas each, in their own panels.
     expect(t.container.querySelector('canvas.bones-demo-canvas')?.getAttribute('aria-label')).toBe('Ghost showing the movement');
-    expect(t.container.querySelector('canvas.bones-learner-canvas')?.getAttribute('aria-label')).toBe('Your skeleton as the camera sees it');
     expect(t.container.querySelector('[aria-label="Ghost updates"]')).not.toBeNull();
     const input = t.container.querySelector('form[aria-label="Type your answer"] input') as HTMLInputElement;
     input.value = 'cat';
@@ -507,14 +429,13 @@ describe('the manifest coach reaches the Avatar and the Voice_Coach (15.2)', () 
 
 describe('unmount', () => {
   it('removes every input control and listener', () => {
-    const manifest = base({ id: 'all-app', landmarkers: ['hands'], normalisation: 'hand', inputs: ['touch', 'air', 'voice'], speechLanguages: ['en-IN'] });
+    const manifest = base({ id: 'all-app', inputs: ['touch', 'voice'], speechLanguages: ['en-IN'] });
     const t = mount({ manifest, relay: true, registration: { strokeChecker: { checker: strokeChecker([]) as never, targetFor: (i) => i.target } } });
-    expect(t.container.querySelector('[aria-label="Air pen"]')).not.toBeNull();
+    expect(t.container.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
     t.m.unmount();
     mounts = mounts.filter((x) => x !== t.m);
     expect(t.container.querySelector('.bones-lesson')).toBeNull();
-    key('keydown', 'p'); // the pen key no longer does anything and must not throw
-    key('keydown', 't');
+    key('keydown', 't'); // the talk key no longer does anything and must not throw
   });
 });
 

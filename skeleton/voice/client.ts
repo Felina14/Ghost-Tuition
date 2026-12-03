@@ -1,6 +1,10 @@
 import { PING_INTERVAL_MS } from '../constants';
 import { diagnostic } from '../diagnostic';
-import type { TimerHost } from '../tracker/camera';
+/** The interval timers the client uses (the browser's, or a fake in tests). */
+export interface TimerHost {
+  setInterval(fn: () => void, ms: number): number;
+  clearInterval(handle: number): void;
+}
 import { pingMessage } from './builders';
 import { createVoiceCoach, type VoiceCoach } from './coach';
 import type { ClientMessage, CoachSkinId, RelayMessage } from './events';

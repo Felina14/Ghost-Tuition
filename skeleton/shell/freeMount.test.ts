@@ -14,9 +14,9 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
+const ACTIVE: GateState = { phase: 'Active' };
 const items: Item[] = [{ id: 'i0', label: 'first', pass: { consecutiveCorrect: 2 }, target: { start: 0, answer: 1 }, demo: ['Push one up'] }];
-const manifest: LessonManifest = { id: 'fixture', title: 'Fixture', description: 'd', order: 0, landmarkers: [], supportLevels: ['visible', 'invisible'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['i0'] }] };
+const manifest: LessonManifest = { id: 'fixture', title: 'Fixture', description: 'd', order: 0, supportLevels: ['visible', 'invisible'], inputs: ['touch'], items, levels: [{ id: 'L', items: ['i0'] }] };
 
 type S = { readonly value: number };
 const LABEL = 'Column 0';
@@ -70,9 +70,9 @@ function mount(o: { reduced?: boolean; free?: boolean } = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   let now = 0;
-  const build = createLessonMount({ win: fakeWindow(o.reduced ?? false), doc: document, clock: { now: () => now }, recordings: {}, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(o.reduced ?? false), doc: document, clock: { now: () => now }, relayUrl: null });
   const registration = { interpreter: counter, onAppEvent, demonstrate, ...(o.free === false ? {} : { freeInput }) } as unknown as AppRegistration;
-  const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, camera: false, container, gateState: () => ACTIVE, newSession: () => undefined };
+  const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);
   mounts.push(mounted);
   mounted.start();

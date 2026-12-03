@@ -23,8 +23,6 @@ registerApp('abacus', {
   recap: recapGenerator,
   // An animated bead board for every item, from the lesson data, since no hand recording exists (first-run-fixes).
   demonstrate,
-  // Touch and the keyboard work without the camera (Req 6.5).
   // The live, playable preview inside this App's door on the Hub.
   doorPreview,
-  nonCameraPath: true,
 });
