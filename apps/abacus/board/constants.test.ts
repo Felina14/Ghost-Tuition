@@ -12,7 +12,7 @@ describe('the board constants', () => {
   });
 
   it('has the prompt-token values (task 16); the fade is slower than 3 changes a second, so it is never a flash', () => {
-    expect([c.PROMPT_MAX_CHARS, c.BANISH_MS, c.PROMPT_GHOST_PX]).toEqual([40, 900, 56]);
+    expect([c.PROMPT_MAX_CHARS, c.BANISH_MS, c.PROMPT_GHOST_PX]).toEqual([40, 900, 32]);
     expect(c.BANISH_MS).toBeGreaterThanOrEqual(1000 / 3);
   });
 

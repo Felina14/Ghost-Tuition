@@ -28,21 +28,21 @@ describe('camera-mirror-fix: the wrong-rod hint', () => {
         }
         expect(hint).not.toBeNull();
         const text = hint as string;
-        expect(text).toContain(`${NAME[expected]} column`);
+        expect(text).toContain(`the ${NAME[expected].toLowerCase()} rod`);
         // The learner's right is the ones side; with a mirrored preview that is the right of the screen.
-        const side = expected === 0 ? 'on your right' : expected === 2 ? 'on your left' : 'in the middle';
+        const side = expected === 0 ? 'on the right' : expected === 2 ? 'on the left' : 'in the middle';
         if (mirrored) expect(text).toContain(side);
-        else expect(text).not.toMatch(/on your|in the middle/);
+        else expect(text).not.toMatch(/on the (left|right)|in the middle/);
         // It never names a different column.
-        for (const other of NAME) if (other !== NAME[expected]) expect(text).not.toContain(other);
+        for (const other of NAME) if (other !== NAME[expected]) expect(text).not.toContain(other.toLowerCase());
       }),
     );
   });
 
   it('worked examples, mirrored and not', () => {
-    expect(wrongRodHint(0, 1, true)).toBe('Move your hand over the Ones column, on your right.');
-    expect(wrongRodHint(2, 0, true)).toBe('Move your hand over the Hundreds column, on your left.');
-    expect(wrongRodHint(1, null, true)).toBe('Move your hand over the Tens column, in the middle.');
-    expect(wrongRodHint(0, 2, false)).toBe('Move your hand over the Ones column.');
+    expect(wrongRodHint(0, 1, true)).toBe('Use the ones rod, on the right.');
+    expect(wrongRodHint(2, 0, true)).toBe('Use the hundreds rod, on the left.');
+    expect(wrongRodHint(1, null, true)).toBe('Use the tens rod, in the middle.');
+    expect(wrongRodHint(0, 2, false)).toBe('Use the ones rod.');
   });
 });

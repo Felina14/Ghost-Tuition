@@ -100,6 +100,6 @@ describe('hints', () => {
     expect(ROD_NAMES).toEqual(['ones', 'tens', 'hundreds']);
     expect(rodLabel(0)).toBe('Rod 0: ones');
     expect(rodLabel(2)).toBe('Rod 2: hundreds');
-    expect(wrongRodHint(1, 0, true)).toBe('Move your hand over the Tens column, in the middle.');
+    expect(wrongRodHint(1, 0, true)).toBe('Use the tens rod, in the middle.');
   });
 });

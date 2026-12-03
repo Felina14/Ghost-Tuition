@@ -84,8 +84,8 @@ export const LOOK_TEACHER_MIN_PX = 96;
 export const MAX_STROKE_POINTS = 600;
 /** In width units. 0.4% of the width is about 1.4 px on a 360 px phone canvas and 2.6 px at 640 px. It drops the repeated points of a held finger and sub-pixel jitter while keeping curve shape. Air fingertip jitter of 0.005 to 0.01 is still sampled, which normalisation and the App's checker tolerate. */
 export const MIN_STROKE_POINT_DISTANCE = 0.004;
-/** Width and height of the little ghost on a prompt token, in CSS pixels. Big enough to read its friendly face, small enough to sit beside the text on a 320 px screen. */
-export const PROMPT_GHOST_PX = 56;
+/** Width and height of the little ghost on a prompt token, in CSS pixels. Big enough to read its friendly face, small enough to sit beside the text on a 320 px screen. It is 32 so it fits inside the 40 px strip above the board frame (4 px gap each side, room for the 3 px bob) and is not clipped. */
+export const PROMPT_GHOST_PX = 32;
 /** How long a counter takes to slide, in ms. The brief: 150 ms. */
 export const LOOK_BEAD_SLIDE_MS = 150;
 /** Frame height in px at 1280x720. Every pixel size of the board scales by `frameHeight / LOOK_REF_FRAME_H_PX`, so the brief's numbers are exact at that size. */

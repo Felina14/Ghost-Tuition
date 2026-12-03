@@ -125,6 +125,20 @@ describe('paintRun layer order (T12, T13, Req 5)', () => {
     expect(high(a.treasure)).toBeCloseTo(0.2 * H, 9);
   });
 
+  it('as painted, a monster in the last 15% of the road is never drawn taller than the hero (200 runs)', () => {
+    fc.assert(
+      fc.property(fc.double({ min: -0.9, max: MONSTER_CAP_ROAD_FRACTION * ROAD_DEPTH, noNaN: true }), fc.constantFrom<0 | 1 | 2>(0, 1, 2), (z, lane) => {
+        const a = assets(null);
+        const { surface, calls } = recorder();
+        const cells: Row['cells'] = lane === 0 ? ['monster', 'empty', 'empty'] : lane === 1 ? ['empty', 'monster', 'empty'] : ['empty', 'empty', 'monster'];
+        paintRun(surface, W, H, withRows([{ id: 0, z, cells }], 0), a, palette, view({ reducedMotion: true }));
+        const high = (img: ImageBitmap): number => (calls.find((c) => c.name === 'drawImage' && c.args[0] === img) as Call).args[4] as number;
+        expect(high(a.monster)).toBeLessThanOrEqual(high(a.hero) + 1e-9);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
   it('never draws a monster taller than the hero within the last 15% of the road, so the hero is always seen (Felina\'s review)', () => {
     const hero = stickerHeight(0, H, HERO_HEIGHT_FRACTION);
     fc.assert(

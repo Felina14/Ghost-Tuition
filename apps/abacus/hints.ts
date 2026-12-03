@@ -48,16 +48,15 @@ export function rodLabel(rod: RodIndex): string {
 }
 
 /**
- * Hint for a move on a Rod the Item does not use (Req 8.5). Built from the structured event (the expected and the actual rod) and never shown when the hand is
- * already over the expected rod: then it returns `null`. With the mirrored preview it names the side the learner sees, using the one convention (rod 0 is the
- * learner's right, the last rod the learner's left): "Move your hand over the Ones column, on your right." Unmirrored it names only the column.
+ * Hint for a move on a Rod the Item does not use (Req 8.5). Built from the structured event (the expected and the actual rod) and never shown when the move is
+ * already on the expected rod: then it returns `null`. With the mirrored preview it names the side the learner sees, using the one convention (rod 0 is the
+ * learner's right, the last rod the learner's left): "Use the ones rod, on the right." Unmirrored it names only the rod.
  */
 export function wrongRodHint(expectedRod: RodIndex, actualRod: RodIndex | null, mirrored: boolean): string | null {
   if (actualRod === expectedRod) return null;
   const name = ROD_NAMES[expectedRod];
-  const column = `${name.charAt(0).toUpperCase()}${name.slice(1)} column`;
-  const where = !mirrored ? '' : expectedRod === 0 ? ', on your right' : expectedRod === ROD_NAMES.length - 1 ? ', on your left' : ', in the middle';
-  return `Move your hand over the ${column}${where}.`;
+  const where = !mirrored ? '' : expectedRod === 0 ? ', on the right' : expectedRod === ROD_NAMES.length - 1 ? ', on the left' : ', in the middle';
+  return `Use the ${name} rod${where}.`;
 }
 
 /** What the learner would call each finger, in sentences. */
