@@ -31,6 +31,18 @@ export function monsterHeight(z: number, h: number): number {
   return z <= MONSTER_CAP_ROAD_FRACTION * ROAD_DEPTH ? Math.min(full, stickerHeight(0, h, HERO_HEIGHT_FRACTION)) : full;
 }
 
+/**
+ * The drawn height of a monster sticker at depth `z`. Within the last MONSTER_CAP_ROAD_FRACTION of the road it is also scaled down, by one
+ * factor for both sides (so it is never stretched), until it fits inside the hero's drawn width and height. Its width is then height * aspect. Pure.
+ */
+export function monsterDrawHeight(z: number, h: number, monster: { readonly width: number; readonly height: number }, hero: { readonly width: number; readonly height: number }): number {
+  const height = monsterHeight(z, h);
+  if (z > MONSTER_CAP_ROAD_FRACTION * ROAD_DEPTH || monster.width <= 0 || monster.height <= 0 || hero.height <= 0) return height;
+  const heroH = stickerHeight(0, h, HERO_HEIGHT_FRACTION);
+  const heroW = heroH * (hero.width / hero.height);
+  return Math.min(height, heroW * (monster.height / monster.width));
+}
+
 /** Layer 1: the night background over the whole stage. */
 export function fillBackground(s: DrawSurface, w: number, h: number, p: Palette): void {
   s.fillStyle = p.bg;
@@ -217,7 +229,7 @@ export function paintRows(s: DrawSurface, w: number, h: number, rows: readonly R
       paintStanding(s, img, p, {
         x: xAhead(i - 1, row.z, w),
         footY: yAhead(row.z, h),
-        height: isTreasure ? stickerHeight(row.z, h, TREASURE_HEIGHT_FRACTION) : monsterHeight(row.z, h),
+        height: isTreasure ? stickerHeight(row.z, h, TREASURE_HEIGHT_FRACTION) : monsterDrawHeight(row.z, h, a.monster ?? { width: 1, height: 1 }, a.hero),
         alpha: fadeIn(row.z),
         rotateDeg: still || isTreasure ? 0 : MONSTER_SWAY_DEG * Math.sin(TAU * MONSTER_SWAY_HZ * phase),
         lift: still || !isTreasure ? 0 : TREASURE_BOB_PX * scale * (0.5 + 0.5 * Math.sin(TAU * TREASURE_BOB_HZ * phase)),

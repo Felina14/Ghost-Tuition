@@ -6,7 +6,7 @@ import { BACKDROP_ALPHA, HERO_HEIGHT_FRACTION, MONSTER_CAP_ROAD_FRACTION, MONSTE
 import { paintRun } from '../draw/render';
 import type { RunAssets, RunView } from '../draw/render';
 import { NO_EFFECT } from '../draw/effects';
-import { fadeIn, monsterHeight } from '../draw/scene';
+import { fadeIn, monsterDrawHeight, monsterHeight } from '../draw/scene';
 import { horizonY, laneX, projectY, stickerHeight } from '../draw/road';
 import { READY_S, ROAD_DEPTH } from '../game/constants';
 import { newRun } from '../game/step';
@@ -120,7 +120,8 @@ describe('paintRun layer order (T12, T13, Req 5)', () => {
     const high = (img: ImageBitmap): number => (calls.find((c) => c.name === 'drawImage' && c.args[0] === img) as Call).args[4] as number;
     // At the player line the monster is capped at the hero's height (see the next test); its share is 0.42 of the stage before the cap.
     expect(stickerHeight(0, H, MONSTER_HEIGHT_FRACTION)).toBeCloseTo(0.42 * H, 9);
-    expect(high(a.monster)).toBeCloseTo(0.38 * H, 9);
+    // The wide 150x100 monster is also scaled to fit the hero's drawn width (100x200 hero: half its height).
+    expect(high(a.monster)).toBeCloseTo(0.38 * H * 0.5 * (100 / 150), 9);
     expect(high(a.hero)).toBeCloseTo(0.38 * H, 9);
     expect(high(a.treasure)).toBeCloseTo(0.2 * H, 9);
   });
@@ -156,6 +157,31 @@ describe('paintRun layer order (T12, T13, Req 5)', () => {
     // The hero is drawn after (on top of) the monster.
     const order = calls.filter((c) => c.name === 'drawImage').map((c) => c.args[0]);
     expect(order.indexOf(a.hero)).toBeGreaterThan(order.indexOf(a.monster));
+  });
+
+  it('as painted, a monster in the last 15% of the road fits inside the hero in width and height and keeps its aspect ratio (200 runs)', () => {
+    const size = fc.integer({ min: 20, max: 400 });
+    fc.assert(
+      fc.property(size, size, size, size, fc.double({ min: -0.9, max: MONSTER_CAP_ROAD_FRACTION * ROAD_DEPTH, noNaN: true }), fc.constantFrom<0 | 1 | 2>(0, 1, 2), (mw, mh, hw, hh, z, lane) => {
+        const a: RunAssets = { photo: null, hero: bmp(hw, hh), monster: bmp(mw, mh), treasure: bmp(60, 60) };
+        const { surface, calls } = recorder();
+        const cells: Row['cells'] = [lane === 0 ? 'monster' : 'empty', lane === 1 ? 'monster' : 'empty', lane === 2 ? 'monster' : 'empty'];
+        paintRun(surface, W, H, withRows([{ id: 0, z, cells }], 0), a, palette, view({ reducedMotion: true }));
+        const size4 = (img: ImageBitmap): { w: number; h: number } => {
+          const c = calls.find((k) => k.name === 'drawImage' && k.args[0] === img) as Call;
+          return { w: c.args[3] as number, h: c.args[4] as number };
+        };
+        const m = size4(a.monster);
+        const hero = size4(a.hero);
+        expect(m.w).toBeLessThanOrEqual(hero.w + 1e-6);
+        expect(m.h).toBeLessThanOrEqual(hero.h + 1e-6);
+        expect(m.w / m.h).toBeCloseTo(mw / mh, 6);
+      }),
+      { numRuns: 200 },
+    );
+    // The wide 150x100 monster against the 100x200 hero, pure.
+    const heroW = stickerHeight(0, H, HERO_HEIGHT_FRACTION) * 0.5;
+    expect(monsterDrawHeight(1, H, { width: 150, height: 100 }, { width: 100, height: 200 }) * 1.5).toBeLessThanOrEqual(heroW + 1e-9);
   });
 
   it('fades the ground in from the horizon, so the photo meets the ground with no hard line', () => {
