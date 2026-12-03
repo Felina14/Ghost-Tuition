@@ -1,4 +1,4 @@
-import type { DrawSurface } from '../../../skeleton/index';
+import type { DrawSurface } from '../play/playfield';
 
 /** A gradient stub that keeps its colour stops. */
 export interface FakeGradient {

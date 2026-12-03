@@ -8,6 +8,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TEST = /\.test\.[cm]?[jt]sx?$/;
 
+/** App folders and files that may use a 2D canvas context, because they draw pixels of their own (the cutter, the still-image picker, the playfield). */
+const CANVAS_OWNERS = ['apps/run/cutout/', 'apps/run/stillImage/', 'apps/run/play/playfield.ts'];
+
 /** Replaces comments with spaces, keeping newlines and string contents, so offsets and lines survive. */
 export function stripComments(text) {
   let out = '';
@@ -97,17 +100,18 @@ export function checkFiles(files, appIds = [], appNames = []) {
     if (inApps) {
       for (const { spec, line } of importsOf(code)) {
         if (isDeepSkeleton(spec)) add(path, line, 'app-skeleton-deep-import', spec);
-        if (/^@mediapipe\//.test(spec)) add(path, line, 'app-mediapipe', spec);
       }
       for (const [rule, re] of APP_TOKENS) {
-        // The cutter reads and draws photo pixels on private canvases (lean-skeleton): it is the one place in an App that may use a 2D canvas context.
-        if (rule === 'app-canvas-context' && path.startsWith('apps/run/cutout/')) continue;
+        // Photo Run reads and draws pixels on its own canvases: the cutter, the still-image picker and the playfield (true-skeleton 3.1 to 3.3) are the places in an App that may use a 2D canvas context.
+        if (rule === 'app-canvas-context' && CANVAS_OWNERS.some((p) => path.startsWith(p))) continue;
         for (const m of code.matchAll(new RegExp(re.source, 'g'))) add(path, lineOf(code, m.index), rule, m[0]);
       }
     }
 
     if (inClient) {
       for (const { spec, line } of importsOf(code)) {
+        // The Skeleton has no MediaPipe: an App that needs a model loads it itself (true-skeleton 3.4, 3.7).
+        if (inSkeleton && /^@mediapipe\//.test(spec)) add(path, line, 'skeleton-mediapipe', spec);
         if (/^@aws-sdk(\/|$)/.test(spec)) add(path, line, 'skeleton-aws-sdk', spec);
       }
       if (!isTest) for (const m of code.matchAll(/AWS_/g)) add(path, lineOf(code, m.index), 'skeleton-aws-string', 'AWS_');

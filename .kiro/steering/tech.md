@@ -5,7 +5,7 @@ Ghost Tuition is a static web app: touch and keyboard only, with no camera, no m
 ## Frontend
 
 - Vite + TypeScript (strict).
-- MediaPipe Tasks Vision in the browser, only for the Interactive Segmenter that Photo Run's cutter uses. It is loaded through the skeleton's segmenter loader (`skeleton/mediapipe/`).
+- MediaPipe Tasks Vision in the browser, only for the Interactive Segmenter that Photo Run's cutter uses. It is loaded by the app itself, through its own loader (`apps/run/mediapipe/`). The skeleton has no MediaPipe.
 - 2D canvas rendering for the board, Bones and effects.
 - No secrets in the client, ever.
 

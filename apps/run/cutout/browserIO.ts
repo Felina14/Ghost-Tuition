@@ -1,4 +1,4 @@
-import { fitSize } from '../../../skeleton/index';
+import { fitSize } from '../stillImage/fit';
 import type { CutIO, PreparedImage, RgbaImage } from './types';
 
 function sourceSize(image: TexImageSource): { w: number; h: number } {

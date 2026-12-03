@@ -202,13 +202,12 @@ describe('constants', () => {
   });
 
   it('has the camera-mirror-fix constants with documented values in range, each with a rationale comment (camera-mirror-fix 3.1)', () => {
-    expect(c.STREAM_ASPECT_FALLBACK).toBeGreaterThan(1);
     expect(c.STATUS_CARD_MAX_HEIGHT_RATIO).toBeGreaterThan(0);
     expect(c.STATUS_CARD_MAX_HEIGHT_RATIO).toBeLessThanOrEqual(0.2);
     expect(c.BOARD_MIN_WIDTH_RATIO).toBeGreaterThan(0.5);
     expect(c.BOARD_MIN_WIDTH_RATIO).toBeLessThan(1);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    for (const name of ['STREAM_ASPECT_FALLBACK', 'STATUS_CARD_MAX_HEIGHT_RATIO', 'BOARD_MIN_WIDTH_RATIO']) {
+    for (const name of ['STATUS_CARD_MAX_HEIGHT_RATIO', 'BOARD_MIN_WIDTH_RATIO']) {
       const at = lines.findIndex((l) => l.startsWith(`export const ${name} `));
       expect(at, name).toBeGreaterThan(0);
       expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 80, name).toBe(true);
@@ -219,12 +218,6 @@ describe('constants', () => {
     expect(c.MAX_SOURCES).toBe(20);
     expect(c.MAX_SOURCE_FIELD_CHARS).toBe(300);
     expect(c.MAX_SOURCE_FIELD_CHARS).toBeGreaterThan(150);
-  });
-  it('has the photo size limit with a rationale comment (photo-run Req 2.2)', () => {
-    expect(c.PHOTO_MAX_SIDE_PX).toBe(1280);
-    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    const i = lines.findIndex((l) => l.startsWith('export const PHOTO_MAX_SIDE_PX'));
-    expect((lines[i - 1] ?? '').startsWith('/**') && (lines[i - 1] ?? '').length > 60).toBe(true);
   });
   it('has the sound cue loudness with a rationale comment (photo-run Req 4.7)', () => {
     expect(c.CUE_GAIN).toBe(0.15);

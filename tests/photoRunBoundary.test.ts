@@ -26,7 +26,6 @@ describe('R17: the Photo Run boundary', () => {
 
   it('flags each forbidden use in a Photo Run file', () => {
     const bad: [string, string][] = [
-      ["import { FilesetResolver } from '@mediapipe/tasks-vision';", 'app-mediapipe'],
       ['navigator.mediaDevices.getUserMedia({ video: true });', 'app-getUserMedia'],
       ['const m = navigator.mediaDevices;', 'app-mediaDevices'],
       ['const c = new AudioContext();', 'app-audio'],
@@ -78,7 +77,9 @@ describe('R17: the Photo Run boundary', () => {
     for (const f of walk(join(root, 'apps/run')).filter((p) => !p.includes('/tests/'))) {
       const code = stripComments(readFileSync(f, 'utf8'));
       for (const m of code.matchAll(/from\s+['"]([^'"]*skeleton[^'"]*)['"]/g)) expect(m[1], f).toMatch(/skeleton\/index$/);
-      expect(code, f).not.toMatch(/@mediapipe|getUserMedia|navigator\.mediaDevices|AudioContext|WebSocket|['"][^'"]*\/server\//);
+      // Photo Run loads its own model, so `@mediapipe` may appear in its loader folder only (true-skeleton 3.4, 3.7).
+      const mediapipe = f.includes('/apps/run/mediapipe/') ? '' : '@mediapipe|';
+      expect(code, f).not.toMatch(new RegExp(`${mediapipe}getUserMedia|navigator\\.mediaDevices|AudioContext|WebSocket|['"][^'"]*\\/server\\/`));
     }
   });
 

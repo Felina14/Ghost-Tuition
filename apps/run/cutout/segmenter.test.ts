@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { InteractiveSegmenterLike, MaskLike } from '../../../skeleton/index';
+import type { InteractiveSegmenterLike, MaskLike } from '../mediapipe/segmenter';
 import { wrapSegmenter } from './segmenter';
 
 const maskOf = (over: Partial<MaskLike> & { f?: Float32Array; u?: Uint8Array }): { mask: MaskLike; closed: () => boolean } => {

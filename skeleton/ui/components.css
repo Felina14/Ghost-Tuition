@@ -786,7 +786,7 @@
 .bones-you-stack {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3; /* the fallback until the video reports its own shape; the lesson screen sets the real one (STREAM_ASPECT_FALLBACK) */
+  aspect-ratio: 4 / 3; /* the fallback until the video reports its own shape; the lesson screen sets the real one (the playfield's own fallback ratio) */
   overflow: hidden;
   border-radius: var(--bones-radius-md);
   background: var(--bones-bg);

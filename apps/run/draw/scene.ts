@@ -1,4 +1,4 @@
-import type { DrawSurface } from '../../../skeleton/index';
+import type { DrawSurface } from '../play/playfield';
 import { ROAD_DEPTH } from '../game/constants';
 import type { Cell, Row, RunState } from '../game/types';
 import { bandPositions, dashPositions } from './bands';

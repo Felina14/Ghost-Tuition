@@ -1,4 +1,4 @@
-import type { DrawSurface } from '../../../skeleton/index';
+import type { DrawSurface } from '../play/playfield';
 import { ARROW_FAINT_ALPHA, ARROW_GLOW_BLUR, ARROW_HEIGHT_FRACTION, ARROW_LABEL, ARROW_Z } from './constants';
 import { nextRowOf } from './live';
 import { laneX, projectScale, projectY } from './road';

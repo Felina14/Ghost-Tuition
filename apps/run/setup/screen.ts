@@ -1,6 +1,6 @@
-import { bitmapFromMarkup, showBitmap, stillImageButtons } from '../../../skeleton/index';
+import { bitmapFromMarkup, showBitmap, stillImageButtons } from '../stillImage/pick';
 import { closeCutter, cutSticker } from '../cutout/sticker';
-import type { StillImageButtons, StillImageChoice } from '../../../skeleton/index';
+import type { StillImageButtons, StillImageChoice } from '../stillImage/pick';
 import type { FallbackReason, StickerResult, TapPoint } from '../cutout/types';
 import { SAMPLE_SCENES, SCENE_HEIGHT, SCENE_WIDTH, sceneTaps } from '../scenes/index';
 import type { SampleScene } from '../scenes/index';

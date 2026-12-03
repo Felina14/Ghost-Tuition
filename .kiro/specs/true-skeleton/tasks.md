@@ -54,22 +54,28 @@
   - 1.8 is left open for a human: `npm test` (288 files, 2561 tests) and `npm run build` pass (bundle 520569 bytes), but the screenshot comparison at 1280x720 is the driver's. Expected: every screen as in the baseline.
 
 - [ ] 2. Photo Run owns its still image, playfield and segmenter loader (section b)
-  - [ ] 2.1 Move the modules into `apps/run`
+  - [x] 2.1 Move the modules into `apps/run`
     - Move `skeleton/stillImage`, `skeleton/stage/playfield.ts` with `playfield.test.ts`, and `skeleton/mediapipe` with its tests into `apps/run`. Fix imports in `apps/run`. Remove their exports from `skeleton/index.ts` and update `publicApi.test.ts`. Move constants used only by them into `apps/run/constants.ts`.
     - _Requirements: 1.5, 3.1, 3.2, 3.3, 3.5_
-  - [ ] 2.2 Update the boundary script for the new `@mediapipe` rule
+  - [x] 2.2 Update the boundary script for the new `@mediapipe` rule
     - In `scripts/check-boundaries.mjs`, stop forbidding `@mediapipe/*` in `apps/**` and keep forbidding it in `skeleton/**`. Camera, microphone, audio, WebSocket and deep-import bans in apps stay. Update the existing synthetic-file tests to match.
-    - [ ] 2.2.1 Test P87: `@mediapipe` allowed in an app file and reported in a skeleton file; every other existing forbidden use is still reported
+    - [x] 2.2.1 Test P87: `@mediapipe` allowed in an app file and reported in a skeleton file; every other existing forbidden use is still reported
     - _Requirements: 3.4, 3.7, 5.6_
-  - [ ] 2.3 Update the steering sentences
+  - [x] 2.3 Update the steering sentences
     - In `.kiro/steering/skeleton-boundary.md` say: the skeleton has no MediaPipe, and an app that needs a model loads it itself; drop the exception that reaches MediaPipe through the skeleton loader. In `.kiro/steering/tech.md` change the line that says the loader is in `skeleton/mediapipe/` to say it lives in `apps/run`.
     - _Requirements: 3.6, 3.7_
-  - [ ] 2.4 Repository checks P88 and P93
+  - [x] 2.4 Repository checks P88 and P93
     - P88 (move check) for the three moved modules; P93: no `@mediapipe` import and no `mediapipe` folder under `skeleton/`, and `apps/run` imports it only from its own loader.
     - _Requirements: 3.1 to 3.5_
   - [ ] 2.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
     - Screen: Photo Run picker, sticker screen, a run in play and the "Caught!" overlay as in the baseline; the photo cutting still works and the photo stays on the device. (needs human: the driver compares the screenshots.)
     - _Requirements: 3.8_
+  - DECISION: The moved files went to `apps/run/stillImage/` (fit, pick), `apps/run/play/playfield.ts` (next to `play/stage.ts`, its only user) and `apps/run/mediapipe/segmenter.ts` (the cutter's own `cutout/segmenter.ts` already exists, so the loader keeps its own folder). Plain `mv`, so git sees renames.
+  - DECISION: The five constants only these modules used moved to a new `apps/run/constants.ts`, with their comments and a test (`apps/run/tests/runConstants.test.ts`). The playfield used the Skeleton's `RENDER_MAX_DPR`; exporting that from the public API would break the counter-board neutrality test, so the playfield has its own `PLAYFIELD_MAX_DPR = 1.5` (same value, so nothing changes).
+  - DECISION: In `scripts/check-boundaries.mjs` the app rule `app-mediapipe` became a skeleton rule `skeleton-mediapipe`, so an app may import `@mediapipe/*` and the Skeleton may not (Req 3.4, 3.7). The script names no app. The 2D-canvas-context ban in apps now also exempts `apps/run/stillImage/` and `apps/run/play/playfield.ts`, which drew canvases while they were in the Skeleton.
+  - DECISION: `tests/photoRunBoundary.test.ts` now allows the text `@mediapipe` in `apps/run/mediapipe/` only. The tests that scanned text in the moved files (`pick.test.ts` banned-word list, `playfield.test.ts` T10) were rewritten for their new home: the banned words are built from pieces, and T10 now checks that the playfield imports only the public API and its own constants.
+  - DECISION: `tech.md` and `structure.md` were updated along with `skeleton-boundary.md`, because both named the old locations. The new checks are P88 and P93 in `tests/trueSkeletonPhotoRun.test.ts`, and the P87 cases in `scripts/check-boundaries.test.ts`.
+  - 2.5 is left open for a human: `npm test` (290 files, 2,568 tests) and `npm run build` pass (520,566 bytes), but the 1280x720 screenshot comparison is the driver's.
 
 - [ ] 3. Abacus 4a: the work area, board, look layout, look.css and hand overlay behind `mountWork`
   - [ ] 3.1 Search and plan the group

@@ -44,10 +44,7 @@ describe('public API surface (8.4)', () => {
         'normaliseTranscript', 'demonstrationFor',
         'columnAtX', 'columnCenterX', 'counterAt', 'lowerCounterY', 'upperCounterY', 'BOARD_BEAM_Y', 'BOARD_COUNTER_H', 'PROMPT_MAX_CHARS',
         'MIN_STROKE_EXTENT', 'MAX_RECAP_CHARS',
-        'createInteractiveSegmenter', 'fitSize', 'setDiagnosticSink', // the segmenter loader and a photo sizing helper (lean-skeleton)
-        'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (photo-run)
-        'createPlayfield', // a generic playing surface (photo-run)
-        'pickStillImage', 'stillImageButtons', 'showBitmap', 'bitmapFromMarkup', 'STILL_IMAGE_ERROR_TEXT', // still pictures (photo-run)
+        'setDiagnosticSink', 'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (photo-run)
       ].sort(),
     );
   });

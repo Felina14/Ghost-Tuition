@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { setDiagnosticSink } from '../diagnostic';
+import { setDiagnosticSink } from '../../../skeleton/index';
 import { PHOTO_MAX_SIDE_PX } from '../constants';
 import { fitSize } from './fit';
 import { pickStillImage, showBitmap, STILL_IMAGE_ERROR_TEXT, stillImageButtons } from './pick';
@@ -71,10 +71,11 @@ describe('pickStillImage (Req 2.1, 2.2)', () => {
   });
 
   it('never starts the tracking camera, a landmarker or a network call: the source has none', () => {
-    const dir = join(process.cwd(), 'skeleton/stillImage');
+    const dir = join(process.cwd(), 'apps/run/stillImage');
     for (const f of readdirSync(dir).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts'))) {
       const code = readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-      expect(code, f).not.toMatch(/getUserMedia|mediaDevices|@mediapipe|landmarker|tracker|\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|indexedDB/i);
+      const banned = [['get', 'UserMedia'], ['media', 'Devices'], ['@media', 'pipe'], ['land', 'marker'], ['track', 'er'], ['XMLHttp', 'Request'], ['Web', 'Socket'], ['send', 'Beacon'], ['local', 'Storage'], ['indexed', 'DB']].map((p) => p.join(''));
+      expect(code, f).not.toMatch(new RegExp(`${banned.join('|')}|\\bfetch\\s*\\(`, 'i'));
     }
   });
 });

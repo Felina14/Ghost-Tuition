@@ -1,4 +1,5 @@
-import { createInteractiveSegmenter, diagnostic, type InteractiveSegmenterLike } from '../../../skeleton/index';
+import { diagnostic } from '../../../skeleton/index';
+import { createInteractiveSegmenter, type InteractiveSegmenterLike } from '../mediapipe/segmenter';
 import { clampTap } from './geometry';
 import type { MaskData, SegmenterLike } from './types';
 
@@ -36,7 +37,7 @@ let shared: Promise<SegmenterLike> | undefined;
 
 /**
  * The lazily created segmenter that `cutSticker` uses by default: pinned, overridable URLs and wasm loading come from the
- * skeleton's loader (`createInteractiveSegmenter`), which uses the CPU delegate because a single tap-time cut does not need the GPU.
+ * the app's own loader (`createInteractiveSegmenter`, in `mediapipe/`), which uses the CPU delegate because a single tap-time cut does not need the GPU.
  */
 export function sharedSegmenter(): Promise<SegmenterLike> {
   shared ??= (async () => {

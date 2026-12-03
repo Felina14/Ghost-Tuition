@@ -75,15 +75,16 @@ describe('rules', () => {
     expect(rulesNamed.filter((r) => r.includes('server'))).toEqual([]);
   });
   it('reports file, line and the offending import', () => {
-    const v = checkFiles([f('apps/a/x.ts', "const a = 1;\nimport m from '@mediapipe/tasks-vision';")]);
-    expect(v).toEqual([{ file: 'apps/a/x.ts', line: 2, rule: 'app-mediapipe', detail: '@mediapipe/tasks-vision' }]);
+    const v = checkFiles([f('skeleton/a.ts', "const a = 1;\nimport m from '@mediapipe/tasks-vision';")]);
+    expect(v).toEqual([{ file: 'skeleton/a.ts', line: 2, rule: 'skeleton-mediapipe', detail: '@mediapipe/tasks-vision' }]);
+    // An App may import it: it loads its own model (P87).
+    expect(checkFiles([f('apps/a/x.ts', "import m from '@mediapipe/tasks-vision';")])).toEqual([]);
   });
 });
 
 // P32
 describe('P62 the moved cutter is checked like the rest of an App (lean-skeleton)', () => {
   const forbidden: readonly [string, string][] = [
-    ["import { FilesetResolver } from '@mediapipe/tasks-vision';", 'app-mediapipe'],
     ['navigator.mediaDevices.getUserMedia({ video: true });', 'app-getUserMedia'],
     ['const m = navigator.mediaDevices;', 'app-mediaDevices'],
     ['const c = new AudioContext();', 'app-audio'],
@@ -96,6 +97,7 @@ describe('P62 the moved cutter is checked like the rest of an App (lean-skeleton
   it('accepts the public entry and a private 2D canvas context in the cutter only', () => {
     expect(rules([f('apps/run/cutout/ok.ts', "import { createInteractiveSegmenter } from '../../../skeleton/index';\nconst c = canvas.getContext('2d');\n")])).toEqual([]);
     expect(rules([f('apps/run/play/x.ts', "const c = canvas.getContext('2d');\n")])).toEqual(['apps/run/play/x.ts:app-canvas-context']);
+    expect(rules([f('apps/run/play/playfield.ts', "const c = canvas.getContext('2d');\n"), f('apps/run/stillImage/pick.ts', "const c = canvas.getContext('2d');\n")])).toEqual([]);
   });
   it('flags a Skeleton import from apps, so the Skeleton never reaches the moved cutter', () => {
     expect(rules([f('skeleton/stillImage/x.ts', "import { cutSticker } from '../../apps/run/cutout/sticker';")])).toEqual(['skeleton/stillImage/x.ts:skeleton-apps-import']);
@@ -108,7 +110,7 @@ describe('P32 the check flags every forbidden import in a synthetic file set', (
   const sub = fc.constantFrom('tracker', 'lesson', 'voice', 'gate/gate', 'checker/run');
   const violation: fc.Arbitrary<Case> = fc.oneof(
     fc.tuple(name, sub, fc.constantFrom('import', 'export')).map(([n, s, kw]): Case => ({ rule: 'app-skeleton-deep-import', path: `apps/${n}/v.ts`, text: kw === 'import' ? `import { q } from '../../skeleton/${s}';` : `export * from '../../skeleton/${s}';` })),
-    name.map((n): Case => ({ rule: 'app-mediapipe', path: `apps/${n}/v.ts`, text: "import { FilesetResolver } from '@mediapipe/tasks-vision';" })),
+    name.map((n): Case => ({ rule: 'skeleton-mediapipe', path: `skeleton/${n}/v.ts`, text: "import { FilesetResolver } from '@mediapipe/tasks-vision';" })),
     name.map((n): Case => ({ rule: 'app-getUserMedia', path: `apps/${n}/v.ts`, text: 'const s = await getUserMedia({ video: true });' })),
     name.map((n): Case => ({ rule: 'app-mediaDevices', path: `apps/${n}/v.ts`, text: 'const m = navigator.mediaDevices;' })),
     name.map((n): Case => ({ rule: 'app-audio', path: `apps/${n}/v.ts`, text: 'const c = new AudioContext();' })),
@@ -146,7 +148,7 @@ describe('P32 the check flags every forbidden import in a synthetic file set', (
 
   it('flags every violation in a file that has several', () => {
     const text = ["import a from '../../skeleton/tracker/x';", "import b from '@mediapipe/tasks-vision';", 'new WebSocket(u);', 'getUserMedia();'].join('\n');
-    expect(checkFiles([f('apps/a/m.ts', text)]).map((v) => v.rule).sort()).toEqual(['app-getUserMedia', 'app-mediapipe', 'app-skeleton-deep-import', 'app-websocket']);
+    expect(checkFiles([f('apps/a/m.ts', text)]).map((v) => v.rule).sort()).toEqual(['app-getUserMedia', 'app-skeleton-deep-import', 'app-websocket']);
   });
 });
 

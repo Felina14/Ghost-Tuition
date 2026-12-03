@@ -24,10 +24,6 @@ export const STEADY_GLOW_ALPHA = 0.6;
 export const MAX_AUDIENCE_CHARS = 80;
 /** Caps canvas fill cost on high-density displays. */
 export const RENDER_MAX_DPR = 1.5;
-/** Pinned @mediapipe/tasks-vision version for the wasm files. A test checks it equals the installed package version. */
-export const MEDIAPIPE_VERSION = '1.2.3';
-/** The delegate for the interactive segmenter. One cut per tap does not need the GPU, and the CPU delegate avoids GPU context loss on low-end phones. */
-export const SEGMENTER_DELEGATE = 'CPU';
 
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
 // Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
@@ -290,10 +286,6 @@ export const MAX_SOURCE_FIELD_CHARS = 300;
 
 // Stage layout constants from camera-mirror-fix (the coordinate convention itself was removed by lean-skeleton task 3.4).
 
-/** Widest a playfield is when its caller sets no `maxWidth`, in CSS pixels. 960 is the value the playfield always had, so existing callers do not change size. */
-export const PLAYFIELD_DEFAULT_MAX_WIDTH_PX = 960;
-/** Aspect ratio (width over height) the preview box assumes until the video reports its size. 4:3 is the most common webcam shape, and a box that is a little wrong for a moment is better than one that jumps. */
-export const STREAM_ASPECT_FALLBACK = 4 / 3;
 /** Largest share of the stage height a status card may take, as a ratio. "About 15%" (camera-mirror-fix 2.13): the card holds one or two lines of 16 px text, so it normally takes less and never hides the work above it. */
 export const STATUS_CARD_MAX_HEIGHT_RATIO = 0.15;
 /** Smallest share of the stage width the board takes in the touch-first layout at 900 px and wider. Two thirds (camera-mirror-fix 2.15) makes the board the largest and clearly tappable element on the page. */
@@ -301,10 +293,6 @@ export const BOARD_MIN_WIDTH_RATIO = 2 / 3;
 /** Most keyboard hint lines (`keyHints`) a manifest can list under the board. A key map of four to six lines fits beside a board without scrolling on a phone; a longer list is a manual and belongs in the app's own help. */
 export const MAX_KEY_HINTS = 6;
 
-// Still image picker (photo-run Req 2).
-
-/** Longest side, in pixels, of a chosen photo. 1280 is sharp enough for a backdrop on a 1280 px stage, and it bounds memory for a 12-megapixel phone photo. */
-export const PHOTO_MAX_SIDE_PX = 1280;
 
 // Sound cues (photo-run Req 4.7).
 

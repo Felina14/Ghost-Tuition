@@ -1,4 +1,4 @@
-import type { DrawSurface } from '../../../skeleton/index';
+import type { DrawSurface } from '../play/playfield';
 import type { RunState } from '../game/types';
 import { arrowFor, paintArrow } from './arrow';
 import { paintHud, paintOverlay, paintSparksAndPops } from './hud';

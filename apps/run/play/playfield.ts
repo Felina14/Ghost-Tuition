@@ -1,4 +1,4 @@
-import { PLAYFIELD_DEFAULT_MAX_WIDTH_PX, RENDER_MAX_DPR, STREAM_ASPECT_FALLBACK } from '../constants';
+import { PLAYFIELD_DEFAULT_MAX_WIDTH_PX, PLAYFIELD_MAX_DPR, STREAM_ASPECT_FALLBACK } from '../constants';
 
 /**
  * The drawing calls an App may use on a playfield. It is a narrow slice of the 2D drawing context: output only, with no
@@ -173,7 +173,7 @@ export function createPlayfield(doc: Document, root: HTMLElement, options: Playf
       // An exact size wins; otherwise the size the page laid out (jsdom reports 0, so 640 wide).
       const cssW = fixed?.w ?? (canvas.clientWidth || 640);
       const cssH = fixed?.h ?? Math.round(cssW / aspect);
-      const dpr = Math.min(RENDER_MAX_DPR, doc.defaultView?.devicePixelRatio ?? 1);
+      const dpr = Math.min(PLAYFIELD_MAX_DPR, doc.defaultView?.devicePixelRatio ?? 1);
       const pw = Math.round(cssW * dpr);
       const ph = Math.round(cssH * dpr);
       if (canvas.width !== pw || canvas.height !== ph) {

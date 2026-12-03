@@ -34,17 +34,6 @@ export { demonstrationFor } from './demo/model';
 export type { DemoStep, DemoVisual } from './demo/model';
 // Stage art (immersive-ui): the optional drawing hooks an App may register. Types only; the drawing surface holds no canvas, camera or state handle.
 export type { DemoSurface, StageArt, UnitRect, WorkHost, WorkState, WorkView } from './stage/art';
-// The one MediaPipe call an App may use: a loader that returns an interactive segmenter (tap-to-cut).
-export { createInteractiveSegmenter } from './mediapipe/segmenter';
-export type { InteractiveSegmenterLike, MaskLike } from './mediapipe/segmenter';
-// A pure sizing helper for decoded photos.
-export { fitSize } from './stillImage/fit';
-// Choosing a still picture (photo-run Req 2): a plain file input, kept in memory, never uploaded. `showBitmap` shows a bitmap as an element without handing out a drawing context.
-export { pickStillImage, stillImageButtons, showBitmap, bitmapFromMarkup, STILL_IMAGE_ERROR_TEXT } from './stillImage/pick';
-export type { StillImageChoice, StillImageSource, StillImageButtons } from './stillImage/pick';
-// A generic playing surface (photo-run Req 4.1 to 4.4): one focusable stage with key and tap hooks, a frame loop and an output-only drawing surface. No judging, no device handle.
-export { createPlayfield } from './stage/playfield';
-export type { DrawSurface, Playfield, PlayfieldHooks, PlayfieldKey, PlayfieldOptions, PlayfieldTap } from './stage/playfield';
 // Short sound cues made with Web Audio, each with a caption (photo-run Req 4.7, 4.9), and the page's reduced-motion setting (Req 4.8).
 export { createSoundOutput } from './sound/output';
 export { cueCaption } from './sound/cues';

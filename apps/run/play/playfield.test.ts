@@ -140,7 +140,7 @@ describe('playfield (photo-run Req 4.1 to 4.4)', () => {
   });
 });
 
-const chromeH = Number(/--bones-chrome-h:\s*(\d+)px/.exec(readFileSync(join(__dirname, '../ui/tokens.css'), 'utf8'))?.[1]);
+const chromeH = Number(/--bones-chrome-h:\s*(\d+)px/.exec(readFileSync(join(__dirname, '../../../skeleton/ui/tokens.css'), 'utf8'))?.[1]);
 
 describe('generic drawing support (photo-run-polish task 2, Req 3, 4)', () => {
   it('T8: a surface that implements exactly the four new members is a DrawSurface member set', () => {
@@ -200,14 +200,10 @@ describe('generic drawing support (photo-run-polish task 2, Req 3, 4)', () => {
     wide.destroy();
   });
 
-  it('T10: the new skeleton code names no app and imports nothing from apps/, and the public types use no any', () => {
-    const files = [join(__dirname, 'playfield.ts'), join(__dirname, '../constants.ts')];
-    for (const f of files) {
-      const src = readFileSync(f, 'utf8');
-      expect(src).not.toMatch(/from ['"][./]*apps\//);
-      expect(src).not.toMatch(/photo ?run|\bphantom|abacus/i);
-    }
-    expect(readFileSync(files[0] as string, 'utf8')).not.toMatch(/:\s*any\b|<any>|\bas any\b/);
+  it('T10: the playfield imports only the Skeleton public API and its own constants, and its public types use no any', () => {
+    const src = readFileSync(join(__dirname, 'playfield.ts'), 'utf8');
+    for (const m of src.matchAll(/from ['"]([^'"]+)['"]/g)) expect(m[1], String(m[1])).toMatch(/^(\.\.\/\.\.\/\.\.\/skeleton\/index|\.\.\/constants)$/);
+    expect(src).not.toMatch(/:\s*any\b|<any>|\bas any\b/);
     expect(readdirSync(__dirname).length).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,7 @@
-import { createPlayfield, isMotionReduced } from '../../../skeleton/index';
-import type { Playfield, PlayfieldTap, SoundOutput } from '../../../skeleton/index';
+import { isMotionReduced } from '../../../skeleton/index';
+import type { SoundOutput } from '../../../skeleton/index';
+import { createPlayfield } from './playfield';
+import type { Playfield, PlayfieldTap } from './playfield';
 import { createCaption, cueFor, mainEvent } from '../draw/caption';
 import { createHeader } from '../draw/header';
 import { createAnnouncer, messagesFor } from '../draw/live';

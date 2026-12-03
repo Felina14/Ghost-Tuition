@@ -1,4 +1,4 @@
-import type { DrawSurface } from '../../../skeleton/index';
+import type { DrawSurface } from '../play/playfield';
 import { MAX_SPEED, READY_S, START_LIVES } from '../game/constants';
 import type { RunState } from '../game/types';
 import {
