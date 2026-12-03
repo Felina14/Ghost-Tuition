@@ -1,77 +1,10 @@
 /*
  * Look bar screens (screens-look; .kiro/steering/theme.md, "Look bar"). Colours, radii and fonts come from tokens.css only.
- * This file styles the work object (the counter board) so it has NO bordered grey panel around it: the wooden frame drawn on the
- * canvas is its only border.
+ * This file styles the generic chrome of a Look bar screen: the slots, the icon-only top bar, Bones and his one bubble, the primary action with the ask
+ * pill, the tray and the status side. The work object itself is styled by the App that draws it, with NO bordered grey panel around it.
  */
 
-/* The board host: no border, no panel background, no fixed square. It fills the slot it is placed in. */
-.bones-board.bones-board--look {
-  height: 100%;
-  gap: 0;
-}
-
-.bones-board .bones-board-stack.bones-board-stack--look {
-  flex: 1 1 auto;
-  align-self: stretch; /* the full width of the work: the drawing, the hand and the touch surface are all this box */
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 0;
-  max-width: none;
-  margin: 0;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.bones-board-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none; /* the drawing never takes the pointer: the touch surface above it does */
-}
-
-/* The touch surface: over the whole drawing and above every overlay, so a tap anywhere on the board reaches it. */
-.bones-board-stack--look > .bones-touch-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: block;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-/* The labels under the frame: small, one line. The view sets their left margin and width in px so each sits under its own column line. */
-.bones-board--look .bones-board-labels {
-  padding: 0;
-  font-size: 1rem;
-  line-height: 1.5;
-  color: var(--bones-text-muted);
-}
-
-.bones-board--look .bones-board-label {
-  color: var(--bones-text-muted);
-}
-
-.bones-board--look .bones-board-flag--mistake {
-  color: var(--bones-danger);
-}
-
-.bones-board--look .bones-board-caption {
-  display: none;
-}
-
-/* ---- The Look bar board screen (screens-look Req 2). The lesson screen places every slot at its `lookLayout()` rectangle with inline
+/* ---- The Look bar screen (screens-look Req 2). The lesson screen places every slot at its rectangle of the App's layout (`StageArt.layout`) with inline
    left/top/width/height, so the page and the pure layout the tests check are the same picture. It never scrolls. ---- */
 
 .bones-lean.bones-lean--look {
@@ -141,7 +74,7 @@
   z-index: 6;
 }
 
-/* The work: the value, the board and its labels. No panel, no border, no background: the wooden frame is the only border (Look bar). */
+/* The work: whatever the App draws there. No panel, no border, no background: the App's own drawing is the only border (Look bar). */
 .bones-lean--look > .bones-lean-work {
   display: flex;
   flex-direction: column;
@@ -152,45 +85,13 @@
   container-type: normal;
 }
 
-.bones-lean--look .bones-value {
-  flex: none;
-  height: 40px; /* LOOK_READOUT_STRIP_PX */
-  text-align: right;
-  font-family: var(--bones-font-display);
-  font-weight: 800;
-  font-size: 2.5rem;
-  line-height: 40px;
-  color: var(--bones-bone);
+/* The App's work view lays its own parts straight into the work slot, so the slot's flex column places them (true-skeleton task 4). */
+.bones-lean--look > .bones-lean-work > .bones-input-host,
+.bones-lean--look > .bones-lean-work > .bones-input-host > .bones-work-view {
+  display: contents;
 }
 
-.bones-lean--look > .bones-lean-work > .bones-input-host {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0;
-  margin: 0;
-  min-height: 0;
-}
-
-.bones-lean--look > .bones-lean-work .bones-board {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.bones-lean--look .bones-board--look .bones-board-labels {
-  flex: none;
-  height: 24px; /* LOOK_LABEL_STRIP_PX */
-  line-height: 24px;
-}
-
-/* One short line under each column: a longer label is cut with an ellipsis, never wrapped under the frame. */
-.bones-lean--look .bones-board--look .bones-board-label {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Bones beside the board, about 220 px tall. Decorative. */
+/* Bones beside the work, about 220 px tall. Decorative. */
 .bones-lean--look > .bones-lean-teacher {
   display: flex;
   justify-content: center;
@@ -304,7 +205,7 @@
   right: var(--bones-space-1);
 }
 
-/* The status side under Bones: one message at a time, never over the board. */
+/* The status side under Bones: one message at a time, never over the work. */
 .bones-lean--look > .bones-look-side {
   display: flex;
   flex-direction: column;
@@ -317,7 +218,7 @@
   bottom: auto;
 }
 
-/* The phone: Bones is small in the row under the board, the pill narrows. */
+/* The phone: Bones is small in the row under the work, the pill narrows. */
 @media (max-width: 899px) {
   .bones-lean--look > .bones-lean-bar {
     padding: 0 var(--bones-space-3);
@@ -394,83 +295,8 @@
   outline-offset: var(--bones-focus-offset);
 }
 
-/* The prompt token (the number to show) sits in the strip above the board on the left, opposite the value, and takes no room from the board. */
-.bones-lean--look > .bones-lean-work .bones-prompt {
-  position: absolute;
-  top: 0;
-  left: 0;
-  max-width: 50%;
-  height: 40px; /* LOOK_READOUT_STRIP_PX */
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-/* ---- Motion and feedback on the Look bar board (screens-look 6). Everything that moves is inside the motion gate at the end: with reduced motion or
+/* ---- Motion and feedback on a Look bar screen (screens-look 6). Everything that moves is inside the motion gate at the end: with reduced motion or
    Motion off, states change at once (a static glow, a held pose, a banner that simply appears, no sparks, no shake). ---- */
-
-/* The bone hand of the demonstration lies over the board, the same size, and never takes the pointer. */
-.bones-board-stack--look > .bones-hand-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-/* "Correct!" over the board: a check icon and the word, on a panel, centred. */
-.bones-lean--look .bones-pop {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.bones-lean--look .bones-pop[hidden] {
-  display: none;
-}
-
-.bones-pop-card {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--bones-space-2);
-  padding: var(--bones-space-3) var(--bones-space-5);
-  border: 2px solid var(--bones-accent);
-  border-radius: var(--bones-radius-pill);
-  background: var(--bones-surface);
-  color: var(--bones-text);
-  box-shadow: var(--bones-glow-success);
-  font-family: var(--bones-font-display);
-  font-weight: 800;
-  font-size: 2.25rem;
-}
-
-.bones-pop-card > svg {
-  width: 36px;
-  height: 36px;
-  color: var(--bones-accent);
-}
-
-.bones-sparks {
-  position: absolute;
-  inset: 0;
-}
-
-.bones-spark {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  color: var(--bones-accent);
-}
-
-.bones-spark > svg {
-  width: 100%;
-  height: 100%;
-}
 
 /* The replay button sits on the bubble, at its bottom right. */
 .bones-lean--look > .bones-lean-bubble > .bones-replay {
@@ -494,42 +320,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-motion='on'] .bones-lean--look .bones-pop--motion .bones-pop-card {
-    animation: bones-look-pop 300ms ease-out;
-  }
-
-  html[data-motion='on'] .bones-lean--look .bones-pop--motion .bones-spark {
-    animation: bones-look-spark 900ms ease-out forwards;
-  }
-
   html[data-motion='on'] .bones-lean--look > .bones-lean-teacher.bones-pose--nod > svg {
     animation: bones-look-nod 600ms ease-in-out; /* LOOK_POSE_MS */
   }
 
   html[data-motion='on'] .bones-lean--look > .bones-lean-teacher.bones-pose--tilt > svg {
     animation: bones-look-tilt 600ms ease-in-out; /* LOOK_POSE_MS */
-  }
-
-  @keyframes bones-look-pop {
-    from {
-      transform: scale(0.6);
-      opacity: 0;
-    }
-    to {
-      transform: scale(1);
-      opacity: 1;
-    }
-  }
-
-  @keyframes bones-look-spark {
-    from {
-      transform: translateY(0) scale(0.6);
-      opacity: 1;
-    }
-    to {
-      transform: translateY(-24px) scale(1);
-      opacity: 0;
-    }
   }
 
   @keyframes bones-look-nod {

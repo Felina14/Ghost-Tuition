@@ -33,7 +33,7 @@ export interface LessonMountContext {
 
 export interface LessonChrome {
   readonly topBar: TopBar;
-  /** The work slot of the lean frame: the lesson's board goes here. */
+  /** The work slot of the lean frame: the lesson's work goes here. */
   readonly main: HTMLElement;
   /** The tools tray's panel. Nothing is drawn at the foot of a lean screen. */
   readonly footer: HTMLElement;

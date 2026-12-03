@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stripComments } from '../../../scripts/check-boundaries.mjs';
 import type { AppEvent, InterpreterInput, JsonObject, Stroke } from '../../../skeleton/index';
-import { BOARD_COUNTER_H as BEAD_H } from '../../../skeleton/index';
+import { BOARD_COUNTER_H as BEAD_H } from '../board/constants';
 import { DIRECTION_MIN_TRAVEL } from '../constants';
 import { EVENT_TYPES, initialState, interpreter } from '../interpreter';
 import { beadAt, lowerBeadY, rodCenterX, upperBeadY } from '../layout';

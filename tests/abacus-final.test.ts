@@ -72,8 +72,7 @@ describe('18.2: no secret, credential or AWS resource in what this spec added (R
   const added = [
     ...walk(join(root, 'apps/abacus'), () => true),
     ...walk(join(root, 'skeleton/practice'), () => true),
-    // Added by tasks 15 to 17: the counter board and the prompt tokens (lean-skeleton 3.4 removed the zone guide).
-    ...['skeleton/board', 'skeleton/prompt'].flatMap((d) => walk(join(root, d), () => true)),
+    // Added by tasks 15 to 17: the counter board and the prompt tokens, which moved into the App (true-skeleton task 4) and are walked with it above.
     ...walk(join(root, '.kiro/specs/app-abacus'), () => true),
     ...walk(join(root, 'tests'), (p) => /abacus/.test(p)),
   ].filter((p) => rel(p) !== SELF); // this file holds the patterns it searches for
@@ -128,7 +127,7 @@ describe('18.7: the five generic features name no App (Req 19.6, 22.9)', () => {
 
   it('has no "rod" or "bead" in the counter board, prompt tokens, zone guide or anywhere else in the Skeleton, outside tests and the existing `beads` icon id', () => {
     const files = walk(join(root, 'skeleton'), (p) => /\.(ts|css|json|mjs)$/.test(p) && !/\.test\.ts$/.test(p));
-    for (const d of ['skeleton/board', 'skeleton/prompt', 'skeleton/practice']) expect(files.filter((f) => rel(f).startsWith(`${d}/`)).length, d).toBeGreaterThan(0);
+    for (const d of ['skeleton/practice']) expect(files.filter((f) => rel(f).startsWith(`${d}/`)).length, d).toBeGreaterThan(0); // the board and the prompt tokens moved to the App (true-skeleton task 4)
     const hits = files.filter((f) => /\brods?\b|\bbeads?\b/i.test(read(f).replace(/['"`]beads['"`]|^\s*beads:/gm, ''))).map(rel);
     expect(hits).toEqual([]);
   });

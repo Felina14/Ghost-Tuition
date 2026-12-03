@@ -88,7 +88,7 @@ export function deliverDone(ctx: SlotContext, attempt: readonly Stroke[], t: num
 }
 
 /**
- * The learner ended the attempt with a button that is not about strokes (the Check of a board screen, screens-look Req 2.11): the App's Interpreter gets the
+ * The learner ended the attempt with a button that is not about strokes (a Check, screens-look Req 2.11): the App's Interpreter gets the
  * end-of-attempt input, with no strokes to normalise and nothing for a stroke Checker. Nothing happens outside `Active` or outside a stroke step.
  */
 export function deliverAttemptEnd(ctx: SlotContext, t: number): SlotOutcome {

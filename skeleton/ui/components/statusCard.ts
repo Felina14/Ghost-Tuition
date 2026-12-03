@@ -3,7 +3,7 @@ import { h } from '../dom';
 
 /**
  * A small status card for one short hint that has no body part to point at (a wrong column, a wrong zone). It sits in the status dock below the work area, never
- * over the camera picture or the board (camera-mirror-fix 2.13). `role="status"` and `aria-live="polite"` so it is announced without taking focus; it has no button
+ * over the work (camera-mirror-fix 2.13). `role="status"` and `aria-live="polite"` so it is announced without taking focus; it has no button
  * and no tab stop, takes no pointer, uses the body text size (16 px or more) and no danger colour, and its height is capped at STATUS_CARD_MAX_HEIGHT_RATIO of the
  * viewport (one or two lines normally take far less).
  */

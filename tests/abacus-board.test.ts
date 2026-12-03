@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { initialState, interpreter } from '../apps/abacus/interpreter';
 import { stateOf, valueOf } from '../apps/abacus/soroban';
 import type { AbacusState, SupportLevel } from '../apps/abacus/types';
-import { readBoard, readCommitted } from '../skeleton/board/read';
-import { BOARD_LABEL_MAX_CHARS } from '../skeleton/constants';
+import { readBoard, readCommitted } from '../apps/abacus/board/read';
+import { BOARD_LABEL_MAX_CHARS } from '../apps/abacus/board/constants';
 
 const withState = (n: number, rods: 1 | 2 | 3, support: SupportLevel, selected: 0 | 1 | 2, highlight: 0 | 1 | 2 | null): AbacusState => ({ ...initialState(), beads: stateOf(n), start: stateOf(n), rods, support, selected: Math.min(selected, rods - 1) as 0 | 1 | 2, highlight });
 

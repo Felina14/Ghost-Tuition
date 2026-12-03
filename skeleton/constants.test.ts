@@ -34,14 +34,12 @@ describe('constants', () => {
 
   it('has the skeleton-extensions constants with documented values and ranges', () => {
     // Values from design.md "Named constants".
-    expect(c.MIN_STROKE_POINT_DISTANCE).toBe(0.004);
-    expect(c.MAX_STROKE_POINTS).toBe(600);
+    // MIN_STROKE_POINT_DISTANCE and MAX_STROKE_POINTS moved with the touch surface to the abacus (true-skeleton task 4); its own test checks them.
     expect(c.MIN_STROKE_EXTENT).toBe(0.03);
     expect(c.MAX_TRANSCRIPT_CHARS).toBe(200);
     expect(c.MAX_RECAP_CHARS).toBe(400);
     expect(c.GHOST_FILL_ALPHA).toBe(0.9);
     // Relations that matter to behaviour.
-    expect(c.MIN_STROKE_EXTENT).toBeGreaterThan(c.MIN_STROKE_POINT_DISTANCE);
     expect(c.GHOST_FILL_ALPHA).toBeGreaterThan(0);
     expect(c.GHOST_FILL_ALPHA).toBeLessThanOrEqual(1);
     for (const n of ['MAX_PUSH_TO_TALK_MS', 'TRANSCRIPT_WAIT_MS', 'RECAP_TIMEOUT_MS', 'RECAP_MAX_LABELS', 'RECAP_LABEL_MAX_CHARS', 'TALK_KEY', 'VOICE_EVENT_COOLDOWN_MS']) expect(n in c, n).toBe(false); // lean-skeleton 4.3
@@ -60,7 +58,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(6); // (true-skeleton 2.4 removed the four idle-motion constants) the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
+    expect(count).toBe(4); // (true-skeleton task 4 moved the two stroke-builder limits to the abacus; true-skeleton 2.4 removed the four idle-motion constants) the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
   });
 
   it('has the unseen-feature limit', () => {
@@ -70,8 +68,8 @@ describe('constants', () => {
   it('gives every hand-overlap-tracking constant a rationale comment of at least a sentence', () => {
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Hands that overlap or drop out'));
-    // The counter-board constants follow the hand-overlap ones, then the practice-test ones, then the input-slot ones.
-    const end = lines.findIndex((l) => l.startsWith('// Counter board'));
+    // The practice-test constants follow the hand-overlap ones (the counter-board ones between them moved to the abacus, true-skeleton task 4).
+    const end = lines.findIndex((l) => l.startsWith('// Practice-test mode'));
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
     let count = 0;
@@ -105,43 +103,8 @@ describe('constants', () => {
     expect(count).toBe(3);
   });
 
-  it('has the counter-board constants with their values and a rationale comment of at least a sentence each', () => {
-    expect([c.BOARD_BEAM_Y, c.BOARD_COUNTER_H, c.BOARD_MAX_COLUMNS, c.BOARD_LABEL_MAX_CHARS, c.BOARD_MOVE_MS]).toEqual([0.3, 0.1, 8, 40, 600]);
-    expect(c.BOARD_BEAM_Y + 4 * c.BOARD_COUNTER_H).toBeLessThanOrEqual(1);
-    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    const start = lines.findIndex((l) => l.startsWith('// Counter board'));
-    const end = lines.findIndex((l) => l.startsWith('// Prompt tokens'));
-    expect(start).toBeGreaterThan(0);
-    expect(end).toBeGreaterThan(start);
-    let count = 0;
-    for (let i = start; i < end; i++) {
-      const line = lines[i] as string;
-      if (!line.startsWith('export const ')) continue;
-      count += 1;
-      const doc = lines[i - 1] ?? '';
-      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
-    }
-    expect(count).toBe(5);
-  });
-
-  it('has the prompt-token constants with their values and a rationale comment of at least a sentence each', () => {
-    expect([c.PROMPT_MAX_CHARS, c.BANISH_MS, c.PROMPT_GHOST_PX]).toEqual([40, 900, 56]);
-    // A fade slower than 3 changes a second, so it can never count as a flash.
-    expect(c.BANISH_MS).toBeGreaterThanOrEqual(1000 / 3);
-    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    const start = lines.findIndex((l) => l.startsWith('// Prompt tokens'));
-    const end = lines.findIndex((l) => l.startsWith('// Practice-test mode'));
-    expect(start).toBeGreaterThan(0);
-    expect(end).toBeGreaterThan(start);
-    let count = 0;
-    for (let i = start; i < end; i++) {
-      const line = lines[i] as string;
-      if (!line.startsWith('export const ')) continue;
-      count += 1;
-      const doc = lines[i - 1] ?? '';
-      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
-    }
-    expect(count).toBe(3);
+  it('has no counter-board or prompt-token constant left: they moved with their code to the abacus (true-skeleton task 4)', () => {
+    for (const n of ['BOARD_BEAM_Y', 'BOARD_COUNTER_H', 'BOARD_MAX_COLUMNS', 'BOARD_LABEL_MAX_CHARS', 'BOARD_MOVE_MS', 'PROMPT_MAX_CHARS', 'BANISH_MS', 'PROMPT_GHOST_PX']) expect(n in c, n).toBe(false);
   });
 
   it('has the app-text constant with a documented value and a rationale comment, and no declared-keys limit (true-skeleton 2.9)', () => {
@@ -229,10 +192,11 @@ describe('constants', () => {
   });
   it('has the Look bar constants with the brief\'s values and a rationale comment each (screens-look P2)', () => {
     // Felina's brief, word for word.
-    expect([c.LOOK_BAR_PX, c.LOOK_FRAME_THICK_PX, c.LOOK_FRAME_RADIUS_PX, c.LOOK_BEAD_W_PX, c.LOOK_BEAD_H_PX, c.LOOK_BEAD_BEAM_GAP_PX]).toEqual([56, 14, 18, 64, 40, 6]);
-    expect([c.LOOK_BEAD_SLIDE_MS, c.LOOK_BANNER_MS, c.LOOK_TEACHER_PX, c.LOOK_HOME_TEACHER_PX, c.LOOK_BUBBLE_FONT_PX, c.LOOK_BUBBLE_LINES, c.LOOK_CHECK_PX]).toEqual([150, 1200, 220, 260, 22, 2, 64]);
-    expect([c.LOOK_DOOR_W_PX, c.LOOK_DOOR_H_PX, c.LOOK_BOARD_WIDTH_FRACTION, c.LOOK_BOARD_HEIGHT_FRACTION, c.LOOK_REST_BRIGHTNESS]).toEqual([360, 300, 0.6, 0.7, 0.55]);
-    expect([c.LOOK_RESPONSE_MS, c.LOOK_WORD_LIMIT, c.LOOK_REF_FRAME_H_PX]).toEqual([100, 25, 504]);
+    // The board's own sizes moved with the board to the abacus (true-skeleton task 4); apps/abacus/board/constants.test.ts checks them.
+    expect(c.LOOK_BAR_PX).toBe(56);
+    expect([c.LOOK_BANNER_MS, c.LOOK_TEACHER_PX, c.LOOK_HOME_TEACHER_PX, c.LOOK_BUBBLE_FONT_PX, c.LOOK_BUBBLE_LINES, c.LOOK_CHECK_PX]).toEqual([1200, 220, 260, 22, 2, 64]);
+    expect([c.LOOK_DOOR_W_PX, c.LOOK_DOOR_H_PX]).toEqual([360, 300]);
+    expect([c.LOOK_RESPONSE_MS, c.LOOK_WORD_LIMIT]).toEqual([100, 25]);
     // Relations.
     expect(c.LOOK_BAR_PX).toBe(c.LEAN_BAR_PX);
     expect(c.LOOK_HOME_GHOSTS).toBe(c.AMBIENT_HUB_GHOSTS);
@@ -240,10 +204,6 @@ describe('constants', () => {
     expect(c.LOOK_HOME_GHOSTS).toBeLessThanOrEqual(3);
     expect(c.LOOK_BAR_ICON_PX).toBeGreaterThanOrEqual(44);
     expect(c.LOOK_CHECK_PX).toBeGreaterThanOrEqual(56);
-    expect(c.LOOK_REST_BRIGHTNESS).toBeGreaterThan(0);
-    expect(c.LOOK_REST_BRIGHTNESS).toBeLessThan(1);
-    // The one wide screen budget at 720 px: bar + readout + frame + labels + action row fits.
-    expect(c.LOOK_BAR_PX + c.LOOK_READOUT_STRIP_PX + c.LOOK_REF_FRAME_H_PX + c.LOOK_LABEL_STRIP_PX + c.LOOK_ACTION_ROW_PX).toBeLessThanOrEqual(720);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Look bar screens'));
     // The scan stops where the home-alive constants begin; they have their own test below.
@@ -257,7 +217,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(67);
+    expect(count).toBe(34); // 67, less the 33 board, hand, banner and layout sizes that moved to the abacus (true-skeleton task 4)
   });
 
   it('has the home-alive constants with documented values and ranges (home-alive P-constants)', () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BOARD_BEAM_Y, BOARD_COUNTER_H, MIN_STROKE_EXTENT } from '../../../skeleton/index';
+import { MIN_STROKE_EXTENT } from '../../../skeleton/index';
+import { BOARD_BEAM_Y, BOARD_COUNTER_H } from '../board/constants';
 import * as c from '../constants';
 
 describe('abacus constants (A14)', () => {

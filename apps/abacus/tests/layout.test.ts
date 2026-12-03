@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { BOARD_BEAM_Y as BEAM_Y, BOARD_COUNTER_H as BEAD_H } from '../../../skeleton/index';
+import { BOARD_BEAM_Y as BEAM_Y, BOARD_COUNTER_H as BEAD_H } from '../board/constants';
 import { beadAt, lowerBeadY, rodAtBoardX, rodCenterX, upperBeadY } from '../layout';
 import { stateOf } from '../soroban';
 import type { RodIndex } from '../types';

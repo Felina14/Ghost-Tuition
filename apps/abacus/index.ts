@@ -11,6 +11,7 @@ import { recapGenerator } from './recap';
 import { ASK_HINT, ASK_LABEL } from './messages';
 import { resolveAsk } from './ask';
 import { noticeFor, onAppEvent } from './rules';
+import { boardStageArt } from './work/index';
 
 registerApp('abacus', {
   interpreter,
@@ -25,4 +26,6 @@ registerApp('abacus', {
   demonstrate,
   // The live, playable preview inside this App's door on the Hub.
   doorPreview,
+  // The board screen: the App's own work view, layout and chrome (true-skeleton task 4).
+  stageArt: boardStageArt,
 });

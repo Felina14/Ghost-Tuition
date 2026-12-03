@@ -36,7 +36,7 @@ export interface LeanLayout {
   /** True when Bones and the bubble stand beside the work (`vw >= STAGE_WIDE_MIN_PX`). */
   readonly wide: boolean;
   readonly bar: Rect;
-  /** The Work_Rect: the board or canvas the learner works on. */
+  /** The Work_Rect: the work the learner works on. */
   readonly work: Rect;
   readonly teacher: Rect;
   /** The speech bubble slot. It also holds the result feedback and the ask control, below the prompt text. */

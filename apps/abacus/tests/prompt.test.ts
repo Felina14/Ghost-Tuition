@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PROMPT_MAX_CHARS } from '../../../skeleton/index';
+import { PROMPT_MAX_CHARS } from '../board/constants';
 import type { Item } from '../../../skeleton/index';
 import { interpreter } from '../interpreter';
 import type { ContextInput } from '../types';

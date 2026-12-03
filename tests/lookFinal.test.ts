@@ -26,19 +26,19 @@ const THIS = 'tests/lookFinal.test.ts';
 
 // The Skeleton code this spec added: the board look, the layouts, the word count, the hand overlay and the new UI pieces.
 const NEW_SKELETON = [
-  'skeleton/board/draw.ts',
-  'skeleton/board/look.ts',
-  'skeleton/board/lozenge.ts',
-  'skeleton/board/shade.ts',
-  'skeleton/board/slide.ts',
-  'skeleton/board/value.ts',
-  'skeleton/stage/lookLayout.ts',
+  'apps/abacus/board/draw.ts',
+  'apps/abacus/board/look.ts',
+  'apps/abacus/board/lozenge.ts',
+  'apps/abacus/board/shade.ts',
+  'apps/abacus/board/slide.ts',
+  'apps/abacus/board/value.ts',
+  'apps/abacus/work/lookLayout.ts',
   'skeleton/stage/hubLayout.ts',
   'skeleton/a11y/wordCount.ts',
-  'skeleton/demo/handOverlay.ts',
+  'apps/abacus/demo/handOverlay.ts',
   'skeleton/ui/components/doorArt.ts',
-  'skeleton/ui/components/valueReadout.ts',
-  'skeleton/ui/components/popBanner.ts',
+  'apps/abacus/work/valueReadout.ts',
+  'apps/abacus/work/popBanner.ts',
   'skeleton/ui/components/bubbleFit.ts',
   'skeleton/ui/components/infoSheet.ts',
   'skeleton/ui/look.css',
@@ -122,11 +122,12 @@ describe('8.2 boundary and scope (P31, Req 2.31, 3.17)', () => {
     }
   });
 
-  it('the public entry adds only the manifest type DoorArt, as a type, and exports none of the new look code', () => {
+  it('the public entry adds the manifest type DoorArt, as a type, and none of the board look code; since true-skeleton task 4 it also gives an App the Look bar sizes and the bubble fit, so the App can lay out its own screen', () => {
     const index = stripComments(read('skeleton/index.ts'));
     expect(index).toMatch(/export type \{ DoorArt \} from '\.\/types\/lesson';/);
-    for (const m of index.matchAll(/from\s+['"]([^'"]+)['"]/g)) expect(m[1], `index exports ${m[1]}`).not.toMatch(LOOK_MODULE);
-    expect(index).not.toMatch(/\bLOOK_[A-Z_]+\b/);
+    // The generic pieces an App's own layout needs (true-skeleton task 4); the board look code itself now lives in the App.
+    const allowed = new Set(['./ui/components/bubbleFit']);
+    for (const m of index.matchAll(/from\s+['"]([^'"]+)['"]/g)) if (!allowed.has(m[1] as string)) expect(m[1], `index exports ${m[1]}`).not.toMatch(LOOK_MODULE);
   });
 
   it('no judging file reads the new look code, so the look cannot change a verdict', () => {

@@ -7,7 +7,6 @@ import { createDemoView } from './view';
 
 // first-run-fixes 5.4: the view of a generated demonstration and of the placeholder, in jsdom with a fake clock and a fake canvas.
 
-const board = { columns: [{ upper: 0 as const, lower: 2 as const, value: 2, label: 'Rod 0' }], inUse: 1, selected: null, highlight: null };
 
 let painted = 0;
 beforeEach(() => {
@@ -41,18 +40,18 @@ describe('the demonstration view', () => {
     expect(view.element.querySelector('svg')).toBeNull(); // no coach drawn when nothing is shown
   });
 
-  it('shows a board step with the coach, the caption "Step 1 of 2: …" and a screen-reader caption, and follows the player', () => {
-    const steps: DemoStep[] = [{ caption: 'The abacus is empty', visual: { kind: 'board', board } }, { caption: 'Push 2 beads up', visual: { kind: 'board', board } }];
+  it('shows a step with the coach, the caption "Step 1 of 2: …" and a screen-reader caption, follows the player, and draws no visual (it is the App\'s, true-skeleton task 4)', () => {
+    const steps: DemoStep[] = [{ caption: 'Nothing is set yet', visual: { kind: 'picture', at: 0 } }, { caption: 'Move two up', visual: { kind: 'picture', at: 2 } }];
     const { view, player } = setup(steps);
     view.showGenerated(steps, player);
     expect(view.element.querySelector('.bones-demo-coach svg')).not.toBeNull();
     expect(view.element.querySelector('.bones-demo-coach')?.getAttribute('aria-hidden')).toBe('true');
-    expect(view.element.querySelector('figure.bones-board')).not.toBeNull();
-    expect(view.element.querySelector('.bones-demo-step')?.textContent).toBe('Step 1 of 2: The abacus is empty');
-    expect(view.element.querySelector('[aria-live="polite"]')?.textContent).toBe('The abacus is empty');
+    expect(view.element.querySelector('.bones-demo-visual')?.hasAttribute('hidden')).toBe(true);
+    expect(view.element.querySelector('.bones-demo-step')?.textContent).toBe('Step 1 of 2: Nothing is set yet');
+    expect(view.element.querySelector('[aria-live="polite"]')?.textContent).toBe('Nothing is set yet');
     player.step(1);
-    expect(view.element.querySelector('.bones-demo-step')?.textContent).toBe('Step 2 of 2: Push 2 beads up');
-    expect(view.element.querySelector('[aria-live="polite"]')?.textContent).toBe('Push 2 beads up');
+    expect(view.element.querySelector('.bones-demo-step')?.textContent).toBe('Step 2 of 2: Move two up');
+    expect(view.element.querySelector('[aria-live="polite"]')?.textContent).toBe('Move two up');
   });
 
   it('a single step shows its caption without "Step 1 of 1"', () => {
@@ -77,16 +76,16 @@ describe('the demonstration view', () => {
   });
 
   it('goes from a generated demonstration to the placeholder and back without leaving the old one behind', () => {
-    const steps: DemoStep[] = [{ caption: 'one', visual: { kind: 'board', board } }];
+    const steps: DemoStep[] = [{ caption: 'one', visual: { kind: 'picture', at: 1 } }];
     const { view, player } = setup(steps);
     view.showGenerated(steps, player);
     view.showPlaceholder('nothing yet');
-    expect(view.element.querySelector('figure.bones-board')).toBeNull();
+    expect((view.element.querySelector('.bones-demo-step') as HTMLElement).hidden).toBe(true);
     expect((view.element.querySelector('.bones-demo-placeholder') as HTMLElement).hidden).toBe(false);
     view.showGenerated(steps, player);
     expect((view.element.querySelector('.bones-demo-placeholder') as HTMLElement).hidden).toBe(true);
     expect(view.element.querySelector('.bones-demo-placeholder')?.textContent).toBe('');
-    expect(view.element.querySelector('figure.bones-board')).not.toBeNull();
+    expect(view.element.querySelector('.bones-demo-step')?.textContent).toBe('one');
   });
 
   it('stops listening to a player once another demonstration or the placeholder replaces it', () => {

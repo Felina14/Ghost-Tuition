@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import * as api from './index';
 import { MAX_RECAP_CHARS, MIN_STROKE_EXTENT } from './constants';
 import { normaliseTranscript } from './transcript/normalise';
-import type { DemoSurface, StageArt, UnitRect, AppRegistration, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId, DoorPreview, DoorPreviewFactory, DoorPreviewHost } from './index';
+import type { StageArt, AppRegistration, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId, DoorPreview, DoorPreviewFactory, DoorPreviewHost } from './index';
 
 describe('public API surface (8.4)', () => {
   it('exports the input helpers and the constants an App may read', () => {
@@ -42,8 +42,12 @@ describe('public API surface (8.4)', () => {
       [
         'registerApp', 'parseManifest', 'printManifest', 'diagnostic',
         'normaliseTranscript', 'demonstrationFor',
-        'columnAtX', 'columnCenterX', 'counterAt', 'lowerCounterY', 'upperCounterY', 'BOARD_BEAM_Y', 'BOARD_COUNTER_H', 'PROMPT_MAX_CHARS',
         'MIN_STROKE_EXTENT', 'MAX_RECAP_CHARS',
+        // The Look bar sizes and the brief's numbers an App's own layout reads (true-skeleton task 4).
+        'LEAN_BUBBLE_MIN_PX', 'LEAN_PAD_PX', 'LEAN_PHONE_TEACHER_PX', 'LOOK_BANNER_MS', 'LOOK_BAR_PX', 'LOOK_LABEL_STRIP_PX', 'LOOK_MARGIN_PX', 'LOOK_READOUT_STRIP_PX',
+        'LOOK_TEACHER_PX', 'STAGE_WIDE_MIN_PX', 'LOOK_CHECK_PX', 'LOOK_PHONE_H_PX', 'LOOK_PHONE_W_PX', 'LOOK_WORK_MIN_FRACTION',
+        // Building blocks for an App's own work view (true-skeleton task 4): element makers, icons, the ghost, a seeded random source, the bubble fit, contrast maths.
+        'h', 'svgEl', 'iconSvg', 'ghostSvg', 'seeded', 'bubbleFit', 'contrast', 'parseTokens',
         'setDiagnosticSink', 'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (photo-run)
       ].sort(),
     );
@@ -66,44 +70,20 @@ describe('public API surface (8.4)', () => {
   });
 });
 
-describe('counter board on the public API (task 15.1)', () => {
-  it('exports the pure layout and two constants, and nothing that draws or holds a DOM node', () => {
-    for (const name of ['columnAtX', 'columnCenterX', 'counterAt', 'lowerCounterY', 'upperCounterY'] as const) expect(typeof api[name], name).toBe('function');
-    expect([api.BOARD_BEAM_Y, api.BOARD_COUNTER_H]).toEqual([0.3, 0.1]);
-    expect(Object.keys(api).filter((n) => /(render|board|view|mount|svg|element)/i.test(n) && !/^BOARD_/.test(n))).toEqual([]);
-  });
-
-  it('exposes the board types (compile-time check)', () => {
-    const column: api.BoardColumn = { upper: 0, lower: 2, value: 2, label: 'First' };
-    const board: api.BoardState = { columns: [column], inUse: 1, selected: null, highlight: 0 };
-    const ref = api.counterAt(board.columns, 0.5, api.lowerCounterY(1, true));
-    expect([column.lower, ref?.counter]).toEqual([2, 'lower']);
+describe('the board and the prompt tokens are not on the public API (true-skeleton task 4)', () => {
+  it('exports no board layout, board constant or prompt constant: they are the App\'s own now', () => {
+    for (const name of ['columnAtX', 'columnCenterX', 'counterAt', 'lowerCounterY', 'upperCounterY', 'BOARD_BEAM_Y', 'BOARD_COUNTER_H', 'PROMPT_MAX_CHARS']) expect(name in api, name).toBe(false);
+    expect(Object.keys(api).filter((n) => /(render|board|mount|element|prompt|banish|token)/i.test(n) && n !== 'parseTokens')).toEqual([]);
   });
 });
 
-describe('prompt tokens on the public API (task 16)', () => {
-  it('exports only the length limit an App may read, and nothing that draws or holds a DOM node', () => {
-    expect(api.PROMPT_MAX_CHARS).toBe(40);
-    expect(Object.keys(api).filter((n) => /(prompt|ghost|banish|stage|token)/i.test(n) && n !== 'PROMPT_MAX_CHARS')).toEqual([]);
-  });
-});
-
-describe('stage art types (immersive-ui task 1.4)', () => {
-  it('exposes StageArt and DemoSurface as types only, with no runtime export and no device handle', () => {
+describe('stage art types (immersive-ui task 1.4, true-skeleton task 4)', () => {
+  it('exposes StageArt as a type only, with exactly the work view and the three hooks', () => {
     expect(Object.keys(api)).not.toContain('StageArt');
-    expect(Object.keys(api)).not.toContain('DemoSurface');
-    const art: StageArt = {
-      drawDemo: (surface: DemoSurface) => {
-        const p = surface.point(0.5, 0.5);
-        surface.svg.appendChild(surface.hand('ghost', p, { pressing: true }));
-      },
-      locate: (id): UnitRect | null => (id === 'a' ? { x: 0, y: 0, w: 1, h: 1 } : null),
-      label: () => null,
-    };
+    // drawDemo, locate and label were removed in true-skeleton task 4: no App and no Skeleton code used them.
+    expectTypeOf<keyof StageArt>().toEqualTypeOf<'mountWork' | 'layout' | 'chrome'>();
+    const art: StageArt = { mountWork: (host) => ({ update: () => undefined, destroy: () => host.element.replaceChildren() }) };
     const reg: AppRegistration = { stageArt: art };
     expect(reg.stageArt).toBe(art);
-    // The surface has exactly the members the design lists: nothing that could reach the learner's canvas, state or landmarks.
-    const keys: readonly (keyof DemoSurface)[] = ['svg', 'width', 'height', 'point', 'hand'];
-    expect(keys).toHaveLength(5);
   });
 });

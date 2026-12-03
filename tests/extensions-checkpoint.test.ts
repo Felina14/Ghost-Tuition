@@ -20,7 +20,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const testFiles = ['skeleton', 'scripts', 'tests', 'src'].flatMap((d) => walk(d));
+const testFiles = ['skeleton', 'scripts', 'tests', 'src', 'apps'].flatMap((d) => walk(d)); // `apps`: the stroke builder moved to the abacus (true-skeleton task 4)
 // This file's own titles name the properties, so they must not count as the tests that cover them.
 const SELF = 'tests/extensions-checkpoint.test.ts';
 const titles = testFiles.filter((f) => f !== SELF).flatMap((f) => [...read(f).matchAll(/\b(?:describe|it)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)].map((m) => ({ file: f, title: m[2] as string })));

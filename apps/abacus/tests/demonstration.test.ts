@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { demonstrationFor } from '../../../skeleton/index';
 import { demonstrate } from '../demonstration';
-import type { DemoVisual, Item, JsonValue, LessonManifest } from '../../../skeleton/index';
+import type { Item, JsonValue, LessonManifest } from '../../../skeleton/index';
+import type { DemoVisual } from '../demo/visual';
 
 // first-run-fixes task 1.6 (P-F13, P-F14): every Phantom Abacus item has a generated demonstration (an animated bead board) with zero recordings.
 // The calls pass the App's own `demonstrate` hook, as the lesson screen does through its registration (task 5.6). The lesson file is read as raw JSON; the items

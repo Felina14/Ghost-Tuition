@@ -14,17 +14,10 @@ function rule(source: string, selector: string): string {
   throw new Error(`no rule for ${selector}`);
 }
 
-describe('look.css, the board host (screens-look P21)', () => {
-  const host = rule(css, '.bones-board .bones-board-stack.bones-board-stack--look');
-
-  it('has no border, no panel background and no fixed square around the work object', () => {
-    expect(host).toMatch(/border:\s*0/);
-    expect(host).toMatch(/background:\s*transparent/);
-    expect(host).toMatch(/aspect-ratio:\s*auto/);
-    expect(host).toMatch(/box-shadow:\s*none/);
-    expect(host).not.toContain('--bones-surface');
-    expect(host).not.toContain('--bones-border');
-    expect(rule(css, '.bones-board.bones-board--look')).not.toMatch(/border|background/);
+describe('look.css, the generic Look bar chrome (screens-look P21)', () => {
+  it('styles no work object of its own: the board moved to its App with its stylesheet (true-skeleton task 4), and the work view lays its parts into the work slot', () => {
+    expect(css).not.toMatch(/\.bones-board\b|\.bones-hand-overlay|\.bones-pop\b|\.bones-spark/);
+    expect(rule(css, '.bones-lean--look > .bones-lean-work > .bones-input-host > .bones-work-view')).toMatch(/display:\s*contents/);
   });
 
   it('has no literal colour: every colour is a token', () => {
@@ -47,10 +40,6 @@ describe('look.css, the board host (screens-look P21)', () => {
   it('keeps every loop or flash slow: a repeating animation lasts 3 s or more, and none repeats faster than three a second', () => {
     for (const m of css.matchAll(/animation:\s*[a-z-]+\s+(\d+)ms[^;]*infinite/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(3000);
     for (const m of css.matchAll(/animation:\s*[a-z-]+\s+(\d+)ms/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(300);
-  });
-
-  it('leaves the label placement to the view: no padding, so each label sits under its own column line', () => {
-    expect(rule(css, '.bones-board--look .bones-board-labels')).toMatch(/padding:\s*0/);
   });
 
   it('is loaded by the app entry', () => {

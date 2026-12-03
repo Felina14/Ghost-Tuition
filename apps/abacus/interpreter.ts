@@ -1,6 +1,6 @@
 // The Phantom Abacus Interpreter (design.md "Interpreter", Req 3 to 6). A pure reducer: no clock, no randomness, no DOM.
 // Touch strokes and keys are mapped on the board, and every move meets the same rod check, clampCount and applyMove.
-import { BOARD_COUNTER_H } from '../../skeleton/index';
+import { BOARD_COUNTER_H } from './board/constants';
 import type { AppEvent, Interpreter, InterpreterInput, JsonObject, JsonValue, Stroke } from '../../skeleton/index';
 import { describeState } from './captions';
 import { ROD_SHORT, rodLabel } from './hints';

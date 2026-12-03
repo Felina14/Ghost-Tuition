@@ -1,7 +1,8 @@
 // S13: the generated demonstration of an asked sum (abacus-solver design.md, Req 5.6 to 5.8). numRuns comes from the global fast-check setup (100).
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { DemoStep, DemoVisual, JsonValue } from '../../../skeleton/index';
+import type { DemoStep, JsonValue } from '../../../skeleton/index';
+import type { DemoVisual } from '../demo/visual';
 import { ASK_TAG } from '../constants';
 import { askSteps, describeMove } from '../askDemo';
 import { demonstrate } from '../demonstration';

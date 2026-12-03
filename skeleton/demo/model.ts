@@ -1,17 +1,11 @@
 // What the "Bones shows you" panel shows for an item (first-run-fixes, design.md "Demonstration model"). Pure and generic: it names no App. It is output only: a
 // demonstration never decides whether anything is correct.
-import { readBoard } from '../board/read';
-import type { BoardState } from '../board/types';
 import { MAX_DEMO_STEPS, NOTE_MAX_CHARS } from '../constants';
 import { jsonCopy } from '../interpreter/validate';
 import { diagnostic } from '../diagnostic';
 import type { CoachSkinId } from '../types/coach';
 import type { JsonValue } from '../types/judging';
 import type { Item, LessonManifest } from '../types/lesson';
-
-/** One thing the demonstration panel can draw for a step. */
-export type DemoVisual =
-  | { readonly kind: 'board'; readonly board: BoardState };
 
 /**
  * One step of a generated demonstration: a plain caption and, optionally, one visual (true-skeleton design.md, "The three generic hooks"). The visual is
@@ -52,10 +46,6 @@ function captionProblem(v: unknown): string | null {
   return null;
 }
 
-/** The board of a step's visual, when the visual is a valid `{ kind: 'board', board }`; null for anything else. Pure. Only the drawing reads it. */
-export function boardVisual(v: JsonValue | undefined): BoardState | null {
-  return isObj(v) && v['kind'] === 'board' ? readBoard(v['board']) : null;
-}
 
 /** A step list an App's hook gave, checked: 1 to `MAX_DEMO_STEPS` steps, non-blank captions, and visuals that are plain JSON. Returns a copy or the first problem. */
 export function validateDemoSteps(value: unknown): { readonly ok: true; readonly steps: readonly DemoStep[] } | { readonly ok: false; readonly reason: string } {

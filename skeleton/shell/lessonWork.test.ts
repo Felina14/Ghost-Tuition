@@ -82,9 +82,9 @@ describe('the work-view hook (stageArt.mountWork)', () => {
     expect(t.container.querySelector('form[aria-label="Type your answer"]')).toBeNull();
   });
 
-  it('keeps the touch canvas for an App with no work view', () => {
+  it('draws no touch canvas of its own for an App with no work view (true-skeleton task 4: the touch surface is an App\'s)', () => {
     const t = mount({});
-    expect(t.container.querySelector('canvas.bones-touch-canvas')).not.toBeNull();
+    expect(t.container.querySelector('canvas.bones-touch-canvas')).toBeNull();
   });
 
   it('updates the view with the commit, the item, the support level and the pause, whenever the lesson changes', () => {

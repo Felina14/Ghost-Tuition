@@ -88,7 +88,7 @@ export interface LessonManifest {
   readonly coach?: CoachSkinId;
   /** Allows practice-test mode for this App. It still needs the hidden `?test=1` query to turn on (practice-test mode, Req 21). */
   readonly practiceTest?: boolean;
-  /** Short lines shown as visible text under the board, saying which keys do what ("Up: move a counter up").  */
+  /** Short lines shown as visible text under the work, saying which keys do what ("Up: move a counter up").  */
   readonly keyHints?: readonly string[];
   /** Which help mode each support level names. Keys are declared `supportLevels`. Read by the App; the Skeleton only checks it. */
   readonly guideModes?: Readonly<Record<string, GuideMode>>;

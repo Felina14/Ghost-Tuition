@@ -54,8 +54,8 @@ The skeleton does the showing, judging, teaching and talking (in the speech bubb
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 39981 |
-| `apps/abacus` | 6473 |
+| `skeleton` | 32572 |
+| `apps/abacus` | 12871 |
 | `apps/run` | 10799 |
 <!-- stats:end -->
 

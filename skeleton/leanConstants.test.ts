@@ -49,8 +49,10 @@ describe('lean-ui constants (task 1.1)', () => {
     }
   });
 
-  it('exports none of them from the public API', async () => {
+  it('exports from the public API only the three sizes an App\'s own Look bar layout needs (true-skeleton task 4), and no ambient constant', async () => {
     const api = await import('./index');
-    for (const k of Object.keys(api)) expect(k.startsWith('LEAN_') || k.startsWith('AMBIENT_')).toBe(false);
+    const lean = Object.keys(api).filter((k) => k.startsWith('LEAN_')).sort();
+    expect(lean).toEqual(['LEAN_BUBBLE_MIN_PX', 'LEAN_PAD_PX', 'LEAN_PHONE_TEACHER_PX']);
+    for (const k of Object.keys(api)) expect(k.startsWith('AMBIENT_')).toBe(false);
   });
 });

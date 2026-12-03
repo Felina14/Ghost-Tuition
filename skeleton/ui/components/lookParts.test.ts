@@ -1,26 +1,9 @@
 // @vitest-environment jsdom
 // screens-look task 5: the small generic parts of the Look bar screen. No App, camera, microphone or network.
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { visibleWords } from '../../a11y/wordCount';
 import { infoSheet } from './infoSheet';
 import { topBar } from './topbar';
-import { valueReadout } from './valueReadout';
-
-describe('valueReadout', () => {
-  it('shows exactly the number it is given, with a name in words, and nothing for null', () => {
-    fc.assert(
-      fc.property(fc.option(fc.integer({ min: 0, max: 99999 }), { nil: null }), (v) => {
-        const r = valueReadout(document);
-        r.set(v);
-        expect(r.element.querySelector('.bones-value-number')?.textContent).toBe(v === null ? '' : String(v));
-        expect(r.element.getAttribute('aria-label')).toBe(v === null ? 'No value' : `Board shows ${v}`);
-        expect(r.element.getAttribute('role')).toBe('status');
-        expect(r.element.getAttribute('aria-live')).toBe('off'); // the board announces its own changes
-      }),
-    );
-  });
-});
 
 describe('infoSheet', () => {
   it('is a closed dialog with a title and sections, opens with focus inside, and Esc or Close returns focus to the opener', () => {

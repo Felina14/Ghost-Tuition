@@ -17,7 +17,7 @@ import type { GateState } from '../skeleton/gate/gate';
 import { discoverRegistry } from '../skeleton/shell/discovery';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { createShell, type Shell, type ShellHost } from '../skeleton/shell/shell';
-import { lookLayout } from '../skeleton/stage/lookLayout';
+import { lookLayout } from '../apps/abacus/work/lookLayout';
 import { primaryButtons } from '../skeleton/ui/components/button';
 
 const ACTIVE: GateState = { phase: 'Active' };

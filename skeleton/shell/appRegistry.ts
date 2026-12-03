@@ -37,7 +37,7 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
    */
   readonly noticeFor?: (event: AppEvent, item: Item | null, ctx?: StepContext) => string | null;
   /**
-   * Optional. The steps of a generated demonstration for an item, built from the lesson data, for an item that has no recording (an animated board, the dots of a
+   * Optional. The steps of a generated demonstration for an item, built from the lesson data, for an item that has no recording (an animated drawing, the dots of a
    * letter). Pure and output only: it never decides a result. `null` means nothing to add; a throw or an invalid list is reported and the Skeleton falls back to
    * what the item's own data gives. A recording that loaded always wins.
    */

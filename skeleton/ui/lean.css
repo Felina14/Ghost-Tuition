@@ -153,7 +153,7 @@
 
 /* ---- Inside the lean screen: the work, Bones' column and the tray ----------------------------------------- */
 
-/* The work slot is sized by the grid, never by its content, so the board or the road shrinks to fit and is never clipped (Req 3.6). */
+/* The work slot is sized by the grid, never by its content, so the App's work shrinks to fit and is never clipped (Req 3.6). */
 .bones-lean-work {
   container-type: size;
 }
@@ -199,11 +199,6 @@
 
 .bones-lean-work .bones-you-stack:not(:has(video)) canvas {
   display: none;
-}
-
-/* The board fits the room the work slot has: the slot's height less the labels, the hints and the status line. */
-.bones-lean-work .bones-board-stack {
-  width: min(100%, 480px, max(160px, calc(100cqh - 260px)));
 }
 
 .bones-lean-work .bones-work-view {

@@ -6,19 +6,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../apps/abacus/index';
-import { lookGeometry } from '../skeleton/board/look';
-import { readBoard } from '../skeleton/board/read';
-import type { BoardState } from '../skeleton/board/types';
+import { lookGeometry } from '../apps/abacus/board/look';
+import { readBoard } from '../apps/abacus/board/read';
+import type { BoardState } from '../apps/abacus/board/types';
 import type { GateState } from '../skeleton/gate/gate';
 import { getAppRegistration } from '../skeleton/shell/appRegistry';
 import { discoverRegistry } from '../skeleton/shell/discovery';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import type { LessonMount } from '../skeleton/shell/shell';
-import { lookLayout } from '../skeleton/stage/lookLayout';
+import { lookLayout } from '../apps/abacus/work/lookLayout';
 import type { Interpreter, JsonValue } from '../skeleton/types/judging';
 
 // What look.css says about each layer of the board: its z-index and whether it takes the pointer. The real stylesheet, not a copy.
-const lookCss = readFileSync(join(import.meta.dirname, '../skeleton/ui/look.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const lookCss = [readFileSync(join(import.meta.dirname, '../skeleton/ui/look.css'), 'utf8'), readFileSync(join(import.meta.dirname, '../apps/abacus/work/board.css'), 'utf8')].join('\n').replace(/\/\*[\s\S]*?\*\//g, ''); // the board's layers moved to the App's stylesheet (true-skeleton task 4)
 function ruleFor(selector: string): string {
   for (const m of lookCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if ((m[1] as string).split(',').map((x) => x.trim()).includes(selector)) return m[2] as string;
   return '';
@@ -164,8 +164,9 @@ describe('the stylesheet sends a pointer on the board to the touch surface (the 
 
 import { solve } from '../apps/abacus/solver';
 import { askSteps } from '../apps/abacus/askDemo';
-import { lookColumn } from '../skeleton/stage/lookLayout';
-import { LOOK_BUBBLE_CHROME_PX, LOOK_BUBBLE_FONTS_PX, LOOK_BUBBLE_SIDE_PX, LOOK_TEACHER_MIN_PX } from '../skeleton/constants';
+import { lookColumn } from '../apps/abacus/work/lookLayout';
+import { LOOK_BUBBLE_FONTS_PX } from '../skeleton/constants';
+import { LOOK_BUBBLE_CHROME_PX, LOOK_BUBBLE_SIDE_PX, LOOK_TEACHER_MIN_PX } from '../apps/abacus/board/constants';
 import { estimateLines } from '../skeleton/ui/components/bubbleFit';
 
 /** The longest caption the solver's demonstrations can produce, over every sum the abacus can show (0 to 999, plus and minus). */

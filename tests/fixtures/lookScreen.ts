@@ -1,5 +1,6 @@
 // A Look bar board screen with a generic fixture App (screens-look task 6 tests): a one-column counter judged by value, a three-step demonstration,
-// a fake window with a frame queue and a clock the test moves, and a fake sound. No App, camera, microphone or network.
+// a fake window with a frame queue and a clock the test moves, and a fake sound. The board screen is the abacus's own work view (true-skeleton task 4).
+// No camera, microphone or network.
 import { vi } from 'vitest';
 import type { DemoStep } from '../../skeleton/demo/model';
 import type { GateState } from '../../skeleton/gate/gate';
@@ -9,7 +10,8 @@ import type { LessonMount, LessonMountContext } from '../../skeleton/shell/shell
 import type { SoundOutput } from '../../skeleton/sound/output';
 import type { SoundCueName } from '../../skeleton/sound/cues';
 import type { AppEvent, CheckResult, Interpreter, InterpreterInput, JsonValue } from '../../skeleton/types/judging';
-import type { BoardState } from '../../skeleton/board/types';
+import type { BoardState } from '../../apps/abacus/board/types';
+import { boardStageArt } from '../../apps/abacus/work/index';
 import type { Item, LessonManifest } from '../../skeleton/types/lesson';
 
 const ACTIVE: GateState = { phase: 'Active' };
@@ -86,7 +88,7 @@ export function mountLookScreen(o: { reduced?: boolean } = {}): LookScreen {
   document.body.append(container);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : n === 'createLinearGradient' ? () => ({ addColorStop: () => undefined }) : () => undefined), set: () => true })) as never);
   const build = createLessonMount({ win, doc: document, clock: { now: () => now }, makeSound: () => sound });
-  const registration = { interpreter, onAppEvent, demonstrate: (it: Item) => (it.id === 'i0' ? demoSteps : null) } as unknown as AppRegistration;
+  const registration = { interpreter, onAppEvent, stageArt: boardStageArt, demonstrate: (it: Item) => (it.id === 'i0' ? demoSteps : null) } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);
   mounted.start();

@@ -1,6 +1,7 @@
 // The generated demonstration of a Phantom Abacus item (first-run-fixes 5.6): an animated bead board built from lesson data, with no recording. Pure: it reads the item's
 // `target` and `demo` text and never the Interpreter's state, and it never decides whether anything is correct.
-import type { BoardState, DemoStep, Item } from '../../skeleton/index';
+import type { DemoStep, Item } from '../../skeleton/index';
+import type { BoardState } from './board/types';
 import { ASK_TAG } from './constants';
 import { askSteps } from './askDemo';
 import { ROD_SHORT, rodLabel } from './hints';

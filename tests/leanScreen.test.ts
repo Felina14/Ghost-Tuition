@@ -219,9 +219,9 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     t.mounted.unmount();
   });
 
-  it('touch: the writing controls and the typed answer are in the tray; no pen and no microphone', () => {
+  it('touch: the typed answer is in the tray; no writing controls of the Skeleton\'s own (true-skeleton task 4), no pen and no microphone', () => {
     const t = mountSample(['touch']);
-    expect(t.inTray(NAMES.done)).toHaveLength(1);
+    expect(t.inTray(NAMES.done)).toHaveLength(0);
     expect(t.outside(NAMES.done)).toEqual([]);
     expect(t.container.querySelector('.bones-tray form[aria-label="Type your answer"]')).not.toBeNull();
     expect(t.all().filter((e) => NAMES.pen.test(textOf(e)))).toEqual([]);

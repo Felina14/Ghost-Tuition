@@ -5,6 +5,7 @@ import type { Checker, CheckResult } from '../types/judging';
 import type { Item, LessonManifest } from '../types/lesson';
 import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
+import type { WorkHost } from '../stage/art';
 import type { LessonMount, LessonMountContext } from './shell';
 
 // Task 15.3: the lesson screen with fake sources and generic fixture Checkers. No camera, no microphone, no network.
@@ -120,44 +121,20 @@ function drawLine(canvas: HTMLElement, from: number, to: number, y = 100, bump =
 describe('a touch-only cameraless App (15.3)', () => {
   const manifest = base({ id: 'touch-app', inputs: ['touch'] });
 
-  it('mounts the Touch_Canvas, the writing controls and the typed answer, and nothing for the air pen or the answer microphone', () => {
-    const t = mount({ manifest, registration: { strokeChecker: { checker: strokeChecker([]) as never, targetFor: (i) => i.target } } });
-    expect(t.container.querySelector('canvas.bones-touch-canvas')).not.toBeNull();
-    expect(['Done', 'Undo last stroke', 'Clear'].every((b) => t.by(b) !== undefined)).toBe(true);
-    expect(t.container.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
-    expect(t.container.querySelector('[aria-label="Air pen"]')).toBeNull();
-    expect(t.container.querySelector('[aria-label="Speak your answer"]')).toBeNull();
-    expect(FakeWS.all).toHaveLength(0); // there is no relay: no socket at all
-  });
-
-  it('drawing and pressing Done is judged by the stroke Checker, and the lesson moves to the next item', () => {
+  // The touch canvas and the writing controls are an App's own since true-skeleton task 4: its work view sends strokes and the end of the attempt through
+  // `WorkHost.input`, and the slot router still gives them to the stroke Checker.
+  it('a work view\'s strokes and the end of the attempt are judged by the stroke Checker, and the lesson moves to the next item', () => {
     const calls: unknown[] = [];
-    const t = mount({ manifest, registration: { strokeChecker: { checker: strokeChecker(calls) as never, targetFor: (i) => i.target } } });
+    let host: WorkHost | null = null;
+    const stageArt = { mountWork: (h: WorkHost) => ((host = h), { update: () => undefined, destroy: () => undefined }) };
+    const t = mount({ manifest, registration: { stageArt, strokeChecker: { checker: strokeChecker(calls) as never, targetFor: (i) => i.target } } });
+    expect(t.container.querySelector('canvas.bones-touch-canvas')).toBeNull(); // the Skeleton draws no touch surface of its own
     expect(t.itemLine()).toBe('Now practising: cat');
-    drawLine(t.container.querySelector('canvas.bones-touch-canvas') as HTMLElement, 40, 340);
-    t.by('Done').click();
+    const h = host as unknown as WorkHost;
+    h.input({ kind: 'stroke', t: 0, stroke: { source: 'touch', points: [{ x: 0, y: 0, t: 0 }, { x: 0.5, y: 0.2, t: 10 }, { x: 1, y: 0, t: 20 }] } });
+    h.input({ kind: 'attempt-end', t: 0 });
     expect(calls).toHaveLength(1);
     expect(t.itemLine()).toBe('Now practising: dog');
-  });
-
-  it('a scribble that is too small gets "Please write a bit bigger", no Checker call, and the writing is kept', () => {
-    const calls: unknown[] = [];
-    const t = mount({ manifest, registration: { strokeChecker: { checker: strokeChecker(calls) as never, targetFor: (i) => i.target } } });
-    drawLine(t.container.querySelector('canvas.bones-touch-canvas') as HTMLElement, 100, 103, 100, 0); // 3 pixels on a 400 pixel canvas
-    t.by('Done').click();
-    expect(calls).toEqual([]);
-    expect(t.container.textContent).toContain('Please write a bit bigger');
-    expect(t.itemLine()).toBe('Now practising: cat');
-    t.by('Clear').click();
-    expect(t.container.textContent).toContain('Now practising: cat');
-  });
-
-  it('Clear and Undo-last-stroke are not shown to an App with an Interpreter and no stroke Checker', () => {
-    const interpreter = { eventTypes: ['x'], initial: () => 0, step: (s: number) => ({ state: s, events: [] }), inProgress: () => false, resetGesture: (s: number) => s, committed: () => null };
-    const t = mount({ manifest, registration: { interpreter: interpreter as never } });
-    expect(t.by('Clear').hidden).toBe(true);
-    expect(t.by('Undo last stroke').hidden).toBe(true);
-    expect(t.by('Done').hidden).toBe(false);
   });
 
   it('typed answers are judged by the transcript Checker: wrong is a mistake, right passes, and an empty box is not delivered', () => {
@@ -189,19 +166,6 @@ describe('a touch-only cameraless App (15.3)', () => {
     expect(input.value).toBe('cat');
   });
 
-  it('writing for one item is not carried over to the next', () => {
-    const calls: { strokes: unknown[] }[] = [];
-    const t = mount({ manifest, registration: { strokeChecker: { checker: strokeChecker(calls) as never, targetFor: (i) => i.target } } });
-    const canvas = t.container.querySelector('canvas.bones-touch-canvas') as HTMLElement;
-    drawLine(canvas, 40, 340);
-    t.by('Done').click(); // item 1 passed
-    drawLine(canvas, 40, 340);
-    drawLine(canvas, 60, 300, 200);
-    t.by('Done').click();
-    expect(calls).toHaveLength(2);
-    expect(calls[0]!.strokes).toHaveLength(1);
-    expect(calls[1]!.strokes).toHaveLength(2);
-  });
 });
 
 // ---- Keys ------------------------------------------------------------------------------------------------------

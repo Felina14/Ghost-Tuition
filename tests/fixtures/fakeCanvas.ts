@@ -1,5 +1,5 @@
 // A fake 2D canvas context that records what is drawn, so board drawing is tested in Node with no browser (screens-look).
-import type { Draw2D } from '../../skeleton/board/draw';
+import type { Draw2D } from '../../apps/abacus/board/draw';
 
 export interface FillRecord {
   /** The path points at the moment of `fill()`. */

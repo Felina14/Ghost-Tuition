@@ -8,8 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TEST = /\.test\.[cm]?[jt]sx?$/;
 
-/** App folders and files that may use a 2D canvas context, because they draw pixels of their own (the cutter, the still-image picker, the playfield). */
-const CANVAS_OWNERS = ['apps/run/cutout/', 'apps/run/stillImage/', 'apps/run/play/playfield.ts'];
+/**
+ * App folders and files that may use a 2D canvas context, because they draw pixels of their own: Photo Run's cutter, still-image picker and playfield, and the
+ * abacus's board drawing, bone hand and touch surface (true-skeleton task 4).
+ */
+const CANVAS_OWNERS = ['apps/run/cutout/', 'apps/run/stillImage/', 'apps/run/play/playfield.ts', 'apps/abacus/board/', 'apps/abacus/demo/handOverlay.ts', 'apps/abacus/strokes/'];
 
 /** Replaces comments with spaces, keeping newlines and string contents, so offsets and lines survive. */
 export function stripComments(text) {

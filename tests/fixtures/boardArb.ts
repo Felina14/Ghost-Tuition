@@ -1,6 +1,6 @@
 // A fast-check generator of boards for tests (screens-look). Not part of the product.
 import fc from 'fast-check';
-import type { BoardColumn, BoardState } from '../../skeleton/board/types';
+import type { BoardColumn, BoardState } from '../../apps/abacus/board/types';
 
 const columnArb: fc.Arbitrary<BoardColumn> = fc.record({
   upper: fc.constantFrom(0 as const, 1 as const),

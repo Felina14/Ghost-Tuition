@@ -1,8 +1,7 @@
 // Draws a generated demonstration, or the placeholder, in the "Bones shows you" panel (first-run-fixes 5.4). Browser-bound; it is exercised in Node with jsdom. It only
 // shows: it reads a player and a list of steps, and it never judges anything.
-import { renderBoard } from '../board/render';
 import { h } from '../ui/dom';
-import { boardVisual, type DemoStep } from './model';
+import type { DemoStep } from './model';
 import type { DemoPlayer } from './player';
 import { renderPlaceholder } from './placeholder';
 
@@ -56,12 +55,8 @@ export function createDemoView(opts: DemoViewOptions): DemoView {
     if (!step) return;
     stepLine.textContent = steps.length > 1 ? `Step ${i + 1} of ${steps.length}: ${step.caption}` : step.caption;
     live.textContent = step.caption;
-    const v = boardVisual(step.visual);
-    visual.hidden = v === null;
-    if (!v) return;
-    const board = renderBoard(doc);
-    board.update({ board: v, mode: 'visible', liveText: step.caption });
-    visual.append(board.element);
+    // A step's visual is opaque to the Skeleton (true-skeleton task 4): the App draws it on its own work, so this panel shows the words only.
+    visual.hidden = true;
   };
 
   const show = (next: DemoViewMode): void => {

@@ -1,6 +1,6 @@
 // The free-practice pass as a pure reducer (the free-input registration). No clock, no DOM, no Lesson_Engine.
 // It decides nothing about whether an answer is right: results come from the App's `onAppEvent`, and this only records where the pass is and what to show.
-// The session controller applies the effects (deliver the item to the Interpreter, put the board back) and never sends a free-practice result to the lesson.
+// The session controller applies the effects (deliver the item to the Interpreter, put the work back) and never sends a free-practice result to the lesson.
 import type { CheckResult } from '../types/judging';
 import type { FreeInputResult, FreePracticePhase, FreePracticeView } from '../types/freeInput';
 import type { Item } from '../types/lesson';
@@ -21,7 +21,7 @@ export type FreeEvent =
 export type FreeEffect =
   /** Remember the lesson's Interpreter state and give the Interpreter this item. */
   | { readonly kind: 'enter'; readonly item: Item }
-  /** Give the Interpreter this item instead of the one in the pass (a new sum asked during a pass). The lesson's state stays remembered. */
+  /** Give the Interpreter this item instead of the one in the pass (a new item asked for during a pass). The lesson's state stays remembered. */
   | { readonly kind: 'switch'; readonly item: Item }
   /** Put the lesson's Interpreter state back. */
   | { readonly kind: 'restore' }

@@ -1,43 +1,13 @@
 import type { DemoStep } from '../demo/model';
 import type { InterpreterInput, JsonValue } from '../types/judging';
 import type { Rect } from './rect';
-
-/** A rectangle in work-area coordinates, each value from 0 to 1 (0,0 is the top left of the Work_Area). */
-export interface UnitRect {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
-
-/**
- * What an App's `drawDemo` draws onto (immersive-ui Req 5.5). It is a separate transparent layer exactly over the Work_Area,
- * so drawing on it can never change what the Checker sees. There is no handle on the learner's canvas, the camera, the
- * landmarks or any state, and no way to draw outside the layer: the Skeleton clips it.
- */
-export interface DemoSurface {
-  /** The layer to draw into. Output only. */
-  readonly svg: SVGSVGElement;
-  /** Work-area size in CSS pixels. */
-  readonly width: number;
-  readonly height: number;
-  /** Maps work-area coordinates (0..1) to the layer's user units. */
-  point(nx: number, ny: number): { readonly x: number; readonly y: number };
-  /** The Skeleton's own hand art, so an App does not need its own drawing for the common case. `ghost` is the Ghost's hand, `bones` is Bones' bony hand. */
-  hand(kind: 'ghost' | 'bones', at: { readonly x: number; readonly y: number }, opts?: { readonly pressing?: boolean }): SVGGElement;
-}
+import type { SoundCueName } from '../sound/cues';
 
 /**
  * Optional App-specific stage art (immersive-ui Req 5.5, 11.2). All of it is output only: it never decides a result and
  * the judging code never reads it. A function that throws is reported once and the Skeleton's default drawing is used.
  */
 export interface StageArt {
-  /** Draws the App's own overlay for one demonstration step. `progress01` runs from 0 to 1 over the step. */
-  readonly drawDemo?: (surface: DemoSurface, step: DemoStep, progress01: number) => void;
-  /** Where the element named by a mistake is, in work-area coordinates, for the near-miss pointer. `null` when unknown. Pure. */
-  readonly locate?: (elementId: string) => UnitRect | null;
-  /** A short plain label for an element, used to name the pointer target. `null` when unknown. Pure. */
-  readonly label?: (elementId: string) => string | null;
   /**
    * The App's own work area, mounted in place of the Skeleton's touch canvas and stroke controls. The lesson calls `update` every time the lesson changes. A
    * throw is reported once and the work area is left empty.
@@ -88,7 +58,7 @@ export interface StageLayout {
 }
 
 /** The Tools tray rows the Skeleton already builds, which an App may ask for. */
-export type StageTrayRow = 'pause' | 'motion' | 'keys' | 'demo-controls' | 'retry';
+export type StageTrayRow = 'pause' | 'motion' | 'keys' | 'demo-controls' | 'retry' | 'typed-answer';
 
 /** App-supplied chrome (true-skeleton hook (b)). Each field is optional and leaves the lean chrome as it is when absent. */
 export interface StageChrome {
@@ -99,8 +69,13 @@ export interface StageChrome {
    * reason in words, while the lesson is paused, before it starts and while a demonstration plays; at the end of the lesson it opens the recap.
    */
   readonly primary?: { readonly label: string; readonly action: 'end-attempt' };
-  /** Rows for the Tools tray. `pause` and `motion` move there from the top bar; `keys` opens the key list in the info sheet. */
+  /**
+   * Rows for the Tools tray. `pause` and `motion` move there from the top bar; `keys` opens the key list in the info sheet; `typed-answer` is the field that sends a
+   * typed answer as a Transcript.
+   */
   readonly trayRows?: readonly StageTrayRow[];
+  /** The screen makes sounds through `WorkHost.cue`, so the top bar shows the sound toggle. */
+  readonly sound?: boolean;
 }
 
 /** What the lesson tells an App's work view each time something changes. Read only. */
@@ -142,8 +117,19 @@ export interface WorkHost {
   /**
    * Sends one input to the Interpreter or the slot router, as the lesson's own controls would (true-skeleton hook (c)): a key or key-up, a stroke, the end of an
    * attempt, a typed transcript, a tick or a context. The lesson stamps the time itself, so `t` is ignored. Nothing is delivered while the lesson is paused.
+   * For an App with a stroke Checker, the end of an attempt hands the Checker the strokes sent since the last end.
    */
   input(input: InterpreterInput): void;
+  /** The lesson's clock, in milliseconds, for the view's own animations. */
+  now(): number;
+  /** The lesson's animation frames. */
+  readonly frames: { request(cb: () => void): number; cancel(id: number): void };
+  /** Runs `fn` after `ms` on the lesson's timers, and returns how to cancel it. Cancelled when the lesson is left. */
+  after(fn: () => void, ms: number): () => void;
+  /** True while motion is allowed: the device does not ask for less and the Motion toggle is on (theme.md). */
+  motionOk(): boolean;
+  /** Plays a short sound cue, when the screen's chrome asks for sound and the learner has it on. The visible response never depends on it. */
+  cue(name: SoundCueName): void;
 }
 
 /** The App's own work area, drawn from what its Interpreter commits. Output only: it never decides a result. */
@@ -158,6 +144,8 @@ export interface WorkView {
   nudge?(part: string): void;
   /** Optional. A demonstration step is on show (`progress01` from 0 to 1 over the step), or null when the demonstration is over. Output only. */
   showStep?(step: DemoStep | null, progress01: number): void;
+  /** Optional. Why the primary action cannot be used now, in words (for example the work is hidden), or null when it can. */
+  blocked?(): string | null;
   /** Optional. A short value the work shows now, which the lesson announces politely when it changes; null for none. */
   readonly readout?: () => string | null;
   destroy(): void;

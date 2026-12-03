@@ -110,10 +110,10 @@ describe('lesson Stage layout', () => {
     expect(end?.classList.contains('bones-btn--secondary')).toBe(true);
   });
 
-  it('keeps every working control: Retry, Undo, Redo, the input slots and End; Start and the question box are gone (lean-skeleton 6.1)', () => {
+  it('keeps every working control: Retry, Undo, Redo, the typed answer and End; Start and the question box are gone (lean-skeleton 6.1), and the writing controls are an App\'s (true-skeleton task 4)', () => {
     const t = mount();
     const names = operables(t.container).map((e) => accessibleName(e));
-    for (const n of ['Retry', 'Undo', 'Redo', 'Done', 'Clear', 'End lesson and see recap']) expect(names.some((x) => x === n || x.startsWith(n)), n).toBe(true);
+    for (const n of ['Retry', 'Undo', 'Redo', 'End lesson and see recap']) expect(names.some((x) => x === n || x.startsWith(n)), n).toBe(true);
     for (const n of ['Start', 'Ask']) expect(names.includes(n), n).toBe(false);
     expect(t.q('input[name="question"]')).toBeNull();
     expect(t.q('form[aria-label="Type your answer"]')).not.toBeNull();

@@ -118,7 +118,7 @@ export interface SessionController {
    * given to the Interpreter as the end of the attempt. Returns what the controls need to tell the learner.
    */
   onDone(attempt: readonly Stroke[]): Pick<SlotOutcome, 'notice' | 'ignored'>;
-  /** The learner ended the attempt with a button that is not about strokes (a board screen's Check): the Interpreter gets the end of the attempt. */
+  /** The learner ended the attempt with a button that is not about strokes (a Check): the Interpreter gets the end of the attempt. */
   endAttempt(): Pick<SlotOutcome, 'notice' | 'ignored'>;
   /** A spoken or typed answer. It reaches the App's transcript Checker or Interpreter and nothing else (Req 9.1). */
   onTranscript(transcript: Transcript): Pick<SlotOutcome, 'ignored'> & Partial<Pick<SlotOutcome, 'notice'>>;
@@ -126,7 +126,7 @@ export interface SessionController {
   committed(): JsonValue | null;
   /** The learner asked from the free-input field (explicit). Needs no microphone. Returns what happened, for the field's own text. */
   askFree(text: string): FreeAskOutcome;
-  /** The learner leaves the free-practice pass: the board goes back to the lesson exactly as it was. Does nothing when there is no pass. */
+  /** The learner leaves the free-practice pass: the work goes back to the lesson exactly as it was. Does nothing when there is no pass. */
   leaveFree(): void;
   view(): SessionView;
   subscribe(listener: () => void): () => void;
@@ -207,7 +207,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     for (const effect of out.effects) applyFreeEffect(effect);
     return out.consumed;
   }
-  /** Gives the free item to the Interpreter as the S4 context input, at the most-support level, so the board starts at the item's start. Works while Suspended too. */
+  /** Gives the free item to the Interpreter as the S4 context input, at the most-support level, so the work starts at the item's start. Works while Suspended too. */
   function deliverContext(item: Item, reason: 'start' | 'retry'): void {
     if (!host) return;
     const phase = host.phase;

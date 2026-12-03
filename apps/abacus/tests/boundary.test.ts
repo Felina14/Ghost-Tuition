@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, posix, relative } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkFiles, importsOf, stripComments } from '../../../scripts/check-boundaries.mjs';
@@ -47,8 +47,15 @@ const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
   ['Math.random', /Math\s*\.\s*random\b/],
 ];
 
-/** Every import in an App file must be inside the App or the Skeleton's public entry. */
-const ALLOWED_IMPORT = /^(?:\.\/[\w./-]+|\.\.\/\.\.\/skeleton(?:\/index)?|\.\.\/\.\.\/skeleton\/index\.ts)$/;
+/**
+ * Every import in an App file must be inside the App, a stylesheet of its own, or the Skeleton's public entry, from the App's top folder or one of its
+ * sub-folders. Resolved as a path, so `../other-app/x` from the top folder is refused.
+ */
+function allowedImport(file: string, spec: string): boolean {
+  if (!spec.startsWith('./') && !spec.startsWith('../')) return false;
+  const to = posix.normalize(posix.join(posix.dirname(file), spec)).replace(/\.ts$/, '');
+  return to === 'skeleton/index' || to === 'skeleton' || to.startsWith('apps/abacus/');
+}
 
 /** The scan for App files: the repository's own boundary rules, the names above, and the import whitelist. */
 function scanApp(files: readonly File[]): string[] {
@@ -56,7 +63,7 @@ function scanApp(files: readonly File[]): string[] {
   for (const f of files) {
     const code = stripComments(f.text);
     for (const [name, re] of FORBIDDEN) if (re.test(code)) out.push(`${f.path}: ${name}`);
-    for (const { spec } of importsOf(code)) if (!ALLOWED_IMPORT.test(spec)) out.push(`${f.path}: import ${spec}`);
+    for (const { spec } of importsOf(code)) if (!allowedImport(f.path, spec)) out.push(`${f.path}: import ${spec}`);
   }
   return out;
 }
@@ -75,7 +82,7 @@ describe('A13: the App stays inside the boundary (Req 1.9, 1.10, 4.5, 19.1, 20.1
   });
 
   it('imports only from inside the App or from skeleton/index', () => {
-    for (const f of appFiles) for (const { spec } of importsOf(stripComments(f.text))) expect(spec, `${f.path}: ${spec}`).toMatch(ALLOWED_IMPORT);
+    for (const f of appFiles) for (const { spec } of importsOf(stripComments(f.text))) expect(allowedImport(f.path, spec), `${f.path}: ${spec}`).toBe(true);
   });
 
   it('does not touch the Skeleton\'s internal registries or the relay: index.ts is the only file that registers', () => {

@@ -1,7 +1,7 @@
 // Board geometry (design.md "Geometry", Req 5.2). Pure. It is the Skeleton's counter-board layout, so the
 // drawing and the touch hit test have one source; this file keeps the names the App uses (rods and beads).
 // All board coordinates are canvas-relative width units on a square board. Rod 0 is the rightmost rod on the board.
-import { columnAtX, columnCenterX, counterAt, lowerCounterY, upperCounterY } from '../../skeleton/index';
+import { columnAtX, columnCenterX, counterAt, lowerCounterY, upperCounterY } from './board/layout';
 import type { Bead, BeadState, RodIndex } from './types';
 
 /** Rods on the soroban. */

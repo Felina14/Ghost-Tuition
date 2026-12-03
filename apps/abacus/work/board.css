@@ -1,0 +1,446 @@
+/*
+ * The abacus's own board styling (true-skeleton task 4): the counter board and its Look bar drawing, the value above it, the prompt token, the bone hand,
+ * the "Correct!" banner and its sparks. It moved here from the Skeleton's components.css and look.css; the Skeleton keeps only the generic Look bar chrome.
+ * Colours, radii and fonts come from tokens.css only. The board has NO bordered grey panel around it: the wooden frame drawn on the canvas is its only border.
+ */
+
+/* ---- Prompt tokens: a little ghost carrying the Problem, banished when it is solved (from components.css) ------------------------ */
+
+.bones-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bones-space-2);
+}
+
+.bones-prompt-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--bones-space-3);
+}
+
+.bones-prompt-token {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+}
+
+.bones-prompt-ghost {
+  display: inline-flex;
+  border-radius: var(--bones-radius-pill);
+}
+
+.bones-prompt-text {
+  font-family: var(--bones-font-display);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--bones-bone);
+  overflow-wrap: anywhere;
+}
+
+/* A solved Problem: the ghost glows as it goes, and the words and the check stay. A skipped one has none of this. */
+.bones-prompt-token--solved .bones-prompt-ghost {
+  box-shadow: var(--bones-glow-success);
+}
+
+.bones-prompt-result {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  margin: 0;
+  color: var(--bones-label-success);
+  font-family: var(--bones-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.bones-prompt-result[hidden] {
+  display: none;
+}
+
+/* One fade up and away, played once. Under reduced motion there is no animation: the token is removed at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .bones-prompt-token--banishing {
+    animation: bones-banish 1s ease-out forwards;
+  }
+
+  @keyframes bones-banish {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    to {
+      opacity: 0;
+      transform: translateY(-1.5rem);
+    }
+  }
+}
+
+/* ---- Counter board (drawn when the Interpreter commits a board; from components.css) ---------------------------------------------------- */
+
+.bones-board {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+}
+
+/* A square box: the drawing and the touch surface share it, so touch points and the drawing use one coordinate system. */
+.bones-board-stack {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  background: var(--bones-surface);
+}
+
+/* In the lean work slot the board fits the room the slot has: the slot's height less the labels, the hints and the status line (moved from lean.css). */
+.bones-lean-work .bones-board-stack {
+  width: min(100%, 480px, max(160px, calc(100cqh - 260px)));
+}
+
+.bones-board-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bones-board-stack > .bones-touch-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border: 0;
+  border-radius: var(--bones-radius-md);
+  background: transparent;
+}
+
+.bones-board-rail {
+  stroke: var(--bones-text-muted);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.bones-board-beam {
+  stroke: var(--bones-bone);
+  stroke-width: 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.bones-board-counter {
+  fill: var(--bones-bone);
+  stroke: var(--bones-bone);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 var(--bones-glow-blur) var(--bones-glow));
+}
+
+.bones-board-column--off,
+.bones-board-counter--off {
+  opacity: 0.35;
+}
+
+.bones-board--faded .bones-board-shapes {
+  opacity: 0.5;
+}
+
+.bones-board--outline .bones-board-counter {
+  fill: none;
+  filter: none;
+}
+
+.bones-board--invisible .bones-board-svg,
+.bones-board--invisible .bones-board-labels {
+  display: none;
+}
+
+.bones-board-selected,
+.bones-board-highlight {
+  fill: none;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.bones-board-selected {
+  stroke: var(--bones-focus-color);
+  stroke-dasharray: 10 5;
+}
+
+.bones-board-highlight {
+  stroke: var(--bones-bone);
+  stroke-dasharray: 2 6;
+}
+
+/* A column a mistake names: a dashed danger outline, always with the "Check here" label (never colour alone). */
+.bones-board-mistake {
+  fill: none;
+  stroke: var(--bones-danger);
+  stroke-width: 4;
+  stroke-dasharray: 16 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.bones-board-labels {
+  display: flex;
+  flex-direction: row;
+  gap: var(--bones-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bones-board-label {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  color: var(--bones-text);
+  overflow-wrap: anywhere;
+}
+
+.bones-board-value {
+  display: block;
+  font-family: var(--bones-font-display);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.bones-board-flag {
+  display: block;
+  color: var(--bones-text-muted);
+}
+
+.bones-board-flag--mistake {
+  color: var(--bones-danger);
+  font-weight: 700;
+}
+
+.bones-board-caption {
+  min-height: 1.5em;
+  text-align: center;
+  color: var(--bones-text);
+}
+
+/* ---- The board on the Look bar screen (from look.css) ---- */
+
+/* The board host: no border, no panel background, no fixed square. It fills the slot it is placed in. */
+.bones-board.bones-board--look {
+  height: 100%;
+  gap: 0;
+}
+
+.bones-board .bones-board-stack.bones-board-stack--look {
+  flex: 1 1 auto;
+  align-self: stretch; /* the full width of the work: the drawing, the hand and the touch surface are all this box */
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bones-board-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* the drawing never takes the pointer: the touch surface above it does */
+}
+
+/* The touch surface: over the whole drawing and above every overlay, so a tap anywhere on the board reaches it. */
+.bones-board-stack--look > .bones-touch-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* The labels under the frame: small, one line. The view sets their left margin and width in px so each sits under its own column line. */
+.bones-board--look .bones-board-labels {
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--bones-text-muted);
+}
+
+.bones-board--look .bones-board-label {
+  color: var(--bones-text-muted);
+}
+
+.bones-board--look .bones-board-flag--mistake {
+  color: var(--bones-danger);
+}
+
+.bones-board--look .bones-board-caption {
+  display: none;
+}
+
+
+.bones-lean--look .bones-value {
+  flex: none;
+  height: 40px; /* LOOK_READOUT_STRIP_PX */
+  text-align: right;
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 2.5rem;
+  line-height: 40px;
+  color: var(--bones-bone);
+}
+
+.bones-lean--look .bones-work-view > .bones-input-host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  min-height: 0;
+}
+
+.bones-lean--look > .bones-lean-work .bones-board {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.bones-lean--look .bones-board--look .bones-board-labels {
+  flex: none;
+  height: 24px; /* LOOK_LABEL_STRIP_PX */
+  line-height: 24px;
+}
+
+/* One short line under each column: a longer label is cut with an ellipsis, never wrapped under the frame. */
+.bones-lean--look .bones-board--look .bones-board-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+
+/* The prompt token (the number to show) sits in the strip above the board on the left, opposite the value, and takes no room from the board. */
+.bones-lean--look > .bones-lean-work .bones-prompt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 50%;
+  height: 40px; /* LOOK_READOUT_STRIP_PX */
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+
+/* The bone hand of the demonstration lies over the board, the same size, and never takes the pointer. */
+.bones-board-stack--look > .bones-hand-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* "Correct!" over the board: a check icon and the word, on a panel, centred. */
+.bones-lean--look .bones-pop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.bones-lean--look .bones-pop[hidden] {
+  display: none;
+}
+
+.bones-pop-card {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  padding: var(--bones-space-3) var(--bones-space-5);
+  border: 2px solid var(--bones-accent);
+  border-radius: var(--bones-radius-pill);
+  background: var(--bones-surface);
+  color: var(--bones-text);
+  box-shadow: var(--bones-glow-success);
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  font-size: 2.25rem;
+}
+
+.bones-pop-card > svg {
+  width: 36px;
+  height: 36px;
+  color: var(--bones-accent);
+}
+
+.bones-sparks {
+  position: absolute;
+  inset: 0;
+}
+
+.bones-spark {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  color: var(--bones-accent);
+}
+
+.bones-spark > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The banner pops and its sparks rise only when motion is allowed: with reduced motion or Motion off the banner simply appears, with no sparks. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='on'] .bones-lean--look .bones-pop--motion .bones-pop-card {
+    animation: bones-look-pop 300ms ease-out;
+  }
+
+  html[data-motion='on'] .bones-lean--look .bones-pop--motion .bones-spark {
+    animation: bones-look-spark 900ms ease-out forwards;
+  }
+
+  @keyframes bones-look-pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes bones-look-spark {
+    from {
+      transform: translateY(0) scale(0.6);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-24px) scale(1);
+      opacity: 0;
+    }
+  }
+}

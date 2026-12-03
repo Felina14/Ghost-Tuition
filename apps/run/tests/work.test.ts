@@ -36,7 +36,7 @@ function rig(): Rig {
   const r = { contexts: 0, retries: 0 };
   const queue: ((t: number) => void)[] = [];
   let now = 0;
-  const host: WorkHost = { element: el, press: (k) => void presses.push(k), tick: (dt) => void ticks.push(dt), context: () => void r.contexts++, retry: () => void r.retries++, input: () => undefined };
+  const host: WorkHost = { element: el, press: (k) => void presses.push(k), tick: (dt) => void ticks.push(dt), context: () => void r.contexts++, retry: () => void r.retries++, input: () => undefined, now: () => 0, frames: { request: () => 0, cancel: () => undefined }, after: () => () => undefined, motionOk: () => true, cue: () => undefined };
   const sound: SoundOutput = { play: (n) => void played.push(n), setEnabled: () => undefined, enabled: () => false, close: () => undefined };
   const view = mountWork(host, {
     setup: { cut: async (_i, _t: TapPoint) => sticker(), loadScene: async () => bmp() },

@@ -40,7 +40,7 @@ describe('P4: the Apps and their manifests', () => {
 describe('P16: the new files keep the Skeleton boundary', () => {
   const NEW_FILES = [
     ...walk(join(root, 'skeleton/ambient'), () => true),
-    ...['skeleton/stage/leanLayout.ts', 'skeleton/stage/leanLayout.test.ts', 'skeleton/stage/rect.ts', 'skeleton/stage/rect.test.ts', 'skeleton/ui/scene.ts', 'skeleton/ui/scene.test.ts', 'skeleton/ui/lean.css', 'skeleton/ui/lean.css.test.ts', 'skeleton/ui/components/leanFrame.ts', 'skeleton/ui/components/leanFrame.test.ts', 'skeleton/ui/components/toolsTray.ts', 'skeleton/ui/components/toolsTray.test.ts', 'skeleton/ui/components/motionToggle.ts', 'skeleton/leanConstants.test.ts', 'skeleton/shell/leanHub.test.ts', 'skeleton/shell/leanRoutes.test.ts', 'skeleton/shell/home.ts', 'skeleton/shell/shell.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/board/layout.ts', 'skeleton/board/render.ts'].map((p) => join(root, p)),
+    ...['skeleton/stage/leanLayout.ts', 'skeleton/stage/leanLayout.test.ts', 'skeleton/stage/rect.ts', 'skeleton/stage/rect.test.ts', 'skeleton/ui/scene.ts', 'skeleton/ui/scene.test.ts', 'skeleton/ui/lean.css', 'skeleton/ui/lean.css.test.ts', 'skeleton/ui/components/leanFrame.ts', 'skeleton/ui/components/leanFrame.test.ts', 'skeleton/ui/components/toolsTray.ts', 'skeleton/ui/components/toolsTray.test.ts', 'skeleton/ui/components/motionToggle.ts', 'skeleton/leanConstants.test.ts', 'skeleton/shell/leanHub.test.ts', 'skeleton/shell/leanRoutes.test.ts', 'skeleton/shell/home.ts', 'skeleton/shell/shell.ts', 'skeleton/shell/lessonScreen.ts', 'apps/abacus/board/layout.ts', 'apps/abacus/board/render.ts'].map((p) => join(root, p)),
   ];
 
   it('has every one of the files it expects', () => {
@@ -72,8 +72,9 @@ describe('P16: the new files keep the Skeleton boundary', () => {
     expect(apps.filter((f) => intoNew.test(readFileSync(f, 'utf8'))).map((f) => relative(root, f))).toEqual([]);
   });
 
-  it('leaves the public API as it was: the new modules are not exported from skeleton/index.ts', () => {
-    const index = read('skeleton/index.ts');
+  it('leaves the public API as it was: the new modules are not exported from skeleton/index.ts, except the few building blocks an App\'s own work view needs (true-skeleton task 4)', () => {
+    // The seeded random source of the ambient sprites, the Rect type and three Look bar sizes are exported for an App's own work view and layout since true-skeleton task 4.
+    const index = read('skeleton/index.ts').replace("export { seeded } from './ambient/sprites';", '').replace("export type { Rect } from './stage/rect';", '').replace(/\bLEAN_(BUBBLE_MIN|PAD|PHONE_TEACHER)_PX\b/g, '');
     for (const word of ['ambient', 'leanLayout', 'leanFrame', 'toolsTray', 'motionToggle', 'scene', 'stage/rect', 'LEAN_', 'AMBIENT_', 'BOARD_BEAM_GAP']) expect(index, word).not.toContain(word);
     // skeleton/publicApi.test.ts pins the exact list of runtime exports; it passes with the new modules in place.
     expect(existsSync(join(root, 'skeleton/publicApi.test.ts'))).toBe(true);

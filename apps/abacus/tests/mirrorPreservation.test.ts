@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InterpreterInput, JsonObject } from '../../../skeleton/index';
-import { columnAtX, columnCenterX } from '../../../skeleton/index';
+import { columnAtX, columnCenterX } from '../board/layout';
 import { initialState, interpreter } from '../interpreter';
 import { rodAtBoardX, rodCenterX } from '../layout';
 import { valueOf } from '../soroban';
