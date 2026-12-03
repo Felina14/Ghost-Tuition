@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 This design implements `requirements.md` of this spec (approved, unchanged). It makes the repository match the final scope: **Phantom Abacus (learn) and Photo Run (play) on one skeleton.** Bones Sign, Ghost Writer and Air Braille are removed by deleting files in the working tree. The driver commits the deletions, so git history keeps everything. No history is rewritten.

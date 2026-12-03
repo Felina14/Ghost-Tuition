@@ -24,13 +24,18 @@ describe('P101: the docs state the rule and the new layout', () => {
       for (const m of MOVED) expect(text, m).not.toContain(m);
     });
 
-    it(`${doc} gives the numbers task 9 measured, each with how it was measured, and no placeholder is left`, () => {
+    it(`${doc} gives the 4 Dec 2026 numbers, each with how it was measured, and no placeholder is left`, () => {
       const text = read(doc);
       expect(text).not.toContain('to be measured in task 9');
-      const lines = text.split('\n').filter((l) => l.includes('Sizes after the true-skeleton move'));
+      expect(text).not.toContain('Sizes after the true-skeleton move');
+      if (doc === 'README.md') {
+        for (const part of ['non-blank, non-comment code lines, tests excluded, measured with npm run stats -- --code, 4 Dec 2026', '11,062', '4,340', '3,910', '655', '2,758 tests', '539,133 bytes across 7 files']) expect(text, part).toContain(part);
+        return;
+      }
+      const lines = text.split('\n').filter((l) => l.includes('Sizes (measured 4 Dec 2026)'));
       expect(lines).toHaveLength(1);
       const line = lines[0] as string;
-      for (const part of ['node scripts/stats.mjs --code', 'non-blank, non-comment', '16,638 before', '1,150 before', '3,571 before', 'sum of the `dist/` file sizes', '564,407 before', '679 before']) {
+      for (const part of ['node scripts/stats.mjs --code', 'non-blank, non-comment', '11,062', '4,340', '3,910', '655', '2,758 tests', 'sum of the `dist/` file sizes', '539,133 bytes across 7 files']) {
         expect(line, part).toContain(part);
       }
     });

@@ -1,5 +1,7 @@
 # lean-skeleton: final report
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 The spec is implemented in tasks 1 to 8. `npm test` (306 files, 2,820 tests, 2 todo) and `npm run build` pass. Every property test runs at least 100 cases (the global fast-check setting is 100 and no test lowers it).
 
 ## What was removed

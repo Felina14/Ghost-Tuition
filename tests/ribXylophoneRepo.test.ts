@@ -101,8 +101,8 @@ describe('P123: the docs', () => {
     expect(examplesReadme).toMatch(/two application folders/);
   });
 
-  it('the main README has one line about ?examples=1, links to the examples README, and its app table has exactly the two apps', () => {
-    expect(readme.split('\n').filter((l) => l.includes('?examples=1'))).toHaveLength(1);
+  it('the main README mentions ?examples=1 in its Examples line and in the For judges table, links to the examples README, and its app table has exactly the two apps', () => {
+    expect(readme.split('\n').filter((l) => l.includes('?examples=1'))).toHaveLength(2);
     expect(readme).toContain('examples/README.md');
     const rows = table.split('\n').filter((l) => l.startsWith('|') && !/^\|\s*(App|---)/.test(l));
     expect(rows).toHaveLength(2);

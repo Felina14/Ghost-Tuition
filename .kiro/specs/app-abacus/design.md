@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 Phantom Abacus is a small App on top of the Skeleton. It adds no tracking, drawing, voice or lesson logic of its own. It supplies:

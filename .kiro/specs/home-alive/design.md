@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 This design makes the Hub (`#/`) a place you can poke. It changes how one screen looks and reacts. It does not change how anything is judged. The abacus engine, the checkers, the gate, the tracker, the voice relay and Photo Run's game rules are untouched. Tricks, lines, pops and rings are decoration, never read by judging code (correctness.md).

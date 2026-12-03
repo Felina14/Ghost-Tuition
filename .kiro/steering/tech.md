@@ -1,6 +1,6 @@
 # Tech stack
 
-Ghost Tuition is a static web app: touch and keyboard only, with no camera, no microphone and no server. Photos never leave the device.
+Ghost Tuition is a static web app: touch and keyboard only, with no camera, no microphone and no server. Photos never leave the device. Photo Run's "Take a photo" uses the device's camera app through the file picker; the app itself never opens a camera.
 
 ## Frontend
 

@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 This design adds three generic parts to the Skeleton built under `skeleton-core`: **input slots** (touch strokes, air-pen strokes, transcripts), a **coach skin** (Bones or a friendly ghost), and a **session recap** (deterministic text, with an optional Bedrock creative text). It reuses the skeleton-core gate, Checker and Interpreter hosts, Lesson_Engine, Avatar, Voice_Coach and Relay, and adds new modules beside them. Nothing else is added.

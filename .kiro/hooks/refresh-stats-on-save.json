@@ -3,7 +3,7 @@
   "hooks": [
     {
       "name": "Refresh README line-count table on save",
-      "description": "When any file under skeleton/ or apps/ is saved, run npm run stats and rewrite the table between the stats markers in README.md.",
+      "description": "When any file under skeleton/ or apps/ is saved, run npm run stats and rewrite the line-count table between the stats markers in README.md (skeleton and each app).",
       "trigger": "PostFileSave",
       "matcher": "(^|/)(skeleton|apps)/",
       "action": {

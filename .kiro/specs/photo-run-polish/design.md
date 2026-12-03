@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 Photo Run polish changes four things in this order: the difficulty rules, the drawing, the cutter and its flow, and the screen clean-up. It adds no new feature. All judging stays in pure functions (`game/step.ts`, the mask verdict). Everything drawn is a pure function of its inputs, and every view-only effect lives in the stage and never enters `RunState`.

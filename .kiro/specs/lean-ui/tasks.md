@@ -1,5 +1,7 @@
 # Implementation Plan
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Conventions for every task
 
 - Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product, sign-accuracy). No App names or App ids in `/skeleton`. No `any` in the public API types. Do not change `requirements.md` or `design.md` of this spec.

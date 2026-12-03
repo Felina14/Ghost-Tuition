@@ -1,5 +1,7 @@
 # Bugfix Design: First-run fixes
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 Felina's first real run found four problems. All four fixes are generic and live in `/skeleton`, or in an app's own `lesson.json`, checker or registration. No app names or ids go into `/skeleton` (skeleton-boundary.md). The code was read to find each root cause below. The only runtime check was the real registry over the four lesson files: abacus fails with 28 `Unknown field "demo"` errors and the other three load.

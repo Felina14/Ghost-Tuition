@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 Photo Run (`/apps/run`) is a three-lane endless runner whose backdrop and characters come from the player's own photo. The player taps a Hero, a Monster and a Treasure in the photo. A generic skeleton part cuts each one out as a white-outlined Sticker. The app then runs a pure, seeded game on a 2D canvas. Bones plays the first stretch as a demo, the player runs, deterministic code judges every hit, and the support level fades the help.

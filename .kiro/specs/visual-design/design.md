@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 This design implements `.kiro/steering/theme.md` (the Theme_Spec) across the existing Skeleton shell. It adds one new module, `skeleton/ui/`, that holds the tokens, the fonts, the stylesheet, the SVG characters, the icon set and a small set of DOM builders. The existing screens (`shell/home.ts`, `shell/lessonScreen.ts`, `shell/shell.ts`, `tracker/ui.ts`, `author/screen.ts`, `recap/panel.ts`) are changed to build their DOM from those builders and to sit in a shared Stage. A new `shell/styleguide.ts` renders everything.

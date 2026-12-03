@@ -8,7 +8,7 @@
 - Bone-white skeletons with a soft glow.
 - The learner's skeleton uses one accent colour (mint), used consistently across all apps.
 - Bones, the character, is drawn in bone-white.
-- Success = the bones glow. Mistakes highlight the specific body part with an outline and a label (see accessibility.md).
+- Success = the bones glow. Mistakes highlight the specific part (a rod, a bead or a lane) with an outline and a label (see accessibility.md).
 - Friendly-spooky, never scary. Users include children. No gore, no jump scares, rounded and playful shapes, a warm voice and tone.
 - Each app may adjust accents and decoration in its own theme file, but keeps the dark background, bone-white skeletons and single learner accent colour.
 - Target feel: a modern kids' learning app at night. Warm, polished, child-safe. Never a page of default browser controls.
@@ -59,19 +59,19 @@ Rules:
 - Load with `<link rel="preconnect">` for `fonts.googleapis.com` and `fonts.gstatic.com`, and one stylesheet: `https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap`.
 - `font-display: swap` so text is never invisible. The UI must remain usable with the system fallback if the fonts fail to load (offline).
 - Display font for the logo, headings, buttons and door titles. Body font for everything else. Body text at least 16px, line-height at least 1.5. Tamil text line-height at least 1.7 (stacked marks). Never use `letter-spacing` on Tamil text.
-- Text in Ghost Writer's Tamil lessons uses `lang="ta"`, English uses `lang="en"`.
+- Text in a language other than English carries its own `lang` attribute (for example `lang="ta"` for Tamil); English uses `lang="en"`. Today every lesson is in English, and the Tamil family is kept as a font fallback.
 
 ## Layout
 
-Direction (spec: `.kiro/specs/immersive-ui`): Ghost Tuition is a night scene you walk into, not a form. Product name in all user-facing text is "Ghost Tuition". Each app has its own full-screen hash route (`#/abacus`, `#/sign`, `#/ghostwriter`, `#/braille`); the Hub (`#/`) shows no app UI. Browser back works.
+Direction (specs: `visual-design`, `home-alive`, `screens-look`): Ghost Tuition is a night scene you walk into, not a form. Product name in all user-facing text is "Ghost Tuition". Each app has its own full-screen hash route (`#/abacus`, `#/run`); the Hub (`#/`) shows no app UI. Browser back works.
 
 Left and right on the stage are the learner's own: rod 0 ("ones") is the learner's right (see `tech.md`). Rod order and labels must agree with what the learner sees.
 
 - Full-height stage (`min-height: 100dvh`), content centred, max width about 1280px, generous padding. No controls stacked in the top-left corner on a bare page.
 - **Top bar:** Ghost Tuition logo (small skull SVG) + app name on the left; the candle/pumpkin progress row in the middle of a lesson; small icon-and-label controls on the right: Motion on/off, pause, Tools, Settings, back (on a Look bar screen the right side is icon buttons only, see "Look bar"). Each has an accessible name and a visible label or tooltip, a 44px minimum hit area, and a toggle state shown with `aria-pressed` and an icon change (not colour alone).
 - **One interactive stage per lesson** (replaces the old two panels). A single large rounded stage (`--radius-lg`, `--bg-panel`, `--shadow-soft`; the work object itself has no bordered grey panel, see "Look bar"):
-  - The work is the centre: the drawing canvas, abacus board or Braille cell. Labelled "You" in mint (not on a Look bar screen).
-  - The teacher character (Bones or the Ghost) lives on the stage beside the work, not above or below it, and demonstrates in place on the same surface: a ghost hand traces the stroke on the same canvas; Bones' bony hand moves beads on the same abacus; dots light on the same Braille cell; the sign demo plays as a translucent bone-white ghost overlay next to the learner. Demo overlays are labelled ("Bones shows you", except on a Look bar screen, where the speech bubble carries the caption), never alter what the checker sees, and are never read by judging code.
+  - The work is the centre: the abacus board or Photo Run's road. Labelled "You" in mint (not on a Look bar screen).
+  - The teacher character (Bones, the only teacher) lives on the stage beside the work, not above or below it, and demonstrates in place on the same surface: Bones' bony hand moves beads on the same abacus; on Photo Run's road he explains the controls in his bubble. Demo overlays are labelled ("Bones shows you", except on a Look bar screen, where the speech bubble carries the caption), never alter what the checker sees, and are never read by judging code.
   - Below 900px the teacher shrinks into a stage corner and never covers the work area. Nothing overflows horizontally at 320px.
 - **Speech bubble:** a large bubble (body text 20px or more) that comes from the teacher character, tail pointing at them, always shows the active prompt, as deterministic text built from the structured event. `aria-live="polite"`.
 - **Progressive disclosure:** the stage shows only the current step's primary action (a Look bar screen shows one primary button): at most two large buttons (for example "Show me" and "I'm done"), one of them the single primary. Retry, Undo, Redo, Clear, typing, the captions log and per-finger settings live in a collapsible **Tools tray** (toggle with `aria-expanded` and `aria-controls`, collapsed by default, Esc closes and returns focus) or a **Settings sheet** (modal dialog for captions, motion, sound and app settings). Unavailable tools stay in place, disabled, with a text reason. App keyboard shortcuts work with the tray closed.
@@ -80,9 +80,9 @@ Left and right on the stage are the learner's own: rod 0 ("ones") is the learner
 ## Home (the haunted hub)
 
 - **Scene:** a moonlit night in inline SVG: moon, slowly drifting fog, silhouetted hills and a small graveyard, all from tokens, behind everything. Text always sits on a `--bg-panel` surface or a verified scrim, never straight on the scene.
-- **Hero (Look bar: title and one line only, no paragraph):** "Ghost Tuition", the tagline "Free after-school lessons from a skeleton who never goes home." and the sub-line "Abacus, sign, writing and Braille, taught by Bones, for anyone your hands can learn.", with illustrated Bones waving (SVG: rounded skull, friendly eyes, a waving bony hand).
-- **Doors (Look bar: two doors, Phantom Abacus and Photo Run, side by side; Bones Sign, Ghost Writer and Air Braille are hidden):** glowing doors or tombstones, one per app, in a responsive arrangement (2 across at wide, 1 on mobile). Each is one focusable link to its route with an SVG icon, the app name, one short line and one "who it's for" line. Hover and focus lift it slightly and show the focus ring. The **"Make your own lesson"** door is removed from the Hub. No app UI or load errors on the Hub.
-- **One disclaimer, in the info sheet (Look bar: not on the Hub screen):** a single short line, opened by a small "About" link, "Ghost Tuition is a practice companion, not a replacement for teachers." Not on the doors or the screen. The fuller disclaimer lives in each app's info sheet (Bones Sign's also covers single isolated signs, the dictionary variant and Deaf teachers, see sign-accuracy.md).
+- **Hero (Look bar: title and one line only, no paragraph):** "Ghost Tuition", the tagline "Free after-school lessons from a skeleton who never goes home." (the one line), with illustrated Bones waving (SVG: rounded skull, friendly eyes, a waving bony hand). The page description in `index.html` adds "Abacus and Photo Run, taught by Bones."
+- **Doors (Look bar: two doors, Phantom Abacus and Photo Run, side by side; there are no other doors; an example from `examples/` adds a third door only with `?examples=1`):** glowing doors or tombstones, one per app, in a responsive arrangement (2 across at wide, 1 on mobile). Each is one focusable link to its route with an SVG icon, the app name, one short line and one "who it's for" line. Hover and focus lift it slightly and show the focus ring. The **"Make your own lesson"** door is removed from the Hub. No app UI or load errors on the Hub.
+- **One disclaimer, in the info sheet (Look bar: not on the Hub screen):** a single short line, opened by a small "About" link, "Ghost Tuition is a practice companion, not a replacement for teachers." Not on the doors or the screen. The fuller disclaimer and the sources live in each app's info sheet (the abacus's are in `apps/abacus/SOURCES.md`).
 - **App intro** (first screen of each route): title, audience line, one Start button and an info sheet link.
 - **Load errors** appear only in a dev-only panel, never on the Hub; failed apps are omitted from production.
 
@@ -103,15 +103,15 @@ A UI task is done only when the screen matches its brief at 1280x720 (what fills
 ## Characters
 
 - **Bones:** bone-white rounded SVG skeleton, soft `--glow-bone`, large expressive eyes. Required expressions: `happy`, `thinking`, `cheering`. Expression is shown by eye and mouth shape and a small icon-free pose change, not colour alone. The expression is chosen from a coach event type, never from a judgement made by the model.
-- **Ghost:** soft floating ghost (SVG) for Ghost Writer, with a gentle bob. Also used in the paused overlay and, in small versions, as the ambient ghosts.
+- **Ghost:** a soft floating ghost (SVG) with a gentle bob. It is decoration only, not a teacher: it appears on the paused card and, in small versions, as the ambient ghosts.
 - Both animate gently (bob, blink, small wave) using CSS or canvas, with periods of 3s or longer and no flashing. Under `prefers-reduced-motion: reduce` they render as a static pose with no loops.
 - Characters are decorative: `aria-hidden="true"` unless they convey state not available as text.
 
 ## Paused state
 
-- The pause message sits in the **status dock**, a strip in the page flow directly below the work area (the board), never over the board. One message shows at a time: a manual pause over a hint. A message about something that is not a body part (a wrong column) uses a small status card in the same dock (`role="status"`, 16px or larger text, at most about 15% of the viewport height).
+- The pause message sits in the **status dock**, a strip in the page flow directly below the work area (the board), never over the board. One message shows at a time: a manual pause over a hint. A message about something that is not one part of the work (a wrong column) uses a small status card in the same dock (`role="status"`, 16px or larger text, at most about 15% of the viewport height).
 - A **manual pause** (the learner pressed Pause) shows a compact card in the dock (`--radius-md`, no backdrop) with a small Ghost, the title "Paused", one sentence explaining why, and a primary "Resume" button (48px). It is a labelled `role="region"` and not a modal dialog, because it covers nothing. Focus moves to Resume and returns to the Pause control on close. Esc resumes. The gate still stops all judging while it is open. No slide under reduced motion.
-- A pause never reads as a mistake: no `--danger` colour, no outline on body parts (see correctness.md).
+- A pause never reads as a mistake: no `--danger` colour, no outline on any part of the work (see correctness.md).
 
 ## Buttons and focus
 

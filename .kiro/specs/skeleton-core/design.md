@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 The Skeleton (`/skeleton`) is a browser-side template that watches a learner through the webcam, judges movements with deterministic pure functions, teaches through the Bones avatar, and talks through a small Node relay to Amazon Nova Sonic (`/server`). Apps supply only a `lesson.json`, a checker module, an optional interpreter module, a theme and an `index.ts`. Apps import only `skeleton/index.ts`.

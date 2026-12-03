@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 This design implements `requirements.md` of this spec (approved, unchanged). It removes hand tracking, Author Mode, voice and the server, removes dead skeleton code, and moves the cutter into Photo Run, so that everything left in `/skeleton` is used by both apps and the site is fully static. All removals are deletions in the working tree. The driver commits each task with git, so history keeps everything. No git command runs here.

@@ -3,7 +3,7 @@
   "hooks": [
     {
       "name": "Flag forbidden app imports on save",
-      "description": "When a file under apps/ or examples/ is saved, run the boundary check and report forbidden imports (@mediapipe, camera, audio, voice relay, server, deep skeleton paths).",
+      "description": "When a file under apps/ or examples/ is saved, run the boundary check and report forbidden imports (getUserMedia, Web Audio, WebSocket, another app, deep skeleton paths) and any domain word in /skeleton.",
       "trigger": "PostFileSave",
       "matcher": "(^|/)(apps|examples)/",
       "action": {

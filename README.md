@@ -2,7 +2,8 @@
 
 **Free after-school lessons from a skeleton who never goes home.** Abacus and Photo Run, taught by Bones, for anyone your hands can learn.
 
-> To change the GitHub repository link, edit the single `repository` field in `package.json`. No other file hard-codes it.
+Live: (link to come)
+Video: (link to come)
 
 Ghost Tuition is a Kiroween 2026 entry in the Skeleton Crew category: **one skeleton, two apps.** Bones, a friendly skeleton tutor, teaches both. The idea they share is the same: **Bones shows it, you try it, code checks it, the help fades.**
 
@@ -11,6 +12,14 @@ Ghost Tuition is a Kiroween 2026 entry in the Skeleton Crew category: **one skel
 **Touch and keyboard only.** There is no camera, no microphone and no server. Everything runs in the browser as plain static files, and your photos never leave the device. (Photo Run's "Take a photo" opens your device's own camera app through the browser's file picker; Ghost Tuition itself never turns a camera on.)
 
 Friendly-spooky, never scary: a dark page with bone-white skeletons and soft glows, rounded shapes and a warm tone. Children are among the users.
+
+## For judges
+
+| | |
+|---|---|
+| **Try it in 60 seconds** | Open the Phantom Abacus door and ask Bones `47 + 38`. Open Photo Run, pick a scene, press Play. Add `?examples=1` to the address for the third app, Rib Xylophone. |
+| **Where the skeleton rule is enforced** | `scripts/check-boundaries.mjs` (it runs in `npm run build`) and `.kiro/steering/skeleton-boundary.md`. |
+| **The numbers** (non-blank, non-comment code lines, tests excluded, measured with npm run stats -- --code, 4 Dec 2026) | `/skeleton` 11,062. `apps/abacus` 4,340. `apps/run` 3,910. `examples/rib-xylophone` 655, built from its lesson file to a finished screen in 59 minutes with 8 Kiro runs (1 lesson file, 1 spec, 5 tasks, 1 fix round). 2,758 tests passing. Production bundle 539,133 bytes across 7 files: main JS 309,421, the MediaPipe cutter 154,074 (loaded by Photo Run), and the example's chunks, which load only with the flag. |
 
 ## The two apps
 
@@ -32,15 +41,16 @@ apps/       each app is a lesson.json, a checker or interpreter, a theme, and it
             the typed answer (typedAnswer/) and the practice-test panel (practice/, shown with ?test=1)
   run/      the setup and the road (play/, setup/, draw/, game/), the photo cutter (cutout/), the model loader (mediapipe/)
             and the picture picker (stillImage/)
+examples/   apps that are not part of the product (rib-xylophone), shown on the Hub only behind a flag
 src/        the host entry that starts the shell
 scripts/    the boundary check, the new-app template (scaffold-app.mjs) and the code-size report
 ```
 
 **The rule:** `/skeleton` holds only what both apps use, and nothing in it knows a rod, a bead, a sum, a lane, a photo or a sticker. The abacus board is the app's own: Phantom Abacus draws it in `apps/abacus/work/` and the lesson screen mounts it through `stageArt.mountWork`, as it mounts Photo Run's road.
 
-Sizes after the true-skeleton move (measured in its task 9): code lines (non-blank, non-comment lines of the `.ts`, `.tsx` and `.css` files, tests left out, counted by `node scripts/stats.mjs --code`) are 11,888 in `/skeleton` (16,638 before), 3,401 in `apps/abacus` (1,150 before) and 3,903 in `apps/run` (3,571 before); the production bundle (the sum of the `dist/` file sizes after `npm run build`) is 521,395 bytes (564,407 before); tracked files were 679 before, and the count after is taken by the driver, because this workspace does not run git.
+The sizes are in [For judges](#for-judges). The line counts below show how little each app adds to the skeleton.
 
-The skeleton does the showing, judging, teaching and talking (in the speech bubble), and fades the help. An app only says what to teach: a `lesson.json` manifest, a checker or interpreter, and a theme. An app that needs more on its lesson screen (a tray row, a small input beside the primary action, an observer of attempts) registers `extras`, which gets a small generic host and returns a dispose function. Apps import `skeleton/index.ts` and nothing else. `npm run build` runs a boundary check that fails if an app reaches around that entry or imports another app, if `/skeleton` names an app or contains a domain word (rod, bead, soroban, abacus, lane, sticker, photo, in code, styles, tests or comments), or if AWS strings appear in `/skeleton`. A new `apps/<name>/lesson.json` starts the scaffold hook, which runs `node scripts/scaffold-app.mjs apps/<name>`: it writes the checker, theme, `index.ts` (registering `stageArt: { mountWork }`) and a minimal `work/index.ts`. The line counts below show how little each app adds to the skeleton.
+The skeleton does the showing, judging, teaching and talking (in the speech bubble), and fades the help. An app only says what to teach: a `lesson.json` manifest, a checker or interpreter, and a theme. An app that needs more on its lesson screen (a tray row, a small input beside the primary action, an observer of attempts) registers `extras`, which gets a small generic host and returns a dispose function. Apps import `skeleton/index.ts` and nothing else. `npm run build` runs a boundary check that fails if an app reaches around that entry or imports another app, if `/skeleton` names an app or contains a domain word (rod, bead, soroban, abacus, lane, sticker, photo, in code, styles, tests or comments), or if AWS strings appear in `/skeleton`. A new `apps/<name>/lesson.json` starts the scaffold hook, which runs `node scripts/scaffold-app.mjs apps/<name>`: it writes the checker, theme, `index.ts` (registering `stageArt: { mountWork }`) and a minimal `work/index.ts`.
 
 **Correctness.** Every judgement (is this right, which bead moved, did the runner hit the monster, what is the answer) is deterministic, unit-tested code. Bones's words are built from a structured event (what was expected, what happened, a hint), so the same result always gives the same words. When in doubt the result is "uncertain", never a mistake.
 
@@ -65,9 +75,9 @@ The skeleton does the showing, judging, teaching and talking (in the speech bubb
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 31794 |
-| `apps/abacus` | 12877 |
-| `apps/run` | 10799 |
+| `skeleton` | 29048 |
+| `apps/abacus` | 15092 |
+| `apps/run` | 10855 |
 <!-- stats:end -->
 
 ### Settings
@@ -101,7 +111,7 @@ What is known, and what a person still has to check by eye or on a real device.
 
 - Bones speaks only through his speech bubble and the captions log. There is no spoken voice.
 - Typed number words are understood in English only.
-- Stroke inputs are not matched against a letter by the template. An app's checker decides, and a very short mark or a tremor is treated as "not enough to check", never as a mistake.
+- A touch that is too short or too unsteady to judge is treated as "not enough to check", never as a mistake.
 
 ## The screens (Look bar)
 

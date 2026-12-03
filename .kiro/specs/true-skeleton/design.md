@@ -1,5 +1,7 @@
 # Design Document
 
+> Note (4 Dec 2026): Bones Sign, Ghost Writer and Air Braille (repo-cleanup), and hand tracking, Author Mode, voice and the server (lean-skeleton), described here were removed; the git history keeps them. Ghost Tuition is now touch and keyboard only, with two apps and Bones as the only teacher.
+
 ## Overview
 
 This design implements `requirements.md` of this spec (approved, unchanged). It makes `/skeleton` a real template: it deletes what neither app uses, moves Photo Run's code into `apps/run`, moves Phantom Abacus's code into `apps/abacus`, and adds a build check so the skeleton cannot learn a domain word again.
