@@ -7,7 +7,7 @@
   "repository": { "type": "git", "url": "git+https://github.com/Felina14/Bones.git" },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && node scripts/check-boundaries.mjs && vite build",
+    "build": "tsc --noEmit && node scripts/check-boundaries.mjs && vite build && node scripts/check-dist.mjs",
     "test": "vitest run",
     "stats": "node scripts/stats.mjs",
     "smoke:run": "node scripts/smoke-run.mjs",

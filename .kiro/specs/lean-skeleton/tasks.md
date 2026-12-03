@@ -198,28 +198,35 @@
     - `tests/final-checks.test.ts` and `tests/docsConsistency.test.ts` asserted the reference laptop, the benchmark, camera and relay limits and the tracking-loss banner; those asserts contradicted Req 7.6 and design.md and now assert their absence.
     - P78 and P75 (source part) are in `tests/leanSkeletonDocs.test.ts`. P75 scans source files; test files may hold a `wss://` line as data to prove it is rejected.
 
-- [ ] 8. Final checks
-  - [ ] 8.1 Run the whole suite and the production build
+- [x] 8. Final checks
+  - [x] 8.1 Run the whole suite and the production build
     - `npm test` and `npm run build` both pass; every property test runs at least 100 cases.
     - _Requirements: 8.1_
-  - [ ] 8.2 Prove no import of a removed module remains (P63)
+  - [x] 8.2 Prove no import of a removed module remains (P63)
     - Add the P63 test with the list of removed paths, export names and package names; run a search over the working tree excluding `node_modules`, `dist` and `.kiro/specs`. Confirm P62 (boundary) and P64 pass over the final tree. Report the search and its result.
     - _Requirements: 8.2, 3.8, 9.8_
-  - [ ] 8.3 Measure the bundle and check the build output (P75, build part)
+  - [x] 8.3 Measure the bundle and check the build output (P75, build part)
     - Sum the file sizes of `dist/` and report the before value 733029 bytes, the after value and the difference. Confirm `dist/` contains no `ws://`, `wss://`, `amazonaws.com`, relay setting name or credential pattern, and no server file.
     - _Requirements: 4.5, 4.9, 8.3_
   - [ ] 8.4 Report the tracked file count
     - The before value is 851 (driver). The driver supplies the after value; leave it as "supplied by the driver" until then. The agent does not run git.
     - _Requirements: 8.4_
-  - [ ] 8.5 Confirm no unlisted file changed
+  - [x] 8.5 Confirm no unlisted file changed
     - Compare the final list of edits and deletions with this plan and with `design.md`; list anything else and explain it. No temporary file or script remains.
     - _Requirements: 8.9, 9.8_
   - [ ] 8.6 Headless screenshots of Home, Phantom Abacus and a Photo Run game in play **(needs human)**
     - Taken by the driver. For each, state what the screen shows at 1280x720: what fills the screen, sizes, colours, motion, and what no longer appears (no camera switch, no Air mode, no Voice button, no "Say your answer", no language picker, no empty Tools button). Check the Look bar: nothing scrolls, work object at least 55%, at most 25 words outside Bones's bubble. Mark each screenshot "needs human" if it cannot be taken.
     - _Requirements: 8.5, 8.6, 8.8_
-  - [ ] 8.7 Write the final report
+  - [x] 8.7 Write the final report
     - Sections: what was removed, bundle size before and after, file count before and after, search result, screenshots, **Tangled** (empty if nothing), and **Decisions made without the user**.
     - _Requirements: 8.7_
+  - Notes from the implementation (no TANGLED items):
+    - 8.2: P63 is `tests/leanSkeletonRemoved.test.ts`; the search finds no import of a removed path, export or package. P62 and P64 pass.
+    - 8.3: `dist/` is 564,407 bytes in 4 files, against 733,029 before (-168,622, -23.0%). `scripts/check-dist.mjs` runs at the end of `npm run build` and finds no forbidden text or server file (P75, build part, tested in `scripts/check-dist.test.ts`).
+    - 8.4 stays open: the after file count is supplied by the driver.
+    - 8.5: the extra files are listed in `final-report.md`; `.dockerignore` (server-only) was deleted here.
+    - 8.6 stays open (needs human): the agent's headless shots of Home and Phantom Abacus are described in the report; a Photo Run game in play needs taps.
+    - 8.7: `.kiro/specs/lean-skeleton/final-report.md`.
 
 ## Decisions made without the user
 
