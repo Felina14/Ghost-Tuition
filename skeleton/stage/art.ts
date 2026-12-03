@@ -67,14 +67,21 @@ export interface StageChrome {
   /**
    * The one primary button, named by the App. `end-attempt` ends the attempt so the App's Interpreter judges what the work shows. It is disabled, with a
    * reason in words, while the lesson is paused, before it starts and while a demonstration plays; at the end of the lesson it opens the recap.
+   * `replay-demo` plays the demonstration of the item on show again from its first step, with the same disabled reasons, and then moves focus to the work area so the
+   * learner's keys still reach the Interpreter (a button that has focus takes keys for itself). The bubble's own small replay button is then not shown, so the replay is not offered twice.
    */
-  readonly primary?: { readonly label: string; readonly action: 'end-attempt' };
+  readonly primary?: { readonly label: string; readonly action: 'end-attempt' | 'replay-demo' };
   /**
    * Rows for the Tools tray. `pause` and `motion` move there from the top bar; `keys` opens the key list in the info sheet. An App adds rows of its own through `extras`.
    */
   readonly trayRows?: readonly StageTrayRow[];
-  /** The screen makes sounds through `WorkHost.cue`, so the top bar shows the sound toggle. */
+  /** The screen makes sounds through `WorkHost.cue` or `WorkHost.tone`, so the top bar shows the sound toggle. */
   readonly sound?: boolean;
+  /**
+   * How the teacher reacts to a mistake. `tilt` (the default, and what every screen does today) tilts the head once. `rattle` shakes once, left, right and back, for
+   * `TEACHER_RATTLE_MS`. Both are still poses, with no movement, while motion is off.
+   */
+  readonly mistakePose?: 'tilt' | 'rattle';
 }
 
 /** What the lesson tells an App's work view each time something changes. Read only. */
@@ -129,6 +136,11 @@ export interface WorkHost {
   motionOk(): boolean;
   /** Plays a short sound cue, when the screen's chrome asks for sound and the learner has it on. The visible response never depends on it. */
   cue(name: SoundCueName): void;
+  /**
+   * Plays one soft tone of the given pitch and length in Hz and ms, under the same rules as `cue` (the chrome asks for sound, the learner has it on, and the visible
+   * response never depends on it). The Skeleton holds both numbers inside its named limits.
+   */
+  tone(freqHz: number, durMs: number): void;
 }
 
 /** The App's own work area, drawn from what its Interpreter commits. Output only: it never decides a result. */

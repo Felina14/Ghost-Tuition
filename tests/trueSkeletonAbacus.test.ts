@@ -123,7 +123,7 @@ describe('P92: every public export has a user, and none names a moved module', (
   });
 
   it('each name is used outside the index, its own module and the public API test', () => {
-    const files = [...walk('skeleton'), ...walk('apps'), ...walk('src'), ...walk('tests')].filter((p) => /\.ts$/.test(p));
+    const files = [...walk('skeleton'), ...walk('apps'), ...walk('examples'), ...walk('src'), ...walk('tests')].filter((p) => /\.ts$/.test(p));
     const texts = files.map((f) => [f, read(f)] as const);
     const unused: string[] = [];
     for (const { name, from } of exportsOf()) {

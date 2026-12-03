@@ -36,6 +36,11 @@ export {
   LOOK_PHONE_H_PX,
   LOOK_PHONE_W_PX,
   LOOK_WORK_MIN_FRACTION,
+  // The limits of a tone (`WorkHost.tone`), and the response time every touch must meet (theme.md), so an App's own tests check against the Skeleton's numbers.
+  LOOK_RESPONSE_MS,
+  TONE_DUR_MAX_MS,
+  TONE_FREQ_MAX_HZ,
+  TONE_FREQ_MIN_HZ,
 } from './constants';
 // Small building blocks for an App's own work view (true-skeleton task 4): plain element makers, the Skeleton's icons and its ghost, a seeded random
 // source for decoration, and the bubble fit the lesson uses. None of them holds a device, a canvas context or any state.

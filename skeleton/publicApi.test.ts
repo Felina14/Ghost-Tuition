@@ -45,6 +45,8 @@ describe('public API surface (8.4)', () => {
         // The Look bar sizes and the brief's numbers an App's own layout reads (true-skeleton task 4).
         'LEAN_BUBBLE_MIN_PX', 'LEAN_PAD_PX', 'LEAN_PHONE_TEACHER_PX', 'LOOK_BANNER_MS', 'LOOK_BAR_PX', 'LOOK_LABEL_STRIP_PX', 'LOOK_MARGIN_PX', 'LOOK_READOUT_STRIP_PX',
         'LOOK_TEACHER_PX', 'STAGE_WIDE_MIN_PX', 'LOOK_CHECK_PX', 'LOOK_PHONE_H_PX', 'LOOK_PHONE_W_PX', 'LOOK_WORK_MIN_FRACTION',
+        // The limits of a tone and the 100 ms response an App's tests check against.
+        'LOOK_RESPONSE_MS', 'TONE_DUR_MAX_MS', 'TONE_FREQ_MAX_HZ', 'TONE_FREQ_MIN_HZ',
         // Building blocks for an App's own work view (true-skeleton task 4): element makers, icons, the ghost, a seeded random source, the bubble fit.
         'h', 'svgEl', 'iconSvg', 'ghostSvg', 'seeded', 'bubbleFit',
         'setDiagnosticSink', 'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (the game spec)

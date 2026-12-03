@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { CUE_GAIN } from '../constants';
+import { CUE_GAIN, TONE_DUR_MAX_MS, TONE_DUR_MIN_MS, TONE_FREQ_MAX_HZ, TONE_FREQ_MIN_HZ } from '../constants';
 import { setDiagnosticSink } from '../diagnostic';
 import { CUE_TONES, SOUND_CUE_NAMES, cueCaption } from './cues';
 import type { SoundCueName } from './cues';
 import { isMotionReduced } from './motion';
-import { createSoundOutput } from './output';
+import { createSoundOutput, toneFor } from './output';
 import type { AudioContextLike } from './output';
 
 interface Beep { type: string; freq: number; start: number; stop: number; peak: number; gainRamps: [number, number][] }
@@ -182,5 +182,52 @@ describe('motion setting', () => {
     const doc = document.implementation.createHTMLDocument('x');
     Object.defineProperty(doc, 'defaultView', { value: { matchMedia: () => ({ matches: true }) } });
     expect(isMotionReduced(doc)).toBe(true);
+  });
+});
+
+describe('P115 (Skeleton part): playTone', () => {
+  const number = fc.oneof(fc.double({ noNaN: false }), fc.integer({ min: -5000, max: 5000 }), fc.constantFrom(Number.NaN, Infinity, -Infinity, 0, 80, 2000, 20, 1000));
+
+  it('holds any pitch and length inside the named limits, and a value that is not a number to the lowest', () => {
+    fc.assert(fc.property(number, number, (f, d) => {
+      const t = toneFor(f, d);
+      expect(t.freqHz).toBeGreaterThanOrEqual(TONE_FREQ_MIN_HZ);
+      expect(t.freqHz).toBeLessThanOrEqual(TONE_FREQ_MAX_HZ);
+      expect(t.durMs).toBeGreaterThanOrEqual(TONE_DUR_MIN_MS);
+      expect(t.durMs).toBeLessThanOrEqual(TONE_DUR_MAX_MS);
+      if (f >= TONE_FREQ_MIN_HZ && f <= TONE_FREQ_MAX_HZ) expect(t.freqHz).toBe(f);
+      if (d >= TONE_DUR_MIN_MS && d <= TONE_DUR_MAX_MS) expect(t.durMs).toBe(d);
+    }));
+    expect(toneFor(Number.NaN, Number.NaN)).toEqual({ freqHz: TONE_FREQ_MIN_HZ, durMs: TONE_DUR_MIN_MS });
+    expect(toneFor(Infinity, Infinity)).toEqual({ freqHz: TONE_FREQ_MAX_HZ, durMs: TONE_DUR_MAX_MS });
+  });
+
+  it('schedules one soft sine tone of that pitch for each call while sound is on, and none while it is off', () => {
+    fc.assert(fc.property(fc.array(fc.tuple(number, number), { maxLength: 6 }), fc.boolean(), (calls, enabled) => {
+      const f = fakeContext();
+      const out = createSoundOutput({ makeContext: () => f.ctx });
+      out.setEnabled(enabled);
+      for (const [fr, du] of calls) out.playTone(fr, du);
+      expect(f.beeps).toHaveLength(enabled ? calls.length : 0);
+      if (enabled) {
+        f.beeps.forEach((b, i) => {
+          const t = toneFor(calls[i]![0], calls[i]![1]);
+          expect(b.type).toBe('sine');
+          expect(b.freq).toBe(t.freqHz);
+          expect(b.stop - b.start).toBeGreaterThanOrEqual(t.durMs / 1000);
+        });
+      }
+    }));
+  });
+
+  it('never throws when the audio context cannot be made, and tries again next time', () => {
+    quiet(() => {
+      let tries = 0;
+      const out = createSoundOutput({ makeContext: () => { tries++; throw new Error('no audio'); } });
+      out.setEnabled(true);
+      expect(() => out.playTone(440, 300)).not.toThrow();
+      expect(() => out.playTone(440, 300)).not.toThrow();
+      expect(tries).toBe(2);
+    });
   });
 });

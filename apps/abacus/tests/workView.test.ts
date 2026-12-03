@@ -34,6 +34,7 @@ function fakeHost(): { host: WorkHost; inputs: InterpreterInput[] } {
     context: () => undefined,
     retry: () => undefined,
     input: (i) => void inputs.push(i),
+    tone: () => undefined,
     now: () => 0,
     frames: { request: () => 1, cancel: () => undefined },
     after: () => () => undefined,

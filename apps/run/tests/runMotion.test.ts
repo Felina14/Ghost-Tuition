@@ -85,7 +85,7 @@ describe('reduced motion and Motion off (Req 4.8)', () => {
 describe('sound cues in the run (Req 4.7, 4.9)', () => {
   const fakeSound = (): { sound: SoundOutput; played: SoundCueName[] } => {
     const played: SoundCueName[] = [];
-    return { played, sound: { play: (n) => void played.push(n), setEnabled: () => undefined, enabled: () => true, close: () => undefined } };
+    return { played, sound: { play: (n) => void played.push(n), playTone: () => undefined, setEnabled: () => undefined, enabled: () => true, close: () => undefined } };
   };
 
   it('asks for a cue for each event, and shows its caption', () => {

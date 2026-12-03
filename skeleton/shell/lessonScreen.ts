@@ -47,7 +47,7 @@ import { topBar, type BarControl } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
 import { iconSvg } from '../ui/icons';
 import { poseFor } from '../ui/characters/pose';
-import { LOOK_BANNER_MS, LOOK_POSE_MS } from '../constants';
+import { LOOK_BANNER_MS, LOOK_POSE_MS, TEACHER_RATTLE_MS } from '../constants';
 import type { DemoStep } from '../demo/model';
 import type { StageChrome, StageLayout, StageTrayRow } from '../stage/art';
 import type { InterpreterInput, JsonValue } from '../types/judging';
@@ -86,7 +86,7 @@ export function primaryActionFor(view: SessionView): PrimaryAction {
 
 /** The one primary action of a Look bar screen (screens-look Req 2.11): Check, or the recap at the end. Pure. */
 export interface LookAction {
-  readonly kind: 'check' | 'recap';
+  readonly kind: 'check' | 'replay' | 'recap';
   readonly label: string;
   readonly enabled: boolean;
   /** Why Check cannot be pressed now, in words, or null when it can. */
@@ -100,6 +100,12 @@ export const LOOK_CHECK_REASONS = {
   demo: 'Watch Bones first, or press Escape to skip.',
 } as const;
 
+/** Said when a replay action is not available because the demonstration is on, or the item has none. */
+export const LOOK_REPLAY_REASONS = {
+  demo: 'Bones is showing you now. Press Escape to stop.',
+  none: 'There is nothing to show for this one.',
+} as const;
+
 /** What the bubble says when the demonstration is over and the work is the learner's again (screens-look Req 2.13). */
 export const LOOK_YOUR_TURN = 'Your turn';
 /** What the bubble says when a right answer was not yet enough and the same item starts again. */
@@ -109,10 +115,12 @@ export const LOOK_ONCE_MORE = 'Once more';
  * The App's primary action (`StageChrome.primary`), enabled once the lesson has started, while nothing pauses it, the work view does not block it (`blocked`, a
  * reason in words) and no demonstration plays; the recap once the lesson is complete.
  */
-export function lookActionFor(view: SessionView, blocked: string | null, demoPlaying = false, label = 'Check'): LookAction {
+export function lookActionFor(view: SessionView, blocked: string | null, demoPlaying = false, label = 'Check', primary: 'end-attempt' | 'replay-demo' = 'end-attempt', hasDemo = true): LookAction {
   if (view.lesson.complete) return { kind: 'recap', label: 'See your recap', enabled: true, reason: null };
-  const reason = view.paused ? LOOK_CHECK_REASONS.paused : !view.started ? LOOK_CHECK_REASONS.notStarted : blocked !== null ? blocked : demoPlaying ? LOOK_CHECK_REASONS.demo : null;
-  return { kind: 'check', label, enabled: reason === null, reason };
+  const replay = primary === 'replay-demo';
+  const playing = replay ? LOOK_REPLAY_REASONS.demo : LOOK_CHECK_REASONS.demo;
+  const reason = view.paused ? LOOK_CHECK_REASONS.paused : !view.started ? LOOK_CHECK_REASONS.notStarted : blocked !== null ? blocked : demoPlaying ? playing : replay && !hasDemo ? LOOK_REPLAY_REASONS.none : null;
+  return { kind: replay ? 'replay' : 'check', label, enabled: reason === null, reason };
 }
 
 /** The first words in the speech bubble, before the coach has said anything. */
@@ -388,13 +396,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // ---- Correct and mistake on a Look bar screen (screens-look Req 2.10, 2.15, 2.16). From the Check_Result only: nothing here judges. ----
     let offCelebrate: (() => void) | null = null;
     let offPose: (() => void) | null = null;
-    const setPose = (pose: 'nod' | 'tilt' | 'none'): void => {
+    const setPose = (pose: 'nod' | 'tilt' | 'rattle' | 'none'): void => {
       offPose?.();
       offPose = null;
-      lean.teacher.classList.remove('bones-pose--nod', 'bones-pose--tilt');
+      lean.teacher.classList.remove('bones-pose--nod', 'bones-pose--tilt', 'bones-pose--rattle');
       if (pose === 'none') return;
       lean.teacher.classList.add(`bones-pose--${pose}`);
-      offPose = after(() => lean.teacher.classList.remove(`bones-pose--${pose}`), LOOK_POSE_MS);
+      offPose = after(() => lean.teacher.classList.remove(`bones-pose--${pose}`), pose === 'rattle' ? TEACHER_RATTLE_MS : LOOK_POSE_MS);
     };
     /** After the banner: the same item again from its start, or the next item's demonstration. Never while a one-off item is on (an App's extras give it its own buttons). */
     const moveOnAfterCorrect = (itemBefore: string | null): void => {
@@ -416,7 +424,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       refreshPrimary();
     };
     const lookFeedback = (r: CheckResult): void => {
-      setPose(poseFor(r.status));
+      // A screen may ask for the `rattle` pose after a mistake (`StageChrome.mistakePose`); with motion off the CSS shows it as the still tilt.
+      const pose = poseFor(r.status);
+      setPose(pose === 'tilt' && appChrome?.mistakePose === 'rattle' ? 'rattle' : pose);
       if (r.status === 'correct') {
         // The work view celebrates (`WorkState.celebrate`) for LOOK_BANNER_MS, with what was right on show under its banner (`display`). Then the screen moves on by itself (Felina's review after task 7): the same item again, from its start,
         // when it needs another right answer ("Once more: ..."), or the next item, whose demonstration then plays.
@@ -479,6 +489,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The App's own work area (`stageArt.mountWork`): it draws what the Interpreter commits and reaches the Interpreter only through the host's key, tick and
     // context inputs. A throw is reported once and the area stays empty.
     let workView: WorkView | null = null;
+    /** The element the work view is mounted in. A replay action moves focus here, so the learner's keys still reach the Interpreter. */
+    let workElement: HTMLElement | null = null;
+    const replayPrimary = appChrome?.primary?.action === 'replay-demo';
     /** Calls an optional part of the work view. A throw is reported once for that part and the lesson goes on. */
     const workFaults = new Set<string>();
     const callWork = (part: string, fn: () => void): void => {
@@ -538,6 +551,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       try {
         const workHost = doc.createElement('div');
         workHost.className = 'bones-work-view';
+        workElement = workHost;
+        if (replayPrimary) {
+          // Focus lands here after the replay action. Not a button, so the lesson's keys are still delivered; named, so a screen reader says where focus is.
+          workHost.tabIndex = -1;
+          workHost.setAttribute('role', 'group');
+          workHost.setAttribute('aria-label', m.title);
+        }
         inputHost.append(workHost);
         const host: WorkHost = {
           element: workHost,
@@ -554,6 +574,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           motionOk: () => motionOk(),
           cue: (name) => {
             if (soundOn) sound?.play(name);
+          },
+          tone: (freqHz, durMs) => {
+            if (soundOn) sound?.playTone(freqHz, durMs);
           },
         };
         workView = mountWork(host) ?? null;
@@ -828,7 +851,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           const r = workView?.blocked?.();
           blocked = typeof r === 'string' && r.trim() !== '' ? r : null;
         });
-        lookAction = lookActionFor(controller.view(), blocked, lookDemo.on, appChrome?.primary?.label);
+        lookAction = lookActionFor(controller.view(), blocked, lookDemo.on, appChrome?.primary?.label, appChrome?.primary?.action, demoPlayer !== null);
         if (label) label.textContent = lookAction.label;
         primary.setAttribute('aria-disabled', String(!lookAction.enabled));
         primary.dataset['action'] = lookAction.kind;
@@ -846,7 +869,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     primary.addEventListener('click', () => {
       if (checkPrimary && lookAction) {
         if (!lookAction.enabled) return;
-        if (lookAction.kind === 'check') {
+        if (lookAction.kind === 'replay') {
+          // The demonstration plays again from its first step, and focus moves to the work so the keys still reach the Interpreter.
+          replayDemo();
+          workElement?.focus();
+        } else if (lookAction.kind === 'check') {
           // The end of the attempt: the App's Interpreter judges what the work shows. Not `onDone`: such an answer has no strokes to normalise, and an
           // empty stroke attempt is refused ("write bigger"), which made a mouse click on Check do nothing (Felina's review after task 6).
           controller.endAttempt();
@@ -947,7 +974,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       offTrayDemo = lean.tray.onChange((open) => {
         if (open) stopDemo();
       });
-      lean.bubble.append(replay);
+      if (!replayPrimary) lean.bubble.append(replay); // a screen whose primary action replays has no second replay button
     }
     // The tray rows of a Look bar screen that the top bar of other screens holds: pause, keyboard help (and motion, below).
     if (bar) {

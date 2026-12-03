@@ -79,31 +79,41 @@
   - 2.4: `npm test` (306 files, 2663 tests), `npm run build` (527,853 bytes) and the boundary check pass. Nothing visible changed: the checker and Interpreter are used only by the example, which shows only with `?examples=1`, and the scaffold's work area is unchanged until task 3.
 
 - [ ] 3. The rib board, the sound, the demonstration and the input
-  - [ ] 3.1 Generic additions to the Skeleton, one at a time, each with its test
+  - [x] 3.1 Generic additions to the Skeleton, one at a time, each with its test
     - (a) `SoundOutput.playTone(freqHz, durMs)` with the named limits, and `WorkHost.tone(freqHz, durMs)` that calls it when the chrome asks for sound. P115 (Skeleton part).
     - (b) `StageChrome.primary.action: 'replay-demo'`: the app's label, replays the demonstration, disabled with a reason while it plays or the lesson is paused, opens the recap at the end, hides the bubble's own replay icon on that screen. Move focus to the work host after it runs (work host has `tabindex="-1"` and an accessible name).
     - (c) `StageChrome.mistakePose: 'tilt' | 'rattle'`, default `'tilt'`; the `rattle` pose class for `TEACHER_RATTLE_MS`, a small shake in `look.css` only under `html[data-motion='on']`, a still pose otherwise.
-    - [ ] 3.1.1 Test P121 for (b) and (c), and the unchanged-screen part of P121 on the abacus and Photo Run lesson fixtures (a screen that supplies none of the options is byte-for-byte the same DOM as before)
-    - [ ] 3.1.2 Export only what an app or example uses from `skeleton/index.ts`, update `publicApi.test.ts`, and check no new line in `/skeleton` contains a domain word
+    - [x] 3.1.1 Test P121 for (b) and (c), and the unchanged-screen part of P121 on the abacus and Photo Run lesson fixtures (a screen that supplies none of the options is byte-for-byte the same DOM as before)
+    - [x] 3.1.2 Export only what an app or example uses from `skeleton/index.ts`, update `publicApi.test.ts`, and check no new line in `/skeleton` contains a domain word
     - _Requirements: 9.4, 14.1, 14.2, 14.3, 14.4, 14.6, 14.7, 14.8_
-  - [ ] 3.2 The demonstration
+  - [x] 3.2 The demonstration
     - Write `demonstration.ts` (`demonstrate(item)`: one step per note with caption `Bar <n>` and visual `{ bar: n }`, or `null` for an invalid tune).
-    - [ ] 3.2.1 Test P114
+    - [x] 3.2.1 Test P114
     - _Requirements: 10.1, 10.6_
-  - [ ] 3.3 The rib board
+  - [x] 3.3 The rib board
     - Write `work/layout.ts` (pure, design.md table), `work/board.ts` (the SVG ribcage and eight Bars as `<g role="button" tabindex="0">`, number, guide ring and dot, outline and label, steady lit glow, check icon) and `work/index.ts` (`mountWork`, `stageArt: { mountWork, layout, chrome }` with `iconOnlyBar`, `primary: { label: 'Listen again', action: 'replay-demo' }`, `trayRows: ['pause', 'motion', 'demo-controls']`, `sound: true`, `mistakePose: 'rattle'`). `update` draws from `WorkState` only; `showStep` lights and rings; `nudge` shakes the named Bar when motion is allowed. Write `theme.css` (`--rib-1` to `--rib-8`, decoration only) and the colour table in `constants.ts`. Use the Skeleton's tokens for everything else; no hard-coded grey.
-    - [ ] 3.3.1 Test P116 (layout), P117 (colours, contrast, `theme.css` agrees with the table)
-    - [ ] 3.3.2 Test P118 (jsdom work view): click, Enter, Space and key give the same input; the Bar lights within `LOOK_RESPONSE_MS` with sound on and off; one tone per note; mark outline and label; celebrate; Guide; no `<button>`; a throw is reported once
-    - [ ] 3.3.3 Test P115 (the app part): `BAR_FREQS_HZ` strictly rising and inside the Skeleton's range
+    - [x] 3.3.1 Test P116 (layout), P117 (colours, contrast, `theme.css` agrees with the table)
+    - [x] 3.3.2 Test P118 (jsdom work view): click, Enter, Space and key give the same input; the Bar lights within `LOOK_RESPONSE_MS` with sound on and off; one tone per note; mark outline and label; celebrate; Guide; no `<button>`; a throw is reported once
+    - [x] 3.3.3 Test P115 (the app part): `BAR_FREQS_HZ` strictly rising and inside the Skeleton's range
     - Write a `DECISION:` line for how a key press reaches the board in time (design.md Component 5) and whether the tone is requested once per note.
     - _Requirements: 8.1 to 8.9, 9.1 to 9.3, 11.1 to 11.3, 11.5, 11.6, 13.4, 13.6_
-  - [ ] 3.4 Register the example
+  - [x] 3.4 Register the example
     - Replace the scaffold's `index.ts` with `registerApp('rib-xylophone', { interpreter, onAppEvent, demonstrate, stageArt })`. Nothing else: no extras, no recap generator, no door preview.
-    - [ ] 3.4.1 Test P119 on the real lesson screen with the flag-on registry: one primary button "Listen again"; replay; disabled while playing; keys still reach the Interpreter after the click; wrong note gives the mistake pose and a bubble that names the bar; a right tune counts in progress; a touch on the board stops the demonstration
+    - [x] 3.4.1 Test P119 on the real lesson screen with the flag-on registry: one primary button "Listen again"; replay; disabled while playing; keys still reach the Interpreter after the click; wrong note gives the mistake pose and a bubble that names the bar; a right tune counts in progress; a touch on the board stops the demonstration
     - _Requirements: 10.2 to 10.5, 11.4 to 11.9, 12.1 to 12.5, 14.5_
   - [ ] 3.5 Run `npm test` and `npm run build`; confirm the screens
     - Screen with the flag off: the same as the baseline. With `?examples=1`: the Hub shows a third door (star icon, "Rib Xylophone", its line and its audience line) and `#/rib-xylophone` opens the lesson. (needs human: the driver compares the screenshots, and listens to the eight pitches on a real device.)
     - _Requirements: 1.4, 1.5, 9.1_
+  - DECISION: Req 7.5 and 3.3: the work view restarts the attempt right after a wrong note, on the next turn of the event loop (`RESTART_DELAY_MS = 0`), not after the Rattle has finished. The Interpreter keeps the wrong note until it gets `context`, so a note played during a 450 ms wait would be judged against it and counted as a second mistake. The Rattle, the outline and the bubble are not cut short by it. A new item with notes left from the last one is started the same way. After a right tune the lesson itself sends `context('retry')` after its banner.
+  - DECISION: How a key press reaches the board in time: the Skeleton delivers keys 1 to 8 to the Interpreter, the controller updates the view inside the same call, and the view lights and rings the new bar in that `update`, so the response is synchronous (0 ms on the lesson's clock, inside `LOOK_RESPONSE_MS`). A tap, click, Enter or Space on a bar rings itself first and sends `press`; the update it causes finds the bar in `sending` and does not ring it again. The tone is requested once per note (P118, P119).
+  - DECISION: The mark (outline and label of the bar to try) stays until the lesson gives the next result or changes the item, as the lesson does for the other apps. The bar stays named while the learner plays the tune again.
+  - DECISION: The demonstration lights its bar for the whole step (from `WorkState.display`) and rings it once when the step changes (`showStep`). A bar the learner plays stays lit for `BAR_LIT_MS`. With motion off nothing pulses: a lit bar is lit steadily, and all eight are lit under the result banner with the check icon.
+  - DECISION: The screen's numbers differ a little from the design table, which said "starting values": the bottom row is the full width and 80 px tall (it holds "Listen again" and the Tools button, as on the abacus screen), Bones's head is 224 px, the board is up to 920 px wide and reaches 40 px up under his head. At 1280x720 the head and the board cover 57.5% of the screen (needs 55%). The open Tools tray is a 368 px overlay on the right, which may cover bars 7 and 8 while it is open (the lesson stops the demonstration when it opens, and the keys 1 to 8 still play).
+  - DECISION: `BAR_UNLIT_MIX` is 0.45, not 0.55, and a dim bar has a 2 px edge in its full colour. P117 found that at 0.55 and 0.65 the number on the amber bars was under 4.5:1; at 0.45 every number is 4.9:1 or more, and the full-colour edge (6:1 or more) carries the 3:1 for the shape against the night background.
+  - DECISION: `WorkHost.tone` and `SoundOutput.playTone` are required members (as `cue` and `play` are), so six test fixtures that build a host or a sound by hand gained one line. `LOOK_RESPONSE_MS`, `TONE_FREQ_MIN_HZ`, `TONE_FREQ_MAX_HZ` and `TONE_DUR_MAX_MS` are exported from the public API because the example's tests check against them; the P92 "every export has a user" test now also reads `examples/`.
+  - DECISION: With motion off a mistake still adds `bones-pose--rattle`; the stylesheet gives that class a still tilt and animates it only under `html[data-motion='on']`. The generic fixture test checks both parts of the stylesheet.
+  - DECISION: The disabled reason of "Listen again" while the demonstration plays is "Bones is showing you now. Press Escape to stop." (`LOOK_REPLAY_REASONS`); with no demonstration for the item it is "There is nothing to show for this one."
+  - 3.5 is left open for a human: `npm test` (314 files, 2,729 tests), `npm run build` (538,989 bytes with the example's chunks) and the boundary check pass. The screenshot comparison with no flag, the third Hub door and the lesson with `?examples=1`, and listening to the eight pitches on a real device are the driver's. With no flag the only change to a visible screen is a few lines of CSS in the main stylesheet for the `rattle` pose, which no screen asks for.
 
 - [ ] 4. The screen to the brief at 1280x720
   - [ ] 4.1 Tune the screen against the brief

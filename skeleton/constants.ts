@@ -441,3 +441,14 @@ export const HOME_LANTERN_PX = 100;
 export const EXAMPLES_FLAG_PARAM = 'examples';
 /** The only value of `EXAMPLES_FLAG_PARAM` that switches the examples on. Any other value, or none, leaves them off. */
 export const EXAMPLES_FLAG_VALUE = '1';
+
+/** The lowest pitch a tone may have, in Hz. Under this a small speaker makes no sound a child would hear. A start value, judged by ear on a real device. */
+export const TONE_FREQ_MIN_HZ = 80;
+/** The highest pitch a tone may have, in Hz. Above this a sine tone turns shrill. A start value, judged by ear on a real device. */
+export const TONE_FREQ_MAX_HZ = 2000;
+/** The shortest tone, in ms. Shorter than this is a click, not a pitch. */
+export const TONE_DUR_MIN_MS = 20;
+/** The longest tone, in ms. One second is long enough to hold a note and short enough that no screen can make an endless sound. */
+export const TONE_DUR_MAX_MS = 1000;
+/** How long the teacher shakes after a mistake on a screen that asks for the `rattle` pose, in ms. One left-right-left shake in this time is under 3 a second (theme.md). */
+export const TEACHER_RATTLE_MS = 450;

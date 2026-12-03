@@ -83,7 +83,7 @@ export function mountLookScreen(o: { reduced?: boolean } = {}): LookScreen {
   } as unknown as Window & typeof globalThis;
   const sounds: SoundCueName[] = [];
   let on = false;
-  const sound: SoundOutput = { play: (n) => void (on && sounds.push(n)), setEnabled: (v) => void (on = v), enabled: () => on, close: () => undefined };
+  const sound: SoundOutput = { play: (n) => void (on && sounds.push(n)), playTone: () => undefined, setEnabled: (v) => void (on = v), enabled: () => on, close: () => undefined };
   const container = document.createElement('div');
   document.body.append(container);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : n === 'createLinearGradient' ? () => ({ addColorStop: () => undefined }) : () => undefined), set: () => true })) as never);

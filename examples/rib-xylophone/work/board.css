@@ -1,0 +1,160 @@
+/*
+ * The rib board (rib-xylophone task 3): Bones's ribcage and the eight bars across his chest. Every colour is a token (--bones-*) or one of the app's bar colours
+ * (--rib-1 to --rib-8, in theme.css). There is NO panel around it: no background, no border and no grey anywhere. A bar that is not lit is a dimmer shade of its own
+ * colour, never grey. Light, glow and the guide each also change shape (a ring, a dot, an outline and a label), so colour is never the only signal.
+ */
+.bones-work-view > .rib-board {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.rib-bone {
+  stroke: var(--bones-bone);
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.7;
+  filter: drop-shadow(var(--bones-glow-bone));
+}
+
+.rib-spine {
+  fill: var(--bones-bone);
+  stroke: none;
+}
+
+/* The bar: its own colour mixed with the night background when not lit (45%, BAR_UNLIT_MIX), with an edge in its full colour; the full colour with a small glow when lit. */
+.rib-bar {
+  cursor: pointer;
+  outline: none; /* replaced below by a focus ring on the bar itself */
+}
+
+.rib-fill {
+  fill: color-mix(in srgb, var(--rib) 45%, var(--bones-bg));
+  stroke: var(--rib);
+  stroke-width: 2;
+}
+
+.rib-bar.rib-lit .rib-fill {
+  fill: var(--rib);
+  filter: drop-shadow(0 0 10px var(--rib));
+}
+
+.rib-number {
+  fill: var(--bones-bone);
+  font-family: var(--bones-font-display);
+  font-weight: 800;
+  pointer-events: none;
+  user-select: none;
+}
+
+.rib-bar.rib-lit .rib-number {
+  fill: var(--bones-on-warm);
+}
+
+/* The guide: a ring and a dot on the bar to play next. */
+.rib-guide-ring {
+  stroke: var(--bones-bone);
+  pointer-events: none;
+}
+
+.rib-guide-dot {
+  fill: var(--bones-bone);
+  pointer-events: none;
+}
+
+/* The bar a mistake names: a danger outline and a label, never colour alone. */
+.rib-mark-outline {
+  stroke: var(--bones-danger);
+  stroke-width: 4;
+  stroke-dasharray: 10 6;
+  pointer-events: none;
+}
+
+.rib-mark-label rect {
+  fill: var(--bones-bg);
+  stroke: var(--bones-danger);
+  stroke-width: 2;
+}
+
+.rib-mark-label text {
+  fill: var(--bones-danger);
+  font-family: var(--bones-font-display);
+  font-weight: 700;
+  font-size: 18px;
+  pointer-events: none;
+}
+
+/* Focus: a ring on the bar that has it, on the dark background and the bars. */
+.rib-bar:focus-visible .rib-fill {
+  stroke: var(--bones-focus-color);
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+
+.rib-bar:focus-visible {
+  outline: 3px solid var(--bones-focus-color);
+  outline-offset: 3px;
+}
+
+/* The celebration: every bar lit, steady, with a check icon (shape) beside the words in the bubble. */
+.rib-board.rib-celebrate .rib-fill {
+  fill: var(--rib);
+  filter: drop-shadow(0 0 10px var(--rib));
+}
+
+.rib-board.rib-celebrate .rib-number {
+  fill: var(--bones-on-warm);
+}
+
+.rib-check-disc {
+  fill: var(--bones-accent);
+}
+
+.rib-check-mark {
+  stroke: var(--bones-on-learner);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Motion. Everything that moves is inside this one gate (the reduced-motion setting and the Motion toggle). With motion off a bar is lit or not, steadily. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='on'] .rib-bar .rib-fill {
+    transition: fill 120ms ease-out;
+  }
+
+  /* The sweep of the celebration: bar 1 to bar 8 in 8 steps of 120 ms, under 2 seconds. */
+  html[data-motion='on'] .rib-board.rib-celebrate .rib-fill {
+    animation: rib-sweep 960ms ease-out both;
+    animation-delay: calc(var(--i) * 120ms);
+  }
+
+  html[data-motion='on'] .rib-bar.rib-shake {
+    animation: rib-shake 450ms ease-in-out; /* BAR_SHAKE_MS: one shake, under 3 a second */
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @keyframes rib-sweep {
+    0% {
+      fill: color-mix(in srgb, var(--rib) 45%, var(--bones-bg));
+    }
+    100% {
+      fill: var(--rib);
+    }
+  }
+
+  @keyframes rib-shake {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    25% {
+      transform: rotate(-3deg);
+    }
+    75% {
+      transform: rotate(3deg);
+    }
+  }
+}

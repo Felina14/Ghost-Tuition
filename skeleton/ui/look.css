@@ -267,6 +267,11 @@
   transform: translateY(6px);
 }
 
+/* The rattle (`StageChrome.mistakePose: 'rattle'`) is the still tilt with motion off. */
+.bones-lean--look > .bones-lean-teacher.bones-pose--rattle > svg {
+  transform: rotate(-8deg);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-motion='on'] .bones-lean--look > .bones-lean-teacher.bones-pose--nod > svg {
     animation: bones-look-nod 600ms ease-in-out; /* LOOK_POSE_MS */
@@ -274,6 +279,23 @@
 
   html[data-motion='on'] .bones-lean--look > .bones-lean-teacher.bones-pose--tilt > svg {
     animation: bones-look-tilt 600ms ease-in-out; /* LOOK_POSE_MS */
+  }
+
+  html[data-motion='on'] .bones-lean--look > .bones-lean-teacher.bones-pose--rattle > svg {
+    animation: bones-look-rattle 450ms ease-in-out; /* TEACHER_RATTLE_MS: one shake, under 3 a second */
+  }
+
+  @keyframes bones-look-rattle {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    25% {
+      transform: rotate(-9deg);
+    }
+    75% {
+      transform: rotate(9deg);
+    }
   }
 
   @keyframes bones-look-nod {

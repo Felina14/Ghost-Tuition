@@ -1,7 +1,15 @@
 /*
- * Theme of rib-xylophone. Decoration only, scoped to this app's screens. An app may override only --bones-accent-warm and add decoration; it keeps the dark
- * background, the bone-white characters and the single mint learner accent, and uses the shared tokens (--bones-*) for every value (theme.md).
+ * Theme of rib-xylophone. Decoration only, scoped to this app's screens. It overrides no token: it defines the eight bar colours (--rib-1 to --rib-8), the one
+ * decoration this screen has, and uses the shared tokens (--bones-*) for every other value (theme.md). The dark background, the bone-white Bones and the single
+ * mint learner accent are the Skeleton's. The same eight colours are in `constants.ts` (BAR_COLOURS), and a test checks the two agree.
  */
 [data-app='rib-xylophone'] {
-  /* --bones-accent-warm: var(--bones-accent-warm); */
+  --rib-1: #ff6b6b;
+  --rib-2: #ff8e53;
+  --rib-3: #ffa94d;
+  --rib-4: #ffc145;
+  --rib-5: #ffd166;
+  --rib-6: #f4a261;
+  --rib-7: #e76f51;
+  --rib-8: #ff9aa2;
 }

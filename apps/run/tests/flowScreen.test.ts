@@ -27,7 +27,7 @@ function mount() {
   document.body.append(el);
   const made: (ImageBitmap & { closed: boolean })[] = [];
   const photo = bmp();
-  const host: WorkHost = { element: el, press: () => undefined, tick: () => undefined, context: () => undefined, retry: () => undefined, input: () => undefined, now: () => 0, frames: { request: () => 0, cancel: () => undefined }, after: () => () => undefined, motionOk: () => true, cue: () => undefined };
+  const host: WorkHost = { element: el, press: () => undefined, tick: () => undefined, context: () => undefined, retry: () => undefined, input: () => undefined, now: () => 0, frames: { request: () => 0, cancel: () => undefined }, after: () => () => undefined, motionOk: () => true, cue: () => undefined, tone: () => undefined };
   let hold: (() => void) | null = null;
   let holding = false;
   const view = mountWork(host, {
@@ -40,7 +40,7 @@ function mount() {
       },
       loadScene: async () => photo,
     },
-    sound: { play: () => undefined, setEnabled: () => undefined, enabled: () => false, close: () => undefined },
+    sound: { play: () => undefined, playTone: () => undefined, setEnabled: () => undefined, enabled: () => false, close: () => undefined },
     raf: () => 1,
     caf: () => undefined,
   });
