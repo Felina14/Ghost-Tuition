@@ -118,7 +118,7 @@ describe('lesson.json header (Req 1.2 to 1.6)', () => {
   it('has the fields of the design, in the shapes the Skeleton reads', () => {
     expect(manifest['id']).toBe('abacus');
     expect(manifest['title']).toBe('Phantom Abacus');
-    expect(manifest['icon']).toBe('beads');
+    expect(manifest['icon']).toBe('counters');
     expect(manifest['coach']).toBe('bones');
     expect(manifest['order']).toBe(1);
     expect(manifest['featured']).toBe(true);

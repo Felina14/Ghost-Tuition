@@ -11,7 +11,7 @@ describe('the free input as a pill (screens-look Req 2.11)', () => {
     document.body.append(root, detail);
     const said: string[] = [];
     const c = renderFreeInput(document, root, {
-      label: 'Ask Bones a sum', hint: 'Try 47 + 38', idPrefix: 'p',
+      label: 'Ask Bones a question', hint: 'Try 47 + 38', idPrefix: 'p',
       ask: () => 'gate', retry: () => undefined, leave: () => undefined,
       view: () => ({ free: null, freeMessage: null, paused: false }),
       demoPlaying: () => playing,
@@ -24,7 +24,7 @@ describe('the free input as a pill (screens-look Req 2.11)', () => {
     const t = make();
     expect(t.root.querySelector('.bones-free-toggle')).toBeNull();
     const input = t.root.querySelector('input') as HTMLInputElement;
-    expect(input.placeholder).toBe('Ask Bones a sum');
+    expect(input.placeholder).toBe('Ask Bones a question');
     expect(t.root.querySelector('.bones-free-body')?.hasAttribute('hidden')).toBe(false);
     expect(t.root.querySelector('button[type="submit"]')?.getAttribute('aria-label')).toBe(FREE_TEXT.submit);
     expect(visibleWords(document.body)).toBe(4); // the placeholder only

@@ -5,16 +5,16 @@ import { describe, expect, it } from 'vitest';
 import { doorArt } from './doorArt';
 
 describe('doorArt (screens-look P27, Req 3.5, 3.11 to 3.13)', () => {
-  it('draws a counter board with counters that tick, a road with a running sticker, or the plain icon', () => {
+  it('draws a counter board with counters that tick, a road with a running ghost, or the plain icon', () => {
     const board = doorArt(document, 'board', 'spark');
     expect(board.classList.contains('bones-door-art--board')).toBe(true);
     expect(board.querySelectorAll('.bones-door-col')).toHaveLength(3);
     expect(board.querySelectorAll('.bones-door-counter--tick').length).toBe(3);
     const road = doorArt(document, 'road', 'spark');
-    expect(road.querySelector('.bones-door-sticker')).not.toBeNull();
-    expect(road.querySelectorAll('.bones-door-lane')).toHaveLength(2); // two dashed dividers: three lanes (fix A2)
-    for (const lane of road.querySelectorAll('.bones-door-lane')) expect(lane.getAttribute('stroke-dasharray') ?? lane.getAttribute('style') ?? '').toMatch(/\d|dash/);
-    const edge = road.querySelector('.bones-door-sticker > :first-child') as SVGElement; // the sticker's white edge, drawn under the ghost
+    expect(road.querySelector('.bones-door-runner')).not.toBeNull();
+    expect(road.querySelectorAll('.bones-door-track')).toHaveLength(2); // two dashed dividers: three tracks (fix A2)
+    for (const track of road.querySelectorAll('.bones-door-track')) expect(track.getAttribute('stroke-dasharray') ?? track.getAttribute('style') ?? '').toMatch(/\d|dash/);
+    const edge = road.querySelector('.bones-door-runner > :first-child') as SVGElement; // the runner's white edge, drawn under the ghost
     expect(edge.getAttribute('style')).toMatch(/stroke: var\(--bones-bone\)/);
     const plain = doorArt(document, undefined, 'spark');
     expect(plain.classList.contains('bones-door-art--icon')).toBe(true);
@@ -33,7 +33,7 @@ describe('doorArt (screens-look P27, Req 3.5, 3.11 to 3.13)', () => {
     const css = readFileSync(join(import.meta.dirname, '../look.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const gate = css.lastIndexOf('@media (prefers-reduced-motion: no-preference)');
     expect(css.slice(gate)).toMatch(/html\[data-motion='on'\] \.bones-door-counter--tick \{[^}]*animation:/);
-    expect(css.slice(gate)).toMatch(/html\[data-motion='on'\] \.bones-door-sticker \{[^}]*animation:/);
+    expect(css.slice(gate)).toMatch(/html\[data-motion='on'\] \.bones-door-runner \{[^}]*animation:/);
     expect(css.slice(0, css.indexOf('@media (prefers-reduced-motion: no-preference)'))).not.toMatch(/animation:/);
   });
 

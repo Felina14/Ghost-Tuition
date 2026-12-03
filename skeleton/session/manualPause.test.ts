@@ -1,5 +1,5 @@
 // lean-skeleton P71 (Req 1.2, correctness.md): with no camera the only pause is the learner's own. While the lesson is manually Paused, no answer,
-// bead move or recap commits; after Resume the same input commits. A generic fixture App: a counter moved with keys and answered by Enter, Check or a
+// counter move or recap commits; after Resume the same input commits. A generic fixture App: a counter moved with keys and answered by Enter, Check or a
 // typed number. No App of the repository is imported or named. numRuns comes from the global fast-check setup (100).
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -123,7 +123,7 @@ describe('P71: a manual pause commits nothing; Resume lets the same input commit
     );
   });
 
-  it('a paused bead move, answer and end of lesson each wait for Resume', () => {
+  it('a paused counter move, answer and end of lesson each wait for Resume', () => {
     const s = setup();
     s.run({ k: 'pause' });
     s.run({ k: 'key', key: 'u' });

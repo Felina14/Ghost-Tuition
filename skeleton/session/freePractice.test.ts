@@ -156,7 +156,7 @@ describe('the free-practice pass', () => {
     expect(s.controller.view().freeMessage?.seq).toBe(2);
   });
 
-  it('hears a spoken sum first; text it ignores goes on to the lesson as before', () => {
+  it('hears a spoken question first; text it ignores goes on to the lesson as before', () => {
     const s = setup();
     expect(s.controller.onTranscript(said('go 1 3'))).toEqual({ ignored: null });
     expect(s.controller.view().free?.item.id).toBe('free-1-3');

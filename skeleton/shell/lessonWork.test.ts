@@ -9,7 +9,7 @@ import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 import { setDiagnosticSink } from '../diagnostic';
 
-// photo-run task 7: the generic work-view hook (`stageArt.mountWork`) and the `tick` and `context` inputs, with a generic fixture Interpreter.
+// The game spec, task 7: the generic work-view hook (`stageArt.mountWork`) and the `tick` and `context` inputs, with a generic fixture Interpreter.
 // No App is imported. No camera, microphone or network.
 
 const ACTIVE: GateState = { phase: 'Active' };

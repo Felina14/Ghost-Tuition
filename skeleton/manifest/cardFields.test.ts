@@ -104,9 +104,9 @@ describe('P8 manifest icon and audience', () => {
   });
 
   it('IconId is exported from the Public_API and is the same set as the icon ids', () => {
-    const ok: IconId = 'beads';
+    const ok: IconId = 'counters';
     // @ts-expect-error not an icon id
-    const bad: IconId = 'abacus';
+    const bad: IconId = 'not-an-icon';
     expect([ok, bad]).toHaveLength(2);
     expect(ICON_IDS).toContain(ok);
   });

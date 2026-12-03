@@ -34,7 +34,7 @@ describe('constants', () => {
 
   it('has the skeleton-extensions constants with documented values and ranges', () => {
     // Values from design.md "Named constants".
-    // MIN_STROKE_POINT_DISTANCE and MAX_STROKE_POINTS moved with the touch surface to the abacus (true-skeleton task 4); its own test checks them.
+    // MIN_STROKE_POINT_DISTANCE and MAX_STROKE_POINTS moved with the touch surface to the App that draws it (true-skeleton task 4); its own test checks them.
     expect(c.MIN_STROKE_EXTENT).toBe(0.03);
     expect(c.MAX_TRANSCRIPT_CHARS).toBe(200);
     expect(c.MAX_RECAP_CHARS).toBe(400);
@@ -58,7 +58,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(4); // (true-skeleton task 4 moved the two stroke-builder limits to the abacus; true-skeleton 2.4 removed the four idle-motion constants) the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
+    expect(count).toBe(4); // (true-skeleton task 4 moved the two stroke-builder limits to the App; true-skeleton 2.4 removed the four idle-motion constants) the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
   });
 
   it('has the unseen-feature limit', () => {
@@ -68,7 +68,7 @@ describe('constants', () => {
   it('gives every hand-overlap-tracking constant a rationale comment of at least a sentence', () => {
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Hands that overlap or drop out'));
-    // The practice-test constants follow the hand-overlap ones (the counter-board ones between them moved to the abacus, true-skeleton task 4).
+    // The practice-test constants follow the hand-overlap ones (the counter-board ones between them moved to the App, true-skeleton task 4).
     const end = lines.findIndex((l) => l.startsWith('// Practice-test mode'));
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
@@ -103,7 +103,7 @@ describe('constants', () => {
     expect(count).toBe(3);
   });
 
-  it('has no counter-board or prompt-token constant left: they moved with their code to the abacus (true-skeleton task 4)', () => {
+  it('has no counter-board or prompt-token constant left: they moved with their code to the App (true-skeleton task 4)', () => {
     for (const n of ['BOARD_BEAM_Y', 'BOARD_COUNTER_H', 'BOARD_MAX_COLUMNS', 'BOARD_LABEL_MAX_CHARS', 'BOARD_MOVE_MS', 'PROMPT_MAX_CHARS', 'BANISH_MS', 'PROMPT_GHOST_PX']) expect(n in c, n).toBe(false);
   });
 
@@ -177,12 +177,12 @@ describe('constants', () => {
     }
   });
 
-  it('has the sources constants with documented values (abacus-solver design.md)', () => {
+  it('has the sources constants with documented values (the solver spec, design.md)', () => {
     expect(c.MAX_SOURCES).toBe(20);
     expect(c.MAX_SOURCE_FIELD_CHARS).toBe(300);
     expect(c.MAX_SOURCE_FIELD_CHARS).toBeGreaterThan(150);
   });
-  it('has the sound cue loudness with a rationale comment (photo-run Req 4.7)', () => {
+  it('has the sound cue loudness with a rationale comment (Req 4.7 of the game spec)', () => {
     expect(c.CUE_GAIN).toBe(0.15);
     expect(c.CUE_GAIN).toBeGreaterThan(0);
     expect(c.CUE_GAIN).toBeLessThanOrEqual(0.3);
@@ -192,7 +192,7 @@ describe('constants', () => {
   });
   it('has the Look bar constants with the brief\'s values and a rationale comment each (screens-look P2)', () => {
     // Felina's brief, word for word.
-    // The board's own sizes moved with the board to the abacus (true-skeleton task 4); apps/abacus/board/constants.test.ts checks them.
+    // The board's own sizes moved with the board to the App (true-skeleton task 4); the App's own board constants test checks them.
     expect(c.LOOK_BAR_PX).toBe(56);
     expect([c.LOOK_BANNER_MS, c.LOOK_TEACHER_PX, c.LOOK_HOME_TEACHER_PX, c.LOOK_BUBBLE_FONT_PX, c.LOOK_BUBBLE_LINES, c.LOOK_CHECK_PX]).toEqual([1200, 220, 260, 22, 2, 64]);
     expect([c.LOOK_DOOR_W_PX, c.LOOK_DOOR_H_PX]).toEqual([360, 300]);
@@ -217,7 +217,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(34); // 67, less the 33 board, hand, banner and layout sizes that moved to the abacus (true-skeleton task 4)
+    expect(count).toBe(34); // 67, less the 33 board, hand, banner and layout sizes that moved to the App (true-skeleton task 4)
   });
 
   it('has the home-alive constants with documented values and ranges (home-alive P-constants)', () => {

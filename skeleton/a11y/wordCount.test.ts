@@ -12,7 +12,7 @@ describe('wordsIn', () => {
   it('counts pieces with a letter or digit, and nothing else', () => {
     expect(wordsIn('')).toBe(0);
     expect(wordsIn('  Check  ')).toBe(1);
-    expect(wordsIn('Ask Bones a sum')).toBe(4);
+    expect(wordsIn('Ask Bones a question')).toBe(4);
     expect(wordsIn('- | ...')).toBe(0);
     expect(wordsIn('100s 10s 1s')).toBe(3);
   });
@@ -42,7 +42,7 @@ describe('visibleWords (screens-look P20, table)', () => {
     ['an icon button shows no words: its aria-label is heard, not shown', '<button aria-label="Replay the demonstration"><svg></svg></button>', '', 0],
     ['text for screen readers only is not shown', '<button><span class="bones-sr-only">Sound</span><svg></svg></button>', '', 0],
     ['a text button does not count its label again', '<button aria-label="Check the answer">Check</button>', '', 1],
-    ['placeholder of an input', '<input placeholder="Ask Bones a sum">', '', 4],
+    ['placeholder of an input', '<input placeholder="Ask Bones a question">', '', 4],
     ['alt of an image', '<img alt="a skeleton">', '', 2],
     ['script and style are not words', '<style>.a{color:red}</style><script>var a = 1</script><p>one</p>', '', 1],
     ['a hidden input label is not counted', '<input hidden placeholder="secret words here">', '', 0],

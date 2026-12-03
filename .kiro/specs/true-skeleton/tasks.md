@@ -172,22 +172,30 @@
       DECISION (recorded, not applied): `strokes/normalise.ts`, `strokes/attempt*.ts`, `strokes/builder.ts`, `strokes/touch.ts` and `transcript/normalise.ts` hold no domain word and serve the generic slot router. Once the chain of tasks 3 to 6 is approved, the simplest option consistent with skeleton-boundary.md is to keep them in the Skeleton and move only the board-bound parts: the touch canvas mount on the board, and the typed-answer control if `addTool` is added.
 
 - [ ] 7. Extend the boundary check (section 5)
-  - [ ] 7.1 Write the pure matching functions and their tests
+  - [x] 7.1 Write the pure matching functions and their tests
     - In `scripts/check-boundaries.mjs` add and export `DOMAIN_WORDS`, `DOMAIN_SCAN_EXTENSIONS`, `DOMAIN_ALLOW_LIST` (empty), `wordTokens`, `findDomainWords`, `checkAllowList` and `crossAppImports`, each constant with a rationale comment. Match whole words, case-insensitive, with plural `s` and `es`, splitting camelCase and snake_case; scan comments and file paths; reuse `importsOf` and `stripComments` for imports.
-    - [ ] 7.1.1 Property test P80: every domain word in any case and plural is found in code, CSS, JSON, HTML and comments, with the right line number
-    - [ ] 7.1.2 Property test P81: no hit when letters are added before or after the word; fixed cases `photograph`, `belane`, `rodent`, `sticky`, `planet`
-    - [ ] 7.1.3 Test P82: `renderBead`, `bead_row`, `BEAD`, `laneCount` hit; `Planet`, `Photograph` do not
-    - [ ] 7.1.4 Test P83: an exact `{file, word, reason}` entry passes; a different file or word fails; an entry without a reason, or one that matches nothing, is reported
-    - [ ] 7.1.5 Property test P85: for random app names a and b, an import from `apps/a` into `apps/b` is reported when they differ and not when equal; skeleton and package imports pass; a `src/` file importing an app passes
-    - [ ] 7.1.6 Test P86: each message names the file, the line and the word or import
+    - [x] 7.1.1 Property test P80: every domain word in any case and plural is found in code, CSS, JSON, HTML and comments, with the right line number
+    - [x] 7.1.2 Property test P81: no hit when letters are added before or after the word; fixed cases `photograph`, `belane`, `rodent`, `sticky`, `planet`
+    - [x] 7.1.3 Test P82: `renderBead`, `bead_row`, `BEAD`, `laneCount` hit; `Planet`, `Photograph` do not
+    - [x] 7.1.4 Test P83: an exact `{file, word, reason}` entry passes; a different file or word fails; an entry without a reason, or one that matches nothing, is reported
+    - [x] 7.1.5 Property test P85: for random app names a and b, an import from `apps/a` into `apps/b` is reported when they differ and not when equal; skeleton and package imports pass; a `src/` file importing an app passes
+    - [x] 7.1.6 Test P86: each message names the file, the line and the word or import
     - _Requirements: 5.1 to 5.5, 5.7 to 5.10_
-  - [ ] 7.2 Wire the rules into the build and rephrase what they find
+  - [x] 7.2 Wire the rules into the build and rephrase what they find
     - Call the new functions from the script's main path so `npm run build` fails on a hit. Run it on the real tree and rephrase every domain word left in `/skeleton` (code, CSS, comments, file names), keeping the allow-list empty unless a case truly cannot be rephrased; then add an entry with a written reason and record a `DECISION:`. Keep every existing check.
-    - [ ] 7.2.1 Test P84: no file under `skeleton/`, by path or content, has a domain word; the allow-list is empty or every entry has a reason
+    - [x] 7.2.1 Test P84: no file under `skeleton/`, by path or content, has a domain word; the allow-list is empty or every entry has a reason
     - _Requirements: 1.2, 5.1, 5.3, 5.4, 5.6_
   - [ ] 7.3 Run `npm test` and `npm run build`; confirm the screens are unchanged
     - Screen: the same as the baseline. Only comments and names inside `/skeleton` changed. (needs human: the driver compares the screenshots.)
     - _Requirements: 1.8_
+  - DECISION: `DOMAIN_WORDS` is the design's list (`rod`, `bead`, `soroban`, `abacus`, `abaci`, `lane`, `sticker`, `photo`). `sum` is in Felina's sentence but not in the Domain_Word list of requirements.md and design.md, so the build does not check it. The few uses of `sum` in `/skeleton` (test fixtures "Ask Bones a sum", one comment) were rephrased anyway. The spreadsheet formula `=SUM(A1)` in a CSV test and the verb "sums the mistakes" were left as they are.
+  - DECISION: The new rules run inside `checkRepo` as `checkDomain`, so `npm run build` and the existing "real repository is clean" test both fail on a hit. Their violations are `skeleton-domain-word`, `app-cross-import` and `domain-allow-list`, and the message is printed in the design's format. A word in a file path is reported with line 0 and the words "file path". `wordTokens` also splits a run of capitals before a capitalised word (`XMLPhoto` gives `xml`, `photo`). The script exports `domainMessage`, `crossAppMessage`, `allowListMessage` and `checkDomain` besides the seven names in 7.1, and `check-boundaries.d.mts` declares them all.
+  - DECISION: The allow-list stays empty. Every hit was rephrased.
+  - DECISION: Three hits were names in product code, not comments, and were renamed with no visible change. The home-card icon id `beads` became `counters`, with the same drawing; `apps/abacus/lesson.json` and the README icon line now say `counters`. The sound cue `lane` became `move`, with the same tone and the same caption "Moved"; Photo Run's `CUE_OF` maps its lane event to it. On the Hub door picture, the classes `bones-door-lane` and `bones-door-sticker` became `bones-door-track` and `bones-door-runner`, with the same SVG and the same animation in `look.css`. `apps/abacus/board/neutral.test.ts` no longer allows the old icon id as an exception.
+  - DECISION: `leanHub.test.ts`, `leanRoutes.test.ts` and `homeMotion.test.ts` moved with plain moves from `skeleton/shell/` to `tests/`, with their imports repointed and their assertions unchanged. They mount the two real apps on purpose and check them by id and title, so they belong with the other real-app tests. `tests/leanManifest.test.ts` lists their new paths.
+  - DECISION: The skeleton tests that guarded against app names (`home.test.ts`, `minimalChrome.test.ts`, `sources.test.ts`) now read the app ids and titles with `readAppIds` and `readAppNames`, and the words from `DOMAIN_WORDS`, instead of spelling them out. `immersive.test.ts` reads the app folders from disk. The fixture ids and texts in the other skeleton tests became neutral: route id `counting`, title "Night Run", `wrong-column`, "counter move", app id `fixture`, and "Push one counter up". Comments that named a spec after an app ("photo-run", "app-abacus", "abacus-solver") now say "the game spec", "practice-test mode" or "the solver spec".
+  - DECISION: The new tests are in `scripts/check-domain.test.ts`: P80 to P83, P85, P86, and P84 on the real tree, which also checks that no app imports another app.
+  - 7.3 is left open for a human: `npm test` (296 files, 2,595 passed, 2 todo) and `npm run build` (521,395 bytes) pass; the screenshot comparison at 1280x720 is the driver's.
 
 - [ ] 8. Scaffold hook and docs
   - [ ] 8.1 Update the scaffold-app hook and its template

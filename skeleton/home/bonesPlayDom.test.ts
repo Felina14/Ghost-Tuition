@@ -163,7 +163,7 @@ describe('Bones on the Home (P11, P12; Req 3.2 to 3.9)', () => {
   it('P12: decoration only: the Bones, ghost and bell modules import no checker, gate, lesson engine or interpreter', () => {
     for (const file of ['bonesPlay.ts', 'tricks.ts', 'ghostsPlay.ts', 'pumpkinsBell.ts']) {
       const src = readFileSync(join(import.meta.dirname, file), 'utf8');
-      for (const m of src.matchAll(/from\s+'([^']+)'/g)) expect(m[1], `${file}: ${m[1]}`).not.toMatch(/\/(checker|gate|lesson|interpreter|abacus|slots|session)(\/|$)/);
+      for (const m of src.matchAll(/from\s+'([^']+)'/g)) expect(m[1], `${file}: ${m[1]}`).not.toMatch(/\/(checker|gate|lesson|interpreter|apps|slots|session)(\/|$)/);
     }
   });
 });

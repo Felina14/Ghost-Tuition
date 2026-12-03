@@ -40,7 +40,7 @@ describe('P4: the Apps and their manifests', () => {
 describe('P16: the new files keep the Skeleton boundary', () => {
   const NEW_FILES = [
     ...walk(join(root, 'skeleton/ambient'), () => true),
-    ...['skeleton/stage/leanLayout.ts', 'skeleton/stage/leanLayout.test.ts', 'skeleton/stage/rect.ts', 'skeleton/stage/rect.test.ts', 'skeleton/ui/scene.ts', 'skeleton/ui/scene.test.ts', 'skeleton/ui/lean.css', 'skeleton/ui/lean.css.test.ts', 'skeleton/ui/components/leanFrame.ts', 'skeleton/ui/components/leanFrame.test.ts', 'skeleton/ui/components/toolsTray.ts', 'skeleton/ui/components/toolsTray.test.ts', 'skeleton/ui/components/motionToggle.ts', 'skeleton/leanConstants.test.ts', 'skeleton/shell/leanHub.test.ts', 'skeleton/shell/leanRoutes.test.ts', 'skeleton/shell/home.ts', 'skeleton/shell/shell.ts', 'skeleton/shell/lessonScreen.ts', 'apps/abacus/board/layout.ts', 'apps/abacus/board/render.ts'].map((p) => join(root, p)),
+    ...['skeleton/stage/leanLayout.ts', 'skeleton/stage/leanLayout.test.ts', 'skeleton/stage/rect.ts', 'skeleton/stage/rect.test.ts', 'skeleton/ui/scene.ts', 'skeleton/ui/scene.test.ts', 'skeleton/ui/lean.css', 'skeleton/ui/lean.css.test.ts', 'skeleton/ui/components/leanFrame.ts', 'skeleton/ui/components/leanFrame.test.ts', 'skeleton/ui/components/toolsTray.ts', 'skeleton/ui/components/toolsTray.test.ts', 'skeleton/ui/components/motionToggle.ts', 'skeleton/leanConstants.test.ts', 'tests/leanHub.test.ts', 'tests/leanRoutes.test.ts', 'skeleton/shell/home.ts', 'skeleton/shell/shell.ts', 'skeleton/shell/lessonScreen.ts', 'apps/abacus/board/layout.ts', 'apps/abacus/board/render.ts'].map((p) => join(root, p)),
   ];
 
   it('has every one of the files it expects', () => {
@@ -51,7 +51,7 @@ describe('P16: the new files keep the Skeleton boundary', () => {
   it('names no App, in code, comments or tests', () => {
     const names = /\b(abacus|soroban|ghost ?writer|braille|photo ?run|bones sign)\b/i;
     const hits = NEW_FILES.filter((f) => {
-      const text = f.endsWith('leanHub.test.ts') || f.endsWith('leanRoutes.test.ts') ? '' : readFileSync(f, 'utf8'); // the two route tests use the real manifests on purpose
+      const text = f.endsWith('leanHub.test.ts') || f.endsWith('leanRoutes.test.ts') ? '' : readFileSync(f, 'utf8'); // the two route tests use the real manifests on purpose (moved to tests/ in true-skeleton task 7)
       return names.test(text);
     }).map((f) => relative(root, f));
     expect(hits).toEqual([]);

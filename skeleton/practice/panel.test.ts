@@ -69,7 +69,7 @@ describe('practice panel (Req 21.6, 21.7, 21.10)', () => {
     const { log, saved, panel } = setup();
     log.attemptStarted('a', 0);
     log.result('a', outcome('correct'), 50);
-    log.result('weird,"id"\n', outcome('mistake', 'wrong-rod'), 90);
+    log.result('weird,"id"\n', outcome('mistake', 'wrong-column'), 90);
     const [csv, json] = [...panel.element.querySelectorAll('button')] as HTMLButtonElement[];
     csv?.click();
     json?.click();

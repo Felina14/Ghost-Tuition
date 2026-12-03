@@ -70,7 +70,7 @@ export const APP_TEXT_MAX_CHARS = 600;
 
 // First-run fixes: the demonstration steps of a lesson item.
 
-/** Most `demo` steps one item may list. Real items need two to four steps; twelve leaves room for a long sum or a longer movement and keeps a replay under a minute at the normal step time. A longer list is an authoring mistake. */
+/** Most `demo` steps one item may list. Real items need two to four steps; twelve leaves room for a longer item or movement and keeps a replay under a minute at the normal step time. A longer list is an authoring mistake. */
 export const MAX_DEMO_STEPS = 12;
 /** How long a generated demonstration step stays on screen at normal speed, in milliseconds. A child reads a short line of 6 to 10 words in about 2 s, and the step list is short (2 to 4 steps for the real items). The support level's demonstration speed divides it (0.5 gives 4 s). A start value to check with a child and an older adult. */
 export const DEMO_STEP_MS = 2000;
@@ -262,7 +262,7 @@ export const BOARD_MIN_WIDTH_RATIO = 2 / 3;
 export const MAX_KEY_HINTS = 6;
 
 
-// Sound cues (photo-run Req 4.7).
+// Sound cues (Req 4.7 of the game spec).
 
 /** Loudness of every sound cue, from 0 to 1. 0.15 keeps the beeps soft and never harsh, which matters for children and for headphones. */
 export const CUE_GAIN = 0.15;
@@ -331,7 +331,7 @@ export const HUB_FOOT_PX = 64;
 export const HUB_ABOUT_W_PX = 112;
 /** How long the counter board on its door takes for one tick sequence, in ms. Three seconds or longer (theme.md: slow loops only). */
 export const HUB_DOOR_TICK_MS = 3000;
-/** How long the sticker takes to run once along the road on its door, in ms. */
+/** How long the small ghost takes to run once along the road on its door, in ms. */
 export const HUB_DOOR_RUN_MS = 4000;
 /** Width in px of the crooked schoolhouse on the Home screen. Big enough to read as a building with a bell tower, small enough to sit beside Bones. */
 export const HUB_SCHOOL_W_PX = 120;

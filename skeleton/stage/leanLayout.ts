@@ -126,7 +126,7 @@ export function leanLayout(i: LeanInput): LeanLayout {
 /**
  * The rectangles the drifting ghosts must keep off on a lean screen: the top bar (the title and its controls), the work, Bones, his bubble,
  * the action row, the corner camera when it is on, the tray while it is open, and the whole screen while a dialog such as the recap is open.
- * The same on every screen and every phase of an App, so a ghost never crosses the title or the work (lean-ui Req 5, photo-run-polish).
+ * The same on every screen and every phase of an App, so a ghost never crosses the title or the work (lean-ui Req 5, and the game's polish spec).
  */
 export function leanKeepOut(l: LeanLayout, open: { readonly tray: boolean; readonly dialog: boolean; readonly vw: number; readonly vh: number }): readonly Rect[] {
   return [l.bar, l.work, l.teacher, l.bubble, l.action, ...(l.camera ? [l.camera] : []), ...(open.tray ? [l.tray] : []), ...(open.dialog ? [{ x: 0, y: 0, w: open.vw, h: open.vh }] : [])];

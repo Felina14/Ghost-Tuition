@@ -2,6 +2,7 @@
 // The Home screen with generic fixture Apps (screens-look Req 3; replaces the visual-design 5.1 card Hub). No App is imported.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readAppIds, readAppNames } from '../../scripts/check-boundaries.mjs';
 import { describe, expect, it, vi } from 'vitest';
 import { accessibleName, operables, tabbables } from '../../tests/fixtures/accessibleName';
 import { LOOK_HOME_TEACHER_PX } from '../constants';
@@ -18,6 +19,7 @@ function manifest(id: string, over: Partial<LessonManifest> = {}): LessonManifes
     items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }], ...over,
   };
 }
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const registryOf = (...ms: LessonManifest[]): Registry =>
   buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, printManifest(m)])));
 
@@ -104,12 +106,18 @@ describe('the Home screen (screens-look Req 3)', () => {
   });
 
   it('the Home screen and the UI sources name no App', () => {
+    // The App titles and ids are read from the real apps/*/lesson.json (so this file names none), plus the titles and ids of the Apps removed on 2 Dec 2026.
+    const repo = join(import.meta.dirname, '../..');
+    const titles = [...readAppNames(repo), 'Bones Sign', 'Ghost Writer', 'Air Braille'];
+    const ids = [...readAppIds(repo), 'sign', 'ghostwriter', 'braille'];
+    const titled = new RegExp(titles.map(escapeRe).join('|'));
+    const named = new RegExp([...titles.map(escapeRe), ...ids.map((id) => `'${escapeRe(id)}'`)].join('|'));
     const files = [join(import.meta.dirname, 'home.ts'), join(import.meta.dirname, '../ui/components/doorArt.ts'), join(import.meta.dirname, '../stage/hubLayout.ts'), join(import.meta.dirname, '../ui/icons.ts')];
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
-      expect(text, f).not.toMatch(/Phantom Abacus|Photo Run|Bones Sign|Ghost Writer|Air Braille|'abacus'|'run'|'sign'|'ghostwriter'|'braille'/);
+      expect(text, f).not.toMatch(named);
     }
     const { root } = render(registryOf(manifest('a')));
-    expect(root.textContent).not.toMatch(/Phantom Abacus|Bones Sign|Ghost Writer|Air Braille/);
+    expect(root.textContent).not.toMatch(titled);
   });
 });

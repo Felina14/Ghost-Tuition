@@ -19,14 +19,14 @@ const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 const HINT = 'Move your hand over the Ones column, on your right.';
 const items: Item[] = [{ id: 'i0', label: 'cat', pass: { consecutiveCorrect: 5 }, target: { expected: 'cat' } }];
 const manifest = (): LessonManifest => ({ id: 'app', title: 'Sample', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['i0'] }] });
-// 'cat' is right; 'rod' is a mistake with no body part; 'hand' is a mistake that names a part of the skeleton.
+// 'cat' is right; 'column' is a mistake with no body part; 'hand' is a mistake that names a part of the skeleton.
 const checker: Checker<never, 'transcript'> = {
   check: (input): CheckResult =>
     input.text === 'cat'
       ? { status: 'correct' }
       : input.text === 'hand'
         ? { status: 'mistake', mistake: { code: 'wrong-finger', bodyPart: 'right hand', expected: 'index', actual: 'thumb', hint: 'Use your index finger.' } }
-        : { status: 'mistake', mistake: { code: 'wrong-rod', bodyPart: 'rods', expected: 'ones', actual: 'tens', hint: HINT } },
+        : { status: 'mistake', mistake: { code: 'wrong-column', bodyPart: 'columns', expected: 'ones', actual: 'tens', hint: HINT } },
 };
 
 let mounts: LessonMount[] = [];
@@ -120,7 +120,7 @@ describe('P-M13: roles, size and colour', () => {
     const size = /font-size:\s*([\d.]+)rem/.exec(rule('.bones-status-card-text'));
     expect(Number(size?.[1])).toBeGreaterThanOrEqual(1); // 1rem is 16 px
     expect(card.dataset['open']).toBe('false');
-    t.answer('rod');
+    t.answer('column');
     expect(card.dataset['open']).toBe('true');
     expect(card.textContent).toBe(HINT);
     expect(card.querySelector('button, [tabindex]')).toBeNull();

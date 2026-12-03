@@ -2,12 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { accessibleName } from '../../tests/fixtures/accessibleName';
-import { createMotionStore } from '../ambient/motion';
-import { HOME_ARRIVAL_MS, HOME_ARRIVAL_STORAGE_KEY, HOME_FPS_WINDOW_MS } from '../constants';
-import type { HomeSound } from '../home/homeSound';
-import { discoverRegistry } from './discovery';
-import { buildHomeModel, renderHome, type HomeView } from './home';
+import { accessibleName } from './fixtures/accessibleName';
+import { createMotionStore } from '../skeleton/ambient/motion';
+import { HOME_ARRIVAL_MS, HOME_ARRIVAL_STORAGE_KEY, HOME_FPS_WINDOW_MS } from '../skeleton/constants';
+import type { HomeSound } from '../skeleton/home/homeSound';
+import { discoverRegistry } from '../skeleton/shell/discovery';
+import { buildHomeModel, renderHome, type HomeView } from '../skeleton/shell/home';
 
 /** The Tab order of the Home (the brief): Bones, both doors left to right, the bell, the Motion toggle, the sound toggle, About. Nothing else is focusable. */
 const HOME_TAB_ORDER = ['bones', 'door:1', 'door:2', 'bell', 'motion', 'sound', 'about'] as const;
@@ -253,7 +253,7 @@ describe('the one loop, the hidden tab and the performance governor (P36 mounted
     expect(r.f.pending()).toBe(true);
     expect(r.root.classList.contains('bones-home-paused')).toBe(false);
     expect(r.calls.filter((c) => c === 'resume').length).toBeGreaterThanOrEqual(1);
-    const css = readFileSync(join(import.meta.dirname, '../ui/home.css'), 'utf8');
+    const css = readFileSync(join(import.meta.dirname, '../skeleton/ui/home.css'), 'utf8');
     expect(css).toMatch(/\.bones-home-paused \*[^{]*\{[^}]*animation-play-state:\s*paused/);
   });
 
@@ -314,7 +314,7 @@ describe('motion off across the Home (P31, P32; Req 9)', () => {
   });
 
   it('every animation and every transition in the Home stylesheet is under html[data-motion="on"]', () => {
-    const css = readFileSync(join(import.meta.dirname, '../ui/home.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const css = readFileSync(join(import.meta.dirname, '../skeleton/ui/home.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     let seen = 0;
     for (const m of css.matchAll(/([^{}]+)\{[^{}]*?(?:^|[;\s])(?:animation|transition):[^;}]*[;}]/g)) {
       const sel = (m[1] as string).trim();
@@ -361,8 +361,8 @@ describe('keyboard and focus (P34, P35; Req 10)', () => {
     const r = rig();
     for (const e of tabbables(r.root)) expect(accessibleName(e), e.outerHTML.slice(0, 80)).not.toBe('');
     for (const sel of ['[data-control="motion"]', '[data-control="ambience"]']) expect(r.root.querySelector(sel)?.hasAttribute('aria-pressed'), sel).toBe(true);
-    const home = readFileSync(join(import.meta.dirname, '../ui/home.css'), 'utf8');
-    const look = readFileSync(join(import.meta.dirname, '../ui/look.css'), 'utf8');
+    const home = readFileSync(join(import.meta.dirname, '../skeleton/ui/home.css'), 'utf8');
+    const look = readFileSync(join(import.meta.dirname, '../skeleton/ui/look.css'), 'utf8');
     expect(home).toMatch(/\.bones-hub-bones\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px/);
     expect(look).toMatch(/\.bones-topbar--icons \.bones-bar-control\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px/);
     expect(look).toMatch(/\.bones-hub > \.bones-hub-about\s*\{[^}]*min-height:\s*44px/);
@@ -372,9 +372,9 @@ describe('keyboard and focus (P34, P35; Req 10)', () => {
   });
 
   it('P35: the visible focus ring is the 3 px --focus-ring outline with a 3 px offset on everything in the Hub, and nothing removes an outline without a replacement', () => {
-    const look = readFileSync(join(import.meta.dirname, '../ui/look.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const home = readFileSync(join(import.meta.dirname, '../ui/home.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const tokens = readFileSync(join(import.meta.dirname, '../ui/tokens.css'), 'utf8');
+    const look = readFileSync(join(import.meta.dirname, '../skeleton/ui/look.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const home = readFileSync(join(import.meta.dirname, '../skeleton/ui/home.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const tokens = readFileSync(join(import.meta.dirname, '../skeleton/ui/tokens.css'), 'utf8');
     expect(look).toMatch(/\.bones-hub :focus-visible\s*\{[^}]*outline:\s*var\(--bones-focus-width\) solid var\(--bones-focus-color\);[^}]*outline-offset:\s*var\(--bones-focus-offset\)/);
     expect(tokens).toMatch(/--bones-focus-width:\s*3px/);
     expect(tokens).toMatch(/--bones-focus-offset:\s*3px/);

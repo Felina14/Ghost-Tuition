@@ -125,8 +125,8 @@ describe('A23: CSV (Req 21.7, 21.8, 20.18)', () => {
 describe('A24: JSON (Req 21.7, 21.8, 20.18)', () => {
   it('writes the versioned file as written by hand', () => {
     const rec: AttemptRecord = { itemId: 'digit-1', verdict: 'correct', mistakeCode: '', trackingLossCount: 0, durationMs: 5, timestamp: 6 };
-    expect(attemptsToJson('abacus', [rec])).toBe(
-      '{\n  "version": 1,\n  "appId": "abacus",\n  "records": [\n    {\n      "itemId": "digit-1",\n      "verdict": "correct",\n      "mistakeCode": "",\n      "trackingLossCount": 0,\n      "durationMs": 5,\n      "timestamp": 6\n    }\n  ]\n}\n',
+    expect(attemptsToJson('fixture', [rec])).toBe(
+      '{\n  "version": 1,\n  "appId": "fixture",\n  "records": [\n    {\n      "itemId": "digit-1",\n      "verdict": "correct",\n      "mistakeCode": "",\n      "trackingLossCount": 0,\n      "durationMs": 5,\n      "timestamp": 6\n    }\n  ]\n}\n',
     );
     expect(JSON.parse(attemptsToJson('x', []))).toEqual({ version: 1, appId: 'x', records: [] });
   });

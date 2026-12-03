@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { readAppIds, readAppNames } from '../../scripts/check-boundaries.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GateState } from '../gate/gate';
 import { parseManifest } from '../manifest/parse';
@@ -12,7 +13,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// photo-run-polish task 9 (T35 to T38, Req 13): the generic `minimalChrome` manifest setting, with a generic fixture App. No App is imported.
+// The game's polish spec, task 9 (T35 to T38, Req 13): the generic `minimalChrome` manifest setting, with a generic fixture App. No App is imported.
 
 const ACTIVE: GateState = { phase: 'Active' };
 const base = (over: Partial<LessonManifest> = {}): LessonManifest => ({
@@ -147,11 +148,15 @@ describe('the setting names no App (T38, Req 13.3, 13.4)', () => {
     return statSync(p).isDirectory() ? walk(p) : /\.ts$/.test(n) && !/\.test\.ts$/.test(n) ? [p] : [];
   });
   it('appears in the Skeleton only as the generic field, with no App id or name near it', () => {
+    // The App ids and titles come from the real apps/*/lesson.json, so this file names none of them.
+    const root = join(process.cwd());
+    const escapeRe = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const appWords = new RegExp([...readAppIds(root).map((id) => `['"]${escapeRe(id)}['"]`), ...readAppNames(root).map((n) => escapeRe(n).replace(/\s+/g, ' ?')), 'apps\\/'].join('|'), 'i');
     const files = walk(join(process.cwd(), 'skeleton')).filter((f) => readFileSync(f, 'utf8').includes('minimalChrome'));
     expect(files.length).toBeGreaterThanOrEqual(3);
     for (const f of files) {
       for (const line of readFileSync(f, 'utf8').split('\n').filter((l) => l.includes('minimalChrome') || l.includes('minimal'))) {
-        expect(line, f).not.toMatch(/['"]run['"]|photo ?run|abacus|apps\//i);
+        expect(line, f).not.toMatch(appWords);
       }
     }
   });

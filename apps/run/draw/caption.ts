@@ -3,7 +3,7 @@ import type { SoundCueName } from '../../../skeleton/index';
 import type { RunEvent } from '../game/types';
 import { CAPTION_MS } from './constants';
 
-const CUE_OF: Readonly<Record<RunEvent['kind'], SoundCueName>> = { lane: 'lane', grab: 'grab', hit: 'hit', ended: 'end' };
+const CUE_OF: Readonly<Record<RunEvent['kind'], SoundCueName>> = { lane: 'move', grab: 'grab', hit: 'hit', ended: 'end' };
 
 /** The cue that goes with a game event. One cue for each kind of event. */
 export function cueFor(event: RunEvent): SoundCueName {

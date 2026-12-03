@@ -14,7 +14,7 @@ const withDemo = (item: Doc = {}): Doc => ({
   description: 'A demo',
   order: 1,
   supportLevels: ['full', 'none'],
-  items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 2 }, demo: ['The board is empty', 'Push one bead up'], ...item }],
+  items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 2 }, demo: ['The board is empty', 'Push one counter up'], ...item }],
   levels: [{ id: 'L1', items: ['a'] }],
 });
 
@@ -24,9 +24,9 @@ describe('item demo text (defects 1.1 to 1.3)', () => {
     const r = parseManifest(JSON.stringify(withDemo()));
     expect(r.ok, JSON.stringify(r.ok ? [] : r.errors)).toBe(true);
     if (!r.ok) return;
-    expect((r.manifest.items[0] as unknown as { demo?: string[] }).demo).toEqual(['The board is empty', 'Push one bead up']);
+    expect((r.manifest.items[0] as unknown as { demo?: string[] }).demo).toEqual(['The board is empty', 'Push one counter up']);
     const printed = printManifest(r.manifest);
-    expect(JSON.parse(printed).items[0].demo).toEqual(['The board is empty', 'Push one bead up']);
+    expect(JSON.parse(printed).items[0].demo).toEqual(['The board is empty', 'Push one counter up']);
     const again = parseManifest(printed);
     expect(again.ok && again.manifest).toEqual(r.manifest);
   });

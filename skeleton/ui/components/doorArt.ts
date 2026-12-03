@@ -1,4 +1,4 @@
-// The small live picture on a Hub door (screens-look Req 3.5): a counter board whose counters tick, or a road with a sticker running on it. Inline SVG, token
+// The small live picture on a Hub door (screens-look Req 3.5): a counter board whose counters tick, or a road with a small ghost running on it. Inline SVG, token
 // colours only, decorative (`aria-hidden`). It moves only while motion is allowed (look.css gate); with motion off it is a still picture. It uses no game code.
 import type { DoorArt } from '../../types/lesson';
 import { svgEl } from '../dom';
@@ -35,18 +35,18 @@ function boardArt(doc: Document): SVGSVGElement {
 
 function roadArt(doc: Document): SVGSVGElement {
   const svg = svgEl(doc, 'svg', { viewBox: '0 0 200 120', class: 'bones-door-art bones-door-art--road', 'aria-hidden': 'true', focusable: 'false' });
-  // A road in perspective: three lanes that meet at one vanishing point near the top, split by two dashed lines.
+  // A road in perspective: three tracks that meet at one vanishing point near the top, split by two dashed lines.
   const vp = { x: 100, y: 6 };
   const road = svgEl(doc, 'path', { d: `M${vp.x} ${vp.y} L194 116 L6 116 Z` });
   road.setAttribute('style', 'fill: var(--bones-board-dark); stroke: var(--bones-border-control); stroke-width: 2');
   svg.append(road);
   for (const x of [68, 132]) {
-    const lane = svgEl(doc, 'path', { d: `M${vp.x} ${vp.y + 4} L${x} 116`, class: 'bones-door-lane' });
-    lane.setAttribute('style', 'stroke: var(--bones-bone); stroke-width: 2; stroke-dasharray: 7 7');
-    svg.append(lane);
+    const track = svgEl(doc, 'path', { d: `M${vp.x} ${vp.y + 4} L${x} 116`, class: 'bones-door-track' });
+    track.setAttribute('style', 'stroke: var(--bones-bone); stroke-width: 2; stroke-dasharray: 7 7');
+    svg.append(track);
   }
-  // The sticker: a small ghost cut out with a white edge, running down the middle lane and changing lanes.
-  const sticker = svgEl(doc, 'g', { class: 'bones-door-sticker' });
+  // The runner: a small ghost cut out with a white edge, running down the middle track and changing tracks.
+  const runner = svgEl(doc, 'g', { class: 'bones-door-runner' });
   const ghost = 'M88 102 L88 82 A12 12 0 0 1 112 82 L112 102 L108 98 L104 102 L100 98 L96 102 L92 98 Z';
   const edge = svgEl(doc, 'path', { d: ghost });
   edge.setAttribute('style', 'fill: var(--bones-bone); stroke: var(--bones-bone); stroke-width: 6; stroke-linejoin: round');
@@ -55,8 +55,8 @@ function roadArt(doc: Document): SVGSVGElement {
   const eyeL = svgEl(doc, 'circle', { cx: '95', cy: '85', r: '2.2' });
   const eyeR = svgEl(doc, 'circle', { cx: '105', cy: '85', r: '2.2' });
   for (const e of [eyeL, eyeR]) e.setAttribute('style', 'fill: var(--bones-on-warm)');
-  sticker.append(edge, body, eyeL, eyeR);
-  svg.append(sticker);
+  runner.append(edge, body, eyeL, eyeR);
+  svg.append(runner);
   return svg;
 }
 

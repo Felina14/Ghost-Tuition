@@ -31,15 +31,15 @@ describe('15.8: neutral words and no device code', () => {
     expect(all.map(rel)).toContain('skeleton/ui/icons.ts');
   });
 
-  it('has no App name and no rod or bead word anywhere in the Skeleton, comments included, except the existing icon id', () => {
-    const hits = all.filter((p) => rel(p) !== 'skeleton/ui/icons.ts' && NAMES.test(readFileSync(p, 'utf8'))).map(rel);
+  it('has no App name and no rod or bead word anywhere in the Skeleton, comments included', () => {
+    const hits = all.filter((p) => NAMES.test(readFileSync(p, 'utf8'))).map(rel);
     expect(hits).toEqual([]);
   });
 
-  it('keeps the one exception to the icon id: the file names the icon, and says nothing about an App', () => {
+  it('names the home-card icon after its shape: the old icon id is gone (true-skeleton task 7)', () => {
     const text = readFileSync(join(root, 'skeleton/ui/icons.ts'), 'utf8');
-    expect(/abacus|soroban/i.test(text)).toBe(false);
-    expect(text).toContain("'beads'");
+    expect(text).toContain("'counters'");
+    expect(NAMES.test(text)).toBe(false);
   });
 
   it('has no device, storage or network code in the counter-board and prompt-token files, comments aside', () => {

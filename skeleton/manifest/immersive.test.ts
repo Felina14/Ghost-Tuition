@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { MAX_INFO_CHARS, ROUTE_ID_PATTERN } from '../constants';
@@ -92,7 +94,9 @@ describe('P33: manifest fields route and infoSheet', () => {
     expect(registry.failures).toEqual([]);
     expect(Object.keys(bundledManifests).length).toBe(registry.apps.length);
     const ids = [...knownRouteIds(registry)].sort();
-    expect(ids).toEqual(expect.arrayContaining(['abacus', 'run']));
+    // Every App folder with a lesson.json, read from the disk rather than named here.
+    const folders = readdirSync(join(import.meta.dirname, '../../apps')).filter((n) => existsSync(join(import.meta.dirname, '../../apps', n, 'lesson.json')));
+    expect(ids).toEqual(expect.arrayContaining(folders.map((n) => n.toLowerCase())));
     for (const app of registry.apps) expect(app.routeId).toBe((app.manifest.route ?? /^\/apps\/([^/]+)\//.exec(app.path)![1]!).toLowerCase());
   });
 });

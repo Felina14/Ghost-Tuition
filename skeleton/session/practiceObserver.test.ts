@@ -9,7 +9,7 @@ import type { Checker, CheckResult } from '../types/judging';
 import type { Item, LessonManifest } from '../types/lesson';
 import { createSessionController } from './controller';
 
-// A21: practice-test mode never changes judging (app-abacus Req 21.5, 21.11, 20.17). The same operations go through the real
+// A21: practice-test mode never changes judging (practice-test mode, Req 21.5, 21.11, 20.17). The same operations go through the real
 // session controller with no observer, with the practice log, and with an observer that throws on every call.
 
 const ACTIVE: GateState = { phase: 'Active' };

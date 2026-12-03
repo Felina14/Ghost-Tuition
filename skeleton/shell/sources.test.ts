@@ -2,6 +2,7 @@
 // S17: the "How <coach> knows this" line (task 9.3, 9.4). Generic fixture sources; no App is named. numRuns comes from the global setup (100).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DOMAIN_WORDS, readAppIds } from '../../scripts/check-boundaries.mjs';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SourceEntry } from '../types/lesson';
@@ -94,10 +95,12 @@ describe('the sources line (S17, Req 7.6, 7.7)', () => {
 
 describe('the sources line is generic (S17, Req 7.5, 9.3)', () => {
   it('names no App in the skeleton files this field touches', () => {
+    // The domain words and App ids come from the boundary script and the real apps, so this file names none of them; the rest are the removed Apps and a source author.
+    const banned = new RegExp([...DOMAIN_WORDS, ...readAppIds(join(import.meta.dirname, '../..')).filter((id) => id.length > 3), 'braille', 'ghostwriter', 'ghost writer', 'bones sign', 'kojima'].map((w) => `\\b${w}(?:e?s)?\\b`).join('|'), 'i');
     const files = ['types/lesson.ts', 'manifest/validate.ts', 'manifest/parse.ts', 'manifest/print.ts', 'shell/sources.ts', 'shell/lessonScreen.ts', 'constants.ts'];
     for (const f of files) {
       const src = readFileSync(join(import.meta.dirname, '..', f), 'utf8');
-      expect(src, f).not.toMatch(/abacus|soroban|braille|ghostwriter|ghost writer|bones sign|kojima/i);
+      expect(src, f).not.toMatch(banned);
     }
   });
 });

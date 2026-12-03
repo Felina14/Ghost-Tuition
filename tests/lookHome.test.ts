@@ -146,7 +146,7 @@ describe('the Home screen: what it shows (P25, Req 3.2 to 3.6, 3.10, 3.14)', () 
     expect(board.getAttribute('aria-hidden')).toBe('true');
     expect(road.getAttribute('aria-hidden')).toBe('true');
     expect(board.querySelectorAll('.bones-door-counter--tick').length).toBeGreaterThan(0);
-    expect(road.querySelector('.bones-door-sticker')).not.toBeNull();
+    expect(road.querySelector('.bones-door-runner')).not.toBeNull();
     expect(root.querySelector('canvas')).toBeNull(); // no game canvas on the Hub
   });
 

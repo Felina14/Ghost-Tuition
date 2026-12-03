@@ -92,7 +92,7 @@ describe('sound cues in the run (Req 4.7, 4.9)', () => {
     const { sound, played } = fakeSound();
     const { root } = runToFirstHit(false, sound);
     expect(played).toContain('hit');
-    expect(played.every((p) => ['lane', 'grab', 'hit', 'end'].includes(p))).toBe(true);
+    expect(played.every((p) => ['move', 'grab', 'hit', 'end'].includes(p))).toBe(true);
     expect(root.querySelector('.run-caption span')?.getAttribute('data-cue')).toBe('hit');
   });
 

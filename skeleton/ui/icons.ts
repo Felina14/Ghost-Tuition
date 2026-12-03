@@ -4,7 +4,7 @@ import { svgEl } from './dom';
  * The icons an App may name in its manifest (`icon`). The ids name shapes, not Apps (design.md, "Icon set").
  * The Skeleton owns every drawing: an App never supplies SVG.
  */
-export const ICON_IDS = ['beads', 'hands', 'pencil', 'dots', 'body', 'mic', 'star', 'spark'] as const;
+export const ICON_IDS = ['counters', 'hands', 'pencil', 'dots', 'body', 'mic', 'star', 'spark'] as const;
 export type IconId = (typeof ICON_IDS)[number];
 export const DEFAULT_ICON: IconId = 'spark';
 
@@ -19,7 +19,7 @@ const FILL = { fill: 'currentColor', stroke: 'none' } as const;
 
 /** 24 x 24 drawings. Strokes use `currentColor`, round caps and joins, so they match the rounded theme. */
 const PARTS: Readonly<Record<AnyIconId, readonly Part[]>> = {
-  beads: [
+  counters: [
     ['rect', { x: '3', y: '4', width: '18', height: '16', rx: '3' }],
     ['line', { x1: '3', y1: '9', x2: '21', y2: '9' }],
     ['line', { x1: '8', y1: '4', x2: '8', y2: '20' }],

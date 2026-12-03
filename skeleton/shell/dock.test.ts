@@ -7,7 +7,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// camera-mirror-fix, task 1.6 (bug 5): the tracking banner, the manual pause card and the wrong-rod message are drawn over the work area (the video and the
+// camera-mirror-fix, task 1.6 (bug 5): the tracking banner, the manual pause card and the wrong-column message are drawn over the work area (the video and the
 // board). Were expected failures until tasks 5.1 to 5.3 and are normal tests since: they moved into a dock below the work area (`.bones-status-dock`, after `.bones-you-stack`).
 // Fixture manifests with made-up ids; no App, camera, microphone or network.
 
@@ -16,9 +16,9 @@ const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 const HINT = 'Move your hand over the Ones column.';
 const items: Item[] = [{ id: 'i0', label: 'cat', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' } }];
 const manifest = (): LessonManifest => ({ id: 'app', title: 'Sample', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['i0'] }] });
-// A mistake whose body part is not a drawable part of the skeleton (a rod or column), as the abacus's wrong-rod event is.
-const rodChecker: Checker<never, 'transcript'> = {
-  check: (): CheckResult => ({ status: 'mistake', mistake: { code: 'wrong-rod', bodyPart: 'rod', expected: 'ones', actual: 'tens', hint: HINT } }),
+// A mistake whose body part is not a drawable part of the skeleton (a column), as a counting App's wrong-column event is.
+const columnChecker: Checker<never, 'transcript'> = {
+  check: (): CheckResult => ({ status: 'mistake', mistake: { code: 'wrong-column', bodyPart: 'column', expected: 'ones', actual: 'tens', hint: HINT } }),
 };
 
 let mounts: LessonMount[] = [];
@@ -37,7 +37,7 @@ function mount(gate: () => GateState) {
   const container = document.createElement('div');
   document.body.append(container);
   const m = manifest();
-  const registration = { transcriptChecker: { checker: rodChecker as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration;
+  const registration = { transcriptChecker: { checker: columnChecker as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` }, registration, container, gateState: gate, newSession: () => undefined };
   const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 } })(ctx);
   mounts.push(mounted);
@@ -56,7 +56,7 @@ describe('camera-mirror-fix: status messages sit below the work area', () => {
     expect(card.closest('.bones-status-dock')).not.toBeNull();
   });
 
-  // repro of (fixed by task 5.2) camera-mirror-fix 1.11 (P-M12, P-M13): a wrong-rod message had no card of its own below the work area.
+  // repro of (fixed by task 5.2) camera-mirror-fix 1.11 (P-M12, P-M13): a wrong-column message had no card of its own below the work area.
   it('a mistake that names no body part of the skeleton shows its hint in a status card in the dock', () => {
     const t = mount(() => ACTIVE);
     const input = t.q<HTMLInputElement>('form[aria-label="Type your answer"] input');

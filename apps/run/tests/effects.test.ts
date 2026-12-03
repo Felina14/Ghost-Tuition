@@ -52,7 +52,7 @@ describe('hit effect (Req 4.8)', () => {
 describe('captions (Req 4.9)', () => {
   it('maps every game event kind to a cue with a caption', () => {
     const events: RunEvent[] = [{ kind: 'lane', lane: 1 }, { kind: 'grab', rowId: 0 }, { kind: 'hit', rowId: 0 }, { kind: 'ended' }];
-    expect(events.map(cueFor)).toEqual(['lane', 'grab', 'hit', 'end']);
+    expect(events.map(cueFor)).toEqual(['move', 'grab', 'hit', 'end']);
     for (const e of events) expect(cueCaption(cueFor(e)).length).toBeGreaterThan(0);
   });
 

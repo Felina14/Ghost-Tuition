@@ -586,7 +586,7 @@
     animation-delay: 2000ms;
   }
 
-  html[data-motion='on'] .bones-door-sticker {
+  html[data-motion='on'] .bones-door-runner {
     animation: bones-door-run 4000ms ease-in-out infinite; /* HUB_DOOR_RUN_MS */
   }
 

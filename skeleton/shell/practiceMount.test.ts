@@ -7,7 +7,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// Practice-test mode on the lesson screen (app-abacus Req 21.1, 21.2, 21.6, 21.7). Generic fixture manifests only; no App, camera or network.
+// Practice-test mode on the lesson screen (practice-test mode, Req 21.1, 21.2, 21.6, 21.7). Generic fixture manifests only; no App, camera or network.
 
 const ACTIVE: GateState = { phase: 'Active' };
 const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'wrong', bodyPart: 'answer', expected: 'x', actual: 'y', hint: 'try again' } };

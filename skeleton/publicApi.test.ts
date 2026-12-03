@@ -48,7 +48,7 @@ describe('public API surface (8.4)', () => {
         'LOOK_TEACHER_PX', 'STAGE_WIDE_MIN_PX', 'LOOK_CHECK_PX', 'LOOK_PHONE_H_PX', 'LOOK_PHONE_W_PX', 'LOOK_WORK_MIN_FRACTION',
         // Building blocks for an App's own work view (true-skeleton task 4): element makers, icons, the ghost, a seeded random source, the bubble fit, contrast maths.
         'h', 'svgEl', 'iconSvg', 'ghostSvg', 'seeded', 'bubbleFit', 'contrast', 'parseTokens',
-        'setDiagnosticSink', 'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (photo-run)
+        'setDiagnosticSink', 'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (the game spec)
       ].sort(),
     );
   });

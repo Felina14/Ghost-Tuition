@@ -24,7 +24,7 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
     if (!r.ok) return;
     const m = r.manifest;
     expect(m.id).toBe('abacus');
-    expect(m.icon).toBe('beads');
+    expect(m.icon).toBe('counters');
     expect(m.coach).toBe('bones');
     expect(m.inputs).toEqual(['touch']);
     expect(m.supportLevels).toEqual(['visible', 'faded', 'outline', 'invisible']);

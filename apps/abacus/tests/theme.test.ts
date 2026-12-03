@@ -83,7 +83,7 @@ describe('lesson.json header (Req 1.2, 17.5, 17.6)', () => {
 
   it.skipIf(!has)('uses the Skeleton beads icon and supplies no SVG, image or URL', () => {
     const m = manifest();
-    expect(m.icon).toBe('beads');
+    expect(m.icon).toBe('counters');
     // The citation links in `sources` (abacus-solver Req 7.8) are references, not art: everything else must carry no SVG, image or address.
     const { sources, ...rest } = m as typeof m & { sources?: unknown };
     expect(JSON.stringify(rest)).not.toMatch(/<svg|https?:|\.(?:png|jpe?g|gif|svg|webp)\b/i);

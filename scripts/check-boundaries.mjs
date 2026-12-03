@@ -2,7 +2,7 @@
 // App reaches past the Skeleton's public entry, or the Skeleton reaches into Apps, the planning
 // folder, AWS or an App by name. Run with `node scripts/check-boundaries.mjs`.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, posix, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -153,6 +153,147 @@ export function checkFiles(files, appIds = [], appNames = []) {
   return violations;
 }
 
+// ---- The Domain_Word rule and the app-to-app rule (true-skeleton Req 5) ----
+
+/**
+ * The words the Skeleton must not know (true-skeleton requirements.md, Domain_Word; design.md "Boundary check"): the seven words of Felina's rule as they appear in
+ * the two apps (a rod, a bead, the soroban and the abacus; a lane, a sticker and a photo) plus the Latin plural `abaci`. The plurals `s` and `es` are added by the
+ * matcher, not listed. This is the Domain_Word list of the spec's requirements and design, which leave out "sum": it is also an ordinary word for a total.
+ */
+export const DOMAIN_WORDS = ['rod', 'bead', 'soroban', 'abacus', 'abaci', 'lane', 'sticker', 'photo'];
+
+/** The files the Domain_Word rule reads (Req 5.2): code, styles, manifests and the host page, tests included. Markdown is not shipped code, so it is not read. */
+export const DOMAIN_SCAN_EXTENSIONS = ['.ts', '.tsx', '.css', '.json', '.html'];
+
+/**
+ * Domain_Word occurrences in `/skeleton` that truly cannot be rephrased, each `{ file, word, reason }` (Req 5.3, 5.4). It starts empty and stays empty unless a
+ * case cannot be rephrased; an entry with no reason, or one that matches nothing, fails the check (design.md Decision 13).
+ */
+export const DOMAIN_ALLOW_LIST = [];
+
+/**
+ * The lower-cased word tokens of `text`, each with its 1-based line. A line is split on every character that is not a letter, on a lower-to-upper case change
+ * (`renderBead` gives `render`, `bead`) and before the last capital of a run of capitals followed by a lower-case letter (`XMLBead` gives `xml`, `bead`).
+ */
+export function wordTokens(text) {
+  const out = [];
+  const lines = String(text).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const spaced = lines[i].replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
+    for (const part of spaced.split(/[^A-Za-z]+/)) if (part !== '') out.push({ word: part.toLowerCase(), line: i + 1 });
+  }
+  return out;
+}
+
+/** The Domain_Word a token is, with its plural `s` or `es`, or null. */
+function domainWordOf(token) {
+  for (const w of DOMAIN_WORDS) if (token === w || token === `${w}s` || token === `${w}es`) return w;
+  return null;
+}
+
+/** Every Domain_Word in a file's path (line 0) and text, before the allow-list: [{ file, line, word }]. */
+function rawDomainWords(path, text) {
+  const hits = [];
+  for (const { word } of wordTokens(path)) {
+    const w = domainWordOf(word);
+    if (w !== null) hits.push({ file: path, line: 0, word: w });
+  }
+  for (const { word, line } of wordTokens(text)) {
+    const w = domainWordOf(word);
+    if (w !== null) hits.push({ file: path, line, word: w });
+  }
+  return hits;
+}
+
+const allowed = (allow, hit) => allow.some((e) => e && e.file === hit.file && e.word === hit.word && typeof e.reason === 'string' && e.reason.trim() !== '');
+
+/**
+ * The Domain_Words in one file, comments and file path included (Req 5.1, 5.8), after the allow-list: [{ file, line, word }]. `line` is 0 for a word in the path.
+ * Whole words only, any case, with the plurals `s` and `es`; camelCase and snake_case parts are words. Pure.
+ */
+export function findDomainWords(path, text, allow = DOMAIN_ALLOW_LIST) {
+  return rawDomainWords(path, text).filter((h) => !allowed(allow, h));
+}
+
+/**
+ * Problems with the allow-list (Req 5.3, 5.4): each entry with no written reason, and each entry that matches none of `raw` (the findings before the
+ * allow-list). Returns [{ entry, problem }] with `problem` `'no reason'` or `'matches nothing'`. Pure.
+ */
+export function checkAllowList(allow, raw) {
+  const out = [];
+  for (const entry of allow) {
+    if (!entry || typeof entry.reason !== 'string' || entry.reason.trim() === '') out.push({ entry, problem: 'no reason' });
+    else if (!raw.some((h) => h.file === entry.file && h.word === entry.word)) out.push({ entry, problem: 'matches nothing' });
+  }
+  return out;
+}
+
+/** The App folder a repo-relative path is in (`apps/<name>/...`), or null. */
+const appOf = (p) => /^apps\/([^/]+)\//.exec(p)?.[1] ?? null;
+
+/**
+ * Imports from one App into another (Req 5.5): [{ file, line, spec, target }], where `target` is the imported path from `apps/` on. A relative specifier is
+ * resolved against the importing file with POSIX joining; any other specifier that names `apps/<b>/` (an alias or an absolute path) is read the same way. An
+ * import of the Skeleton, of a package or of the same App passes, and only files in `apps/` are checked (the host entry in `src/` starts the shell). Pure.
+ */
+export function crossAppImports(path, text) {
+  const from = appOf(path);
+  if (from === null) return [];
+  const out = [];
+  for (const { spec, line } of importsOf(stripComments(text))) {
+    let target = null;
+    if (spec.startsWith('./') || spec.startsWith('../')) {
+      const resolved = posix.normalize(posix.join(posix.dirname(path), spec));
+      if (resolved.startsWith('apps/')) target = resolved;
+    } else {
+      const m = /(?:^|\/)(apps\/[^/]+(?:\/.*)?)$/.exec(spec);
+      if (m) target = m[1];
+    }
+    if (target === null) continue;
+    const to = appOf(`${target}/`);
+    if (to !== null && to !== from) out.push({ file: path, line, spec, target });
+  }
+  return out;
+}
+
+/** The message for a Domain_Word finding (Req 5.10): the file, the line (or "path") and the word. */
+export function domainMessage(hit) {
+  const where = hit.line === 0 ? `${hit.file}: file path` : `${hit.file}:${hit.line}`;
+  return `${where}: domain word "${hit.word}" (skeleton must not know what a ${hit.word} is)`;
+}
+
+/** The message for an import from one App into another (Req 5.10): the file, the line and the import. */
+export function crossAppMessage(hit) {
+  return `${hit.file}:${hit.line}: imports ${hit.target} (an app must not import another app)`;
+}
+
+/** The message for an allow-list problem: the entry's file and word, and what is wrong with it. */
+export function allowListMessage(p) {
+  const e = p.entry ?? {};
+  return `${e.file ?? '?'}: allow-list entry for "${e.word ?? '?'}" ${p.problem === 'no reason' ? 'has no written reason' : 'matches nothing (remove it)'}`;
+}
+
+/**
+ * The Domain_Word rule, the allow-list check and the app-to-app rule over a file set (repo-relative paths with `/`). Returns violations in the same shape as
+ * `checkFiles`, with the full message in `detail`. Only files under `skeleton/` with a scanned extension are read for Domain_Words.
+ */
+export function checkDomain(files, allow = DOMAIN_ALLOW_LIST) {
+  const violations = [];
+  const raw = [];
+  for (const { path, text } of files) {
+    if (path.startsWith('skeleton/') && DOMAIN_SCAN_EXTENSIONS.some((x) => path.endsWith(x))) {
+      const hits = rawDomainWords(path, text);
+      raw.push(...hits);
+      for (const h of hits.filter((x) => !allowed(allow, x))) violations.push({ file: h.file, line: h.line, rule: 'skeleton-domain-word', detail: domainMessage(h) });
+    }
+    if (path.startsWith('apps/') && CODE.test(path)) {
+      for (const h of crossAppImports(path, text)) violations.push({ file: h.file, line: h.line, rule: 'app-cross-import', detail: crossAppMessage(h) });
+    }
+  }
+  for (const p of checkAllowList(allow, raw)) violations.push({ file: p.entry?.file ?? '?', line: 0, rule: 'domain-allow-list', detail: allowListMessage(p) });
+  return violations;
+}
+
 /** Reads App ids from apps/<name>/lesson.json (the `id` field) and App folder names. */
 export function readAppIds(root) {
   const ids = new Set();
@@ -175,13 +316,13 @@ export function readAppIds(root) {
   return [...ids];
 }
 
-function walk(root, dir, out) {
+function walk(root, dir, out, keep = (name) => CODE.test(name)) {
   if (!existsSync(dir)) return;
   for (const name of readdirSync(dir)) {
     if (name === 'node_modules' || name === 'dist' || name.startsWith('.')) continue;
     const full = join(dir, name);
-    if (statSync(full).isDirectory()) walk(root, full, out);
-    else if (CODE.test(name)) out.push({ path: norm(relative(root, full)), text: readFileSync(full, 'utf8') });
+    if (statSync(full).isDirectory()) walk(root, full, out, keep);
+    else if (keep(name)) out.push({ path: norm(relative(root, full)), text: readFileSync(full, 'utf8') });
   }
 }
 
@@ -209,14 +350,18 @@ export function checkRepo(root) {
   walk(root, join(root, 'apps'), files);
   walk(root, join(root, 'skeleton'), files);
   walk(root, join(root, 'src'), files);
-  return checkFiles(files, readAppIds(root), readAppNames(root));
+  // The Domain_Word rule also reads the Skeleton's styles, manifests and pages (Req 5.2).
+  const skeletonOther = [];
+  walk(root, join(root, 'skeleton'), skeletonOther, (name) => !CODE.test(name) && DOMAIN_SCAN_EXTENSIONS.some((x) => name.endsWith(x)));
+  return [...checkFiles(files, readAppIds(root), readAppNames(root)), ...checkDomain([...files, ...skeletonOther])];
 }
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const violations = checkRepo(root);
-  for (const v of violations) console.error(`${v.file}:${v.line}: ${v.rule}: ${v.detail}`);
+  const NEW_RULES = new Set(['skeleton-domain-word', 'app-cross-import', 'domain-allow-list']);
+  for (const v of violations) console.error(NEW_RULES.has(v.rule) ? v.detail : `${v.file}:${v.line}: ${v.rule}: ${v.detail}`);
   if (violations.length > 0) {
     console.error(`\nBoundary check failed: ${violations.length} violation(s). See .kiro/steering/skeleton-boundary.md.`);
     process.exit(1);

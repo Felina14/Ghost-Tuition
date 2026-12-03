@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UNKNOWN_ROUTE_MESSAGE } from '../constants';
-import { discoverRegistry } from './discovery';
-import { knownRouteIds } from './registry';
-import { createShell, type LessonMount, type LessonMountContext, type ShellHost } from './shell';
+import { UNKNOWN_ROUTE_MESSAGE } from '../skeleton/constants';
+import { discoverRegistry } from '../skeleton/shell/discovery';
+import { knownRouteIds } from '../skeleton/shell/registry';
+import { createShell, type LessonMount, type LessonMountContext, type ShellHost } from '../skeleton/shell/shell';
 
 /** A window with a history: setting the hash adds an entry and fires `hashchange`; `back()` goes to the previous entry. */
 function fakeHost(initial: string): ShellHost & { back(): void; entries(): string[]; listeners(): number } {

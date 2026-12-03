@@ -59,7 +59,7 @@ export interface Level {
   readonly unavailable?: string;
 }
 
-/** The small live picture on an App's Hub door: a counter board with ticking counters, or a road with a running sticker. The drawings stay inside the Skeleton. */
+/** The small live picture on an App's Hub door: a counter board with ticking counters, or a road with a running ghost. The drawings stay inside the Skeleton. */
 export const DOOR_ART_IDS = ['board', 'road'] as const;
 export type DoorArt = (typeof DOOR_ART_IDS)[number];
 

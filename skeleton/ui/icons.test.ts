@@ -4,7 +4,7 @@ import { DEFAULT_ICON, ICON_IDS, UI_ICON_IDS, iconSvg, logoSvg, type AnyIconId, 
 
 describe('icons', () => {
   it('the App-selectable ids are shape names, and the default is one of them', () => {
-    expect([...ICON_IDS]).toEqual(['beads', 'hands', 'pencil', 'dots', 'body', 'mic', 'star', 'spark']);
+    expect([...ICON_IDS]).toEqual(['counters', 'hands', 'pencil', 'dots', 'body', 'mic', 'star', 'spark']);
     expect(ICON_IDS).toContain(DEFAULT_ICON);
   });
 

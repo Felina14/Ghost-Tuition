@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { accessibleName, operables } from '../../tests/fixtures/accessibleName';
-import { printManifest } from '../manifest/print';
-import type { LessonManifest } from '../types/lesson';
-import { discoverRegistry } from './discovery';
-import { buildHomeModel, FOOTER_LINE, renderHome } from './home';
-import { buildRegistry, knownRouteIds, type Registry } from './registry';
-import { parseRoute } from './router';
+import { accessibleName, operables } from './fixtures/accessibleName';
+import { printManifest } from '../skeleton/manifest/print';
+import type { LessonManifest } from '../skeleton/types/lesson';
+import { discoverRegistry } from '../skeleton/shell/discovery';
+import { buildHomeModel, FOOTER_LINE, renderHome } from '../skeleton/shell/home';
+import { buildRegistry, knownRouteIds, type Registry } from '../skeleton/shell/registry';
+import { parseRoute } from '../skeleton/shell/router';
 
 function render(reg: Registry): HTMLElement {
   document.body.innerHTML = '<div id="app"></div>';
