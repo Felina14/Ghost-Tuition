@@ -147,7 +147,6 @@ describe('9.3: the Skeleton draws what the registered abacus App commits', () =>
 
   it('has no drawing code of its own: the App registers JSON and a manifest only', () => {
     const reg = getAppRegistration('abacus');
-    expect(reg?.features).toBeUndefined();
-    expect(reg?.checker).toBeUndefined();
+    expect(reg?.strokeChecker).toBeUndefined();
   });
 });

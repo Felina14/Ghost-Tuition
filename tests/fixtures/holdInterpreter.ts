@@ -8,9 +8,9 @@ export interface HoldState {
   readonly committed: readonly number[];
 }
 
-/** The value of a frame: the first pose landmark's x, rounded to one decimal place and scaled by 10. */
+/** The value an input carries: the number in a typed transcript, rounded to one decimal place and scaled by 10. Any other input carries none. */
 export const valueOf = (input: InterpreterInput): number | null =>
-  input.kind === 'frame' && input.normalised.mode === 'body' ? Math.round((input.normalised.pose[0]?.x ?? 0) * 10) : null;
+  input.kind === 'transcript' && Number.isFinite(Number(input.transcript.text)) ? Math.round(Number(input.transcript.text) * 10) : null;
 
 /**
  * Hold-a-value-for-N-ms. A value held for `holdMs` (measured only with input.t) emits `held`.

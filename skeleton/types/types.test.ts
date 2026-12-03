@@ -12,14 +12,12 @@ describe('skeleton-extensions types', () => {
     expect(Object.keys(normalised.strokes[0] ?? {})).toEqual(['points']);
   });
 
-  it('let a Checker be declared for each input slot, and default to frames', () => {
-    const frames: Checker<null> = { check: (input) => ({ status: input.length > 0 ? 'correct' : 'uncertain' }) };
+  it('let a Checker be declared for each input slot', () => {
     const strokes: Checker<null, 'stroke'> = { check: (input) => ({ status: input.strokes.length > 0 ? 'correct' : 'uncertain' }) };
     const words: Checker<{ expected: string }, 'transcript'> = { check: (input, target) => ({ status: input.text === target.expected ? 'correct' : 'uncertain' }) };
     const t: Transcript = { text: 'cat', language: 'en-IN', source: 'typed', timestamp: 1 };
     expect(words.check(t, { expected: 'cat' }).status).toBe('correct');
     expect(strokes.check({ strokes: [] }, null).status).toBe('uncertain');
-    expect(frames.check([], null).status).toBe('uncertain');
     const slotInput: InputBySlot['transcript'] = t;
     expect(slotInput.language).toBe('en-IN');
   });

@@ -2,8 +2,7 @@ import { registerChecker } from '../checker/registry';
 import { registerInterpreter } from '../interpreter/registry';
 import type { AppEvent, Checker, CheckResult, Interpreter } from '../types/judging';
 import type { RecapGenerator } from '../types/recap';
-import type { Item, Recording, StepContext } from '../types/lesson';
-import type { FeatureSpec } from '../checker/features';
+import type { Item, StepContext } from '../types/lesson';
 import type { DemoStep } from '../demo/model';
 import type { StageArt } from '../stage/art';
 import type { FreeInput } from '../types/freeInput';
@@ -15,11 +14,6 @@ import type { DoorPreviewFactory } from '../types/doorPreview';
  */
 export interface AppRegistration<TTarget = unknown, TState = unknown> {
   /**
-   * Judges attempts from frames. `targetFor` finds what to compare an item with. `takes` are the item's reference recordings, parsed, in the
-   * order of `item.recordings` (or the one `recording`); a take that could not be loaded is left out. `paths[i]` is the manifest path of `takes[i]`, a stable name for it. A `targetFor` that takes only the item still works.
-   */
-  readonly checker?: { readonly checker: Checker<TTarget>; targetFor(item: Item, takes: readonly Recording[], paths: readonly string[]): TTarget };
-  /**
    * Judges a normalised stroke attempt (touch). Registered in the `stroke` slot. For an Item with ordered steps, `targetFor` also
    * receives the `StepContext` of the step being judged (an Item without steps is called with the item alone, as before).
    */
@@ -28,7 +22,7 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
   readonly transcriptChecker?: { readonly checker: Checker<TTarget, 'transcript'>; targetFor(item: Item, ctx?: StepContext): TTarget };
   /** Shapes the end-of-lesson recap text. Pure; optional. The Skeleton builds a default when it is absent. */
   readonly recap?: RecapGenerator;
-  /** Turns frames and keys into App_Events. */
+  /** Turns keys, ticks and strokes into App_Events. */
   readonly interpreter?: Interpreter<TState>;
   /** The App's rule that turns a validated App_Event into a Check_Result (or null when it does not end an attempt). */
   readonly onAppEvent?: (event: AppEvent, item: Item | null, ctx?: StepContext) => CheckResult | null;
@@ -42,11 +36,6 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
    * result. `null` or a failure says nothing.
    */
   readonly noticeFor?: (event: AppEvent, item: Item | null, ctx?: StepContext) => string | null;
-  /**
-   * The features the App's checker judges for an item (see `judgeFeatures`). Optional. With it, the Skeleton can tell from the item's
-   * recording which of them can be graded (`gradeability`).
-   */
-  readonly features?: (item: Item) => readonly FeatureSpec[];
   /**
    * Optional. The steps of a generated demonstration for an item, built from the lesson data, for an item that has no recording (an animated board, the dots of a
    * letter). Pure and output only: it never decides a result. `null` means nothing to add; a throw or an invalid list is reported and the Skeleton falls back to
@@ -73,7 +62,6 @@ const registrations = new Map<string, AppRegistration<never, never>>();
  */
 export function registerApp<TTarget, TState>(appId: string, registration: AppRegistration<TTarget, TState>): void {
   if (registrations.has(appId)) throw new Error(`An app is already registered under "${appId}"`);
-  if (registration.checker) registerChecker(appId, registration.checker.checker);
   if (registration.strokeChecker) registerChecker(appId, registration.strokeChecker.checker, 'stroke');
   if (registration.transcriptChecker) registerChecker(appId, registration.transcriptChecker.checker, 'transcript');
   if (registration.interpreter) registerInterpreter(appId, registration.interpreter);

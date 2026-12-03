@@ -132,7 +132,7 @@ describe('routes (P1)', () => {
   // skeleton-extensions P53, kept after lean-skeleton task 3.2: there is no camera, so every lesson's gate is Active (never Calibrating) and the Shell
   // has no tracker to start. Only the learner's own Pause, inside the lesson screen, pauses a lesson.
   it('P53 cameraless gate: for any sequence of App routes, every mounted lesson sees an Active gate, and the Shell takes no tracker', () => {
-    const ids = [...knownRouteIds(discoverRegistry())].filter((id) => id !== 'styleguide');
+    const ids = [...knownRouteIds(discoverRegistry())];
     fc.assert(
       fc.property(fc.array(fc.constantFrom(...ids, 'nope', ''), { minLength: 1, maxLength: 6 }), (route) => {
         const s = setup('#/');
@@ -151,7 +151,7 @@ describe('routes (P1)', () => {
     expect(root.querySelector('[data-view="home"]')).not.toBeNull();
     expect(root.querySelector('.bones-hub-status')?.textContent).toBe(UNKNOWN_ROUTE_MESSAGE);
     expect(host.location.hash).toBe('#/author');
-    const known = new Set(['', 'abacus', 'run', 'styleguide']);
+    const known = new Set(['', 'abacus', 'run']);
     fc.assert(
       fc.property(fc.string({ maxLength: 16 }), (word) => {
         fc.pre(!known.has(word.replace(/\/+$/, '').toLowerCase()) && !word.includes('/'));

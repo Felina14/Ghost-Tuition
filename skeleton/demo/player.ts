@@ -2,7 +2,7 @@
 // drive it, and it counts steps instead of frames. It plays once and stops. Pure apart from the injected clock: no DOM, nothing judged.
 import type { Clock } from '../clock';
 import { DEMO_SPEED_MAX, DEMO_SPEED_MIN, DEMO_STEP_MS } from '../constants';
-import type { DemoControls, PlayerState } from '../player/player';
+import type { DemoControls, PlayerState } from '../player/controls';
 import type { DemoStep } from './model';
 
 export interface DemoPlayerOptions {

@@ -57,7 +57,6 @@ describe('immersive-ui constants (task 1.1)', () => {
   it('names the routing constants', () => {
     expect(c.ROUTE_TITLE_PREFIX).toBe('Ghost Tuition');
     expect(c.UNKNOWN_ROUTE_MESSAGE).toBe('That door is locked. Pick another one.');
-    expect(c.STYLEGUIDE_ROUTE_ID).toBe('styleguide');
     expect('AUTHOR_ROUTE_ID' in c).toBe(false); // lean-skeleton 3.3
     expect(c.ROUTE_ID_PATTERN.test('braille')).toBe(true);
     expect(c.ROUTE_ID_PATTERN.test('Bad')).toBe(false);

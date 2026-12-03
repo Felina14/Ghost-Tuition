@@ -225,18 +225,15 @@ describe('recap and the primary action', () => {
 });
 
 describe('primaryActionFor', () => {
-  const view = (over: Partial<SessionView> = {}): SessionView => ({ lesson: { items: {}, currentItem: 'i0', supportLevel: 0, complete: false }, currentItem: null, started: true, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null, ...over });
-  it('Start for a Checker App, Try again after a result, See your recap when complete, Start over otherwise', () => {
-    expect(primaryActionFor(view(), true)).toEqual({ kind: 'start', label: 'Start', enabled: true });
-    expect(primaryActionFor(view({ attemptInProgress: true, canStart: false }), true)).toEqual({ kind: 'start', label: 'Watching you…', enabled: false });
-    expect(primaryActionFor(view({ hasResult: true }), true)).toEqual({ kind: 'retry', label: 'Try again', enabled: true });
-    expect(primaryActionFor(view({ lesson: { items: {}, currentItem: null, supportLevel: 0, complete: true } }), true).kind).toBe('recap');
-    expect(primaryActionFor(view(), false)).toEqual({ kind: 'retry', label: 'Start over', enabled: true });
+  const view = (over: Partial<SessionView> = {}): SessionView => ({ lesson: { items: {}, currentItem: 'i0', supportLevel: 0, complete: false }, currentItem: null, started: true, paused: false, hasResult: false, notice: null, ...over });
+  it('Try again after a result, See your recap when complete, Start over otherwise', () => {
+    expect(primaryActionFor(view({ hasResult: true }))).toEqual({ kind: 'retry', label: 'Try again', enabled: true });
+    expect(primaryActionFor(view({ lesson: { items: {}, currentItem: null, supportLevel: 0, complete: true } })).kind).toBe('recap');
+    expect(primaryActionFor(view())).toEqual({ kind: 'retry', label: 'Start over', enabled: true });
   });
   it('is never enabled while paused, except the recap', () => {
-    expect(primaryActionFor(view({ paused: true, canStart: false }), true).enabled).toBe(false);
-    expect(primaryActionFor(view({ paused: true, hasResult: true }), true).enabled).toBe(false);
-    expect(primaryActionFor(view({ paused: true }), false).enabled).toBe(false);
+    expect(primaryActionFor(view({ paused: true, hasResult: true })).enabled).toBe(false);
+    expect(primaryActionFor(view({ paused: true })).enabled).toBe(false);
   });
 });
 

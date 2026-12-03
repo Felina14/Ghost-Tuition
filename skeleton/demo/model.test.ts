@@ -85,9 +85,8 @@ describe('demonstrationFor: the order', () => {
     expect(run(item, { hook: () => [{ caption: 'from the hook' }] })).toEqual({ kind: 'generated', steps: [{ caption: 'from the hook' }] });
   });
 
-  it('3. the item data: demo text first, then the illustration caption', () => {
+  it('3. the item data: its demo text', () => {
     expect(run({ ...baseItem, demo: ['one', 'two'] } as Item)).toEqual({ kind: 'generated', steps: [{ caption: 'one' }, { caption: 'two' }] });
-    expect(run({ ...baseItem, illustration: { caption: 'The letter a', shapes: [] } })).toEqual({ kind: 'generated', steps: [{ caption: 'The letter a' }] });
   });
 
   it('4. with nothing at all, the placeholder: the App wording, else a line naming the coach, "The ghost" for the ghost skin', () => {
@@ -128,7 +127,7 @@ describe('validateDemoSteps', () => {
   it('accepts 1 to MAX_DEMO_STEPS steps with non-blank captions and drawable visuals, and trims the caption', () => {
     expect(ok([{ caption: 'a' }])).toBe(true);
     expect(ok(Array.from({ length: MAX_DEMO_STEPS }, () => ({ caption: 'a' })))).toBe(true);
-    expect(ok([{ caption: 'a', visual: { kind: 'board', board } }, { caption: 'c', visual: { kind: 'dots', on: [1, 4] } }, { caption: 'd', visual: { kind: 'illustration', illustration: { caption: 'x', shapes: [] } } }])).toBe(true);
+    expect(ok([{ caption: 'a', visual: { kind: 'board', board } }])).toBe(true);
     const r = validateDemoSteps([{ caption: '  hello  ' }]);
     expect(r.ok && r.steps[0]?.caption).toBe('hello');
   });

@@ -2,16 +2,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chattyInterpreter, holdInterpreter, type HoldState } from '../../tests/fixtures/holdInterpreter';
 import { setDiagnosticSink } from '../diagnostic';
-import type { LandmarkFrame, PartStatus, RequiredPartName } from '../types/frame';
 import type { AppEvent, Interpreter, InterpreterInput } from '../types/judging';
 import { createHost, hostStep, type HostInput, type InterpreterHost } from './host';
 import { createInterpreterRegistry } from './registry';
 import { validateAppEvent } from './validate';
 
-const ALL: RequiredPartName[] = ['leftShoulder', 'rightShoulder', 'head', 'leftHand', 'rightHand'];
-const parts = (d: boolean): Record<RequiredPartName, PartStatus> => Object.fromEntries(ALL.map((n) => [n, { detected: d, confidence: d ? 1 : 0 }])) as Record<RequiredPartName, PartStatus>;
-const raw = (t: number, lowConfidence = false): LandmarkFrame => ({ t, aspect: 1, confidence: lowConfidence ? 0.1 : 1, lowConfidence, parts: parts(true) });
-const frameIn = (t: number, x: number, lowConfidence = false): InterpreterInput => ({ kind: 'frame', t, normalised: { mode: 'body', t, confidence: 1, pose: [{ x, y: 0, z: 0 }] }, raw: raw(t, lowConfidence) });
+/** An input that carries a value, for the hold Interpreter: a typed transcript whose text is the number. */
+const frameIn = (t: number, x: number): InterpreterInput => ({ kind: 'transcript', t, transcript: { text: String(x), language: 'en-US', source: 'typed', timestamp: t } });
 const key = (t: number, k: string): InterpreterInput => ({ kind: 'key', t, key: k });
 
 function capture<T>(fn: () => T): { value: T; lines: string[] } {
@@ -90,7 +87,7 @@ describe('Interpreter host table', () => {
     expect(hold.inProgress(h.state)).toBe(false);
   });
 
-  it('Fresh/Idle -> InGesture on a frame that starts a gesture, then Idle after the event', () => {
+  it('Fresh/Idle -> InGesture on an input that starts a gesture, then Idle after the event', () => {
     let r = hostStep(createHost('hold', hold), frameIn(0, 0.2));
     expect(r.host.phase).toBe('InGesture');
     expect(r.events).toEqual([]);
@@ -123,7 +120,7 @@ describe('Interpreter host table', () => {
     expect(hold.committed(r.host.state)).toEqual([2]);
   });
 
-  it('Suspended ignores frames and keys; resume goes to Idle and starts a fresh attempt', () => {
+  it('Suspended ignores inputs and keys; resume goes to Idle and starts a fresh attempt', () => {
     let h = hostStep(createHost('hold', hold), { kind: 'suspend' }).host;
     const ignored = feed(h, [frameIn(0, 0.2), frameIn(1000, 0.2), key(1001, 'Enter')]);
     expect(ignored.events).toEqual([]);
@@ -133,32 +130,6 @@ describe('Interpreter host table', () => {
     // After resume the hold counts from the first frame after resume, not from before the pause.
     expect(feed(h, [frameIn(2000, 0.2), frameIn(2299, 0.2)]).events).toEqual([]);
     expect(feed(h, [frameIn(2000, 0.2), frameIn(2300, 0.2)]).events).toHaveLength(1);
-  });
-
-  it('a low-confidence raw frame is never given to the Interpreter', () => {
-    const r = hostStep(createHost('chatty', chattyInterpreter()), frameIn(0, 0.2, true));
-    expect(r.events).toEqual([]);
-    expect(r.host.state).toBe(0);
-  });
-
-  // hand-overlap-tracking task 5.5: a frame with a held, overlapping or duplicate-label hand is ignored like a low-confidence one.
-  it('a raw frame with a flagged hand is never given to the Interpreter and does not change the gesture', () => {
-    const flagged = (t: number, flag: 'held' | 'overlap' | 'duplicate-label'): InterpreterInput => {
-      const f = frameIn(t, 0.2);
-      return f.kind === 'frame' ? { ...f, raw: { ...f.raw, handFlags: { right: flag } } } : f;
-    };
-    for (const flag of ['held', 'overlap', 'duplicate-label'] as const) {
-      const r = hostStep(createHost('chatty', chattyInterpreter()), flagged(0, flag));
-      expect(r.events).toEqual([]);
-      expect(r.host.state).toBe(0);
-      expect(r.host.phase).toBe('Fresh');
-    }
-    // A gesture in progress is neither advanced nor reset by a flagged frame; the next clear frame carries on.
-    const start = hostStep(createHost('hold', hold), frameIn(0, 0.2));
-    expect(start.host.phase).toBe('InGesture');
-    const skipped = hostStep(start.host, flagged(150, 'overlap'));
-    expect(skipped.host).toBe(start.host);
-    expect(hostStep(skipped.host, frameIn(300, 0.2)).events).toHaveLength(1);
   });
 
   it('a throwing Interpreter: no event, gesture reset, diagnostic naming it, back to Idle', () => {

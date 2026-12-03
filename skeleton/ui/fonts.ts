@@ -11,7 +11,7 @@ export const FONT_PRECONNECTS: readonly { readonly href: string; readonly crosso
   { href: 'https://fonts.gstatic.com', crossorigin: true },
 ];
 
-/** Adds the preconnect links and the stylesheet link to `doc.head` once. For the styleguide and hosts without the page `<link>`s. */
+/** Adds the preconnect links and the stylesheet link to `doc.head` once. For hosts without the page `<link>`s. */
 export function injectFonts(doc: Document): void {
   // Compare attributes in code: a selector with the URL in it is unreliable in some DOM implementations.
   if ([...doc.head.querySelectorAll('link')].some((l) => l.getAttribute('href') === FONT_STYLESHEET_URL)) return;

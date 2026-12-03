@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_STEP_MS } from '../constants';
 import { createDemoPlayer } from './player';
 import type { DemoStep } from './model';
-import { cellIllustration, createDemoView } from './view';
+import { createDemoView } from './view';
 
 // first-run-fixes 5.4: the view of a generated demonstration and of the placeholder, in jsdom with a fake clock and a fake canvas.
 
@@ -60,29 +60,6 @@ describe('the demonstration view', () => {
     view.showGenerated([{ caption: 'Only this' }], player);
     expect(view.element.querySelector('.bones-demo-step')?.textContent).toBe('Only this');
     expect(view.element.querySelector('.bones-demo-visual')?.hasAttribute('hidden')).toBe(true); // a text step has no picture
-  });
-
-  it('draws the six-dot cell with its numbers as text and the raised dots filled, and says which are raised', () => {
-    const steps: DemoStep[] = [{ caption: 'The letter d is dots 1, 4 and 5', visual: { kind: 'dots', on: [1, 4, 5] } }];
-    const { view, player } = setup(steps);
-    view.showGenerated(steps, player);
-    const shapes = [...view.element.querySelectorAll('.bones-illus-shape')];
-    expect(shapes).toHaveLength(6);
-    expect(shapes.map((s) => s.querySelector('.bones-illus-label')?.textContent)).toEqual(['1', '2', '3', '4', '5', '6']);
-    expect(shapes.map((s) => s.classList.contains('bones-illus-shape--on'))).toEqual([true, false, false, true, true, false]);
-    expect(view.element.querySelector('.bones-illus-caption')?.textContent).toBe('Raised dots: 1, 4, 5');
-  });
-
-  it('cellIllustration lights exactly the dots it is given, and says so for none', () => {
-    expect(cellIllustration([]).caption).toBe('No dots are raised');
-    expect(cellIllustration([2]).shapes.filter((s) => s.on).map((s) => s.label)).toEqual(['2']);
-  });
-
-  it('shows the picture of an illustration visual', () => {
-    const steps: DemoStep[] = [{ caption: 'See', visual: { kind: 'illustration', illustration: { caption: 'Three dots', shapes: [{ id: 'a', kind: 'dot', x: 0.5, y: 0.5, label: '1', part: 'dot 1', on: true }] } } }];
-    const { view, player } = setup(steps);
-    view.showGenerated(steps, player);
-    expect(view.element.querySelectorAll('.bones-illus-shape')).toHaveLength(1);
   });
 
   it('shows the placeholder as a note with the coach and no canvas, no step line and no danger styling', () => {

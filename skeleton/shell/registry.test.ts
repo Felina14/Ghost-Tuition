@@ -105,13 +105,6 @@ describe('route ids (immersive-ui task 1.4)', () => {
     expect([...knownRouteIds(r)].sort()).toEqual(['alpha', 'bee']);
   });
 
-  it('refuses a folder name that is a reserved route id, naming it', () => {
-    const r = buildRegistry({ [dirOf('styleguide')]: printManifest(manifest('x', 1)) });
-    expect(r.apps).toEqual([]);
-    expect(r.failures[0]?.errors[0]).toMatchObject({ path: 'route' });
-    expect(r.failures[0]?.errors[0]?.message).toContain('"styleguide"');
-  });
-
   it('removes the later App of two that share a route id, and the error names both Apps', () => {
     const texts = { [dirOf('one')]: printManifest({ ...manifest('first', 1), route: 'same' }), [dirOf('two')]: printManifest({ ...manifest('second', 2), route: 'same' }) };
     const r = buildRegistry(texts);

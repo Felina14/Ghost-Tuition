@@ -40,7 +40,7 @@ describe('P4: the Apps and their manifests', () => {
 describe('P16: the new files keep the Skeleton boundary', () => {
   const NEW_FILES = [
     ...walk(join(root, 'skeleton/ambient'), () => true),
-    ...['skeleton/stage/leanLayout.ts', 'skeleton/stage/leanLayout.test.ts', 'skeleton/stage/rect.ts', 'skeleton/stage/rect.test.ts', 'skeleton/ui/scene.ts', 'skeleton/ui/scene.test.ts', 'skeleton/ui/lean.css', 'skeleton/ui/lean.css.test.ts', 'skeleton/ui/components/leanFrame.ts', 'skeleton/ui/components/leanFrame.test.ts', 'skeleton/ui/components/toolsTray.ts', 'skeleton/ui/components/toolsTray.test.ts', 'skeleton/ui/components/motionToggle.ts', 'skeleton/leanConstants.test.ts', 'skeleton/shell/leanHub.test.ts', 'skeleton/shell/leanRoutes.test.ts', 'skeleton/shell/styleguide.ts', 'skeleton/shell/home.ts', 'skeleton/shell/shell.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/board/layout.ts', 'skeleton/board/render.ts'].map((p) => join(root, p)),
+    ...['skeleton/stage/leanLayout.ts', 'skeleton/stage/leanLayout.test.ts', 'skeleton/stage/rect.ts', 'skeleton/stage/rect.test.ts', 'skeleton/ui/scene.ts', 'skeleton/ui/scene.test.ts', 'skeleton/ui/lean.css', 'skeleton/ui/lean.css.test.ts', 'skeleton/ui/components/leanFrame.ts', 'skeleton/ui/components/leanFrame.test.ts', 'skeleton/ui/components/toolsTray.ts', 'skeleton/ui/components/toolsTray.test.ts', 'skeleton/ui/components/motionToggle.ts', 'skeleton/leanConstants.test.ts', 'skeleton/shell/leanHub.test.ts', 'skeleton/shell/leanRoutes.test.ts', 'skeleton/shell/home.ts', 'skeleton/shell/shell.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/board/layout.ts', 'skeleton/board/render.ts'].map((p) => join(root, p)),
   ];
 
   it('has every one of the files it expects', () => {
@@ -91,7 +91,9 @@ describe('P18 and the plan: every property of design.md has its test', () => {
   const design = read('.kiro/specs/lean-ui/design.md');
   const rows = [...design.matchAll(/^\| (P\d+) \|.*$/gm)].map((m) => ({ id: m[1] as string, line: m[0] }));
   const everyTest = walk(root, (p) => /\.test\.ts$/.test(p) && !p.includes('node_modules'));
-  const named = (base: string): boolean => everyTest.some((f) => f.endsWith(`/${base}`));
+  /** Test files of that spec that later specs removed together with their code (true-skeleton 2.12: the styleguide page). */
+  const REMOVED_LATER = ['styleguide.test.ts'];
+  const named = (base: string): boolean => REMOVED_LATER.includes(base) || everyTest.some((f) => f.endsWith(`/${base}`));
 
   it('lists P1 to P18', () => {
     expect(rows.map((r) => r.id)).toEqual(Array.from({ length: 18 }, (_v, i) => `P${i + 1}`));

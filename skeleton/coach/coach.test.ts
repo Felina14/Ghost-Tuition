@@ -27,18 +27,6 @@ describe('coach skins (6.1)', () => {
   it('getCoachSkin returns the same skin for the same id', () => {
     for (const id of COACH_SKIN_IDS) expect(getCoachSkin(id)).toBe(getCoachSkin(id));
   });
-
-  it('every skin has a draw function that draws something for a body frame (the drawing itself is tested in skins.test.ts)', () => {
-    const calls: string[] = [];
-    const ctx = new Proxy({}, { get: (_t, name) => () => void calls.push(String(name)), set: () => true }) as unknown as CanvasRenderingContext2D;
-    for (const id of COACH_SKIN_IDS) {
-      const skin = getCoachSkin(id);
-      expect(typeof skin.draw).toBe('function');
-      calls.length = 0;
-      skin.draw(ctx, { mode: 'body', t: 0, confidence: 1, pose: Array.from({ length: 33 }, (_, i) => ({ x: (i % 7) / 4 - 0.7, y: (i % 11) / 4 - 0.5, z: 0 })) }, { x: 0, y: 0, w: 400, h: 300 }, { expression: 'friendly', reducedMotion: true, t: 0, tokens: { bone: '#fff', glow: '#fff', surface: '#000', text: '#fff' } });
-      expect(calls.length, id).toBeGreaterThan(5);
-    }
-  });
 });
 
 describe('expressionFor (6.3)', () => {
@@ -70,7 +58,7 @@ describe('coach naming text (6.2)', () => {
 
   it('keeps the existing Bones wording by default', () => {
     expect(speakerLabel('Bones')).toBe('Bones (text only): ');
-    expect(Object.keys(lessonControlsModel({ lesson: {} as never, currentItem: null, started: false, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null }))).not.toContain('question'); // lean-skeleton 6.1: no question box
+    expect(Object.keys(lessonControlsModel({ lesson: {} as never, currentItem: null, started: false, paused: false, hasResult: false, notice: null }))).not.toContain('question'); // lean-skeleton 6.1: no question box
   });
 
   it('the caption panel labels each line with the coach name given to it', () => {

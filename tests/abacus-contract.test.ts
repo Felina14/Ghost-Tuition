@@ -29,16 +29,13 @@ describe('Phantom Abacus registration (Req 1.7)', () => {
     expect(reg?.transcriptChecker?.checker).toBeDefined();
     expect(typeof reg?.transcriptChecker?.targetFor).toBe('function');
     expect(typeof reg?.recap).toBe('function');
-    // No frame Checker, no stroke Checker and no features: there is no recording to grade.
-    expect(reg?.checker).toBeUndefined();
+    // No stroke Checker: the abacus answers by board or typed answer.
     expect(reg?.strokeChecker).toBeUndefined();
-    expect(reg?.features).toBeUndefined();
   });
 
   it('stores the Interpreter and the transcript Checker in their registries under the App id only', () => {
     expect(getInterpreter('abacus')).toBeDefined();
     expect(getChecker('abacus', 'transcript')).toBeDefined();
-    expect(getChecker('abacus', 'frame')).toBeUndefined();
     expect(getChecker('abacus', 'stroke')).toBeUndefined();
   });
 

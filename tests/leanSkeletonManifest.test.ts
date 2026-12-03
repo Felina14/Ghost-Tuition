@@ -12,13 +12,14 @@ import type { Item, LessonManifest, PassCriteria } from '../skeleton/types/lesso
 const appsDir = join(import.meta.dirname, '../apps');
 const read = (app: string): string => readFileSync(join(appsDir, app, 'lesson.json'), 'utf8');
 
-/** Fields removed by lean-skeleton tasks 2 to 4, at the root and on an item. Each must now be an "Unknown field" error at its own path. */
+/** Fields removed by lean-skeleton tasks 2 to 4 and true-skeleton task 1, at the root and on an item. Each must now be an "Unknown field" error at its own path. */
 const REMOVED_ROOT = [
   'pad', 'readout', 'stepNoun', 'requiresCitation', // task 2
   'landmarkers', 'normalisation', 'requiredHands', 'penHand', 'zones', 'airOptIn', 'cameraFreePath', // task 3: hand tracking and Author Mode
   'speechLanguages', // task 4: voice
+  'keys', // true-skeleton task 1.5 (P91): the declared-keys list; keys now reach the Interpreter by one fixed rule
 ] as const;
-const REMOVED_ITEM = ['steps', 'citation', 'recording', 'recordings', 'requiredHands'] as const;
+const REMOVED_ITEM = ['steps', 'citation', 'recording', 'recordings', 'requiredHands', 'illustration'] as const; // `illustration`: true-skeleton task 1.4
 
 const word = fc.stringMatching(/^[a-z][a-z0-9-]{0,7}$/);
 const text = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s.trim().length > 0 && s === s.trim());
@@ -27,7 +28,7 @@ const pass: fc.Arbitrary<PassCriteria> = fc.oneof(
   fc.tuple(fc.integer({ min: 1, max: 9 }), fc.integer({ min: 1, max: 9 })).map(([a, b]) => ({ correctOf: { correct: Math.min(a, b), attempts: Math.max(a, b) } })),
 );
 
-/** A touch-only manifest from the kept fields: no landmarker, items with `demo` text, optional keys, key hints, prompts and an illustration. */
+/** A touch-only manifest from the kept fields: no landmarker, items with `demo` text key hints and prompts. */
 const keptManifest: fc.Arbitrary<LessonManifest> = fc
   .record({
     id: word,
@@ -36,9 +37,8 @@ const keptManifest: fc.Arbitrary<LessonManifest> = fc
     order: fc.integer({ min: 0, max: 20 }),
     ids: fc.uniqueArray(word, { minLength: 1, maxLength: 4 }),
     supportLevels: fc.uniqueArray(word, { minLength: 1, maxLength: 3 }),
-    keys: fc.option(fc.uniqueArray(fc.constantFrom(...'abcdefghijklmnoqrsuvwxyz'.split('')), { minLength: 1, maxLength: 6 }), { nil: undefined }),
     keyHints: fc.option(fc.array(text, { minLength: 1, maxLength: 3 }), { nil: undefined }),
-    rows: fc.array(fc.record({ label: text, pass, prompt: fc.option(text, { nil: undefined }), demo: fc.array(text, { minLength: 1, maxLength: 3 }), dotOn: fc.option(fc.boolean(), { nil: undefined }) }), { minLength: 4, maxLength: 4 }),
+    rows: fc.array(fc.record({ label: text, pass, prompt: fc.option(text, { nil: undefined }), demo: fc.array(text, { minLength: 1, maxLength: 3 }) }), { minLength: 4, maxLength: 4 }),
   })
   .map((b): LessonManifest => {
     const items: Item[] = b.ids.map((id, i) => {
@@ -49,7 +49,6 @@ const keptManifest: fc.Arbitrary<LessonManifest> = fc
         ...(r.prompt !== undefined ? { prompt: r.prompt } : {}),
         pass: r.pass,
         demo: r.demo,
-        ...(r.dotOn !== undefined ? { illustration: { caption: r.label, shapes: [{ id: 'd1', kind: 'dot' as const, x: 0.5, y: 0.5, label: '1', part: 'dot 1', on: r.dotOn }] } } : {}),
       };
     });
     return {
@@ -58,7 +57,6 @@ const keptManifest: fc.Arbitrary<LessonManifest> = fc
       description: b.description,
       order: b.order,
       inputs: ['touch'],
-      ...(b.keys ? { keys: b.keys } : {}),
       ...(b.keyHints ? { keyHints: b.keyHints } : {}),
       supportLevels: b.supportLevels,
       items,

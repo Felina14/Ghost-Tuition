@@ -28,9 +28,7 @@ describe('P-H10: the demonstration is available in every session state', () => {
         fc.record({
           started: fc.boolean(),
           paused: fc.boolean(),
-          attemptInProgress: fc.boolean(),
           hasResult: fc.boolean(),
-          canStart: fc.boolean(),
           notice: fc.constantFrom(null, 'Nothing to undo' as const, 'Nothing to redo' as const),
         }),
         fc.boolean(),

@@ -5,13 +5,11 @@ import type { BoardState } from '../board/types';
 import { MAX_DEMO_STEPS, NOTE_MAX_CHARS } from '../constants';
 import { diagnostic } from '../diagnostic';
 import type { CoachSkinId } from '../types/coach';
-import type { Item, ItemIllustration, LessonManifest } from '../types/lesson';
+import type { Item, LessonManifest } from '../types/lesson';
 
 /** One thing the demonstration panel can draw for a step. */
 export type DemoVisual =
-  | { readonly kind: 'board'; readonly board: BoardState }
-  | { readonly kind: 'dots'; readonly on: readonly (1 | 2 | 3 | 4 | 5 | 6)[] }
-  | { readonly kind: 'illustration'; readonly illustration: ItemIllustration };
+  | { readonly kind: 'board'; readonly board: BoardState };
 
 /** One step of a generated demonstration: a plain caption and, optionally, one visual. */
 export interface DemoStep {
@@ -40,7 +38,6 @@ export interface DemonstrationInput {
   readonly appId?: string;
 }
 
-const DOTS: readonly number[] = [1, 2, 3, 4, 5, 6];
 const chars = (s: string): number => Array.from(s.trim()).length;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -55,16 +52,8 @@ function visualProblem(v: unknown): string | null {
   switch (v['kind']) {
     case 'board':
       return readBoard(v['board']) === null ? 'the board is not valid' : null;
-    case 'dots': {
-      const on = v['on'];
-      if (!Array.isArray(on) || !on.every((d) => typeof d === 'number' && DOTS.includes(d))) return 'dots must be numbers from 1 to 6';
-      if (new Set(on).size !== on.length) return 'dots must not repeat';
-      return null;
-    }
-    case 'illustration':
-      return isObj(v['illustration']) && typeof v['illustration']['caption'] === 'string' && Array.isArray(v['illustration']['shapes']) ? null : 'the illustration is not valid';
     default:
-      return 'a visual must be a board, dots or an illustration';
+      return 'a visual must be a board';
   }
 }
 
@@ -87,11 +76,9 @@ export function validateDemoSteps(value: unknown): { readonly ok: true; readonly
   return { ok: true, steps: out };
 }
 
-/** The steps that the item's own data gives with no App hook: its `demo` text, else the caption of its illustration. Empty when it has none. */
+/** The steps that the item's own data gives with no App hook: its `demo` text. Empty when it has none. */
 export function derivedSteps(item: Item): readonly DemoStep[] {
   if (item.demo !== undefined && item.demo.length > 0) return item.demo.map((caption) => ({ caption }));
-  // The picture itself is already drawn in the panel (with its result marks), so this step carries its caption only.
-  if (item.illustration !== undefined) return [{ caption: item.illustration.caption }];
   return [];
 }
 

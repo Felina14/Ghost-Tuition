@@ -120,7 +120,7 @@ describe('paused overlay', () => {
     expect(document.activeElement?.textContent).toBe(after.textContent);
   });
 
-  it('the inline variant (styleguide) is a card with no dialog role, no backdrop hiding and no focus trap', () => {
+  it('the inline variant is a card with no dialog role, no backdrop hiding and no focus trap', () => {
     const o = pausedOverlay(document, { onResume: () => undefined, reducedMotion: () => true, inline: true });
     document.body.append(o.element);
     const card = o.element.querySelector('.bones-overlay-card') as HTMLElement;

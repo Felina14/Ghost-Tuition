@@ -1,4 +1,3 @@
-import type { HandFlags, NormalisationMode, NormalisedFrame } from './frame';
 import type { CoachSkinId } from './coach';
 import type { AnyIconId, IconId } from '../ui/icons';
 import type { CheckResult, JsonObject } from './judging';
@@ -7,37 +6,6 @@ export type ItemId = string;
 
 /** The values of the manifest `inputs` list. */
 export type InputKind = 'touch';
-
-export interface RecordingFrame {
-  /** Milliseconds relative to the start of the recording. */
-  readonly t: number;
-  readonly pose?: Extract<NormalisedFrame, { mode: 'body' }>['pose'];
-  readonly hands?: NormalisedFrame['hands'];
-  readonly face?: Extract<NormalisedFrame, { mode: 'body' }>['face'];
-  /**
-   * Hands that were held, overlapping or had a duplicate label while this frame was recorded. Absent when every hand was clear, and in
-   * recordings made before the field existed. Lets the Skeleton tell which features of the recording can be graded.
-   */
-  readonly handFlags?: HandFlags;
-}
-
-/** Optional facts about a take. A parser that does not know them ignores them. */
-export interface RecordingMeta {
-  /** The take number, 1 to MAX_TAKES_PER_ITEM. */
-  readonly take?: number;
-  /** A role such as "Volunteer" or "Teacher", never a personal name. */
-  readonly signer?: string;
-}
-
-export interface Recording {
-  readonly formatVersion: 1;
-  readonly frameRate: number;
-  readonly mode: NormalisationMode;
-  /** True when frames were discarded while paused. */
-  readonly hasGap: boolean;
-  readonly frames: readonly RecordingFrame[];
-  readonly meta?: RecordingMeta;
-}
 
 export type PassCriteria =
   | { readonly consecutiveCorrect: number }
@@ -64,28 +32,6 @@ export interface StepContext {
   readonly support?: string;
 }
 
-/** One shape of an Item illustration: a labelled dot at a point of the unit square, filled when `on`. `part` names what the shape stands for. */
-export interface IllustrationShape {
-  readonly id: string;
-  readonly kind: 'dot';
-  /** 0..1, left to right. */
-  readonly x: number;
-  /** 0..1, top to bottom. */
-  readonly y: number;
-  /** Always shown as text, so the state is never colour alone. */
-  readonly label: string;
-  /** Matched exactly (ignoring case) against a Mistake_Event's `bodyPart` to outline and label this shape. */
-  readonly part: string;
-  readonly on: boolean;
-}
-
-/** A small declarative picture the Demo_Panel draws for an Item. */
-export interface ItemIllustration {
-  /** Text alternative of the picture. */
-  readonly caption: string;
-  readonly shapes: readonly IllustrationShape[];
-}
-
 export interface Item {
   readonly id: ItemId;
   readonly label: string;
@@ -96,8 +42,6 @@ export interface Item {
   readonly attemptWindowMs?: number;
   readonly pass: PassCriteria;
   readonly target?: JsonObject;
-  /** A small picture for the Demo_Panel, drawn from data. Optional. */
-  readonly illustration?: ItemIllustration;
   /** Steps that describe how to do this item, in order, in plain words (1 to MAX_DEMO_STEPS). They are the text of a generated demonstration. */
   readonly demo?: readonly string[];
 }
@@ -129,7 +73,7 @@ export interface LessonManifest {
   readonly doorArt?: DoorArt;
   /** Who the App is for, one short line on its home card (at most MAX_AUDIENCE_CHARS characters). Absent: no line. */
   readonly audience?: string;
-  /** The route id of the App: it opens at `#/<route>`. Lower case letters, digits and hyphens; not `author` or `styleguide`. Absent: the App's folder name. */
+  /** The route id of the App: it opens at `#/<route>`. Lower case letters, digits and hyphens. Absent: the App's folder name. */
   readonly route?: string;
   /** Extra text for the App's info sheet: its limits and variants (at most MAX_INFO_CHARS characters). Absent: the Skeleton's generic text. */
   readonly infoSheet?: string;
@@ -144,7 +88,7 @@ export interface LessonManifest {
   readonly coach?: CoachSkinId;
   /** Allows practice-test mode for this App. It still needs the hidden `?test=1` query to turn on (practice-test mode, Req 21). */
   readonly practiceTest?: boolean;
-  /** Short lines shown as visible text under the board, saying which keys do what ("Up: move a counter up"). For an App whose keys are not a `keys` list. */
+  /** Short lines shown as visible text under the board, saying which keys do what ("Up: move a counter up").  */
   readonly keyHints?: readonly string[];
   /** Which help mode each support level names. Keys are declared `supportLevels`. Read by the App; the Skeleton only checks it. */
   readonly guideModes?: Readonly<Record<string, GuideMode>>;
@@ -154,8 +98,6 @@ export interface LessonManifest {
   readonly initialSupport?: string;
   /** Demonstration speed for a support level, within the Player's range. A level that is not listed plays at normal speed. */
   readonly demoSpeeds?: Readonly<Record<string, number>>;
-  /** The single-character keys the Skeleton delivers to the App's Interpreter (key-down, key-up, repeat flag). Absent: no key is delivered by this list. */
-  readonly keys?: readonly string[];
   /** Short notes shown on the lesson screen, for example what the App is and what it checks. */
   readonly lessonNotes?: readonly string[];
   /**

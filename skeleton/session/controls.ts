@@ -1,4 +1,4 @@
-import type { DemoControls } from '../player/player';
+import type { DemoControls } from '../player/controls';
 import { renderPlayerControls, SPEED_CHOICES, type PlayerControls } from '../player/controls';
 import type { SessionController, SessionView } from './controller';
 

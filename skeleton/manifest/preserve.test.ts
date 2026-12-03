@@ -60,20 +60,6 @@ const DOC = {
           "correct": 2,
           "attempts": 3
         }
-      },
-      "illustration": {
-        "caption": "Dot one",
-        "shapes": [
-          {
-            "id": "d1",
-            "kind": "dot",
-            "x": 0.5,
-            "y": 0.5,
-            "label": "1",
-            "part": "index",
-            "on": true
-          }
-        ]
       }
     }
   ],
@@ -150,20 +136,6 @@ const GOLDEN = [
   "          \"correct\": 2,",
   "          \"attempts\": 3",
   "        }",
-  "      },",
-  "      \"illustration\": {",
-  "        \"caption\": \"Dot one\",",
-  "        \"shapes\": [",
-  "          {",
-  "            \"id\": \"d1\",",
-  "            \"kind\": \"dot\",",
-  "            \"x\": 0.5,",
-  "            \"y\": 0.5,",
-  "            \"label\": \"1\",",
-  "            \"part\": \"index\",",
-  "            \"on\": true",
-  "          }",
-  "        ]",
   "      }",
   "    }",
   "  ],",

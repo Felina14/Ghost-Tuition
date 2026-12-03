@@ -9,17 +9,17 @@ const knownIds = (): ReadonlySet<string> => KNOWN;
 
 /** Every hash shape the router must handle: valid ones in odd spellings, plus junk. */
 const validHash = fc.oneof(
-  fc.constantFrom('', '#', '#/', '#/styleguide', '#styleguide', '#/styleguide/', '#/STYLEGUIDE', '#/Abacus/', '#run'),
+  fc.constantFrom('', '#', '#/', '#/Abacus/', '#run'),
   fc.constantFrom(...KNOWN).chain((id) => fc.constantFrom(`#/${id}`, `#${id}`, `#/${id}/`, `#/${id.toUpperCase()}`, `#/${id}//`)),
 );
 const anyHash = fc.oneof(validHash, fc.string({ maxLength: 30 }), fc.string({ maxLength: 12 }).map((s) => `#/${s}`), fc.string({ maxLength: 12 }).map((s) => `#${s}`));
 
 describe('parseRoute (P1)', () => {
-  it('is total: any string gives one of the four routes, and never throws', () => {
+  it('is total: any string gives one of the three routes, and never throws', () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 60 }), fc.uniqueArray(fc.stringMatching(/^[a-z][a-z0-9-]{0,10}$/), { maxLength: 5 }), (hash, ids) => {
         const r = parseRoute(hash, new Set(ids));
-        expect(['hub', 'app', 'styleguide', 'unknown']).toContain(r.kind);
+        expect(['hub', 'app', 'unknown']).toContain(r.kind);
       }),
       { numRuns: 300 },
     );
@@ -33,7 +33,8 @@ describe('parseRoute (P1)', () => {
     expect(parseRoute('#/Run/', KNOWN)).toEqual({ kind: 'app', id: 'run' });
     // Author Mode was removed (lean-skeleton): `#/author` is an unknown route, so the Hub shows.
     expect(parseRoute('#/author', KNOWN)).toEqual({ kind: 'unknown', hash: '#/author' });
-    expect(parseRoute('#styleguide', KNOWN)).toEqual({ kind: 'styleguide' });
+    // The styleguide page was removed (true-skeleton 2.12): its old hash is an unknown route too.
+    expect(parseRoute('#/styleguide', KNOWN)).toEqual({ kind: 'unknown', hash: '#/styleguide' });
     expect(parseRoute('#/nope', KNOWN)).toEqual({ kind: 'unknown', hash: '#/nope' });
     expect(parseRoute('#/abacus/extra', KNOWN)).toEqual({ kind: 'unknown', hash: '#/abacus/extra' });
     expect(parseRoute('abacus', KNOWN)).toEqual({ kind: 'unknown', hash: 'abacus' });
@@ -59,7 +60,6 @@ describe('parseRoute (P1)', () => {
         const known = new Set<string>(ids);
         const r = parseRoute(h, known);
         if (r.kind === 'app') expect(known.has(r.id)).toBe(true);
-        expect(parseRoute('#/styleguide', new Set(['styleguide'])).kind).toBe('styleguide');
       }),
       { numRuns: 200 },
     );
@@ -75,7 +75,7 @@ describe('parseRoute (P1)', () => {
   });
 
   it('parseRoute of the canonical hash of any non-unknown route gives that route back', () => {
-    const routes: Route[] = [{ kind: 'hub' }, { kind: 'styleguide' }, ...[...KNOWN].map((id): Route => ({ kind: 'app', id }))];
+    const routes: Route[] = [{ kind: 'hub' }, ...[...KNOWN].map((id): Route => ({ kind: 'app', id }))];
     for (const r of routes) expect(parseRoute(routeHash(r), KNOWN)).toEqual(r);
   });
 
@@ -94,11 +94,10 @@ describe('routeTitle (task 2.3)', () => {
     );
   });
 
-  it('names the app and the styleguide, and gives the Hub title for the hub and an unknown route', () => {
+  it('names the app, and gives the Hub title for the hub and an unknown route', () => {
     expect(routeTitle({ kind: 'app', id: 'run' }, 'Photo Run')).toBe('Ghost Tuition: Photo Run');
     expect(routeTitle({ kind: 'app', id: 'run' })).toBe('Ghost Tuition');
     expect(routeTitle({ kind: 'app', id: 'run' }, '   ')).toBe('Ghost Tuition');
-    expect(routeTitle({ kind: 'styleguide' })).toBe('Ghost Tuition: Styleguide');
     expect(routeTitle({ kind: 'hub' })).toBe('Ghost Tuition');
     expect(routeTitle({ kind: 'unknown', hash: '#/x' }, 'Ignored')).toBe(routeTitle({ kind: 'hub' }));
   });
@@ -145,7 +144,6 @@ function harness(initial: string): Harness {
       return up(key, fail)();
     },
     app: (id) => up(`app:${id}`, fail)(),
-    styleguide: up('styleguide', fail),
   });
   return { host, listeners, log, alive, go: (h) => ((location.hash = h), [...listeners].forEach((l) => l())), views };
 }
@@ -255,13 +253,13 @@ describe('startHashRouter (P1, P3)', () => {
     const prev = setDiagnosticSink((l) => lines.push(l));
     sinks.push(() => setDiagnosticSink(prev));
     const h = harness('');
-    const router = startHashRouter(h.host, knownIds, h.views((k) => k === 'app:abacus' || k === 'styleguide'));
-    for (const hash of ['#/abacus', '#/styleguide']) {
+    const router = startHashRouter(h.host, knownIds, h.views((k) => k === 'app:abacus'));
+    for (const hash of ['#/abacus']) {
       h.go(hash);
       expect([...h.alive]).toEqual([`hub::${ROUTE_ERROR_MESSAGE}`]);
       expect(router.current()).toEqual({ kind: 'hub' });
     }
-    expect(lines).toHaveLength(2);
+    expect(lines).toHaveLength(1);
     expect(lines[0]).toContain('[bones] router "app:abacus"');
     expect(lines[0]).toContain('boom app:abacus');
     h.go('#/run');
@@ -273,7 +271,7 @@ describe('startHashRouter (P1, P3)', () => {
     const prev = setDiagnosticSink(() => undefined);
     sinks.push(() => setDiagnosticSink(prev));
     fc.assert(
-      fc.property(fc.array(anyHash, { minLength: 1, maxLength: 20 }), fc.constantFrom('app:abacus', 'app:run', 'styleguide'), (hashes, bad) => {
+      fc.property(fc.array(anyHash, { minLength: 1, maxLength: 20 }), fc.constantFrom('app:abacus', 'app:run'), (hashes, bad) => {
         const h = harness('');
         const router = startHashRouter(h.host, knownIds, h.views((k) => k === bad));
         for (const hash of hashes) {
@@ -302,7 +300,6 @@ describe('startHashRouter (P1, P3)', () => {
     const views: RouteViews = {
       hub: () => (log.push('up hub'), () => void log.push('down hub')),
       app: () => (log.push('up app'), () => { throw new Error('stuck'); }),
-      styleguide: () => () => undefined,
     };
     const loc = { hash: '#/abacus' };
     let fire: () => void = () => undefined;

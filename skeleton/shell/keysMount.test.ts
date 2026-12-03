@@ -7,7 +7,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// The lesson screen with declared keys (app-braille task 8.1), with a fake window and a recording Interpreter. Fixtures use made-up keys and ids.
+// The lesson screen's key delivery (true-skeleton 2.10, replacing the declared `keys` list), with a fake window and a recording Interpreter. Fixtures use made-up ids.
 
 const ACTIVE: GateState = { phase: 'Active' };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
@@ -20,7 +20,6 @@ const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({
   supportLevels: ['s'],
   items: [{ id: 'i0', label: 'i0', pass: { consecutiveCorrect: 1 } }],
   levels: [{ id: 'L', items: ['i0'] }],
-  keys: ['a', 'b', 'x'],
   ...over,
 });
 
@@ -98,36 +97,26 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; media?: {
   return { seen, container, w, mounted, key };
 }
 
-describe('declared keys (G1)', () => {
-  it('sends a declared key down, then repeats marked, then up, in lower case, and nothing for another key', () => {
+describe('key delivery', () => {
+  it('sends every key down to the Interpreter with the repeat mark, and never a key-up', () => {
     const t = mount();
-    t.key('keydown', 'a');
-    t.key('keydown', 'a', { repeat: true });
-    t.key('keydown', 'A');
-    t.key('keydown', 'z');
-    t.key('keyup', 'a');
-    t.key('keyup', 'z');
-    expect(t.seen).toEqual([{ kind: 'key', key: 'a' }, { kind: 'key', key: 'a', repeat: true }, { kind: 'key', key: 'a', repeat: true }, { kind: 'key-up', key: 'a' }]);
+    for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'b', 'Enter', 'Backspace', 'Escape']) t.key('keydown', k);
+    t.key('keydown', 'b', { repeat: true });
+    t.key('keyup', 'b');
+    expect(t.seen).toEqual([
+      ...['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'b', 'Enter', 'Backspace', 'Escape'].map((key) => ({ kind: 'key', key })),
+      { kind: 'key', key: 'b', repeat: true },
+    ]);
   });
 
-  it('lets a held key up when the window loses focus, in order, and not again at the key-up that follows', () => {
-    const t = mount();
-    t.key('keydown', 'x');
-    t.key('keydown', 'b');
-    t.w.fire('blur');
-    t.key('keyup', 'x');
-    expect(t.seen).toEqual([{ kind: 'key', key: 'x' }, { kind: 'key', key: 'b' }, { kind: 'key-up', key: 'b' }, { kind: 'key-up', key: 'x' }]);
-  });
-
-  it('delivers a declared key while a button has focus, but not while a text field has focus, and lets a held key up wherever focus is', () => {
+  it('delivers nothing while a button or a text field has focus', () => {
     const t = mount();
     const field = document.createElement('input');
     const btn = document.createElement('button');
     document.body.append(field, btn);
     t.key('keydown', 'a', {}, btn);
     t.key('keydown', 'b', {}, field);
-    t.key('keyup', 'a', {}, field);
-    expect(t.seen).toEqual([{ kind: 'key', key: 'a' }, { kind: 'key-up', key: 'a' }]);
+    expect(t.seen).toEqual([]);
     field.remove();
     btn.remove();
   });
@@ -147,16 +136,7 @@ describe('declared keys (G1)', () => {
     const live = mount();
     live.mounted.unmount();
     live.key('keydown', 'a');
-    live.key('keyup', 'a');
     expect(live.seen).toEqual([]);
     expect(live.w.count('blur')).toBe(0);
-  });
-
-  it('keeps the older rule for an App with no `keys`: key-down only, no key-up and no blur handling', () => {
-    const t = mount({ manifest: manifest({ keys: undefined }) });
-    t.key('keydown', 'q');
-    t.key('keyup', 'q');
-    expect(t.seen).toEqual([{ kind: 'key', key: 'q' }]);
-    expect(t.w.count('blur')).toBe(0);
   });
 });

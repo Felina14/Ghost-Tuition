@@ -8,10 +8,8 @@ import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { createShell } from '../skeleton/shell/shell';
 import { watchReducedMotion } from '../skeleton/a11y/reducedMotion';
 import { createMotionStore, type StorageLike } from '../skeleton/ambient/motion';
-import { startRouter } from '../skeleton/shell/route';
 import { watchMotion } from '../skeleton/ui/motion';
 import { HOME_SUBLINE } from '../brand';
-import { renderStyleguide } from '../skeleton/shell/styleguide';
 
 // Host entry. Each App's index.ts registers its code with the Skeleton. Reading the manifests is
 // done by the Skeleton's build-time discovery, and this glob only runs the registrations.
@@ -60,13 +58,6 @@ if (root) {
     // Dev-only Photo Run play page (photo-run task 5): try the controls and the road before the lesson wiring. Same guard.
     void import('../apps/run/play/devPage').then((m) => m.mountRunPlayDev(document, root));
   } else {
-    // `/styleguide` or `#/styleguide` shows the styleguide only: no Shell, voice client or Relay is created.
-    startRouter(window, {
-      home: () => showApp(root),
-      styleguide: () => {
-        const page = renderStyleguide(document, root);
-        return () => page.destroy();
-      },
-    });
+    showApp(root);
   }
 }

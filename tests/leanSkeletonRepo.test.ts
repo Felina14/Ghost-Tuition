@@ -87,7 +87,7 @@ describe('P79: kept specs that mention a removed part carry the historical note'
   const NOTE = '> Note: hand tracking, Author Mode, voice and the server were removed on 3 Dec 2026 (lean-skeleton). Mentions of them below are historical.';
   const OLD = /^> Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026\./;
   const MENTION = /hand tracking|tracker|air mode|air pen|author mode|nova sonic|relay|push-to-talk|\bvoice\b/i;
-  const specs = readdirSync(join(root, '.kiro/specs')).filter((n) => n !== 'lean-skeleton' && statSync(join(root, '.kiro/specs', n)).isDirectory());
+  const specs = readdirSync(join(root, '.kiro/specs')).filter((n) => n !== 'lean-skeleton' && n !== 'true-skeleton' && statSync(join(root, '.kiro/specs', n)).isDirectory());
 
   /** The spec's requirements document: `requirements.md`, or `bugfix.md` for a bugfix spec. */
   const docOf = (n: string): string | null => ['requirements.md', 'bugfix.md'].map((f) => `.kiro/specs/${n}/${f}`).find((p) => existsSync(join(root, p))) ?? null;

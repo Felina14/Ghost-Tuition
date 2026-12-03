@@ -162,10 +162,6 @@ describe('the Checker (Req 14.4 to 14.7)', () => {
     expect(checker.check(say(`5${' '.repeat(500)}`), { answer: 5 })).toEqual({ status: 'correct' });
     expect(checker.check(say('x'.repeat(5000)), { answer: 5 })).toEqual({ status: 'uncertain' });
   });
-
-  it('declares no occlusionAware flag because it reads no frames', () => {
-    expect('occlusionAware' in checker).toBe(false);
-  });
 });
 
 describe('targetFor', () => {

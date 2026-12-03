@@ -9,7 +9,6 @@ import { buildHomeModel, renderHome } from '../skeleton/shell/home';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { buildRegistry, type Registry } from '../skeleton/shell/registry';
 import { createShell, type LessonMount } from '../skeleton/shell/shell';
-import { renderStyleguide } from '../skeleton/shell/styleguide';
 import type { Checker } from '../skeleton/types/judging';
 import type { Item, LessonManifest } from '../skeleton/types/lesson';
 import { watchMotion } from '../skeleton/ui/motion';
@@ -46,7 +45,7 @@ describe('P5: no hard-coded colours outside the tokens', () => {
   }
 
   it('the shell screens that build UI use no literal colour either', () => {
-    for (const f of ['skeleton/shell/home.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/shell/styleguide.ts', 'skeleton/shell/shell.ts', 'skeleton/recap/panel.ts']) {
+    for (const f of ['skeleton/shell/home.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/shell/shell.ts', 'skeleton/recap/panel.ts']) {
       const code = strip(read(f));
       expect(code, f).not.toMatch(/['"`]#[0-9a-fA-F]{3,8}['"`]|\b(rgb|rgba|hsl|hsla)\(/);
     }
@@ -56,7 +55,7 @@ describe('P5: no hard-coded colours outside the tokens', () => {
 describe('P9: the design names no App', () => {
   const productNames = /Phantom Abacus|Bones Sign|Ghost Writer|Air Braille/;
   const appIds = [...new Set([...readAppIds(repo), 'abacus', 'sign', 'ghostwriter', 'braille'])];
-  const sources = [...files('skeleton/ui', /\.(ts|css)$/), 'skeleton/shell/styleguide.ts', 'skeleton/shell/home.ts', 'skeleton/shell/route.ts'].filter((f) => !f.endsWith('.test.ts'));
+  const sources = [...files('skeleton/ui', /\.(ts|css)$/), 'skeleton/shell/home.ts'].filter((f) => !f.endsWith('.test.ts'));
 
   for (const f of sources) {
     it(f, () => {
@@ -186,15 +185,6 @@ describe('structural accessibility pass on each screen', () => {
     (document.activeElement as HTMLButtonElement).click(); // Resume
     [...t.container.querySelectorAll('button')].find((b) => b.textContent === 'End lesson and see recap')?.click();
     expect(structureProblems(t.container)).toEqual([]);
-  });
-
-  it('styleguide, including its Tamil samples', () => {
-    const root = document.createElement('div');
-    document.body.append(root);
-    const page = renderStyleguide(document, root, { fonts: false });
-    toDestroy.push(page);
-    expect(root.querySelector('[lang="ta"]')).not.toBeNull();
-    expect(structureProblems(root)).toEqual([]);
   });
 
   it('index.html declares the page language and keeps a readable noscript message', () => {

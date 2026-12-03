@@ -19,7 +19,7 @@ const errorsOf = (doc: unknown): { path: string; message: string }[] => {
   return [...r.errors];
 };
 
-const routeArb = fc.stringMatching(/^[a-z][a-z0-9-]{0,23}$/).filter((r) => r !== 'styleguide');
+const routeArb = fc.stringMatching(/^[a-z][a-z0-9-]{0,23}$/);
 const infoArb = fc.string({ minLength: 1, maxLength: MAX_INFO_CHARS }).filter((s) => s.trim().length > 0 && s.trim().length <= MAX_INFO_CHARS);
 
 const manifestArb: fc.Arbitrary<LessonManifest> = fc
@@ -46,7 +46,7 @@ describe('P33: manifest fields route and infoSheet', () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 40 }), (route) => {
         const r = parse({ ...base(), route });
-        const valid = ROUTE_ID_PATTERN.test(route) && route !== 'styleguide'; // lean-skeleton 3.3: `author` is no longer reserved
+        const valid = ROUTE_ID_PATTERN.test(route); // no route id is reserved: `author` (lean-skeleton 3.3) and `styleguide` (true-skeleton 2.12) are plain ids
         expect(r.ok).toBe(valid);
         if (!r.ok) expect(r.errors.some((e) => e.path === 'route')).toBe(true);
       }),
@@ -54,9 +54,8 @@ describe('P33: manifest fields route and infoSheet', () => {
     );
   });
 
-  it('rejects the reserved id and a non-string route, and accepts author now that Author Mode is gone', () => {
-    expect(parse({ ...base(), route: 'author' }).ok).toBe(true);
-    for (const route of ['styleguide']) expect(errorsOf({ ...base(), route }).map((e) => e.path)).toContain('route');
+  it('rejects a non-string route, and accepts author and styleguide now that both pages are gone', () => {
+    for (const route of ['author', 'styleguide']) expect(parse({ ...base(), route }).ok).toBe(true);
     for (const route of [1, true, null, ['x']]) expect(errorsOf({ ...base(), route }).map((e) => e.path)).toContain('route');
   });
 

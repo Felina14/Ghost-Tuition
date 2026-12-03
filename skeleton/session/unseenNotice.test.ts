@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { GateState } from '../gate/gate';
-import type { NormalisedFrame } from '../types/frame';
-import type { Checker, CheckResult, UnseenFeature } from '../types/judging';
+import type { CheckResult, UnseenFeature } from '../types/judging';
 import type { Item, LessonManifest } from '../types/lesson';
-import type { LandmarkFrame } from '../types/frame';
-import { bindChecker, createSessionController, type CoachLike } from './controller';
+import { createSessionController, type CoachLike } from './controller';
 
 // hand-overlap-tracking, task 6.2: an uncertain result that says what could not be seen gives the learner a notice, once per attempt,
 // and changes nothing else.
-const WINDOW = 100;
-const item: Item = { id: 'a', label: 'a', attemptWindowMs: WINDOW, pass: { consecutiveCorrect: 2 } };
+const item: Item = { id: 'a', label: 'a', pass: { consecutiveCorrect: 2 } };
 const manifest: LessonManifest = {
   id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['full', 'none'],
   items: [item], levels: [{ id: 'L1', items: ['a'] }],
@@ -27,7 +24,6 @@ function harness(result: () => CheckResult, withNotify = true) {
     ...(withNotify ? { notifyUnseen: (i: string, u: readonly UnseenFeature[], paused: boolean) => void notices.push({ item: i, unseen: u, paused }) } : {}),
   };
   const shown: CheckResult[] = [];
-  const checker: Checker<null> = { occlusionAware: true, check: () => result() };
   let t = 0;
   const controller = createSessionController({
     manifest,
@@ -35,17 +31,14 @@ function harness(result: () => CheckResult, withNotify = true) {
     now: () => t,
     coach,
     avatar: { showResult: (r) => void shown.push(r), clearResult: () => undefined, onGateEffect: () => undefined },
-    checker: bindChecker('demo', checker, () => null),
     transcriptChecker: { checker: { check: () => result() }, targetFor: () => null },
   });
-  const frame = (at: number): { raw: LandmarkFrame; normalised: NormalisedFrame } => ({
-    raw: { t: at, aspect: 1, confidence: 1, lowConfidence: false, parts: {} as LandmarkFrame['parts'] },
-    normalised: { mode: 'body', t: at, confidence: 1, pose: [{ x: 0, y: 0, z: 0 }] },
-  });
-  /** One whole attempt: Start, then frames until the window has elapsed. */
+  /** One attempt: a typed answer, which the transcript Checker judges. A first attempt needs no Start. */
+  let first = true;
   const attempt = (): void => {
-    controller.startAttempt();
-    for (const at of [0, 50, WINDOW, WINDOW + 50]) controller.onDeliver(frame((t = at)));
+    if (!first) controller.retry();
+    first = false;
+    controller.onTranscript({ text: 'a', language: 'en-US', source: 'typed', timestamp: (t += 10) });
   };
   controller.begin();
   return { controller, notices, effects, shown, attempt };
@@ -67,7 +60,7 @@ describe('the "could not see" notice', () => {
     expect(h.effects).toEqual([]);
   });
 
-  it('is given once per attempt: a second result in the same attempt is silent, a new attempt (Start or Retry) gives it again', () => {
+  it('is given once per attempt: a second result in the same attempt is silent, a new attempt (Retry) gives it again', () => {
     const h = harness(() => ({ status: 'uncertain', unseen }));
     h.attempt();
     h.controller.onTranscript({ text: 'x', language: 'en-US', source: 'typed', timestamp: 1 });

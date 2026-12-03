@@ -142,7 +142,7 @@ describe('createDemoPlayer', () => {
 
   it('every step lasts DEMO_STEP_MS at normal speed', () => {
     expect(stepDurationMs({ caption: 'text' })).toBe(DEMO_STEP_MS);
-    expect(stepDurationMs({ caption: 'board', visual: { kind: 'dots', on: [1] } })).toBe(DEMO_STEP_MS);
+    expect(stepDurationMs({ caption: 'board', visual: { kind: 'board', board: { columns: [], inUse: 0, selected: null, highlight: null } } })).toBe(DEMO_STEP_MS);
   });
 });
 

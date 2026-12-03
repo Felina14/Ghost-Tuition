@@ -3,20 +3,16 @@ import { describe, expect, it } from 'vitest';
 import * as c from './constants';
 
 describe('constants', () => {
-  it('has the fixed landmark indices and key start values', () => {
-    expect([c.POSE_LEFT_SHOULDER, c.POSE_RIGHT_SHOULDER, c.HAND_WRIST, c.HAND_MIDDLE_MCP]).toEqual([11, 12, 0, 9]);
-    expect(c.CONFIDENCE_THRESHOLD).toBe(0.5);
-    expect(c.RECORDING_FRAME_RATE_HZ).toBe(20);
-    expect(c.DTW_MIN_TIME_SCALE).toBe(0.5);
-    expect(c.DTW_MAX_TIME_SCALE).toBe(2);
+  it('has no constant left from the removed camera, pose, hand and sequence checking (true-skeleton 2.4)', () => {
+    for (const n of ['POSE_LEFT_SHOULDER', 'POSE_RIGHT_SHOULDER', 'HAND_WRIST', 'HAND_MIDDLE_MCP', 'CONFIDENCE_THRESHOLD', 'DEFAULT_POSE_TOLERANCE', 'UNCERTAIN_MARGIN', 'DTW_MATCH_THRESHOLD', 'DTW_BAND_FRACTION', 'DTW_MIN_TIME_SCALE', 'DTW_MAX_TIME_SCALE', 'MIN_SEQUENCE_FRAMES', 'RECORDING_FRAME_RATE_HZ', 'DEFAULT_ATTEMPT_WINDOW_MS', 'HAND_HOLD_MS', 'MIN_FEATURE_VISIBLE_FRAMES', 'POSE_CONTACT_DISTANCE', 'POSE_LEFT_ELBOW', 'POSE_RIGHT_ELBOW', 'POSE_LEFT_WRIST', 'POSE_RIGHT_WRIST', 'GHOST_BOB_PX', 'GHOST_BOB_PERIOD_MS', 'BONES_SWAY_PX', 'BONES_SWAY_PERIOD_MS', 'MAX_TAKES_PER_ITEM']) expect(n in c, n).toBe(false);
   });
 
-  it('has the take and note constants (app-sign K1, K5 to K9)', () => {
-    expect([c.MAX_TAKES_PER_ITEM, c.MAX_LESSON_NOTES, c.NOTE_MAX_CHARS, c.MAX_ITEM_NOTICES, c.RECAP_MAX_CODES_PER_ITEM]).toEqual([5, 4, 160, 3, 10]);
+  it('has the note constants (app-sign K1, K5 to K9)', () => {
+    expect([c.MAX_LESSON_NOTES, c.NOTE_MAX_CHARS, c.MAX_ITEM_NOTICES, c.RECAP_MAX_CODES_PER_ITEM]).toEqual([4, 160, 3, 10]);
     expect(c.PLAYBACK_SPEED_MIN).toBeLessThan(c.PLAYBACK_SPEED_MAX);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Several recordings per item'));
-    const stop = lines.findIndex((l) => l.startsWith('// Declared keys and the lost-hand notice'));
+    const stop = lines.findIndex((l) => l.startsWith('// The longest line an App may give the coach'));
     expect(start).toBeGreaterThan(0);
     expect(stop).toBeGreaterThan(start);
     let count = 0;
@@ -26,7 +22,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(5); // SIGNER_LABEL_MAX_CHARS went with the recordings (lean-skeleton 3.3)
+    expect(count).toBe(4); // SIGNER_LABEL_MAX_CHARS went with the recordings (lean-skeleton 3.3), MAX_TAKES_PER_ITEM with them (true-skeleton 2.4)
   });
 
   it('documents every exported constant with a rationale comment', () => {
@@ -44,11 +40,6 @@ describe('constants', () => {
     expect(c.MAX_TRANSCRIPT_CHARS).toBe(200);
     expect(c.MAX_RECAP_CHARS).toBe(400);
     expect(c.GHOST_FILL_ALPHA).toBe(0.9);
-    expect(c.GHOST_BOB_PX).toBe(3);
-    expect(c.GHOST_BOB_PERIOD_MS).toBe(3000);
-    expect(c.BONES_SWAY_PX).toBe(2);
-    expect(c.BONES_SWAY_PERIOD_MS).toBe(4000);
-    expect(c.BONES_SWAY_PX).toBeLessThanOrEqual(c.GHOST_BOB_PX); // Bones moves no more than the ghost does
     // Relations that matter to behaviour.
     expect(c.MIN_STROKE_EXTENT).toBeGreaterThan(c.MIN_STROKE_POINT_DISTANCE);
     expect(c.GHOST_FILL_ALPHA).toBeGreaterThan(0);
@@ -69,27 +60,11 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(10); // the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
+    expect(count).toBe(6); // (true-skeleton 2.4 removed the four idle-motion constants) the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
   });
 
-  it('has the hand-overlap-tracking constants with their start values and sane ranges', () => {
-    // Values from .kiro/specs/hand-overlap-tracking/design.md, "New named constants".
-    expect([c.POSE_LEFT_ELBOW, c.POSE_RIGHT_ELBOW, c.POSE_LEFT_WRIST, c.POSE_RIGHT_WRIST]).toEqual([13, 14, 15, 16]);
-    expect(c.HAND_HOLD_MS).toBe(250);
-    expect(c.MIN_FEATURE_VISIBLE_FRAMES).toBe(3);
-    expect(c.POSE_CONTACT_DISTANCE).toBe(0.3);
+  it('has the unseen-feature limit', () => {
     expect(c.MAX_UNSEEN_FEATURES).toBe(8);
-
-    // Positive durations and distances.
-    for (const v of [c.HAND_HOLD_MS, c.POSE_CONTACT_DISTANCE]) {
-      expect(v).toBeGreaterThan(0);
-    }
-    expect(Number.isInteger(c.MIN_FEATURE_VISIBLE_FRAMES) && c.MIN_FEATURE_VISIBLE_FRAMES >= 1).toBe(true);
-
-    // Relations that matter to behaviour.
-    expect(c.HAND_HOLD_MS).toBeGreaterThanOrEqual(3 * (1000 / c.RECORDING_FRAME_RATE_HZ) - 1); // several frames at the minimum rate
-    expect(c.POSE_CONTACT_DISTANCE).toBeGreaterThan(c.UNCERTAIN_MARGIN); // the uncertain band is narrower than the contact distance
-    expect(c.MIN_FEATURE_VISIBLE_FRAMES / c.RECORDING_FRAME_RATE_HZ).toBeLessThan(0.5); // under half a second of a fast sign
   });
 
   it('gives every hand-overlap-tracking constant a rationale comment of at least a sentence', () => {
@@ -107,7 +82,7 @@ describe('constants', () => {
       const doc = lines[i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     }
-    expect(count).toBe(8); // the tracker-only hand constants went with skeleton/tracker (lean-skeleton 3.4)
+    expect(count).toBe(1); // only the unseen-feature limit is left (lean-skeleton 3.4, true-skeleton 2.4)
   });
 
   it('has the practice-test constants with their values and a rationale comment of at least a sentence each', () => {
@@ -169,13 +144,12 @@ describe('constants', () => {
     expect(count).toBe(3);
   });
 
-  it('has the declared-keys and notice constants with documented values and rationale comments', () => {
-    expect(c.MAX_DECLARED_KEYS).toBe(12);
+  it('has the app-text constant with a documented value and a rationale comment, and no declared-keys limit (true-skeleton 2.9)', () => {
+    expect('MAX_DECLARED_KEYS' in c).toBe(false);
     expect(c.APP_TEXT_MAX_CHARS).toBe(600);
     expect(c.APP_TEXT_MAX_CHARS).toBeGreaterThanOrEqual(c.NOTE_MAX_CHARS); // longer than a manifest note, since an App writes whole guides
-    expect(Number.isInteger(c.MAX_DECLARED_KEYS) && c.MAX_DECLARED_KEYS >= 8).toBe(true); // six dots and two help keys fit
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    const start = lines.findIndex((l) => l.startsWith('// Declared keys and the lost-hand notice'));
+    const start = lines.findIndex((l) => l.startsWith('// The longest line an App may give the coach'));
     expect(start).toBeGreaterThan(0);
     let count = 0;
     const stop = lines.findIndex((l) => l.startsWith('// First-run fixes')); // the next section has its own test below
@@ -186,7 +160,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(2); // HAND_NOTICE_MS went with the lost-hand notices (lean-skeleton 3.2)
+    expect(count).toBe(1); // HAND_NOTICE_MS went with the lost-hand notices (lean-skeleton 3.2), MAX_DECLARED_KEYS with the keys list (true-skeleton 2.9)
   });
 
   it('has the demonstration step limit (first-run-fixes 3.1)', () => {

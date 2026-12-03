@@ -1,4 +1,4 @@
-import { MAX_SOURCES, MAX_SOURCE_FIELD_CHARS, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN, STYLEGUIDE_ROUTE_ID } from '../constants';
+import { MAX_SOURCES, MAX_SOURCE_FIELD_CHARS, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN } from '../constants';
 import { DOOR_ART_IDS } from '../types/lesson';
 import { hasValidALabels } from './punycode';
 import { ICON_IDS, UI_ICON_IDS } from '../ui/icons';
@@ -71,8 +71,7 @@ export function validateCardFields(doc: Readonly<Record<string, unknown>>): Mani
 }
 
 /**
- * Validates the optional immersive-ui fields (immersive-ui Req 11.3). `route` must match ROUTE_ID_PATTERN and may not be
- * the reserved id `styleguide`. `infoSheet` must be a non-empty string of at most MAX_INFO_CHARS characters after
+ * Validates the optional immersive-ui fields (immersive-ui Req 11.3). `route` must match ROUTE_ID_PATTERN. `infoSheet` must be a non-empty string of at most MAX_INFO_CHARS characters after
  * trimming. `hidden` must be a boolean. All may be absent.
  */
 export function validateImmersiveFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
@@ -81,8 +80,6 @@ export function validateImmersiveFields(doc: Readonly<Record<string, unknown>>):
   if (route !== undefined) {
     if (typeof route !== 'string' || !ROUTE_ID_PATTERN.test(route)) {
       errors.push({ path: 'route', message: `Invalid route ${show(route)}. Use lower case letters, digits and hyphens, starting with a letter, at most 24 characters` });
-    } else if (route === STYLEGUIDE_ROUTE_ID) {
-      errors.push({ path: 'route', message: `The route id "${route}" is reserved. Choose another` });
     }
   }
   const info = doc['infoSheet'];

@@ -5,7 +5,6 @@ import type { CoachSkinId } from '../types/coach';
 import type { IconId } from '../ui/icons';
 import { MAX_DEMO_STEPS, MAX_KEY_HINTS } from '../constants';
 import type { AnyIconId } from '../ui/icons';
-import { parseIllustration, validateKeys } from './keysIllustration';
 import { validateGuideModes, noteProblem, validateCardFields, validateImmersiveFields, validateInputFields, validateNoteFields, validateNotices, validateSources, SOURCE_KEYS, type ManifestError } from './validate';
 
 export type ParseManifestResult =
@@ -19,8 +18,8 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'hidden', 'order', 'featured', 'inputs', 'keys', 'coach', 'practiceTest', 'keyHints', 'guideModes', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
-const ITEM_KEYS = ['id', 'label', 'prompt', 'notices', 'attemptWindowMs', 'pass', 'target', 'illustration', 'demo'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'hidden', 'order', 'featured', 'inputs', 'coach', 'practiceTest', 'keyHints', 'guideModes', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
+const ITEM_KEYS = ['id', 'label', 'prompt', 'notices', 'attemptWindowMs', 'pass', 'target', 'demo'];
 
 /** Reports unknown keys, so a typo such as `supportLevel` is an error and never silently ignored. */
 function unknownKeys(o: Obj, allowed: readonly string[], prefix: string, errors: ManifestError[]): void {
@@ -79,7 +78,6 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
   }
   const pass = v['pass'] === undefined ? (errors.push({ path: `${path}.pass`, message: 'pass is required' }), undefined) : parsePass(v['pass'], `${path}.pass`, errors);
   if (v['target'] !== undefined && !isObj(v['target'])) errors.push({ path: `${path}.target`, message: 'target must be an object' });
-  const illustration = v['illustration'] === undefined ? undefined : parseIllustration(v['illustration'], `${path}.illustration`, errors);
   let demo: string[] | undefined;
   if (v['demo'] !== undefined) {
     const list = v['demo'];
@@ -108,7 +106,6 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
     pass,
     ...(v['target'] !== undefined ? { target: v['target'] as JsonObject } : {}),
     ...(demo !== undefined ? { demo } : {}),
-    ...(illustration ? { illustration } : {}),
   };
 }
 
@@ -133,7 +130,7 @@ function parseLevel(v: unknown, path: string, errors: ManifestError[]): Level | 
 
 /**
  * Parses lesson.json text and collects all errors, not just the first (Req 15.2). Order of checks:
- * JSON syntax, schema, the field rules (inputs, speech languages, coach, cards, notes, sources, keys), duplicate item ids and
+ * JSON syntax, schema, the field rules (inputs, speech languages, coach, cards, notes, sources), duplicate item ids and
  * level references.
  */
 export function parseManifest(text: string): ParseManifestResult {
@@ -205,7 +202,6 @@ export function parseManifest(text: string): ParseManifestResult {
   errors.push(...validateNoteFields(doc));
   errors.push(...validateSources(doc));
   errors.push(...validateGuideModes(doc));
-  errors.push(...validateKeys(doc));
 
   // 3. Item and level semantics, on the parts that parsed.
   const seen = new Set<string>();
@@ -233,7 +229,6 @@ export function parseManifest(text: string): ParseManifestResult {
     order: doc['order'] as number,
     ...(doc['featured'] !== undefined ? { featured: doc['featured'] as boolean } : {}),
     ...(doc['inputs'] !== undefined ? { inputs: doc['inputs'] as InputKind[] } : {}),
-    ...(doc['keys'] !== undefined ? { keys: [...(doc['keys'] as string[])] } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
     ...(doc['keyHints'] !== undefined ? { keyHints: (doc['keyHints'] as string[]).map((h) => h.trim()) } : {}),

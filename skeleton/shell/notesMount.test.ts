@@ -38,13 +38,13 @@ afterEach(() => {
 });
 
 const win = { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined, devicePixelRatio: 1, setInterval: () => 1, clearInterval: () => undefined, crypto: { randomUUID: () => 'id' }, matchMedia: undefined } as unknown as Window & typeof globalThis;
-const wrongChecker: Checker<null> = { check: (): CheckResult => ({ status: 'mistake', mistake: { code: 'x', bodyPart: 'p', expected: 'e', actual: 'a', hint: 'h' } }) };
+const wrongChecker: Checker<null, 'transcript'> = { check: (): CheckResult => ({ status: 'mistake', mistake: { code: 'x', bodyPart: 'p', expected: 'e', actual: 'a', hint: 'h' } }) };
 
 function mount(over: Partial<LessonManifest> = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   const m: LessonManifest = { ...manifest, ...over };
-  const registration: AppRegistration<null> = { checker: { checker: wrongChecker, targetFor: () => null } };
+  const registration: AppRegistration<null> = { transcriptChecker: { checker: wrongChecker, targetFor: () => null } };
   const ctx: LessonMountContext = { app: { id: 'fix', title: 'Fixture', description: 'd', manifest: m, path: '/apps/fix/lesson.json' }, registration: registration as unknown as AppRegistration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 } })(ctx);
   mounts.push(mounted);

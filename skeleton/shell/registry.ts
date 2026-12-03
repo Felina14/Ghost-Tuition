@@ -1,4 +1,3 @@
-import { STYLEGUIDE_ROUTE_ID } from '../constants';
 import { parseManifest } from '../manifest/parse';
 import type { ManifestError } from '../manifest/validate';
 import type { LessonManifest } from '../types/lesson';
@@ -80,16 +79,13 @@ export function buildRegistry(manifestTexts: Readonly<Record<string, string>>): 
       apps.push(app);
     }
   }
-  // Route ids: a reserved id (only reachable through the folder-name default) or a repeated one removes the App that sorts later.
+  // Route ids: a repeated one removes the App that sorts later.
   const routed: AppEntry[] = [];
   const firstByRoute = new Map<string, AppEntry>();
   for (const app of apps) {
     const routeId = routeIdOf(app);
-    const reserved = routeId === STYLEGUIDE_ROUTE_ID;
     const first = firstByRoute.get(routeId);
-    if (reserved) {
-      failures.push({ appId: appIdOf(app.path), path: app.path, errors: [{ path: 'route', message: `The route id "${routeId}" is reserved. Set a "route" in the manifest` }] });
-    } else if (first) {
+    if (first) {
       failures.push({ appId: appIdOf(app.path), path: app.path, errors: [{ path: 'route', message: `Duplicate route id "${routeId}": already used by app "${first.id}" (${first.path}). Set a different "route" for "${app.id}"` }] });
     } else {
       firstByRoute.set(routeId, app);

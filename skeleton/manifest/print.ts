@@ -1,4 +1,3 @@
-import { printIllustration } from './keysIllustration';
 import type { Item, ItemNotice, LessonManifest, Level, PassCriteria, SourceEntry } from '../types/lesson';
 import { SOURCE_KEYS } from './validate';
 
@@ -18,7 +17,6 @@ function item(i: Item): unknown {
     pass: pass(i.pass),
     ...(i.target ? { target: i.target } : {}),
     ...(i.demo ? { demo: [...i.demo] } : {}),
-    ...(i.illustration ? { illustration: printIllustration(i.illustration) } : {}),
   };
 }
 
@@ -41,7 +39,6 @@ export function printManifest(m: LessonManifest): string {
     order: m.order,
     ...(m.featured !== undefined ? { featured: m.featured } : {}),
     ...(m.inputs ? { inputs: [...m.inputs] } : {}),
-    ...(m.keys ? { keys: [...m.keys] } : {}),
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
     ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),
     ...(m.keyHints ? { keyHints: [...m.keyHints] } : {}),

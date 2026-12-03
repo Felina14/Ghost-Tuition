@@ -1,70 +1,24 @@
 // Public entry of the Skeleton. Apps import only from here (skeleton-boundary.md).
-// It exposes types, the App registration, the judging helpers, the Player and readable constants.
+// It exposes types, the App registration, the judging helpers and readable constants.
 // It exposes no camera stream, MediaPipe object, audio context or WebSocket.
 
 export { registerApp } from './shell/appRegistry';
 export type { AppRegistration } from './shell/appRegistry';
-export { registerChecker } from './checker/registry';
-export { registerInterpreter } from './interpreter/registry';
-export { comparePose } from './checker/pose';
-export type { PartComparison, PartMismatch, PartVerdict, PoseComparison, PoseConfig } from './checker/pose';
-export { compareSequence } from './checker/sequence';
-export type { PartContribution, SequenceComparison, SequenceConfig, SequenceStatus } from './checker/sequence';
-export type { LandmarkSource, PartSpec } from './checker/landmarks';
-export { contactFromPose, featureKind, gradeability, isFeatureVisible, judgeFeatures, visibleFrames } from './checker/features';
-export type { ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability } from './checker/features';
-export { createPlayer } from './player/player';
-export type { Player, PlayerOptions, PlayerState } from './player/player';
-export type { Clock } from './clock';
 // Input slots (skeleton-extensions). Apps get strokes and transcripts only as Interpreter inputs or as the
 // normalised strokes and Transcript a Checker receives. The pure helpers are exported so an App's own tests
 // can build the same input the Skeleton delivers. No pointer handler, canvas, microphone or socket is exposed.
-export { normaliseStrokes } from './strokes/normalise';
 export { normaliseTranscript } from './transcript/normalise';
-// Practice-test mode (practice-test Req 21): the record types and the pure writers and readers of its files. No DOM, Blob or storage handle.
-export { tallyOf } from './practice/tally';
-export { attemptsToCsv, parseAttemptsCsv } from './practice/csv';
-export { attemptsToJson, parseAttemptsJson } from './practice/json';
-export type { AttemptRecord, ParseOutcome, PracticeFile, PracticeTally, Verdict } from './practice/types';
 // Counter board (task 15): the pure layout an App's touch hit test shares with the drawing, and the types of the board it commits.
-export { columnAtX, columnCenterX, columnWidth, counterAt, counterPositions, lowerCounterY, upperCounterY } from './board/layout';
-export type { BoardColumn, BoardMode, BoardState, CounterColumn, CounterKind, CounterPos, CounterRef } from './board/types';
+export { columnAtX, columnCenterX, counterAt, lowerCounterY, upperCounterY } from './board/layout';
+export type { BoardColumn, BoardState } from './board/types';
 // The manifest parser and printer, so an App's own tests and tools can check its lesson.json with the same rules the Skeleton uses.
 export { parseManifest } from './manifest/parse';
-export type { ParseManifestResult } from './manifest/parse';
 export { printManifest } from './manifest/print';
-export type { ManifestError } from './manifest/validate';
 // Reports a problem in an App-supplied module through the Skeleton's diagnostic sink.
 export { diagnostic, setDiagnosticSink } from './diagnostic';
-// Constants Apps may read. Camera, tracker and relay settings are deliberately not exported.
+// Constants Apps may read.
 export {
-  POSE_LEFT_SHOULDER,
-  POSE_RIGHT_SHOULDER,
-  POSE_LEFT_ELBOW,
-  POSE_RIGHT_ELBOW,
-  POSE_LEFT_WRIST,
-  POSE_RIGHT_WRIST,
-  POSE_CONTACT_DISTANCE,
-  MIN_FEATURE_VISIBLE_FRAMES,
-  HAND_WRIST,
-  HAND_MIDDLE_MCP,
-  CONFIDENCE_THRESHOLD,
-  DEFAULT_POSE_TOLERANCE,
-  UNCERTAIN_MARGIN,
-  DTW_MATCH_THRESHOLD,
-  DTW_BAND_FRACTION,
-  DTW_MIN_TIME_SCALE,
-  DTW_MAX_TIME_SCALE,
-  MIN_SEQUENCE_FRAMES,
-  RECORDING_FRAME_RATE_HZ,
-  DEFAULT_ATTEMPT_WINDOW_MS,
-  WEAK_ITEM_THRESHOLD,
-  LOWER_SUPPORT_TRIGGER,
-  RAISE_SUPPORT_TRIGGER,
-  PLAYBACK_SPEED_MIN,
-  PLAYBACK_SPEED_MAX,
   MIN_STROKE_EXTENT,
-  MAX_TRANSCRIPT_CHARS,
   MAX_RECAP_CHARS,
   BOARD_BEAM_Y,
   BOARD_COUNTER_H,
@@ -77,7 +31,7 @@ export type { IconId } from './ui/icons';
 export type { DoorArt } from './types/lesson';
 // The demonstration model: what the "Bones shows you" panel shows for an item (first-run-fixes).
 export { demonstrationFor } from './demo/model';
-export type { DemoStep, DemoVisual, Demonstration, DemonstrationInput } from './demo/model';
+export type { DemoStep, DemoVisual } from './demo/model';
 // Stage art (immersive-ui): the optional drawing hooks an App may register. Types only; the drawing surface holds no canvas, camera or state handle.
 export type { DemoSurface, StageArt, UnitRect, WorkHost, WorkState, WorkView } from './stage/art';
 // The one MediaPipe call an App may use: a loader that returns an interactive segmenter (tap-to-cut).
@@ -95,5 +49,5 @@ export type { DrawSurface, Playfield, PlayfieldHooks, PlayfieldKey, PlayfieldOpt
 export { createSoundOutput } from './sound/output';
 export { cueCaption } from './sound/cues';
 export type { SoundCueName } from './sound/cues';
-export type { SoundOutput, SoundOutputDeps, AudioContextLike } from './sound/output';
+export type { SoundOutput, AudioContextLike } from './sound/output';
 export { isMotionReduced } from './sound/motion';

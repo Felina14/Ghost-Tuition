@@ -56,7 +56,7 @@ export function parseAnswer(text: string): number | null {
 
 /**
  * Judges a final Transcript. An answer that is not a number is `uncertain` and does not count (Req 14.4). The result depends only on the
- * text and the target: never on `source`, `language` or `timestamp` (Req 14.7). It reads no frames, so it declares no `occlusionAware`.
+ * text and the target: never on `source`, `language` or `timestamp` (Req 14.7).
  */
 export const checker: Checker<AnswerTarget, 'transcript'> = {
   check(transcript: Transcript, target: AnswerTarget): CheckResult {

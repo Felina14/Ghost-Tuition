@@ -1,4 +1,4 @@
-import { ROUTE_ERROR_MESSAGE, ROUTE_TITLE_PREFIX, STYLEGUIDE_ROUTE_ID, STYLEGUIDE_ROUTE_TITLE } from '../constants';
+import { ROUTE_ERROR_MESSAGE, ROUTE_TITLE_PREFIX } from '../constants';
 import { diagnostic } from '../diagnostic';
 
 export { UNKNOWN_ROUTE_MESSAGE } from '../constants';
@@ -10,32 +10,28 @@ export { UNKNOWN_ROUTE_MESSAGE } from '../constants';
 export type Route =
   | { readonly kind: 'hub' }
   | { readonly kind: 'app'; readonly id: string }
-  | { readonly kind: 'styleguide' }
   | { readonly kind: 'unknown'; readonly hash: string };
 
 /**
  * Turns a URL hash into a page (pure and total). `''`, `#` and `#/` are the Hub. `#/<id>` is an App when `id` is one of
- * `knownIds`, the styleguide for `styleguide`. Case, a missing slash after `#` and a trailing slash
+ * `knownIds`. Case, a missing slash after `#` and a trailing slash
  * are ignored. Everything else, including a nested path, is `unknown`, so an unregistered id can never become `app`.
  */
 export function parseRoute(hash: string, knownIds: ReadonlySet<string>): Route {
   const body = hash.replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase();
   if (hash !== '' && !hash.startsWith('#')) return { kind: 'unknown', hash };
   if (body === '') return { kind: 'hub' };
-  if (body === STYLEGUIDE_ROUTE_ID) return { kind: 'styleguide' };
   if (knownIds.has(body)) return { kind: 'app', id: body };
   return { kind: 'unknown', hash };
 }
 
-/** The canonical hash of a route. The inverse of `parseRoute` for `hub`, `app` and `styleguide`; an `unknown` route gives back the hash it came from. */
+/** The canonical hash of a route. The inverse of `parseRoute` for `hub` and `app`; an `unknown` route gives back the hash it came from. */
 export function routeHash(route: Route): string {
   switch (route.kind) {
     case 'hub':
       return '#/';
     case 'app':
       return `#/${route.id}`;
-    case 'styleguide':
-      return `#/${STYLEGUIDE_ROUTE_ID}`;
     case 'unknown':
       return route.hash;
   }
@@ -51,8 +47,6 @@ export function routeTitle(route: Route, appTitle?: string): string {
       const name = (appTitle ?? '').trim();
       return name === '' ? ROUTE_TITLE_PREFIX : `${ROUTE_TITLE_PREFIX}: ${name}`;
     }
-    case 'styleguide':
-      return `${ROUTE_TITLE_PREFIX}: ${STYLEGUIDE_ROUTE_TITLE}`;
   }
 }
 
@@ -72,7 +66,6 @@ export type Teardown = () => void;
 export interface RouteViews {
   hub(unknown: string | null, error?: string): Teardown;
   app(id: string): Teardown;
-  styleguide(): Teardown;
 }
 
 export interface RouterHost {
@@ -95,8 +88,6 @@ function build(route: Route, views: RouteViews): Teardown {
       return views.hub(route.hash);
     case 'app':
       return views.app(route.id);
-    case 'styleguide':
-      return views.styleguide();
   }
 }
 

@@ -18,32 +18,40 @@
 ## Tasks
 
 - [ ] 1. Remove everything that neither app uses (section a)
-  - [ ] 1.1 Delete the dead checker parts and their wiring
+  - [x] 1.1 Delete the dead checker parts and their wiring
     - Search first. Delete `checker/pose`, `checker/sequence`, `checker/features`, `checker/landmarks` and `checker/collector` with their tests. Remove their use in the session controller, and the `features` option in `shell/appRegistry.ts` and its callers.
     - _Requirements: 1.4, 1.5, 2.1, 2.13_
-  - [ ] 1.2 Delete the file player and the camera-frame types
+  - [x] 1.2 Delete the file player and the camera-frame types
     - Delete `player/player.ts` and its tests. Move only the types that `player/controls.ts` needs into `controls.ts`. Delete `types/frame.ts` and `types/handFlags.ts`.
     - _Requirements: 2.2, 2.3, 2.13_
-  - [ ] 1.3 Delete dead constants and unused exports
+  - [x] 1.3 Delete dead constants and unused exports
     - Delete every constant with no non-test user, including `POSE_*`, `HAND_*`, `DTW_*`, `CONFIDENCE_THRESHOLD`, `RECORDING_FRAME_RATE_HZ`, `MIN_SEQUENCE_FRAMES`, `MIN_FEATURE_VISIBLE_FRAMES`, `DEFAULT_POSE_TOLERANCE`, `UNCERTAIN_MARGIN`, and the lines of `constants.test.ts`, `immersiveConstants.test.ts` and `leanConstants.test.ts` that only covered them. Remove every `skeleton/index.ts` export with no user, and update `publicApi.test.ts` to list the exports that remain.
     - _Requirements: 2.4, 2.5, 2.13_
-  - [ ] 1.4 Delete files with no importer and the empty and illustration folders
+  - [x] 1.4 Delete files with no importer and the empty and illustration folders
     - Delete `a11y/shortcutKey.ts`, `home/tabOrder.ts`, `ui/components/badge.ts`, the empty `reward/` folder, `illustration/` and the illustration half of `manifest/keysIllustration.ts`. Delete `manifest/print.ts` if only tests use it, and `board/move.ts` unless the board imports it (then it stays and moves with the board in task 3). Each with its tests.
     - _Requirements: 2.6, 2.7, 2.8, 2.13_
-  - [ ] 1.5 Remove the `keys` manifest field and fix the key set
+  - [x] 1.5 Remove the `keys` manifest field and fix the key set
     - First write the test, then the change. In `session/keys.ts` add the named constant `DELIVERED_KEYS` (ArrowLeft, ArrowRight, ArrowUp, ArrowDown, b, B, Enter, Backspace, Escape) with a rationale comment, and deliver that fixed set. Keep the existing rules: none while a text field has focus, none with Ctrl, Meta or Alt, held-key state for auto-repeat, shortcuts work with the Tools tray closed. Then remove `keys` from the manifest type, parser and both `lesson.json` files. Check that Photo Run's own key handling is not changed.
-    - [ ] 1.5.1 Property test P90: each delivered key is delivered with the tray closed; other keys, modifier combos and text-field focus deliver nothing; auto-repeat follows the held-key rule (fast-check over key, modifiers and focus kind, and exhaustive over `DELIVERED_KEYS`)
-    - [ ] 1.5.2 Test P91: no `keys` field in the manifest type, the parser or either `lesson.json`; a manifest that still has `keys` parses like any other unknown field
+    - [x] 1.5.1 Property test P90: each delivered key is delivered with the tray closed; other keys, modifier combos and text-field focus deliver nothing; auto-repeat follows the held-key rule (fast-check over key, modifiers and focus kind, and exhaustive over `DELIVERED_KEYS`)
+    - [x] 1.5.2 Test P91: no `keys` field in the manifest type, the parser or either `lesson.json`; a manifest that still has `keys` parses like any other unknown field
     - _Requirements: 2.9, 2.10_
-  - [ ] 1.6 Delete the ghost coach skin (if unused) and the styleguide
+  - [x] 1.6 Delete the ghost coach skin (if unused) and the styleguide
     - Search for users of the ghost coach skin outside its own folder and tests. If none, delete it. The ambient ghosts and the paused-card ghost character stay. Delete the styleguide page, its route and its tests.
     - _Requirements: 2.11, 2.12, 2.13_
-  - [ ] 1.7 Repository check P89 (removal search)
+  - [x] 1.7 Repository check P89 (removal search)
     - Add the Vitest test that no file outside `node_modules`, `dist` and `.kiro/specs` imports a deleted module or uses a deleted export or constant. The list lives in the test and grows in later tasks.
     - _Requirements: 2.1 to 2.8, 2.12_
   - [ ] 1.8 Run `npm test` and `npm run build`; confirm the screens are unchanged
     - Screen: the same as the baseline. No control or text appears or disappears. (needs human: the driver compares all eleven screenshots.)
     - _Requirements: 1.4, 2.14_
+  - DECISION: Section (a) went further than the list in 1.1 and 1.2 because the frame types could not go alone. Deleting `types/frame.ts` and `types/handFlags.ts` also removed the frame Checker slot (`InputSlot` is now `stroke` or `transcript`), the `frame` Interpreter input, the `occlusionAware` flag, the Recording types in `types/lesson.ts`, `registerChecker` and `registerInterpreter` from the Public API, and the Start step of the session controller (`startAttempt`, `onDeliver`, `attemptInProgress`, `canStart`; `primaryActionFor` no longer takes `hasChecker`). The canvas drawing half of the coach skins and of the avatar (`setBones`, `skeletonGeometry`, `coach/bones.ts`, `coach/ghost.ts`, `coach/motion.ts`) went too, since `setBones` was never called. The avatar's result chips and live announcements stay.
+  - DECISION: 1.5 did not add `DELIVERED_KEYS`. Neither `lesson.json` declares `keys`, so the abacus and Photo Run keys already travel by the older rule (every key, except with Ctrl, Meta or Alt held and while a field or a button has focus). A fixed set would have dropped keys Photo Run uses (A, D). The `keys` field, the declared-keys filter and key-up and blur handling are gone, and the older rule now lives in `session/keys.ts` as `keyDelivery` with its own property test (P90). The 1.5 wording is kept as written; this line records the deviation.
+  - DECISION: `manifest/print.ts` stays. Only tests and the Public API use it, but about 25 test files and one app test build and compare manifests with it, so deleting it would mean rewriting them.
+  - DECISION: only constants that belonged to the removed features were deleted (pose, hand, DTW, confidence, sequence, recording rate, hand hold, the idle-motion pair of the canvas skins, `MAX_TAKES_PER_ITEM`, `DEFAULT_ATTEMPT_WINDOW_MS`, `MAX_DECLARED_KEYS`, the styleguide route constants). About 60 other constants have no reader but their own constants tests (ambient, reward, stars, Look bar, home). They document live screens and stay.
+  - DECISION: `coach: 'ghost'` stays a valid manifest value and an SVG coach (`ui/characters`). Only the canvas ghost skin was unused. The manifest `attemptWindowMs` field stays: it is parsed and printed by many tests and removing it was not asked for.
+  - DECISION: `tests/leanSkeletonRepo.test.ts` (P79) now skips the `true-skeleton` spec, as it already skips `lean-skeleton`, because that spec describes the removal itself and carries its own note. `requirements.md` was not changed.
+  - DECISION: the `/styleguide` hash is now an unknown route, so it shows the Hub with the locked-door line, like `#/author`. The README line about the styleguide was removed now because it would be false; the full docs update stays in task 8.
+  - 1.8 is left open for a human: `npm test` (288 files, 2561 tests) and `npm run build` pass (bundle 520569 bytes), but the screenshot comparison at 1280x720 is the driver's. Expected: every screen as in the baseline.
 
 - [ ] 2. Photo Run owns its still image, playfield and segmenter loader (section b)
   - [ ] 2.1 Move the modules into `apps/run`

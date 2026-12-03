@@ -142,8 +142,11 @@ describe('Shell flow (lean-skeleton Req 1.2, 1.3)', () => {
 
 describe('public API (skeleton/index.ts)', () => {
   it('exports the App-facing functions and readable constants', () => {
-    for (const name of ['registerApp', 'registerChecker', 'registerInterpreter', 'comparePose', 'compareSequence', 'createPlayer', 'DEFAULT_POSE_TOLERANCE', 'UNCERTAIN_MARGIN', 'RECORDING_FRAME_RATE_HZ', 'POSE_LEFT_SHOULDER']) {
+    for (const name of ['registerApp', 'parseManifest', 'diagnostic']) {
       expect(Object.keys(api), name).toContain(name);
+    }
+    for (const name of ['registerChecker', 'registerInterpreter', 'comparePose', 'compareSequence', 'createPlayer', 'DEFAULT_POSE_TOLERANCE', 'UNCERTAIN_MARGIN', 'RECORDING_FRAME_RATE_HZ', 'POSE_LEFT_SHOULDER']) {
+      expect(Object.keys(api), name).not.toContain(name);
     }
   });
 
@@ -152,12 +155,11 @@ describe('public API (skeleton/index.ts)', () => {
     for (const n of names) expect(n, n).not.toMatch(/camera|mediapipe|landmarker|audio|websocket|socket|stream|tracker|relay|getUserMedia/i);
   });
 
-  it('registerApp stores the registration, registers its Checker and Interpreter, and rejects a duplicate id naming it', () => {
+  it('registerApp stores the registration, registers its Interpreter, and rejects a duplicate id naming it', () => {
     const interpreter = holdInterpreter(100);
     api.registerApp('api-test-app', { interpreter });
     expect(getAppRegistration('api-test-app')?.interpreter).toBe(interpreter);
     expect(() => api.registerApp('api-test-app', {})).toThrow(/"api-test-app"/);
-    expect(() => api.registerInterpreter('api-test-app', interpreter)).toThrow(/"api-test-app"/);
     expect(registerApp).toBe(api.registerApp);
   });
 });

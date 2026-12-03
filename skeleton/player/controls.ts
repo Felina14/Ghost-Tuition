@@ -1,5 +1,39 @@
 import { PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN } from '../constants';
-import type { DemoControls, PlayerState } from './player';
+
+export type PlayerState = 'Stopped' | 'Playing' | 'PausedPlayback' | 'Ended';
+
+/**
+ * What the demonstration controls need from something that plays a demonstration: the player of a generated demonstration.
+ * A "frame" is a step of a generated demonstration.
+ */
+export interface DemoControls {
+  /** What `frameIndex` and `frameCount` count: recorded frames (the default) or the steps of a generated demonstration. */
+  readonly unit?: 'frame' | 'step';
+  state(): PlayerState;
+  /** Index of the frame being shown. */
+  frameIndex(): number;
+  frameCount(): number;
+  speed(): number;
+  /** The host may start the demonstration by itself only when this is true (Req 10.5). */
+  readonly autoplayAllowed: boolean;
+  /** Starts playback only if autoplay is allowed. Returns whether it was queued. */
+  autoplay(): boolean;
+  /** Queued commands, applied by the next `tick()`. When `restart` is queued with `play`, `pause` or `resume` in the same tick, restart wins (Req 10.7). */
+  play(): void;
+  pause(): void;
+  resume(): void;
+  restart(): void;
+  /** Applied at once: shows frame `index` as a static pose and pauses (Req 10.6). */
+  seek(index: number): void;
+  /** seek(frameIndex() + delta). */
+  step(delta: number): void;
+  /** Applied at once, clamped to PLAYBACK_SPEED_MIN..PLAYBACK_SPEED_MAX (Req 10.2). */
+  setSpeed(speed: number): void;
+  /** Advances playback to the clock's time and applies queued commands. The host calls it on every animation frame. */
+  tick(): void;
+  /** Listener for any change of state, frame or speed (the controls use it). Returns an unsubscribe function. */
+  subscribe(listener: () => void): () => void;
+}
 
 export const SPEED_CHOICES: readonly number[] = [PLAYBACK_SPEED_MIN, 0.5, 1, 1.5, PLAYBACK_SPEED_MAX];
 

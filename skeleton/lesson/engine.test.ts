@@ -1,7 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { LOWER_SUPPORT_TRIGGER, RAISE_SUPPORT_TRIGGER, UNDO_DEPTH, WEAK_ITEM_THRESHOLD } from '../constants';
-import { collectorStep, IDLE_COLLECTOR } from '../checker/collector';
 import { runChecker } from '../checker/run';
 import type { CheckResult, Checker } from '../types/judging';
 import type { Action, Item, LessonManifest, LessonState, PassCriteria } from '../types/lesson';

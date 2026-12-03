@@ -22,8 +22,8 @@ const checker: Checker<never, 'transcript'> = {
   check: (t) => (t.text === 'c' ? { status: 'correct' } : t.text === 'm' ? { status: 'mistake', mistake: { code: 'wrong', bodyPart: 'answer', expected: 'c', actual: 'm', hint: 'again' } } : { status: 'uncertain' }),
 };
 
-type Op = 'begin' | 'retry' | 'start' | 'correct' | 'mistake' | 'uncertain' | 'loss' | 'resume' | 'undo' | 'abandon';
-const arbOps = fc.array(fc.constantFrom<Op>('begin', 'retry', 'start', 'correct', 'mistake', 'uncertain', 'loss', 'resume', 'undo', 'abandon', 'correct', 'mistake'), { maxLength: 50 });
+type Op = 'begin' | 'retry' | 'correct' | 'mistake' | 'uncertain' | 'loss' | 'resume' | 'undo' | 'abandon';
+const arbOps = fc.array(fc.constantFrom<Op>('begin', 'retry', 'correct', 'mistake', 'uncertain', 'loss', 'resume', 'undo', 'abandon', 'correct', 'mistake'), { maxLength: 50 });
 
 function run(ops: readonly Op[], observer: AttemptObserver | readonly AttemptObserver[] | undefined) {
   const out = { views: [] as unknown[], coach: [] as string[], shown: [] as string[], cleared: 0, effects: [] as LessonEffect[] };
@@ -46,7 +46,6 @@ function run(ops: readonly Op[], observer: AttemptObserver | readonly AttemptObs
     switch (op) {
       case 'begin': controller.begin(); break;
       case 'retry': controller.retry(); break;
-      case 'start': controller.startAttempt(); break;
       case 'correct': controller.onTranscript({ text: 'c', language: 'en-US', source: 'typed', timestamp: t }); break;
       case 'mistake': controller.onTranscript({ text: 'm', language: 'en-US', source: 'typed', timestamp: t }); break;
       case 'uncertain': controller.onTranscript({ text: 'x', language: 'en-US', source: 'typed', timestamp: t }); break;

@@ -1,6 +1,3 @@
-import { collectorStep, IDLE_COLLECTOR, type CollectorState } from '../checker/collector';
-import { runChecker } from '../checker/run';
-import { DEFAULT_ATTEMPT_WINDOW_MS } from '../constants';
 import { pauseStatus, type GateEffect, type GateState } from '../gate/gate';
 import { createHost, hostStep, type InterpreterHost } from '../interpreter/host';
 import { diagnostic } from '../diagnostic';
@@ -9,14 +6,7 @@ import { FREE_IDLE, freeStep, readFreeInputResult, type FreeEffect, type FreeEve
 import type { FreeAskOutcome, FreeInput, FreeInputMessage, FreeInputRequest, FreePracticeView } from '../types/freeInput';
 import type { AttemptObserver } from '../practice/types';
 import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
-import type { LandmarkFrame, NormalisedFrame } from '../types/frame';
-
-/** A frame for the frame Checker or the Interpreter: as captured and normalised. Nothing delivers frames now (there is no camera); the type stays for the frame Checker. */
-export interface DeliveredFrame {
-  readonly raw: LandmarkFrame;
-  readonly normalised: NormalisedFrame;
-}
-import type { AppEvent, Checker, CheckResult, Interpreter, InterpreterInput, JsonValue, UnseenFeature } from '../types/judging';
+import type { AppEvent, CheckResult, Interpreter, InterpreterInput, JsonValue, UnseenFeature } from '../types/judging';
 import type { Action, Item, LessonManifest, LessonState, StepContext } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
 import type { Stroke } from '../types/stroke';
@@ -45,17 +35,6 @@ export interface AvatarLike {
   onGateEffect(effect: GateEffect, state: GateState): void;
 }
 
-/** A Checker bound to an App: it judges the frames of one attempt for one item. */
-export interface CheckerBinding {
-  readonly name: string;
-  run(frames: readonly NormalisedFrame[], item: Item): CheckResult;
-}
-
-/** Binds a Checker with the function that finds its target for an item. Every call goes through `runChecker`. */
-export function bindChecker<TTarget>(name: string, checker: Checker<TTarget>, targetFor: (item: Item) => TTarget): CheckerBinding {
-  return { name, run: (frames, item) => runChecker(name, checker, frames, targetFor(item)) };
-}
-
 /** An Interpreter bound to an App. `create` makes a fresh host, once per lesson session (Req 12.5). */
 export interface InterpreterBinding {
   create(): InterpreterHost<unknown>;
@@ -73,7 +52,6 @@ export interface SessionDeps {
   readonly now: () => number;
   readonly coach: CoachLike;
   readonly avatar: AvatarLike;
-  readonly checker?: CheckerBinding;
   readonly interpreter?: InterpreterBinding;
   /**
    * The App's stroke and transcript Checkers, as registered. Strokes, Done and Transcripts reach them through the slot
@@ -104,11 +82,8 @@ export interface SessionView {
   readonly currentItem: Item | null;
   readonly started: boolean;
   readonly paused: boolean;
-  /** An attempt is waiting for its first frame or is collecting frames (Checker apps). */
-  readonly attemptInProgress: boolean;
   /** A result is on screen. */
   readonly hasResult: boolean;
-  readonly canStart: boolean;
   readonly notice: SessionNotice | null;
   /** The free-practice pass, or null (or absent) when there is none. `currentItem` and `lesson` stay the lesson's own during a pass. */
   readonly free?: FreePracticeView | null;
@@ -117,14 +92,10 @@ export interface SessionView {
 }
 
 export interface SessionController {
-  /** From the gate runner: a frame the gate delivered (only while Active). */
-  onDeliver(frame: DeliveredFrame): void;
   /** From the gate runner: every effect except deliver. */
   onGateEffect(effect: GateEffect, state: GateState): void;
   /** Starts the lesson (the coach's lesson-start caption, Interpreter resumes). */
   begin(): void;
-  /** The learner presses Start for a Checker-based attempt. Ignored unless the gate is Active. */
-  startAttempt(): void;
   /** Starts the current attempt again and clears the result. */
   retry(): void;
   /** A key press for the Interpreter, delivered with its timestamp in Active only (Req 12.8). `repeat` marks an auto-repeat of a key that is already down. */
@@ -162,7 +133,7 @@ export interface SessionController {
 }
 
 /**
- * Connects the gate, attempt collector, Checker, Interpreter host, Lesson_Engine, Avatar and
+ * Connects the gate, Interpreter host, Lesson_Engine, Avatar and
  * Voice_Coach for one lesson session. It makes no judgement itself: the Checker or the App's event
  * rule produces every Check_Result, and the engine applies it. A result is only accepted while the
  * gate is Active, so Paused never changes the lesson (Req 3.4, 7.4, 7.5).
@@ -170,9 +141,6 @@ export interface SessionController {
 export function createSessionController(deps: SessionDeps): SessionController {
   const { manifest, coach, avatar } = deps;
   let lesson: LessonSession = createSession(manifest);
-  let collector: CollectorState = IDLE_COLLECTOR;
-  let armed = false; // Start pressed; the attempt begins with the next delivered frame
-  let needResume = false; // the gate resumed; the collector restarts with the next delivered frame
   let started = false;
   let hasResult = false;
   let unseenNoticed = false; // the "could not see" notice goes out once per attempt
@@ -205,7 +173,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
     const item = lesson.state.currentItem;
     if (item !== null) observe((o) => o.attemptStarted(item, deps.now()));
   };
-  const windowFor = (item: Item): number => item.attemptWindowMs ?? DEFAULT_ATTEMPT_WINDOW_MS;
 
   // The Interpreter is suspended while the gate is Paused.
   if (host && !active()) host = hostStep(host, { kind: 'suspend' }).host;
@@ -261,7 +228,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
   function applyFreeEffect(effect: FreeEffect): void {
     switch (effect.kind) {
       case 'enter':
-        // The lesson's attempt (collector, Start) is left exactly as it is; only the Interpreter host is swapped, and it is put back on leave.
+        // The lesson's attempt is left exactly as it is; only the Interpreter host is swapped, and it is put back on leave.
         saved = host;
         deliverContext(effect.item, 'start');
         return;
@@ -372,9 +339,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
 
   function resetAttempt(): void {
     unseenNoticed = false;
-    collector = IDLE_COLLECTOR;
-    armed = false;
-    needResume = false;
   }
 
   function resetGesture(): void {
@@ -438,50 +402,16 @@ export function createSessionController(deps: SessionDeps): SessionController {
       return out.notice === null ? { ignored: out.ignored } : { notice: out.notice, ignored: out.ignored };
     },
 
-    onDeliver(frame) {
-      if (!active()) return;
-      const { raw, normalised } = frame;
-      if (deps.checker && !inPass()) {
-        const item = currentItem();
-        if (item) {
-          const cfg = { windowMs: windowFor(item) };
-          if (armed) {
-            collector = collectorStep(IDLE_COLLECTOR, { kind: 'start', t: raw.t }, cfg).state;
-            armed = false;
-          }
-          if (needResume && collector.phase === 'paused') {
-            collector = collectorStep(collector, { kind: 'resume', t: raw.t }, cfg).state;
-          }
-          needResume = false;
-          if (collector.phase === 'collecting') {
-            const out = collectorStep(collector, { kind: 'frame', t: raw.t, frame: normalised }, cfg);
-            collector = out.state;
-            if (out.complete) dispatchResult(deps.checker.run(out.complete, item));
-          }
-        }
-      }
-      if (host && (deps.onAppEvent || deps.noticeFor)) {
-        const out = hostStep(host, { kind: 'frame', t: raw.t, normalised, raw });
-        host = out.host;
-        handleAppEvents(out.events);
-      } else if (host) {
-        host = hostStep(host, { kind: 'frame', t: raw.t, normalised, raw }).host;
-      }
-      notify();
-    },
-
     onGateEffect(effect, state) {
       avatar.onGateEffect(effect, state);
       switch (effect.type) {
         case 'pause':
           // Clear attempt buffers and reset the Interpreter gesture, with no event (Req 7.6, 12.11).
-          collector = collectorStep(collector, { kind: 'pause' }, { windowMs: DEFAULT_ATTEMPT_WINDOW_MS }).state;
           if (host) host = hostStep(host, { kind: 'suspend' }).host;
           // A free-practice pass writes nothing to the practice log, so its tracking loss is not reported to the observers either.
           if (!inPass()) observe((o) => o.trackingLoss(deps.now()));
           break;
         case 'resume':
-          needResume = collector.phase === 'paused';
           if (host) host = hostStep(host, { kind: 'resume' }).host;
           break;
         default:
@@ -496,16 +426,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
       if (host && active()) host = hostStep(host, { kind: 'resume' }).host;
       coach.startLesson(manifest.id, lesson.state.currentItem ?? '', paused());
       promptCurrent();
-      observeStart();
-      notify();
-    },
-
-    startAttempt() {
-      if (!deps.checker || !active() || !started || lesson.state.currentItem === null || collector.phase === 'collecting') return;
-      avatar.clearResult();
-      hasResult = false;
-      unseenNoticed = false;
-      armed = true;
       observeStart();
       notify();
     },
@@ -525,7 +445,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
       resetAttempt();
       promptedItem = null; // asked again: a retry repeats the lesson's line
       promptCurrent();
-      if (deps.checker && lesson.state.currentItem !== null) armed = true;
       resetGesture();
       observeStart();
       notify();
@@ -620,9 +539,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
         currentItem: currentItem(),
         started,
         paused: paused(),
-        attemptInProgress: armed || collector.phase === 'collecting' || collector.phase === 'paused',
         hasResult,
-        canStart: deps.checker !== undefined && active() && started && lesson.state.currentItem !== null && !(armed || collector.phase === 'collecting'),
         notice,
         free: free.kind === 'pass' ? free.view : null,
         freeMessage,

@@ -1,4 +1,4 @@
-/** WCAG 2.x colour maths and token parsing. Pure, used by tests and the styleguide. */
+/** WCAG 2.x colour maths and token parsing. Pure, used by tests. */
 
 const HEX = /^#([0-9a-f]{6})$/i;
 

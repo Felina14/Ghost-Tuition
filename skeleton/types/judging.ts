@@ -1,4 +1,3 @@
-import type { LandmarkFrame, NormalisedFrame } from './frame';
 import type { NormalisedStrokes, Stroke } from './stroke';
 import type { Transcript } from './transcript';
 
@@ -31,22 +30,16 @@ export type CheckResult =
   | { readonly status: 'uncertain'; readonly unseen?: readonly UnseenFeature[] }
   | { readonly status: 'mistake'; readonly mistake: MistakeEvent };
 
-/** The kinds of input a Checker can judge: landmark frames, normalised strokes or a transcript. */
-export type InputSlot = 'frame' | 'stroke' | 'transcript';
+/** The kinds of input a Checker can judge: normalised strokes or a transcript. */
+export type InputSlot = 'stroke' | 'transcript';
 
 /** What a Checker receives for each slot. */
 export interface InputBySlot {
-  readonly frame: readonly NormalisedFrame[];
   readonly stroke: NormalisedStrokes;
   readonly transcript: Transcript;
 }
 
-export interface Checker<TTarget, TSlot extends InputSlot = 'frame'> {
-  /**
-   * Declares that the checker judges through the feature helpers and never reads hand landmarks from flagged frames itself.
-   * Without it, a window containing a held, overlapping or duplicate-label hand is `uncertain` without calling the checker.
-   */
-  readonly occlusionAware?: true;
+export interface Checker<TTarget, TSlot extends InputSlot> {
   /** Pure and deterministic. */
   check(input: InputBySlot[TSlot], target: TTarget): CheckResult;
 }
@@ -58,7 +51,6 @@ export interface AppEvent {
 }
 
 export type InterpreterInput =
-  | { readonly kind: 'frame'; readonly t: number; readonly normalised: NormalisedFrame; readonly raw: LandmarkFrame }
   /** A key went down. `repeat` is set for an operating-system auto-repeat, which an Interpreter should ignore. */
   | { readonly kind: 'key'; readonly t: number; readonly key: string; readonly repeat?: true }
   /** A key came up, or the window lost focus while it was held. */
@@ -68,7 +60,7 @@ export type InterpreterInput =
   | { readonly kind: 'transcript'; readonly t: number; readonly transcript: Transcript }
   /**
    * Time passed: `dt` seconds since the previous tick. An App that declares `realtime` in its manifest has its work view send these while the lesson
-   * is Active, so an Interpreter can move a game on without a camera frame. The Interpreter reads no clock: `dt` and `t` are all the time it knows.
+   * is Active, so an Interpreter can move a game on by itself. The Interpreter reads no clock: `dt` and `t` are all the time it knows.
    */
   | { readonly kind: 'tick'; readonly t: number; readonly dt: number }
   /**

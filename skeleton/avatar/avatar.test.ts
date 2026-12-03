@@ -4,9 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { createLiveRegion, type LiveRegionElement } from '../a11y/liveRegion';
 import { GLOW_BLUR_PX, RENDER_MAX_DPR, SUCCESS_GLOW_MS } from '../constants';
 import { PAUSE_MESSAGE, RESUME_MESSAGE, type GateState } from '../gate/gate';
-import type { LandmarkFrame, NormalisedFrame, Point3 } from '../types/frame';
 import type { CheckResult } from '../types/judging';
-import { backingSize, fitView, skeletonGeometry, viewFor } from './geometry';
+import { backingSize } from './geometry';
 import { glowAlpha, nonColourSignals, selectOverlay, type Overlay } from './overlay';
 import { createAvatar, DEFAULT_COLORS, readColors } from './renderer';
 
@@ -78,41 +77,7 @@ describe('glowAlpha', () => {
 
 // ---- Regions, geometry, sizing ----------------------------------------------------------------
 
-const P = (x: number, y: number): Point3 => ({ x, y, z: 0 });
-const pose33 = (): Point3[] => Array.from({ length: 33 }, (_, i) => P(i / 10, (i % 7) / 10));
-const body = (extra: Partial<Extract<NormalisedFrame, { mode: 'body' }>> = {}): NormalisedFrame => ({ mode: 'body', t: 0, confidence: 1, pose: pose33(), ...extra });
-
-describe('skeleton geometry and layout', () => {
-  it('body mode: torso, arms, legs, a round head, and hands when present', () => {
-    const g = skeletonGeometry(body());
-    expect(g.segments.length).toBeGreaterThan(20);
-    expect(g.head).not.toBeNull();
-    const withHand = skeletonGeometry(body({ hands: { right: Array.from({ length: 21 }, (_, i) => P(i / 10, 0)) } }));
-    expect(withHand.segments.length).toBe(g.segments.length + 21);
-  });
-  it('missing landmarks are skipped, not drawn to nowhere', () => {
-    const g = skeletonGeometry(body({ pose: [P(0, 0)] }));
-    expect(g.segments).toEqual([]);
-    expect(g.head).toMatchObject({ r: 0.45 });
-  });
-  it('hand mode places each hand in its own slot', () => {
-    const hand = Array.from({ length: 21 }, (_, i) => P(0, -i / 10));
-    const g = skeletonGeometry({ mode: 'hand', t: 0, confidence: 1, hands: { left: hand, right: hand } });
-    expect(g.head).toBeNull();
-    const xs = g.segments.map((s) => s.a.x);
-    expect(Math.min(...xs)).toBeLessThan(0);
-    expect(Math.max(...xs)).toBeGreaterThan(0);
-  });
-  it('both halves fit the same view with the same scale, so sizes match', () => {
-    const v = viewFor('body');
-    const a = fitView(v, 0, 36, 400, 300);
-    const b = fitView(v, 400, 36, 400, 300);
-    expect(a.scale).toBe(b.scale);
-    const pa = a.project({ x: 0, y: 0 });
-    const pb = b.project({ x: 0, y: 0 });
-    expect(pb.x - pa.x).toBeCloseTo(400);
-    expect(pb.y).toBeCloseTo(pa.y);
-  });
+describe('canvas sizing', () => {
   it('caps the backing store at RENDER_MAX_DPR', () => {
     expect(backingSize(800, 400, 3, RENDER_MAX_DPR)).toEqual({ width: 1200, height: 600, dpr: RENDER_MAX_DPR });
     expect(backingSize(800, 400, 1, RENDER_MAX_DPR)).toEqual({ width: 800, height: 400, dpr: 1 });
@@ -170,7 +135,7 @@ function fakeWorld(reduced = false) {
   const heard: string[] = [];
   const speak = live.announce;
   live.announce = (m) => (heard.push(m), speak(m));
-  const avatar = createAvatar({ canvas: c.canvas, win, now: () => now, live, reducedMotion: () => reduced, mode: 'body', colors: DEFAULT_COLORS });
+  const avatar = createAvatar({ canvas: c.canvas, win, now: () => now, live, reducedMotion: () => reduced, colors: DEFAULT_COLORS });
   const tick = (t: number): void => {
     now = t;
     frameCb?.();

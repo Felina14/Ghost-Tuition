@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYBACK_SPEED_MIN } from '../constants';
 import { initialLessonState } from '../lesson/engine';
-import type { Player } from '../player/player';
+import type { DemoControls as Player } from '../player/controls';
 import type { Item, LessonManifest } from '../types/lesson';
 import type { SessionController, SessionView } from './controller';
 import { lessonControlsModel, renderLessonControls } from './controls';
@@ -15,7 +15,7 @@ const manifest: LessonManifest = {
   items: [withRecording, noRecording], levels: [{ id: 'L1', items: ['a', 'b'] }],
 };
 const view = (currentItem: Item | null, over: Partial<SessionView> = {}): SessionView => ({
-  lesson: initialLessonState(manifest), currentItem, started: true, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null, ...over,
+  lesson: initialLessonState(manifest), currentItem, started: true, paused: false, hasResult: false, notice: null, ...over,
 });
 
 describe('lessonControlsModel demo', () => {
@@ -36,7 +36,7 @@ describe('lessonControlsModel demo', () => {
 
 describe('renderLessonControls and the demonstration', () => {
   const controller = (v: SessionView): SessionController =>
-    ({ view: () => v, subscribe: () => () => undefined, startAttempt: () => undefined, retry: () => undefined, undo: () => undefined, redo: () => undefined, ask: () => undefined }) as unknown as SessionController;
+    ({ view: () => v, subscribe: () => () => undefined, retry: () => undefined, undo: () => undefined, redo: () => undefined, ask: () => undefined }) as unknown as SessionController;
   const mount = (v: SessionView, player?: Player) => {
     const root = document.createElement('div');
     renderLessonControls(document, root, { controller: controller(v), ...(player ? { player } : {}) });

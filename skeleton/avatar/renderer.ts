@@ -1,11 +1,9 @@
-import { expressionFor } from '../coach/expression';
 import { getCoachSkin } from '../coach/skins';
 import { RENDER_MAX_DPR } from '../constants';
 import type { CoachSkinId } from '../types/coach';
 import type { GateEffect, GateState } from '../gate/gate';
 import { pauseStatus } from '../gate/gate';
 import type { LiveRegion } from '../a11y/liveRegion';
-import type { NormalisationMode, NormalisedFrame } from '../types/frame';
 import type { CheckResult } from '../types/judging';
 import { backingSize } from './geometry';
 import { selectOverlay, type Overlay } from './overlay';
@@ -65,15 +63,12 @@ export interface AvatarOptions {
   readonly now: () => number;
   readonly live: LiveRegion;
   readonly reducedMotion: () => boolean;
-  readonly mode: NormalisationMode;
   readonly colors?: AvatarColors;
   /** Which coach is drawn on the left. Its display name labels that half (Req 10.5). Defaults to `bones`. */
   readonly coach?: CoachSkinId;
 }
 
 export interface Avatar {
-  /** The frame Bones performs, in normalised space (from the Player). */
-  setBones(frame: NormalisedFrame | null): void;
   /** Shows a result overlay and announces it (Req 19.3, 19.4, 27.6). */
   showResult(result: CheckResult): void;
   clearResult(): void;
@@ -163,7 +158,6 @@ export function createAvatar(opts: AvatarOptions): Avatar {
   const colors = opts.colors ?? readColors(getComputedStyle(canvas));
   const skin = getCoachSkin(opts.coach ?? 'bones');
   const coachName = skin.displayName;
-  let bones: NormalisedFrame | null = null;
   let paused = false;
   let result: CheckResult | null = null;
   let handle: number | null = null;
@@ -208,7 +202,6 @@ export function createAvatar(opts: AvatarOptions): Avatar {
     // The learner area: the right half of the one canvas (split), or the whole learner canvas (panels).
     const half = panels ? 0 : cssW / 2;
     const area = panels ? { x: 0, y: 0, w: lW, h: lH } : { x: half, y: 0, w: cssW - half, h: cssH };
-    const coachBox = panels ? { x: 0, y: 8, w: cssW, h: cssH - 16 } : { x: 0, y: 36, w: half, h: cssH - 36 };
     const lc = lctx;
 
     if (!panels) {
@@ -223,10 +216,7 @@ export function createAvatar(opts: AvatarOptions): Avatar {
       drawChip(ctx, { text: 'You', icon: 'none', x: half + 8, y: 4, color: colors.accent, bg: colors.surface, border: colors.border, minX: half, maxX: cssW });
     }
 
-    // The coach is drawn by its skin. The success chip and the paused chip below are drawn here for both skins (Req 10.4, 10.9).
-    if (bones) {
-      skin.draw(ctx, bones, coachBox, { expression: expressionFor(paused ? null : result), reducedMotion: reduced, t, tokens: { bone: colors.bone, glow: colors.glow, surface: colors.surface, text: colors.text } });
-    }
+    // The success chip and the paused chip below are drawn here for every coach (Req 10.4, 10.9).
     const minX = area.x + 4;
     const maxX = area.x + area.w - 4;
     if (overlay.kind === 'success') {
@@ -243,7 +233,6 @@ export function createAvatar(opts: AvatarOptions): Avatar {
   };
 
   return {
-    setBones: (f) => void (bones = f),
     showResult(r) {
       result = r;
       const o = selectOverlay({ paused: false, result: r, reducedMotion: opts.reducedMotion() });

@@ -19,7 +19,7 @@ export const RESUME_LABEL = 'Resume';
 export interface PausedOverlayOptions {
   readonly onResume: () => void;
   readonly reducedMotion: () => boolean;
-  /** `inline` builds the card only, with no backdrop, no modal flag and no focus trap (the styleguide sample, Req 19.6). */
+  /** `inline` builds the card only, with no backdrop, no modal flag and no focus trap (an inline sample, Req 19.6). */
   readonly inline?: boolean;
   /**
    * `dock` builds the compact card that sits in the status dock below the work area (camera-mirror-fix 2.14): no backdrop, no modal flag and no focus

@@ -17,13 +17,12 @@ import { instructionText, itemContext } from '../demo/instruction';
 import { createDemoPlayer, type DemoPlayer } from '../demo/player';
 import { renderFreeInput, type FreeInputControl } from '../freePractice/control';
 import { createDemoView } from '../demo/view';
-import { bindChecker, bindInterpreter, createSessionController, type SessionController } from '../session/controller';
+import { bindInterpreter, createSessionController, type SessionController } from '../session/controller';
 import { renderLessonControls, type LessonControls } from '../session/controls';
 import { pauseStatus } from '../gate/gate';
 import { createRecapFlow } from '../recap/flow';
 import { renderRecapPanel } from '../recap/panel';
-import { renderIllustration, type IllustrationView } from '../illustration/illustration';
-import { filterKey, focusKind, NO_KEYS_HELD, releaseAllKeys, type KeyFilterResult, type KeyHold } from '../session/keys';
+import { keyDelivery } from '../session/keys';
 import { createAttemptStore } from '../strokes/attemptStore';
 import { renderStrokeControls, showsEditing, type StrokeControls } from '../strokes/strokeControls';
 import { mountTouchCanvas, type MountedTouchCanvas } from '../strokes/touchCanvas';
@@ -90,22 +89,19 @@ export interface LessonScreenEnv {
 
 /** What the one large button at the bottom of the lesson does now (visual-design Req 9.5). Pure. */
 export interface PrimaryAction {
-  readonly kind: 'start' | 'retry' | 'recap';
+  readonly kind: 'retry' | 'recap';
   readonly label: string;
   readonly enabled: boolean;
 }
 
 /**
  * The primary action for a session view. A finished lesson offers its recap. After a result the learner can try
- * again. A Checker App starts each attempt with Start; an App without a Start step (an Interpreter, strokes or
- * answers) offers "Start over", which restarts the current attempt. Nothing can start while paused.
+ * again. Before a result the button is "Start over", which restarts the current attempt. Nothing can start while paused.
  */
-export function primaryActionFor(view: SessionView, hasChecker: boolean): PrimaryAction {
+export function primaryActionFor(view: SessionView): PrimaryAction {
   if (view.lesson.complete) return { kind: 'recap', label: 'See your recap', enabled: true };
   if (view.hasResult) return { kind: 'retry', label: 'Try again', enabled: view.started && !view.paused };
-  if (!hasChecker) return { kind: 'retry', label: 'Start over', enabled: view.started && !view.paused };
-  if (view.attemptInProgress) return { kind: 'start', label: 'Watching you…', enabled: false };
-  return { kind: 'start', label: view.paused ? 'Paused' : 'Start', enabled: view.canStart };
+  return { kind: 'retry', label: 'Start over', enabled: view.started && !view.paused };
 }
 
 /** The one primary action of a Look bar board screen (screens-look Req 2.11): Check, or the recap at the end. Pure. */
@@ -269,8 +265,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const instructionBubble = speechBubble(doc, { character: coachCharacter(doc, coachId, { size: 56, reducedMotion: reduced.current() }).element, coachName, large: true });
     instructionBubble.setLive('off'); // the bottom bubble and the transcript already announce the same words
     instructionBubble.element.hidden = true;
-    // The Item picture (manifest `illustration`), between the item line and the notes. It only shows what the Item and the last result say.
-    const illustration: IllustrationView | null = m.items.some((it) => it.illustration !== undefined) ? renderIllustration(doc, demo.body) : null;
 
     // You_Panel: the learner's own inputs.
     const you = panel(doc, { title: 'You', titleId: `${uid}-you`, tone: 'learner' });
@@ -386,7 +380,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const live = createLiveRegion(doc);
     live.element.setAttribute('aria-label', liveRegionLabel(coachName));
     wrap.append(live.element as unknown as HTMLElement);
-    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: 'body', coach: coachId });
+    const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, coach: coachId });
 
     // Bones's words: captions built from the structured event, in the bubble and the captions log (lean-skeleton Req 4.6). No voice.
     const coach = createCaptionCoach({
@@ -524,7 +518,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       now: () => clock.now(),
       coach,
       avatar: sessionAvatar,
-      ...(reg?.checker ? { checker: bindChecker(ctx.app.id, reg.checker.checker, (item) => reg.checker!.targetFor(item, [], [])) } : {}),
       ...(reg?.interpreter ? { interpreter: bindInterpreter(ctx.app.id, reg.interpreter) } : {}),
       ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.strokeChecker!.targetFor(item, ctx) : reg.strokeChecker!.targetFor(item)) } } : {}),
       ...(reg?.transcriptChecker ? { transcriptChecker: { checker: reg.transcriptChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.transcriptChecker!.targetFor(item, ctx) : reg.transcriptChecker!.targetFor(item)) } } : {}),
@@ -689,20 +682,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.tray.add('typed', typedHost);
       typed = renderTypedAnswer(doc, typedHost, { language: DEFAULT_TYPED_LANGUAGE, now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
     }
-    let marksKey = '';
+    // The last result belongs to the item it was for: when the item changes it is forgotten.
     const refreshMarks = (): void => {
-      const v = controller.view();
-      const item = v.currentItem;
+      const item = controller.view().currentItem;
       if (lastResult !== null && (item?.id ?? null) !== lastResultItem) {
         lastResult = null;
         lastResultItem = null;
-      }
-      const mistakePart = lastResult?.status === 'mistake' ? lastResult.mistake.bodyPart : null;
-      const result = lastResult?.status === 'correct' ? 'correct' : lastResult?.status === 'mistake' ? 'mistake' : null;
-      const key = JSON.stringify([item?.id ?? null, mistakePart, result]);
-      if (key !== marksKey) {
-        marksKey = key;
-        illustration?.update({ illustration: item?.illustration ?? null, mistakePart, result });
       }
     };
     refreshMarks();
@@ -926,15 +911,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       if (list) itemNotesHost.append(list);
     };
     // ---- The primary action, the Top_Bar controls and the paused overlay (visual-design Req 9.5, 9.6, 15) ----
-    const hasChecker = reg?.checker !== undefined;
-    let action: PrimaryAction = primaryActionFor(controller.view(), hasChecker);
+    let action: PrimaryAction = primaryActionFor(controller.view());
     let lookAction: LookAction | null = null;
     const checkReason = doc.createElement('span');
     checkReason.className = 'bones-sr-only bones-check-reason';
     if (look) primary.append(checkReason);
     let recapOpen = false;
     const refreshPrimary = (): void => {
-      action = primaryActionFor(controller.view(), hasChecker);
+      action = primaryActionFor(controller.view());
       const label = primary.querySelector('.bones-btn-label');
       if (look) {
         lookAction = lookActionFor(controller.view(), modeStyle(boardMode(shownSupport())).drawn, lookDemo.on);
@@ -964,8 +948,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         return;
       }
       if (!action.enabled) return;
-      if (action.kind === 'start') controller.startAttempt();
-      else if (action.kind === 'retry') controller.retry();
+      if (action.kind === 'retry') controller.retry();
       else recapFlow.endSession(controller.view().lesson);
     });
     const offPrimary = controller.subscribe(refreshPrimary);
@@ -1186,34 +1169,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     });
     avatar.start();
 
-    // Keys. An App that declares `keys` gets exactly those keys, as key-down (with a repeat mark) and key-up, and a key-up for every held key when the window loses
-    // focus. An App that does not keeps the older rule: every key goes to its Interpreter, except while a field or a button has focus.
-    let hold: KeyHold = NO_KEYS_HELD;
-    const sendKeys = (r: KeyFilterResult): void => {
-      hold = r.state;
-      for (const d of r.deliver) {
-        if (d.kind === 'key') controller.key(d.key, d.repeat === true);
-        else controller.keyUp(d.key);
-      }
-    };
+    // Keys. Every key goes to the App's Interpreter, except with Ctrl, Meta or Alt held and while a field or a button has focus (see `keyDelivery`).
     const onKey = (e: KeyboardEvent): void => {
       if (!reg?.interpreter) return;
-      const target = e.target as HTMLElement | null;
-      if (m.keys !== undefined) {
-        sendKeys(filterKey(m.keys, hold, { type: e.type === 'keyup' ? 'keyup' : 'keydown', key: e.key, repeat: e.repeat, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey }, focusKind(target?.tagName, target?.isContentEditable === true)));
-        return;
-      }
-      if (e.type === 'keyup') return;
-      const tag = target?.tagName;
-      if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
-      controller.key(e.key, e.repeat);
+      const d = keyDelivery(e, (e.target as HTMLElement | null)?.tagName);
+      if (d !== null) controller.key(d.key, d.repeat);
     };
-    const onBlur = (): void => sendKeys(releaseAllKeys(hold));
     doc.addEventListener('keydown', onKey);
-    if (m.keys !== undefined) {
-      doc.addEventListener('keyup', onKey);
-      win.addEventListener('blur', onBlur);
-    }
 
     return {
       start: () => {
@@ -1247,10 +1209,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         hintCard.destroy();
         ownStage?.remove();
         doc.removeEventListener('keydown', onKey);
-        if (m.keys !== undefined) {
-          doc.removeEventListener('keyup', onKey);
-          win.removeEventListener('blur', onBlur);
-        }
         win.cancelAnimationFrame(frameHandle);
         typed?.destroy();
         offFree();
@@ -1263,7 +1221,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         offInstruction();
         demoView.destroy();
         offMarks();
-        illustration?.destroy();
         offComplete();
         recapPanel.destroy();
         controls?.destroy();

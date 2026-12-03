@@ -59,12 +59,12 @@ describe('SP6: notes, notices, citations and unavailable levels are icon plus te
 describe('SP6: the demonstration controls are available in every session state', () => {
   const m = base();
   const item = m.items[0] as Item;
-  const view = (over: Partial<SessionView>): SessionView => ({ lesson: initialLessonState(m), currentItem: item, started: true, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null, ...over });
+  const view = (over: Partial<SessionView>): SessionView => ({ lesson: initialLessonState(m), currentItem: item, started: true, paused: false, hasResult: false, notice: null, ...over });
 
-  it('SP6 property: for any combination of started, paused, in progress, result and notice, there is no recording demonstration (lean-skeleton 3.3)', () => {
+  it('SP6 property: for any combination of started, paused, result and notice, there is no recording demonstration (lean-skeleton 3.3)', () => {
     fc.assert(
-      fc.property(fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), (started, paused, attemptInProgress, hasResult, canStart) => {
-        const model = lessonControlsModel(view({ started, paused, attemptInProgress, hasResult, canStart }));
+      fc.property(fc.boolean(), fc.boolean(), fc.boolean(), (started, paused, hasResult) => {
+        const model = lessonControlsModel(view({ started, paused, hasResult }));
         expect(model.demo.available).toBe(false);
         expect(model.demo.speeds.map((s) => s.value)).toContain(PLAYBACK_SPEED_MIN);
       }),

@@ -183,12 +183,6 @@ export function createShell(deps: ShellDeps): Shell {
         selectApp(app.id);
         return teardown;
       },
-      styleguide() {
-        // The host entry owns the styleguide page; the Shell only steps aside.
-        doc.title = routeTitle({ kind: 'styleguide' });
-        teardown();
-        return teardown;
-      },
     });
   }
   return shell;

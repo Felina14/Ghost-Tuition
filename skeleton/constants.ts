@@ -1,36 +1,7 @@
 // Named constants. Start values are tuning starting points (design.md, "Named constants")
 // and are expected to change after testing.
 
-// Landmark indices fixed by the MediaPipe model definition.
-/** Pose landmark index of the anatomical left shoulder. */
-export const POSE_LEFT_SHOULDER = 11;
-/** Pose landmark index of the anatomical right shoulder. */
-export const POSE_RIGHT_SHOULDER = 12;
-/** Hand landmark index of the wrist. */
-export const HAND_WRIST = 0;
-/** Hand landmark index of the middle-finger MCP joint. */
-export const HAND_MIDDLE_MCP = 9;
 
-/** Equals MediaPipe's default detection and presence cut-off, so a frame is judged only when the model itself considers the parts present. */
-export const CONFIDENCE_THRESHOLD = 0.5;
-/** In normalised units (shoulder widths in body mode, wrist-to-MCP lengths in hand mode). About 4x typical landmark jitter (0.05 to 0.08), so a held pose does not flicker. Apps can set a tolerance per body part. */
-export const DEFAULT_POSE_TOLERANCE = 0.3;
-/** Added above a tolerance or match threshold. About 1.5 to 2x jitter: results inside it are too close to call, so they return uncertain rather than mistake (correctness.md). */
-export const UNCERTAIN_MARGIN = 0.1;
-/** Mean per-frame landmark distance after warping. Lower than the per-part tolerance because it averages over time and landmarks, so a single sloppy frame does not decide the result. */
-export const DTW_MATCH_THRESHOLD = 0.2;
-/** Band width as a fraction of the longer sequence. Wide enough for local timing differences between two people, narrow enough to keep the cost O(n*0.25n) and to forbid wildly misaligned paths. */
-export const DTW_BAND_FRACTION = 0.25;
-/** Minimum accepted frame-count ratio between learner and target sequences. Taken from Req 14.2, 14.8. */
-export const DTW_MIN_TIME_SCALE = 0.5;
-/** Maximum accepted frame-count ratio between learner and target sequences. Taken from Req 14.2, 14.8. */
-export const DTW_MAX_TIME_SCALE = 2;
-/** 0.4 s at 20 Hz. A sequence shorter than this is too short to compare reliably (Req 14.6). */
-export const MIN_SEQUENCE_FRAMES = 8;
-/** Equals the minimum tracker rate, so the Recorder can always sample at this rate without inventing frames. */
-export const RECORDING_FRAME_RATE_HZ = 20;
-/** Covers a typical single gesture or pose (1 to 3 s) with a margin for start-up. Items can override it. */
-export const DEFAULT_ATTEMPT_WINDOW_MS = 4000;
 /** Three mistakes in one session is a pattern, not a slip. */
 export const WEAK_ITEM_THRESHOLD = 3;
 /** Two mistakes in a row signals the current support is not enough, and acting after two (not one) avoids reacting to a single tracking fluke that slipped through. */
@@ -61,22 +32,8 @@ export const SEGMENTER_DELEGATE = 'CPU';
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
 // Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
 
-/** About 5 frames at the 20 fps minimum, long enough for the tracker to re-acquire after palm detection re-runs (one to three frames at 20 to 30 fps) and for a short occlusion. Short enough that a stale hand is never shown or judged for long. */
-export const HAND_HOLD_MS = 250;
-/** At the 20 Hz sampling rate this is 150 ms of visibility. It rules out a one-frame glitch deciding a result, yet a fast sign of 0.5 s still has room to show every feature. */
-export const MIN_FEATURE_VISIBLE_FRAMES = 3;
-/** In shoulder widths (normalised units). With hands touching, the two pose wrists are typically 0.1 to 0.3 apart because the wrist landmark sits at the wrist, not at the touching fingers. Between this value and + UNCERTAIN_MARGIN the result is uncertain, as elsewhere. A start value to tune on camera. */
-export const POSE_CONTACT_DISTANCE = 0.3;
 /** A sign or exercise has a handful of features (hand shapes, location, contact, movement); more than 8 unseen entries is a checker bug, not data, and would make a notice too long to read. */
 export const MAX_UNSEEN_FEATURES = 8;
-/** Pose landmark index of the anatomical left elbow. Fixed by the MediaPipe pose model. */
-export const POSE_LEFT_ELBOW = 13;
-/** Pose landmark index of the anatomical right elbow. Fixed by the MediaPipe pose model. */
-export const POSE_RIGHT_ELBOW = 14;
-/** Pose landmark index of the anatomical left wrist. Fixed by the MediaPipe pose model. */
-export const POSE_LEFT_WRIST = 15;
-/** Pose landmark index of the anatomical right wrist. Fixed by the MediaPipe pose model. */
-export const POSE_RIGHT_WRIST = 16;
 
 // Counter board (the counter-board addition, tasks.md task 15). The board is a square, in width units.
 
@@ -124,22 +81,9 @@ export const MAX_TRANSCRIPT_CHARS = 200;
 export const MAX_RECAP_CHARS = 400;
 /** Nearly opaque bone-white so the sheet reads against the dark background at WCAG AA contrast, with a slight translucence that keeps the ghost look. */
 export const GHOST_FILL_ALPHA = 0.9;
-/** A small bob that is noticeable but never distracting or hiding landmarks. Zero under Reduced_Motion. */
-export const GHOST_BOB_PX = 3;
-/** One slow cycle every three seconds: calm, and far below any flashing rate. */
-export const GHOST_BOB_PERIOD_MS = 3000;
-
-// Idle motion of the bones skin (skeleton-extensions task 12.3). The ghost's bob uses GHOST_BOB_PX and GHOST_BOB_PERIOD_MS.
-
-/** A tiny sideways sway of Bones while he waits. Two pixels is felt more than seen, never hides a landmark, and is zero under Reduced_Motion. */
-export const BONES_SWAY_PX = 2;
-/** One slow sway every four seconds: calm and far below any flashing rate. */
-export const BONES_SWAY_PERIOD_MS = 4000;
 
 // Several recordings per item, and manifest notes (the several-takes additions, K1 and K5 to K9).
 
-/** Most reference recordings (takes) one item may list. Two or three takes already show that people differ; five is enough to cover different signers and still small to record and bundle (about 1 MB each as JSON at 20 Hz for a few seconds). More would slow the closest-take search without adding variety. */
-export const MAX_TAKES_PER_ITEM = 5;
 /** Most lines a manifest may show as lesson notes. Two short notes (what the App is, and what it checks) are enough; four leaves a little room and stops the lesson screen from filling with text. */
 export const MAX_LESSON_NOTES = 4;
 /** Longest lesson note, notice or item prompt, in characters. One clear sentence is about 100 to 120 characters; 160 fits two lines on a 320 px screen and stops a bad shape from filling the panel. */
@@ -149,10 +93,8 @@ export const MAX_ITEM_NOTICES = 3;
 /** Most mistake codes a recap keeps per item to practise. A lesson item is passed or set aside after a handful of attempts, so ten covers a normal session and bounds the size of the recap. */
 export const RECAP_MAX_CODES_PER_ITEM = 10;
 
-// Declared keys and the lost-hand notice (the declared-keys and lost-hand additions).
+// The longest line an App may give the coach (the declared-keys and lost-hand additions).
 
-/** Most keys a manifest may declare for delivery to an App. The largest need is eight keys (six that are pressed together, plus two help keys); 12 leaves room without letting an App claim the whole keyboard, which would take keys from the learner's screen reader and browser. */
-export const MAX_DECLARED_KEYS = 12;
 /** Longest line an App's `promptFor` or `noticeFor` may return, in characters. The longest line an App is expected to write is a hand-position guide of about 350 characters; 600 leaves room and still bounds what is spoken and captioned at once. A longer value is refused, not cut, so a line is never read half-way. */
 export const APP_TEXT_MAX_CHARS = 600;
 
@@ -189,8 +131,6 @@ export const CARD_NOTES_MAX = 1;
 export const ROUTE_TITLE_PREFIX = 'Ghost Tuition';
 /** The one polite line the Hub shows when the hash names no known route (Req 1.6). Friendly and blame-free: the learner did nothing wrong. */
 export const UNKNOWN_ROUTE_MESSAGE = 'That door is locked. Pick another one.';
-/** Reserved route id of the styleguide. An App may not use it. */
-export const STYLEGUIDE_ROUTE_ID = 'styleguide';
 /** What a manifest `route` may look like: lower case letters, digits and hyphens, starting with a letter. 24 characters is long enough for any app name and short enough for a tidy URL. */
 export const ROUTE_ID_PATTERN = /^[a-z][a-z0-9-]{0,23}$/;
 /** Longest `infoSheet` text, in characters. About 600 characters is four or five short sentences: enough for the limits, the variant and the disclaimer, short enough to read in a dialog on a phone without scrolling much. */
@@ -341,8 +281,6 @@ export const PROGRESS_ICON_MIN_PX = 28;
 
 /** The polite line the Hub shows when a route's view threw while it was being built (immersive-ui task 2.2). Friendly and blame-free. */
 export const ROUTE_ERROR_MESSAGE = 'Something went wrong opening that door.';
-/** Title suffix of the styleguide route. */
-export const STYLEGUIDE_ROUTE_TITLE = 'Styleguide';
 /** The plain line shown when an App's free-input `resolve` or its demonstration fails. Friendly and blame-free; the details go to a diagnostic. */
 export const FREE_INPUT_FAILED_TEXT = 'Bones could not read that. Please try again.';
 /** Most entries in an App's `sources` list. A lesson cites a handful of sources; 20 bounds the info sheet line and the parser. */

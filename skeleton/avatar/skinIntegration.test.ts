@@ -3,16 +3,9 @@ import { liveRegionLabel } from '../coach/text';
 import { createLiveRegion, type LiveRegionElement } from '../a11y/liveRegion';
 import type { CoachSkinId } from '../types/coach';
 import type { GateState } from '../gate/gate';
-import type { LandmarkFrame, NormalisedFrame, Point3 } from '../types/frame';
 import type { CheckResult } from '../types/judging';
 import { createAvatar, DEFAULT_COLORS } from './renderer';
 
-const P = (x: number, y: number): Point3 => ({ x, y, z: 0 });
-function body(): NormalisedFrame {
-  const pose = Array.from({ length: 33 }, (_, i) => P(((i % 5) - 2) * 0.1, -0.9 + (i % 3) * 0.05));
-  Object.assign(pose, { 7: P(-0.4, -0.9), 8: P(0.4, -0.9), 11: P(-0.5, 0), 12: P(0.5, 0), 13: P(-0.8, 0.8), 14: P(0.8, 0.8), 15: P(-0.7, 1.6), 16: P(0.7, 1.6), 23: P(-0.4, 1.9), 24: P(0.4, 1.9) });
-  return { mode: 'body', t: 0, confidence: 1, pose };
-}
 const gate = (phase: GateState['phase']): GateState => ({ phase });
 const mistake: CheckResult = { status: 'mistake', mistake: { code: 'c', bodyPart: 'Left hand', expected: 'chin', actual: 'cheek', hint: 'move to chin' } };
 const correct: CheckResult = { status: 'correct' };
@@ -35,8 +28,7 @@ function world(coach: CoachSkinId, reduced = true) {
   const heard: string[] = [];
   const speak = live.announce;
   live.announce = (m) => (heard.push(m), speak(m));
-  const avatar = createAvatar({ canvas, win, now: () => 0, live, reducedMotion: () => reduced, mode: 'body', colors: DEFAULT_COLORS, coach });
-  avatar.setBones(body());
+  const avatar = createAvatar({ canvas, win, now: () => 0, live, reducedMotion: () => reduced, colors: DEFAULT_COLORS, coach });
   avatar.start();
   const frame = (): void => {
     calls.length = 0;
@@ -48,17 +40,7 @@ function world(coach: CoachSkinId, reduced = true) {
 const arcs = (w: ReturnType<typeof world>) => w.calls.filter((c) => c.name === 'arc').map((c) => c.args as number[]);
 const texts = (w: ReturnType<typeof world>) => w.calls.filter((c) => c.name === 'fillText').map((c) => String(c.args[0]));
 
-describe('the Avatar draws the coach through its skin (12.1)', () => {
-  it('Bones draws the skeleton, the ghost draws a sheet with a scalloped hem, from the same frame', () => {
-    const b = world('bones');
-    b.frame();
-    const g = world('ghost');
-    g.frame();
-    expect(b.calls.some((c) => c.name === 'quadraticCurveTo')).toBe(false);
-    expect(g.calls.some((c) => c.name === 'quadraticCurveTo')).toBe(true);
-    expect(arcs(g).filter((a) => a[3] === 0 && a[4] === Math.PI).length).toBeGreaterThanOrEqual(5);
-  });
-
+describe('the Avatar names the coach through its skin (12.1)', () => {
   it('labels the left half with the coach name, and the right half "You", for both skins', () => {
     for (const [coach, name] of [['bones', 'Bones'], ['ghost', 'Ghost']] as const) {
       const w = world(coach);
@@ -89,32 +71,6 @@ describe('the Avatar draws the coach through its skin (12.1)', () => {
       expect(texts(w)).toContain('Correct');
     }
   });
-});
-
-describe('the coach face follows the latest result (12.3)', () => {
-  const brows = (w: ReturnType<typeof world>) => arcs(w).filter((a) => a[3] === 1.2 * Math.PI && a[4] === 1.8 * Math.PI).length;
-  const happyEyes = (w: ReturnType<typeof world>) => arcs(w).filter((a) => a[3] === 1.1 * Math.PI && a[4] === 1.9 * Math.PI).length;
-
-  for (const coach of ['bones', 'ghost'] as const) {
-    it(`${coach}: friendly by default, encouraging after a mistake, cheering after a correct result, friendly again when paused`, () => {
-      const w = world(coach);
-      w.frame();
-      expect([brows(w), happyEyes(w)]).toEqual([0, 0]);
-      w.avatar.showResult(mistake);
-      w.frame();
-      expect([brows(w), happyEyes(w)]).toEqual([2, 0]);
-      w.avatar.showResult(correct);
-      w.frame();
-      expect([brows(w), happyEyes(w)]).toEqual([0, 2]);
-      w.avatar.clearResult();
-      w.frame();
-      expect([brows(w), happyEyes(w)]).toEqual([0, 0]);
-      w.avatar.showResult(mistake);
-      w.avatar.onGateEffect({ type: 'pause' }, gate('Paused'));
-      w.frame();
-      expect([brows(w), happyEyes(w)]).toEqual([0, 0]); // while paused the coach is calm, never reacting to an old result
-    });
-  }
 });
 
 describe('the live region announces the same states with either skin (12.4)', () => {
