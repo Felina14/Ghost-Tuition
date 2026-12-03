@@ -51,26 +51,32 @@
   - DECISION: `scripts/scaffold-app.mjs` exports `SCAFFOLD_DIR_PATTERN`; the folder name is still validated by `APP_ID_PATTERN` inside `appTemplate`, so `examples/Bad_Id` throws.
   - 1.6 is left open for a human: `npm test` (303 files) and `npm run build` pass (527,062 bytes in `dist/`, which includes the two lazy example chunks), and `node scripts/check-boundaries.mjs` passes. The baseline screenshot comparison with no flag, and a look at the third door with `?examples=1`, are the driver's.
 
-- [ ] 2. The pure checker, the Interpreter and the lesson file
-  - [ ] 2.1 Fix the lesson file
+- [x] 2. The pure checker, the Interpreter and the lesson file
+  - [x] 2.1 Fix the lesson file
     - Edit `examples/rib-xylophone/lesson.json` as in design.md "The lesson file": each item in exactly one of two engine levels (`short-tunes`, `longer-tunes`), `"longer": true` on tunes 4 and 5, three support levels with `initialSupport: "all-lit"`, `demoSpeeds`, no `keyHints`, `lessonNotes` or `demo`, and an `infoSheet` with the keys, "original tunes" and the practice-companion line (at most `MAX_INFO_CHARS`).
-    - [ ] 2.1.1 Test P113: the lesson file parses with the Skeleton's parser and has every property of P113
+    - [x] 2.1.1 Test P113: the lesson file parses with the Skeleton's parser and has every property of P113
     - _Requirements: 4.1 to 4.7_
-  - [ ] 2.2 The pure checker
+  - [x] 2.2 The pure checker
     - Write `checker.ts` and `constants.ts` (`BAR_COUNT`, `MIN_TUNE_NOTES`, `MAX_TUNE_NOTES`, `FIRST_LEVEL_SUPPORT`, `UNKNOWN_SUPPORT_HINT_LEVEL`) with the types and functions in design.md: `tuneOf`, `compareTunes`, `hintLevel`, `guidedPositions` and `onAppEvent`. Replace the template's counting example and its test. Thresholds are named constants with a comment on how they were chosen.
-    - [ ] 2.2.1 Property test P108: a tune played back exactly is always correct, every proper prefix is incomplete, and through `onAppEvent` the full key sequence gives one `correct` and no `mistake`
-    - [ ] 2.2.2 Property test P109: one wrong note is always caught, at the first wrong position, naming the right bar (`bodyPart` `bar-<n>`, hint with the number), as soon as it is played
-    - [ ] 2.2.3 Property test P110: an unreadable tune or played value gives `uncertain` and never `mistake`; an extra note after the end is `uncertain` as a result
-    - [ ] 2.2.4 Property test P111: the hints shown never increase from level to level (count and subset), over lengths 1 to 8; `hintLevel` table; unknown support name gives level 3; the real lesson engine run with a streak only reduces the guided positions
+    - [x] 2.2.1 Property test P108: a tune played back exactly is always correct, every proper prefix is incomplete, and through `onAppEvent` the full key sequence gives one `correct` and no `mistake`
+    - [x] 2.2.2 Property test P109: one wrong note is always caught, at the first wrong position, naming the right bar (`bodyPart` `bar-<n>`, hint with the number), as soon as it is played
+    - [x] 2.2.3 Property test P110: an unreadable tune or played value gives `uncertain` and never `mistake`; an extra note after the end is `uncertain` as a result
+    - [x] 2.2.4 Property test P111: the hints shown never increase from level to level (count and subset), over lengths 1 to 8; `hintLevel` table; unknown support name gives level 3; the real lesson engine run with a streak only reduces the guided positions
     - _Requirements: 5.1 to 5.8, 6.1 to 6.5_
-  - [ ] 2.3 The Interpreter
+  - [x] 2.3 The Interpreter
     - Add the Interpreter to `checker.ts` (or its own file if the template put it elsewhere): keys `1` to `8` that are not repeats append a bar and emit one `note` event; `context` clears; `committed` is `{ played }`; at most `MAX_TUNE_NOTES`.
-    - [ ] 2.3.1 Property test P112 over arbitrary key sequences
+    - [x] 2.3.1 Property test P112 over arbitrary key sequences
     - Read how the lesson controller uses `resetGesture`, `inProgress` and `context` after a result. Write a `DECISION:` line saying whether the next attempt starts empty by the lesson's own reset or by the work view calling `host.context()` (Req 7.5).
     - _Requirements: 7.1 to 7.6_
-  - [ ] 2.4 Run `npm test` and `npm run build`; confirm nothing changed
+  - [x] 2.4 Run `npm test` and `npm run build`; confirm nothing changed
     - Screen with the flag off: the same as the baseline. With the flag on the third door and the scaffold's placeholder lesson are unchanged from task 1. The pure checker has no screen of its own.
     - _Requirements: 1.2, 14.8_
+  - DECISION: Req 7.5: the lesson does not reset the Interpreter after a result. `dispatchResult` in the session controller only clears its own attempt flags, and `resetGesture` runs on a retry or a pause. So the next attempt starts empty by the work view calling `host.context()` once the Rattle or the celebration has finished (task 3). The Interpreter clears on `context` and on `resetGesture`.
+  - DECISION: The checker accepts any tune of 1 to `MAX_TUNE_NOTES` bars (`MIN_CHECKED_NOTES = 1`), as Req 5.6 says. The 4-note minimum (`MIN_TUNE_NOTES`) is a property of the lesson file only, and P113 checks it there.
+  - DECISION: The engine clause of P111 (the real lesson engine) is in `tests/ribXylophoneLesson.test.ts`, not in the example's folder, because the engine and the Skeleton constants are not in the public API and the boundary check forbids deep imports in `examples/`. The same file checks that the limits copied into the example's `lesson.test.ts` (600, 80, 0.25, 2) equal the Skeleton's constants.
+  - DECISION: A `longer` mark that is not exactly `true` gives no level 4 (`hintLevel` tests `=== true`), so a malformed lesson file never hides help by accident the other way round.
+  - DECISION: 2.1: the tunes are the ones already in the file (plain bar numbers, none a straight run of the scale); only the structure changed (two levels, `longer` on tunes 4 and 5, `initialSupport`, `demoSpeeds`, `infoSheet`; `keyHints`, `lessonNotes` and item `demo` removed).
+  - 2.4: `npm test` (306 files, 2663 tests), `npm run build` (527,853 bytes) and the boundary check pass. Nothing visible changed: the checker and Interpreter are used only by the example, which shows only with `?examples=1`, and the scaffold's work area is unchanged until task 3.
 
 - [ ] 3. The rib board, the sound, the demonstration and the input
   - [ ] 3.1 Generic additions to the Skeleton, one at a time, each with its test
