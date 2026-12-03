@@ -8,8 +8,6 @@ export interface LessonControlsModel {
   readonly retry: { readonly label: string; readonly enabled: boolean };
   readonly undo: { readonly label: string; readonly enabled: boolean };
   readonly redo: { readonly label: string; readonly enabled: boolean };
-  /** Voice toggle: pressed means voice is on. The text carries the state, not colour alone. */
-  readonly voice: { readonly label: string; readonly pressed: boolean };
   readonly question: { readonly label: string; readonly submitLabel: string };
   /** "Nothing to undo", "Nothing to redo", or empty. */
   readonly notice: string;
@@ -24,13 +22,12 @@ export interface LessonControlsModel {
  * What the lesson controls show for a session view (pure). Undo and redo stay available even with
  * empty history, because pressing them says "Nothing to undo" or "Nothing to redo" (Req 18.3, 18.7).
  */
-export function lessonControlsModel(view: SessionView, voiceOn: boolean, coachName = 'Bones'): LessonControlsModel {
+export function lessonControlsModel(view: SessionView, coachName = 'Bones'): LessonControlsModel {
   return {
     start: { label: view.attemptInProgress ? 'Attempt in progress' : 'Start', enabled: view.canStart },
     retry: { label: 'Retry', enabled: view.started && !view.paused },
     undo: { label: 'Undo', enabled: true },
     redo: { label: 'Redo', enabled: true },
-    voice: { label: voiceOn ? 'Voice: on' : 'Voice: off', pressed: voiceOn },
     question: { label: askLabel(coachName), submitLabel: 'Ask' },
     notice: view.notice ?? '',
     demo: { available: false, speeds: SPEED_CHOICES.map((value) => ({ value, label: `${value}×` })) },
@@ -44,13 +41,8 @@ export interface LessonControlsDeps {
    * that loaded. When the item has a recording but there is no Player, the controls say that the demonstration could not be loaded.
    */
   readonly player?: DemoControls;
-  /** Called when the voice toggle is pressed. The caller changes the Voice_Coach and returns the new state. */
-  readonly toggleVoice: () => boolean;
-  readonly initialVoiceOn: boolean;
   /** What the coach is called in the question label. Defaults to `Bones`. */
   readonly coachName?: string;
-  /** Show the voice toggle here (default). The lesson screen sets false because its Top_Bar holds the voice toggle. */
-  readonly showVoice?: boolean;
 }
 
 export interface LessonControls {
@@ -58,7 +50,7 @@ export interface LessonControls {
 }
 
 /**
- * Builds the lesson controls from native elements: Start, Retry, Undo, Redo, the voice toggle and
+ * Builds the lesson controls from native elements: Start, Retry, Undo, Redo and
  * the text question box, with the Player controls when a Player is given (Req 18.1, 18.5, 20.4,
  * 20.9, 27.1). Every control is reachable by Tab, works with Enter and Space (the question box
  * submits with Enter), shows the shared focus outline, and has a text label. Buttons that are
@@ -66,7 +58,6 @@ export interface LessonControls {
  */
 export function renderLessonControls(doc: Document, root: HTMLElement, deps: LessonControlsDeps): LessonControls {
   const { controller } = deps;
-  let voiceOn = deps.initialVoiceOn;
   const group = doc.createElement('div');
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', 'Lesson controls');
@@ -86,10 +77,6 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
   const retry = button('Retry', () => controller.retry());
   const undo = button('Undo', () => controller.undo());
   const redo = button('Redo', () => controller.redo());
-  const voice = button('Voice: on', () => {
-    voiceOn = deps.toggleVoice();
-    update();
-  });
 
   const form = doc.createElement('form');
   const label = doc.createElement('label');
@@ -120,7 +107,7 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
   demoNote.setAttribute('role', 'status');
   group.className = 'bones-lesson-controls';
   form.className = 'bones-ask';
-  group.append(start, retry, undo, redo, ...(deps.showVoice === false ? [] : [voice]), form, notice, demoNote);
+  group.append(start, retry, undo, redo, form, notice, demoNote);
   root.append(group);
   let playerControls: PlayerControls | null = null;
   if (deps.player) {
@@ -130,13 +117,11 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
   }
 
   const update = (): void => {
-    const m = lessonControlsModel(controller.view(), voiceOn);
+    const m = lessonControlsModel(controller.view());
     for (const [el, spec] of [[start, m.start], [retry, m.retry], [undo, m.undo], [redo, m.redo]] as const) {
       el.textContent = spec.label;
       el.setAttribute('aria-disabled', String(!spec.enabled));
     }
-    voice.textContent = m.voice.label;
-    voice.setAttribute('aria-pressed', String(m.voice.pressed));
     notice.textContent = m.notice;
     demoNote.textContent = m.demo.available && !deps.player ? 'The demonstration could not be loaded for this item.' : '';
   };

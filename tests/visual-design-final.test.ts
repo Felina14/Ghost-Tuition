@@ -151,7 +151,7 @@ function lesson(motion: ReturnType<typeof fakeMotion>, manifest = touchApp()) {
   document.body.append(container);
   const w = fakeWindow(motion);
   let now = 0;
-  const m: LessonMount = createLessonMount({ win: w.win, doc: document, clock: { now: () => now }, relayUrl: null })({
+  const m: LessonMount = createLessonMount({ win: w.win, doc: document, clock: { now: () => now } })({
     app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: `/apps/${manifest.id}/lesson.json` },
     registration: { transcriptChecker: { checker: wordChecker as never, targetFor: (i: Item) => i.target } } as never,
     container,

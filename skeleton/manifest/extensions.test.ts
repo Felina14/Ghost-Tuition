@@ -1,11 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { InputKind, LessonManifest } from '../types/lesson';
+import type { LessonManifest } from '../types/lesson';
 import { parseManifest } from './parse';
 import { printManifest } from './print';
 
-// The manifest input fields `inputs`, `speechLanguages` and `coach` (skeleton-extensions P43). Since lean-skeleton there is no camera: `air`, landmarkers,
-// a normalisation mode, a pen hand and recordings are gone, and the only inputs are touch and voice.
+// The manifest input fields `inputs` and `coach` (skeleton-extensions P43). Since lean-skeleton there is no camera and no voice: `air`, `voice`,
+// `speechLanguages`, landmarkers, a normalisation mode, a pen hand and recordings are gone, and the only input is touch.
 
 const parse = (doc: unknown) => parseManifest(JSON.stringify(doc));
 
@@ -28,8 +28,7 @@ const errorsOf = (doc: unknown): { path: string; message: string }[] => {
 describe('manifest input fields (table of invalid and valid manifests)', () => {
   const valid: [string, Doc][] = [
     ['touch only', { ...base(), inputs: ['touch'] }],
-    ['voice only', { ...base(), inputs: ['voice'], speechLanguages: ['en-IN', 'ta-IN'] }],
-    ['touch and voice with all four languages', { ...base(), inputs: ['touch', 'voice'], speechLanguages: ['en-IN', 'en-US', 'ta-IN', 'hi-IN'], coach: 'ghost' }],
+    ['touch with the ghost coach', { ...base(), inputs: ['touch'], coach: 'ghost' }],
     ['no inputs at all, ghost coach', { ...base(), coach: 'ghost' }],
   ];
   it.each(valid)('accepts: %s', (_name, doc) => {
@@ -40,11 +39,9 @@ describe('manifest input fields (table of invalid and valid manifests)', () => {
   const invalid: [string, Doc, string, string][] = [
     ['unknown input value', { ...base(), inputs: ['touch', 'gaze'] }, 'inputs[1]', '"gaze"'],
     ['the removed air input', { ...base(), inputs: ['touch', 'air'] }, 'inputs[1]', '"air"'],
+    ['the removed voice input', { ...base(), inputs: ['voice'] }, 'inputs[0]', '"voice"'],
+    ['the removed speechLanguages field', { ...base(), speechLanguages: ['en-US'] }, 'speechLanguages', 'Unknown field'],
     ['inputs not a list', { ...base(), inputs: 'touch' }, 'inputs', 'list'],
-    ['voice without speechLanguages', { ...base(), inputs: ['voice'] }, 'speechLanguages', 'speechLanguages'],
-    ['voice with empty speechLanguages', { ...base(), inputs: ['voice'], speechLanguages: [] }, 'speechLanguages', 'at least one'],
-    ['unsupported language code', { ...base(), inputs: ['voice'], speechLanguages: ['en-IN', 'fr-FR'] }, 'speechLanguages[1]', '"fr-FR"'],
-    ['unsupported language code without voice', { ...base(), speechLanguages: ['xx-XX'] }, 'speechLanguages[0]', '"xx-XX"'],
     ['unknown coach', { ...base(), coach: 'robot' }, 'coach', '"robot"'],
     ['the removed landmarkers field', { ...base(), landmarkers: ['hands'] }, 'landmarkers', 'Unknown field'],
     ['the removed penHand field', { ...base(), penHand: 'left' }, 'penHand', 'Unknown field'],
@@ -61,31 +58,28 @@ describe('manifest input fields (table of invalid and valid manifests)', () => {
     const r = parse({ ...base(), inputs: ['touch'] });
     if (!r.ok) throw new Error('invalid');
     expect(r.manifest.coach).toBeUndefined();
-    expect(r.manifest.speechLanguages).toBeUndefined();
+    expect('speechLanguages' in r.manifest).toBe(false);
   });
 
   it('prints the input fields in a fixed key order', () => {
-    const r = parse({ ...base(), coach: 'ghost', speechLanguages: ['hi-IN'], inputs: ['touch', 'voice'] });
+    const r = parse({ ...base(), coach: 'ghost', inputs: ['touch'] });
     if (!r.ok) throw new Error(JSON.stringify(r.errors));
-    expect(Object.keys(JSON.parse(printManifest(r.manifest)))).toEqual(['id', 'title', 'description', 'order', 'inputs', 'speechLanguages', 'coach', 'supportLevels', 'items', 'levels']);
+    expect(Object.keys(JSON.parse(printManifest(r.manifest)))).toEqual(['id', 'title', 'description', 'order', 'inputs', 'coach', 'supportLevels', 'items', 'levels']);
   });
 });
 
 // Generators.
 const word = fc.string({ minLength: 1, maxLength: 8, unit: 'grapheme-ascii' }).filter((s) => s.trim().length > 0);
-const langs = fc.subarray(['en-IN', 'en-US', 'ta-IN', 'hi-IN'] as const, { minLength: 1 });
-const kindsList = fc.subarray<InputKind>(['touch', 'voice']);
 
 /** A valid manifest with random input fields, in every combination the rules allow. */
 const validWithInputs: fc.Arbitrary<LessonManifest> = fc
-  .record({ kinds: kindsList, languages: langs, coach: fc.option(fc.constantFrom('bones', 'ghost' as const), { nil: undefined }), idWord: word })
+  .record({ touch: fc.boolean(), coach: fc.option(fc.constantFrom('bones', 'ghost' as const), { nil: undefined }), idWord: word })
   .map((r): LessonManifest => ({
     id: 'x',
     title: 't',
     description: 'd',
     order: 0,
-    ...(r.kinds.length > 0 ? { inputs: r.kinds } : {}),
-    ...(r.kinds.includes('voice') ? { speechLanguages: r.languages } : {}),
+    ...(r.touch ? { inputs: ['touch'] } : {}),
     ...(r.coach !== undefined ? { coach: r.coach } : {}),
     supportLevels: ['s'],
     items: [{ id: r.idWord, label: r.idWord, pass: { consecutiveCorrect: 1 } }],
@@ -107,41 +101,27 @@ describe('P43 manifest input fields: rejection and round trip', () => {
   });
 
   // One injected violation per generated manifest, each with the path it must be reported at.
-  const violation = fc.constantFrom('unknown-input', 'voice-without-languages', 'voice-empty-languages', 'bad-language', 'unknown-coach');
+  const violation = fc.constantFrom('unknown-input', 'voice-input', 'speech-languages', 'unknown-coach');
 
   it('rejects every injected violation and names its field path', () => {
     fc.assert(
-      fc.property(validWithInputs, violation, word.filter((w) => !['touch', 'voice', 'bones', 'ghost'].includes(w)), fc.nat(), (m, kind, junk, at) => {
+      fc.property(validWithInputs, violation, word.filter((w) => !['touch', 'bones', 'ghost'].includes(w)), fc.nat(), (m, kind, junk, at) => {
         const doc: Doc = JSON.parse(printManifest(m));
         let path: string;
         switch (kind) {
-          case 'unknown-input': {
+          case 'unknown-input':
+          case 'voice-input': {
             const list: unknown[] = [...(doc['inputs'] ?? [])];
             const i = at % (list.length + 1);
-            list.splice(i, 0, junk);
+            list.splice(i, 0, kind === 'voice-input' ? 'voice' : junk);
             doc['inputs'] = list;
             path = `inputs[${i}]`;
             break;
           }
-          case 'voice-without-languages':
-            doc['inputs'] = [...new Set<string>([...(doc['inputs'] ?? []), 'voice'])];
-            delete doc['speechLanguages'];
+          case 'speech-languages':
+            doc['speechLanguages'] = ['en-US'];
             path = 'speechLanguages';
             break;
-          case 'voice-empty-languages':
-            doc['inputs'] = [...new Set<string>([...(doc['inputs'] ?? []), 'voice'])];
-            doc['speechLanguages'] = [];
-            path = 'speechLanguages';
-            break;
-          case 'bad-language': {
-            const list: unknown[] = [...(doc['speechLanguages'] ?? ['en-IN'])];
-            const i = at % (list.length + 1);
-            list.splice(i, 0, junk);
-            doc['inputs'] = [...new Set<string>([...(doc['inputs'] ?? []), 'voice'])];
-            doc['speechLanguages'] = list;
-            path = `speechLanguages[${i}]`;
-            break;
-          }
           default:
             doc['coach'] = junk;
             path = 'coach';

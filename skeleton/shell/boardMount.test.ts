@@ -51,7 +51,7 @@ function mount(m: LessonManifest, interpreter: Interpreter<{ n: number }> | unde
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 } });
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
     registration: (interpreter ? { interpreter } : {}) as unknown as AppRegistration,

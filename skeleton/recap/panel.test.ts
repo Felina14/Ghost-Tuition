@@ -2,13 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Clock } from '../clock';
-import { RECAP_TIMEOUT_MS } from '../constants';
 import type { Item, ItemProgress, LessonManifest, LessonState } from '../types/lesson';
 import type { RecapGenerator } from '../types/recap';
-import type { ClientMessage, RelayMessage } from '../voice/events';
 import { createRecapFlow } from './flow';
-import { MADE_BY_AI, RECAP_HEADING, RECAP_WAITING, renderRecapPanel } from './panel';
+import { RECAP_HEADING, renderRecapPanel } from './panel';
 
 const progress = (o: Partial<ItemProgress> = {}): ItemProgress => ({ attempts: 0, mistakes: 0, streak: 0, runCorrect: 0, runMistake: 0, passed: false, mistakeCodes: [], abandoned: false, recent: [], ...o });
 const items: Item[] = ['cat', 'dog'].map((label, i) => ({ id: `i${i}`, label, pass: { consecutiveCorrect: 1 } }));
@@ -22,15 +19,10 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function setup(opts: { style?: 'rhyme'; open?: boolean; reduced?: boolean; generator?: RecapGenerator } = {}) {
-  let now = 0;
-  const clock: Clock = { now: () => now };
-  const sent: ClientMessage[] = [];
-  const listeners: ((m: RelayMessage) => void)[] = [];
-  const relay = { send: (m: ClientMessage) => (opts.open === false ? false : (sent.push(m), true)), onMessage: (l: (m: RelayMessage) => void) => (listeners.push(l), () => void listeners.splice(listeners.indexOf(l), 1)) };
+function setup(opts: { plain?: boolean; reduced?: boolean; generator?: RecapGenerator } = {}) {
   let sessions = 0;
-  const generator = opts.generator ?? (opts.style ? (() => ({ plainText: 'Plain text', creativeStyle: opts.style! })) : undefined);
-  const flow = createRecapFlow({ manifest, appId: 'a', clock, relay, newId: () => 'r1', newSession: () => void sessions++, ...(generator ? { generator } : {}) });
+  const generator = opts.generator ?? (opts.plain ? (() => ({ plainText: 'Plain text' })) : undefined);
+  const flow = createRecapFlow({ manifest, appId: 'a', newSession: () => void sessions++, ...(generator ? { generator } : {}) });
   const announced: string[] = [];
   const root = document.createElement('div');
   const opener = document.createElement('button');
@@ -41,8 +33,7 @@ function setup(opts: { style?: 'rhyme'; open?: boolean; reduced?: boolean; gener
   const el = panel.element;
   const buttons = (): HTMLButtonElement[] => [...el.querySelectorAll('button')];
   const byText = (t: string): HTMLButtonElement => buttons().find((b) => b.textContent === t)!;
-  const reply = (m: RelayMessage): void => [...listeners].forEach((l) => l(m));
-  return { flow, panel, el, root, opener, announced, sent, reply, sessions: () => sessions, advance: (ms: number) => void (now += ms), buttons, byText, heading: el.querySelector('h2') as HTMLElement, text: el.querySelector('.bones-recap-text') as HTMLElement };
+  return { flow, panel, el, root, opener, announced, sessions: () => sessions, buttons, byText, heading: el.querySelector('h2') as HTMLElement, text: el.querySelector('.bones-recap-text') as HTMLElement };
 }
 const key = (k: string, init: KeyboardEventInit = {}): KeyboardEvent => {
   const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
@@ -69,7 +60,7 @@ describe('recap panel (13.1)', () => {
     expect(s.text.textContent).toBe('Today you learned: cat. Keep practising: dog.');
     expect(document.activeElement).toBe(s.heading);
     expect(s.heading.tabIndex).toBe(-1); // focusable by script only: it is not an extra Tab stop
-    expect(s.el.querySelector('.bones-recap-badge')).toHaveProperty('hidden', true);
+    expect(s.el.querySelector('.bones-recap-badge, .bones-recap-waiting')).toBeNull(); // no creative recap any more (lean-skeleton 4.3)
   });
 
   it('puts the heading, the text and then the two buttons in reading order, Close before Practise again', () => {
@@ -90,27 +81,9 @@ describe('recap panel (13.1)', () => {
     expect(s.announced).toEqual(['Lesson recap. Today you learned: cat. Keep practising: dog.']);
   });
 
-  it('shows a creative text as plain text with "Made by AI", and announces it once when it replaces the plain one', () => {
-    const s = setup({ style: 'rhyme' });
+  it('renders text only: markup in the recap text becomes visible characters, never elements', () => {
+    const s = setup({ generator: () => ({ plainText: '<img src=x onerror=alert(1)><b>bold</b><script>alert(2)</script>' }) });
     s.flow.endSession(lesson);
-    expect(s.announced).toEqual(['Lesson recap. Plain text']);
-    expect(s.el.querySelector('.bones-recap-waiting')).toHaveProperty('hidden', false);
-    expect(s.el.querySelector('.bones-recap-waiting')!.textContent).toBe(RECAP_WAITING);
-    s.reply({ v: 1, type: 'recap_text', id: 'r1', text: 'Cat and dog,\nlog by log' });
-    expect(s.text.textContent).toBe('Cat and dog,\nlog by log');
-    const badge = s.el.querySelector('.bones-recap-badge') as HTMLElement;
-    expect(badge.hidden).toBe(false);
-    expect(badge.textContent).toBe(MADE_BY_AI);
-    expect(s.el.querySelector('.bones-recap-waiting')).toHaveProperty('hidden', true);
-    expect(s.announced).toEqual(['Lesson recap. Plain text', 'Made by AI. Cat and dog,\nlog by log']);
-    s.reply({ v: 1, type: 'recap_text', id: 'r1', text: 'again' }); // a duplicate changes nothing
-    expect(s.announced).toHaveLength(2);
-  });
-
-  it('renders text only: markup from the Relay becomes visible characters, never elements', () => {
-    const s = setup({ style: 'rhyme' });
-    s.flow.endSession(lesson);
-    s.reply({ v: 1, type: 'recap_text', id: 'r1', text: '<img src=x onerror=alert(1)><b>bold</b><script>alert(2)</script>' });
     expect(s.text.textContent).toBe('<img src=x onerror=alert(1)><b>bold</b><script>alert(2)</script>');
     expect(s.el.querySelectorAll('img, b, script')).toHaveLength(0);
     expect(s.text.childNodes).toHaveLength(1);
@@ -172,46 +145,20 @@ describe('recap panel (13.1)', () => {
   });
 });
 
-describe('recap panel with a fake relay and a fake clock (13.3)', () => {
-  it('offline: the plain recap shows at once with no relay, no waiting note and no creative label', () => {
-    const s = setup({ style: 'rhyme', open: false });
+describe('recap panel offline (13.3): there is no relay', () => {
+  it('the App generator text shows at once with no waiting note and no creative label, and is announced once', () => {
+    const s = setup({ plain: true });
     s.flow.endSession(lesson);
     expect(s.el.hidden).toBe(false);
     expect(s.text.textContent).toBe('Plain text');
-    expect(s.el.querySelector('.bones-recap-waiting')).toHaveProperty('hidden', true);
-    expect(s.el.querySelector('.bones-recap-badge')).toHaveProperty('hidden', true);
-    expect(s.sent).toEqual([]);
+    expect(s.el.querySelector('.bones-recap-waiting, .bones-recap-badge')).toBeNull();
     expect(s.announced).toEqual(['Lesson recap. Plain text']);
   });
 
-  it('with no creative style the relay is never used, and the default text shows', () => {
+  it('with no generator the default text shows', () => {
     const s = setup();
     s.flow.endSession(lesson);
-    expect(s.sent).toEqual([]);
     expect(s.text.textContent).toBe('Today you learned: cat. Keep practising: dog.');
-  });
-
-  it('a request that times out leaves the plain text and removes the waiting note; a late reply is ignored', () => {
-    const s = setup({ style: 'rhyme' });
-    s.flow.endSession(lesson);
-    expect(s.sent).toHaveLength(1);
-    s.advance(RECAP_TIMEOUT_MS);
-    s.flow.tick();
-    expect(s.el.querySelector('.bones-recap-waiting')).toHaveProperty('hidden', true);
-    s.reply({ v: 1, type: 'recap_text', id: 'r1', text: 'too late' });
-    expect(s.text.textContent).toBe('Plain text');
-    expect(s.announced).toEqual(['Lesson recap. Plain text']);
-  });
-
-  it('a relay that says unavailable or an error leaves the plain text with no blocking message', () => {
-    for (const m of [{ v: 1, type: 'unavailable', reason: 'x', retryable: false, scope: 'recap', id: 'r1' }, { v: 1, type: 'error', code: 'c', message: 'm', id: 'r1' }] as RelayMessage[]) {
-      const s = setup({ style: 'rhyme' });
-      s.flow.endSession(lesson);
-      s.reply(m);
-      expect(s.text.textContent).toBe('Plain text');
-      expect(s.el.hidden).toBe(false);
-      expect(s.buttons().every((b) => !b.disabled)).toBe(true);
-    }
   });
 
   it('with Reduced_Motion the panel appears with no animation: no enter class and no animation or transition style', () => {
@@ -221,8 +168,6 @@ describe('recap panel with a fake relay and a fake clock (13.3)', () => {
     expect(s.el.style.animation).toBe('');
     expect(s.el.style.transition).toBe('');
     expect(s.el.querySelectorAll('[class*="enter"], [style*="animation"], [style*="transition"]')).toHaveLength(0);
-    // No spinner: the waiting note is plain text.
-    expect(s.el.querySelector('.bones-recap-waiting')?.children).toHaveLength(0);
   });
 
   it('without Reduced_Motion it only adds the CSS fade class, which the stylesheet limits to no-preference', () => {

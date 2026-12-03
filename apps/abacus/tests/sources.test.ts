@@ -102,9 +102,9 @@ describe('README.md (Req 1.7, 8.4 to 8.6)', () => {
     }
   });
 
-  it('says how to ask a sum: typed, spoken and with the keyboard', () => {
+  it('says how to ask a sum: typed and with the keyboard, and no longer spoken (lean-skeleton 4.1)', () => {
     expect(readme).toMatch(/\*\*Typed:\*\*/);
-    expect(readme).toMatch(/\*\*Spoken:\*\*/);
+    expect(readme).not.toMatch(/\*\*Spoken:\*\*/);
     expect(readme).toMatch(/\*\*Keyboard only:\*\*/);
   });
 });

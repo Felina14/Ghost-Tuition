@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import * as api from './index';
-import { MAX_PUSH_TO_TALK_MS, MAX_RECAP_CHARS, MAX_TRANSCRIPT_CHARS, MIN_STROKE_EXTENT } from './constants';
+import { MAX_RECAP_CHARS, MAX_TRANSCRIPT_CHARS, MIN_STROKE_EXTENT } from './constants';
 import { normaliseStrokes } from './strokes/normalise';
 import { normaliseTranscript } from './transcript/normalise';
 import type { DemoSurface, StageArt, UnitRect, AppRegistration, ContactState, FeatureKind, FeatureSpec, FeatureVerdict, Gradeability, HandFlag, HandFlags, UnseenFeature, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId, DoorPreview, DoorPreviewFactory, DoorPreviewHost } from './index';
@@ -12,7 +12,7 @@ describe('public API surface (8.4)', () => {
     expect(api.MIN_STROKE_EXTENT).toBe(MIN_STROKE_EXTENT);
     expect(api.MAX_TRANSCRIPT_CHARS).toBe(MAX_TRANSCRIPT_CHARS);
     expect(api.MAX_RECAP_CHARS).toBe(MAX_RECAP_CHARS);
-    expect(api.MAX_PUSH_TO_TALK_MS).toBe(MAX_PUSH_TO_TALK_MS);
+    expect('MAX_PUSH_TO_TALK_MS' in api).toBe(false); // lean-skeleton 4.3: no push-to-talk
   });
 
   it('exposes the door preview types and the optional registration field, with no device handle (compile-time check; home-alive P42)', () => {
@@ -55,7 +55,7 @@ describe('public API surface (8.4)', () => {
         'POSE_LEFT_SHOULDER', 'POSE_RIGHT_SHOULDER', 'HAND_WRIST', 'HAND_MIDDLE_MCP', 'CONFIDENCE_THRESHOLD', 'DEFAULT_POSE_TOLERANCE',
         'UNCERTAIN_MARGIN', 'DTW_MATCH_THRESHOLD', 'DTW_BAND_FRACTION', 'DTW_MIN_TIME_SCALE', 'DTW_MAX_TIME_SCALE', 'MIN_SEQUENCE_FRAMES',
         'RECORDING_FRAME_RATE_HZ', 'DEFAULT_ATTEMPT_WINDOW_MS', 'WEAK_ITEM_THRESHOLD', 'LOWER_SUPPORT_TRIGGER', 'RAISE_SUPPORT_TRIGGER',
-        'PLAYBACK_SPEED_MIN', 'PLAYBACK_SPEED_MAX', 'MIN_STROKE_EXTENT', 'MAX_TRANSCRIPT_CHARS', 'MAX_RECAP_CHARS', 'MAX_PUSH_TO_TALK_MS',
+        'PLAYBACK_SPEED_MIN', 'PLAYBACK_SPEED_MAX', 'MIN_STROKE_EXTENT', 'MAX_TRANSCRIPT_CHARS', 'MAX_RECAP_CHARS',
         'createInteractiveSegmenter', 'fitSize', 'setDiagnosticSink', // the segmenter loader and a photo sizing helper (lean-skeleton)
         'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (photo-run)
         'createPlayfield', // a generic playing surface (photo-run)
@@ -73,7 +73,7 @@ describe('public API surface (8.4)', () => {
     const input: InputBySlot['transcript'] = t;
     const checker: Checker<null, 'transcript'> = { check: (i) => ({ status: i.text.length > 0 ? 'correct' : 'uncertain' }) };
     const strokeChecker: Checker<null, 'stroke'> = { check: (i) => ({ status: i.strokes.length > 0 ? 'correct' : 'uncertain' }) };
-    const recap: RecapGenerator = (r: SessionRecap): RecapRequest => ({ plainText: r.learned.join(', ') || 'Keep going', creativeStyle: 'rhyme' });
+    const recap: RecapGenerator = (r: SessionRecap): RecapRequest => ({ plainText: r.learned.join(', ') || 'Keep going' });
     const coach: CoachSkinId = 'ghost';
     const reg: AppRegistration<null> = { transcriptChecker: { checker, targetFor: () => null }, strokeChecker: { checker: strokeChecker, targetFor: () => null }, recap };
     expect([stroke.source, normalised.strokes.length, slot, input.text, coach, typeof reg.recap]).toEqual(['air', 0, 'transcript', 'x', 'ghost', 'function']);

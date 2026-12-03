@@ -145,8 +145,8 @@ describe('23.3 the README', () => {
     expect(readme).toMatch(/^## Limits/m);
     for (const topic of ['hand label', 'frame rate', 'relay', 'screen reader', 'real camera']) expect(readme.toLowerCase(), topic).toContain(topic);
   });
-  it('documents the relay settings without any key', () => {
-    expect(readme).toMatch(/VITE_VOICE_RELAY_URL/);
+  it('names no relay setting (lean-skeleton 4.3) and no key', () => {
+    expect(readme).not.toMatch(/VITE_VOICE_RELAY_URL/);
     expect(readme).not.toMatch(/\b(AKIA|ASIA)[A-Z0-9]{16}\b|aws_secret_access_key/i);
   });
   it('states the licence', () => {

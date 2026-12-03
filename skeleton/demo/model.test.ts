@@ -91,10 +91,10 @@ describe('demonstrationFor: the order', () => {
   });
 
   it('4. with nothing at all, the placeholder: the App wording, else a line naming the coach, "The ghost" for the ghost skin', () => {
-    expect(run(baseItem)).toEqual({ kind: 'placeholder', text: "Bones hasn't learned this one yet - record it in Author Mode" });
-    expect(run(baseItem, { coachName: 'Ghost', coachId: 'ghost' })).toEqual({ kind: 'placeholder', text: "The ghost hasn't learned this one yet - record it in Author Mode" });
+    expect(run(baseItem)).toEqual({ kind: 'placeholder', text: "Bones hasn't learned this one yet" });
+    expect(run(baseItem, { coachName: 'Ghost', coachId: 'ghost' })).toEqual({ kind: 'placeholder', text: "The ghost hasn't learned this one yet" });
     expect(run(baseItem, { manifest: manifest("Bones hasn't learned this sign yet - record it in Author Mode") })).toEqual({ kind: 'placeholder', text: "Bones hasn't learned this sign yet - record it in Author Mode" });
-    expect(placeholderText({ noDemoText: '   ' }, 'Bones')).toBe("Bones hasn't learned this one yet - record it in Author Mode");
+    expect(placeholderText({ noDemoText: '   ' }, 'Bones')).toBe("Bones hasn't learned this one yet");
   });
 
   it.each([

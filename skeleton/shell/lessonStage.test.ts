@@ -60,7 +60,7 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?:
     gateState: o.gate ?? (() => ACTIVE),
     newSession: () => undefined,
   };
-  const m = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null })(ctx);
+  const m = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 } })(ctx);
   mounts.push(m);
   m.start();
   const q = <T extends Element>(sel: string): T => container.querySelector(sel) as T;
@@ -125,7 +125,7 @@ describe('lesson Stage layout', () => {
     const where = order.map((e) => slots.findIndex((sl) => sl.contains(e)));
     expect(where.map((w, i) => (w >= 0 ? '' : order[i]?.outerHTML.slice(0, 80))).filter(Boolean)).toEqual([]);
     expect([...where].sort((x, y) => x - y)).toEqual(where); // DOM order is the tab order, slot by slot
-    expect(order.slice(0, 3).map((e) => e.dataset['control'])).toEqual(['voice', 'captions', 'pause']);
+    expect(order.slice(0, 2).map((e) => e.dataset['control'])).toEqual(['captions', 'pause']); // no Voice button (lean-skeleton 4.2)
     expect(order[where.indexOf(3)]).toBe(t.q('.bones-primary-action'));
     expect(order[where.indexOf(4)]).toBe(t.q('.bones-tray-toggle')); // the toggle comes first in the tools slot, its tools after it
   });
@@ -133,20 +133,19 @@ describe('lesson Stage layout', () => {
 });
 
 describe('Top_Bar controls', () => {
-  it('voice and captions are toggles with aria-pressed and an icon change; pause is a plain control', () => {
+  it('captions is a toggle with aria-pressed and an icon change; pause is a plain control; there is no Voice control anywhere (lean-skeleton 4.2)', () => {
     const t = mount();
-    const voice = t.control('voice');
-    const icon = voice.querySelector('svg')?.innerHTML;
-    expect(voice.getAttribute('aria-pressed')).toBe('true');
-    voice.click();
-    expect(voice.getAttribute('aria-pressed')).toBe('false');
-    expect(voice.querySelector('svg')?.innerHTML).not.toBe(icon);
-    voice.click();
-    expect(voice.getAttribute('aria-pressed')).toBe('true');
-    expect(t.control('captions').getAttribute('aria-pressed')).toBe('true');
+    const captions = t.control('captions');
+    const icon = captions.querySelector('svg')?.innerHTML;
+    expect(captions.getAttribute('aria-pressed')).toBe('true');
+    captions.click();
+    expect(captions.getAttribute('aria-pressed')).toBe('false');
+    expect(captions.querySelector('svg')?.innerHTML).not.toBe(icon);
+    captions.click();
+    expect(captions.getAttribute('aria-pressed')).toBe('true');
     expect(t.control('pause').hasAttribute('aria-pressed')).toBe(false);
-    // The lesson controls no longer carry a second voice toggle.
-    expect([...t.q('main').querySelectorAll('button')].some((b) => b.textContent?.startsWith('Voice'))).toBe(false);
+    expect(t.container.querySelector('[data-control="voice"], [data-tool="voice"]')).toBeNull();
+    expect([...t.container.querySelectorAll('button')].some((b) => b.textContent?.trim().startsWith('Voice'))).toBe(false);
   });
 
   it('captions off hides only the transcript: the active prompt stays in the bubble, which then announces it', () => {
@@ -262,11 +261,11 @@ describe('first-run-fixes: an item with no demonstration', () => {
   it('shows the coach placeholder in the "Bones shows you" panel', () => {
     const t = mount({ manifest: noRecording() });
     const panel = t.q<HTMLElement>('.bones-demo-panel');
-    expect(panel.textContent).toContain("Bones hasn't learned this one yet - record it in Author Mode");
+    expect(panel.textContent).toContain("Bones hasn't learned this one yet");
   });
 
   // Reproduction of first-run-fixes 1.9 (P-F16), a normal test since task 5.5: with no relay (text only) the instruction is a large bubble in the demonstration panel.
-  it('shows the item instruction as a large speech bubble in the demo panel when voice is unavailable', () => {
+  it('shows the item instruction as a large speech bubble in the demo panel', () => {
     const t = mount({ manifest: noRecording({ prompt: 'Say the word cat' }) });
     expect(t.q<HTMLElement>('.bones-demo-panel .bones-bubble--large .bones-bubble-text')?.textContent).toBe('Say the word cat');
   });
@@ -291,7 +290,7 @@ describe('first-run-fixes: the demonstration panel', () => {
 
   it('names the ghost for the ghost skin, and uses the App wording when the manifest gives it', () => {
     const ghost = mount({ manifest: base({ coach: 'ghost' }) });
-    expect(placeholder(ghost).textContent).toBe("The ghost hasn't learned this one yet - record it in Author Mode");
+    expect(placeholder(ghost).textContent).toBe("The ghost hasn't learned this one yet");
     const own = mount({ manifest: base({ noDemoText: "Bones hasn't learned this sign yet - record it in Author Mode" }) });
     expect(placeholder(own).textContent).toBe("Bones hasn't learned this sign yet - record it in Author Mode");
   });

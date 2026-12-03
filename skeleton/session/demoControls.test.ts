@@ -21,7 +21,7 @@ const view = (currentItem: Item | null, over: Partial<SessionView> = {}): Sessio
 describe('lessonControlsModel demo', () => {
   it('is not available even for an item that once had a recording (lean-skeleton 3.3), and keeps the speed choices down to PLAYBACK_SPEED_MIN', () => {
     for (const paused of [false, true]) {
-      const m = lessonControlsModel(view(withRecording, { paused, started: false }), true);
+      const m = lessonControlsModel(view(withRecording, { paused, started: false }));
       expect(m.demo.available).toBe(false);
       expect(m.demo.speeds.map((s) => s.value)).toContain(PLAYBACK_SPEED_MIN);
       expect(m.demo.speeds.every((s) => s.label.length > 0)).toBe(true);
@@ -29,8 +29,8 @@ describe('lessonControlsModel demo', () => {
   });
 
   it('is not available for an item without a recording, or when there is no item', () => {
-    expect(lessonControlsModel(view(noRecording), true).demo.available).toBe(false);
-    expect(lessonControlsModel(view(null), true).demo.available).toBe(false);
+    expect(lessonControlsModel(view(noRecording)).demo.available).toBe(false);
+    expect(lessonControlsModel(view(null)).demo.available).toBe(false);
   });
 });
 
@@ -39,7 +39,7 @@ describe('renderLessonControls and the demonstration', () => {
     ({ view: () => v, subscribe: () => () => undefined, startAttempt: () => undefined, retry: () => undefined, undo: () => undefined, redo: () => undefined, ask: () => undefined }) as unknown as SessionController;
   const mount = (v: SessionView, player?: Player) => {
     const root = document.createElement('div');
-    renderLessonControls(document, root, { controller: controller(v), ...(player ? { player } : {}), toggleVoice: () => true, initialVoiceOn: true });
+    renderLessonControls(document, root, { controller: controller(v), ...(player ? { player } : {}) });
     return root;
   };
 

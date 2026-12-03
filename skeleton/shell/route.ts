@@ -39,7 +39,7 @@ export interface Router {
 
 /**
  * Shows the page for the current location and switches when the hash changes. Only the page that is shown is ever
- * built: the styleguide never creates the shell, the tracker, the voice client or a relay connection (Req 19.7).
+ * built: the styleguide never creates the shell (Req 19.7).
  */
 export function startRouter(host: RouterHost, views: Readonly<Record<Route, RouteView>>): Router {
   let route = routeOf(host.location);

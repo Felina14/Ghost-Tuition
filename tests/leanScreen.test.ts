@@ -74,7 +74,7 @@ function page(initial: string) {
     host,
     motion,
     frames,
-    mountLesson: createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 }, relayUrl: null }),
+    mountLesson: createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 } }),
   });
   return { root, host, shell };
 }
@@ -106,10 +106,11 @@ describe('every App route is one lean screen (P10)', () => {
   it('the page has the top bar controls, the Motion control and the ghosts behind the screen', () => {
     const { root, shell } = page('#/abacus');
     const bar = root.querySelector('.bones-lean-bar') as HTMLElement;
-    // The Phantom Abacus board is a Look bar screen (screens-look Req 2.2): four icons on the right; Voice, Pause and Motion are rows in the tray.
+    // The Phantom Abacus board is a Look bar screen (screens-look Req 2.2): four icons on the right; Pause and Motion are rows in the tray, and Voice is gone (lean-skeleton 4.2).
     expect([...bar.querySelectorAll('button')].map((b) => b.dataset['control'])).toEqual(['sound', 'captions', 'info', 'back']);
     const tray = root.querySelector('.bones-tray') as HTMLElement;
-    for (const id of ['voice', 'pause', 'motion']) expect(tray.querySelector(`[data-tool="${id}"] button`), id).not.toBeNull();
+    for (const id of ['pause', 'motion']) expect(tray.querySelector(`[data-tool="${id}"] button`), id).not.toBeNull();
+    expect(tray.querySelector('[data-tool="voice"]')).toBeNull();
     expect(root.querySelector('.bones-ambient')).not.toBeNull();
     // The ghosts are painted behind the screen: their layer comes first in the page.
     expect(root.firstElementChild?.classList.contains('bones-ambient')).toBe(true);
@@ -174,11 +175,10 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     document.body.append(container);
     const manifest: LessonManifest = {
       id: 'sample', title: 'Sample', description: 'd', order: 1, supportLevels: ['full'], ...(inputs ? { inputs } : {}),
-      ...(inputs?.includes('voice') ? { speechLanguages: ['en-US'] } : {}),
       items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['i1'] }],
     } as LessonManifest;
     const ctx = { app: { id: 'sample', title: 'Sample', description: 'd', manifest, path: '/apps/sample/lesson.json' }, registration: undefined, container, gateState: () => ACTIVE, newSession: () => undefined } as LessonMountContext;
-    const mounted: LessonMount = createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 }, relayUrl: null })(ctx);
+    const mounted: LessonMount = createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 } })(ctx);
     mounted.start();
     const all = (): HTMLElement[] => [...container.querySelectorAll<HTMLElement>('button, input, select, textarea, [role="switch"]')];
     const inTray = (re: RegExp): HTMLElement[] => all().filter((e) => e.closest('.bones-tray') !== null && re.test(textOf(e)));
@@ -192,12 +192,14 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     for (const [name, re] of Object.entries(NAMES)) expect(outside.filter((e) => re.test(textOf(e))).map((e) => `${name}: ${e.outerHTML.slice(0, 70)}`), name).toEqual([]);
     expect(outside.filter((e) => e.tagName === 'SELECT' || e.tagName === 'INPUT').filter((e) => e.closest('.bones-free') === null)).toEqual([]);
     const tray = root.querySelector('.bones-tray') as HTMLElement;
-    // The abacus declares touch and voice (lean-skeleton 3.1 removed air), so there is no pen anywhere, and the voice and typed controls are in the tray.
+    // The abacus declares touch only (lean-skeleton 3.1 removed air, 4.1 removed voice): no pen, no microphone and no language picker anywhere; the typed answer is in the tray.
     expect([...root.querySelectorAll('button')].some((b) => NAMES.pen.test(textOf(b)))).toBe(false);
     // No Done on the Look bar board: Check ends the attempt (screens-look Req 2.17).
     expect([...root.querySelectorAll<HTMLElement>('.bones-lean button')].some((b) => NAMES.done.test(textOf(b)))).toBe(false);
     expect(tray.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
-    expect(tray.querySelector('[aria-label="Say your answer"], select')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Say your answer"]')).toBeNull();
+    expect([...root.querySelectorAll<HTMLElement>('button')].some((b) => NAMES.talk.test(textOf(b)))).toBe(false);
+    expect([...root.querySelectorAll('label')].some((l) => /language/i.test(l.textContent ?? '') && l.querySelector('select') !== null)).toBe(false);
     shell.destroy();
   });
 
@@ -227,13 +229,4 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     t.mounted.unmount();
   });
 
-  it('voice: the microphone with its language and the typed answer are in the tray; no pen and no writing controls', () => {
-    const t = mountSample(['voice']);
-    const tray = t.container.querySelector('.bones-tray') as HTMLElement;
-    expect(tray.querySelector('select, [aria-label="Say your answer"]')).not.toBeNull();
-    expect(tray.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
-    expect(t.all().filter((e) => NAMES.pen.test(textOf(e)) || NAMES.done.test(textOf(e)))).toEqual([]);
-    expect(visibleControls(t.container).filter((e) => e.closest('.bones-tray') === null && (e.tagName === 'SELECT' || e.tagName === 'INPUT'))).toEqual([]);
-    t.mounted.unmount();
-  });
 });

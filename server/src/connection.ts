@@ -1,4 +1,4 @@
-import type { ClientMessage, CoachSkinId, RelayMessage, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
+import type { ClientMessage, CoachSkinId, RelayMessage, SpeechLanguage, VoiceEvent } from './events';
 import {
   EVENT_WINDOW_MS,
   MAX_ANSWER_AUDIO_BYTES,

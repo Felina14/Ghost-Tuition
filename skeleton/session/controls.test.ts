@@ -36,7 +36,7 @@ describe('P-H10: the demonstration is available in every session state', () => {
         fc.boolean(),
         (flags, voiceOn) => {
           const view: SessionView = { lesson: initialLessonState(manifest), currentItem: item, ...flags };
-          const demo = (lessonControlsModel(view, voiceOn) as unknown as { demo?: DemoModel }).demo;
+          const demo = (lessonControlsModel(view) as unknown as { demo?: DemoModel }).demo;
           expect(demo, 'the controls model has no demo entry').toBeDefined();
           expect(demo?.available).toBe(false);
           const speeds = (demo?.speeds ?? []).map((s) => (typeof s === 'number' ? s : s.value));

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { CoachSkinId, VoiceEvent } from '../../skeleton/voice/events';
+import type { CoachSkinId, VoiceEvent } from './events';
 import { MAX_FIELD_CHARS } from './limits';
 import { buildUserTurn, cleanField, LISTEN_ONLY_PROMPT, PERSONA_LINES, SYSTEM_PROMPT, systemPromptFor } from './prompt';
 

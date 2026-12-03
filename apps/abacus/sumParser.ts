@@ -7,7 +7,7 @@ import type { ParseErrorCode, ParseResult, Sum } from './types';
 const error = (code: ParseErrorCode): ParseResult => ({ ok: false, code, message: PARSE_MESSAGES[code] });
 
 /**
- * White space and one optional tail as they come from typing or from speech to text: "=", "= ?", "?" and a full stop (Req 4.3). Digits are ASCII `[0-9]` only,
+ * White space and one optional tail as they come from typing: "=", "= ?", "?" and a full stop (Req 4.3). Digits are ASCII `[0-9]` only,
  * never `\d`, so digits of other scripts do not match (Req 4.4).
  */
 const TAIL = /\s*(?:=\s*\??|\?)?\s*\.?$/u;

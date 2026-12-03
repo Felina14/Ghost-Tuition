@@ -2,7 +2,6 @@ import type { JsonObject } from '../types/judging';
 import type { DoorArt, GuideMode, Item, ItemNotice, LessonManifest, Level, PassCriteria, SourceEntry } from '../types/lesson';
 import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
-import type { SpeechLanguage } from '../types/transcript';
 import type { IconId } from '../ui/icons';
 import { MAX_DEMO_STEPS, MAX_KEY_HINTS } from '../constants';
 import type { AnyIconId } from '../ui/icons';
@@ -20,7 +19,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'hidden', 'order', 'featured', 'inputs', 'speechLanguages', 'keys', 'coach', 'practiceTest', 'keyHints', 'guideModes', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'hidden', 'order', 'featured', 'inputs', 'keys', 'coach', 'practiceTest', 'keyHints', 'guideModes', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'prompt', 'notices', 'attemptWindowMs', 'pass', 'target', 'illustration', 'demo'];
 
 /** Reports unknown keys, so a typo such as `supportLevel` is an error and never silently ignored. */
@@ -234,7 +233,6 @@ export function parseManifest(text: string): ParseManifestResult {
     order: doc['order'] as number,
     ...(doc['featured'] !== undefined ? { featured: doc['featured'] as boolean } : {}),
     ...(doc['inputs'] !== undefined ? { inputs: doc['inputs'] as InputKind[] } : {}),
-    ...(doc['speechLanguages'] !== undefined ? { speechLanguages: doc['speechLanguages'] as SpeechLanguage[] } : {}),
     ...(doc['keys'] !== undefined ? { keys: [...(doc['keys'] as string[])] } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),

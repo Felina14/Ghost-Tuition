@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import type { RelayMessage } from '../../skeleton/voice/events';
+import type { RelayMessage } from './events';
 import { isOriginAllowed, loadConfig } from './config';
 import { createConnection, createStreamGate, type Logger } from './connection';
 import { HEARTBEAT_MS, MAX_CONCURRENT_RECAPS, MAX_CONCURRENT_SONIC_STREAMS, MAX_CONCURRENT_TRANSCRIBE_STREAMS, MAX_CONNECTIONS, SHUTDOWN_GRACE_MS, WS_MAX_PAYLOAD_BYTES } from './limits';

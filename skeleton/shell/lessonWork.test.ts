@@ -57,7 +57,7 @@ afterEach(() => {
 function mount(reg: Partial<AppRegistration>, gate: () => GateState = () => ACTIVE) {
   const container = document.createElement('div');
   document.body.append(container);
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 } });
   const ctx: LessonMountContext = {
     app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/game/lesson.json' },
     registration: { interpreter: fixture as never, onAppEvent: (e) => (e.type === 'won' ? { status: 'correct' } : null), ...reg } as AppRegistration,

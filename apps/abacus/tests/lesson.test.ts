@@ -123,7 +123,7 @@ describe('lesson.json header (Req 1.2 to 1.6)', () => {
     expect(manifest['order']).toBe(1);
     expect(manifest['featured']).toBe(true);
     expect(manifest['practiceTest']).toBe(true);
-    expect(manifest['inputs']).toEqual(['touch', 'voice']);
+    expect(manifest['inputs']).toEqual(['touch']); // lean-skeleton P66: no voice input
     // No camera (lean-skeleton P66): no landmarkers, mode, hands, pen hand, zones or Air mode.
     for (const k of ['landmarkers', 'normalisation', 'requiredHands', 'penHand', 'zones', 'airOptIn']) expect(k in manifest, k).toBe(false);
     expect(manifest['supportLevels']).toEqual(['visible', 'faded', 'outline', 'invisible']);
@@ -135,9 +135,8 @@ describe('lesson.json header (Req 1.2 to 1.6)', () => {
     expect(String(manifest['description']).toLowerCase()).not.toMatch(/practice companion/);
   });
 
-  it('uses a speech language the Skeleton accepts', () => {
-    // The design text shows "en", which is not a Skeleton language code (see README "Notes for the manifest").
-    expect(manifest['speechLanguages']).toEqual(['en-US']);
+  it('declares no speech language (lean-skeleton 4.1: no voice)', () => {
+    expect('speechLanguages' in manifest).toBe(false);
   });
 
   it('needs no citation and carries no recording', () => {

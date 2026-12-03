@@ -8,11 +8,7 @@
   "order": 1,
   "featured": true,
   "inputs": [
-    "touch",
-    "voice"
-  ],
-  "speechLanguages": [
-    "en-US"
+    "touch"
   ],
   "coach": "bones",
   "practiceTest": true,

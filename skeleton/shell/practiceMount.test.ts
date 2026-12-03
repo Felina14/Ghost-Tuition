@@ -47,7 +47,7 @@ function mount(m: LessonManifest, search: string | undefined) {
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
-  const build = createLessonMount({ win: fakeWindow(search), doc: document, clock: { now: () => 0 }, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(search), doc: document, clock: { now: () => 0 } });
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
     registration: { transcriptChecker: { checker: wordChecker as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration,

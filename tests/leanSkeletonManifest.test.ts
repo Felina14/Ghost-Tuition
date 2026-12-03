@@ -5,17 +5,18 @@ import { describe, expect, it } from 'vitest';
 import { parseManifest } from '../skeleton/manifest/parse';
 import type { Item, LessonManifest, PassCriteria } from '../skeleton/types/lesson';
 
-// lean-skeleton P65 (Req 1.7, 2.1 to 2.5, 2.8) and P66 (Req 1.1, hand-tracking part): the dead manifest fields are gone. Both real manifests still parse; a manifest built only from kept fields
+// lean-skeleton P65 (Req 1.7, 2.1 to 2.5, 2.8) and P66 (Req 1.1, 4.1): the dead manifest fields are gone. Both real manifests still parse; a manifest built only from kept fields
 // parses to exactly the value it was built from (an independent reference: the generator writes the expected object, not the parser); and every removed field
 // is now treated exactly like any other unknown field.
 
 const appsDir = join(import.meta.dirname, '../apps');
 const read = (app: string): string => readFileSync(join(appsDir, app, 'lesson.json'), 'utf8');
 
-/** Fields removed by lean-skeleton tasks 2 and 3, at the root and on an item. Each must now be an "Unknown field" error at its own path. */
+/** Fields removed by lean-skeleton tasks 2 to 4, at the root and on an item. Each must now be an "Unknown field" error at its own path. */
 const REMOVED_ROOT = [
   'pad', 'readout', 'stepNoun', 'requiresCitation', // task 2
   'landmarkers', 'normalisation', 'requiredHands', 'penHand', 'zones', 'airOptIn', 'cameraFreePath', // task 3: hand tracking and Author Mode
+  'speechLanguages', // task 4: voice
 ] as const;
 const REMOVED_ITEM = ['steps', 'citation', 'recording', 'recordings', 'requiredHands'] as const;
 
@@ -81,20 +82,22 @@ describe('lean-skeleton P65: the manifest without the dead fields', () => {
     }
   });
 
-  // P66 (hand-tracking part, lean-skeleton Req 1.1): no camera input is declared any more, and `air` is an unknown input.
-  it('P66: neither real manifest declares the air input, and a manifest that does is refused at that input', () => {
+  // P66 (lean-skeleton Req 1.1, 4.1): no camera or voice input is declared any more, and `air` and `voice` are unknown inputs.
+  it('P66: neither real manifest declares the air or voice input or speechLanguages, and a manifest that does is refused at that input', () => {
     for (const app of ['abacus', 'run']) {
       const doc = JSON.parse(read(app)) as Record<string, unknown>;
       const inputs = Array.isArray(doc['inputs']) ? (doc['inputs'] as unknown[]) : [];
       expect(inputs, app).not.toContain('air');
+      expect(inputs, app).not.toContain('voice');
+      expect('speechLanguages' in doc, app).toBe(false);
     }
     fc.assert(
-      fc.property(keptManifest, fc.nat(), (m, at) => {
+      fc.property(keptManifest, fc.nat(), fc.constantFrom('air', 'voice'), (m, at, removed) => {
         const inputs: string[] = [...(m.inputs ?? [])];
-        inputs.splice(at % (inputs.length + 1), 0, 'air');
+        inputs.splice(at % (inputs.length + 1), 0, removed);
         const r = parseManifest(JSON.stringify({ ...m, inputs }));
         expect(r.ok).toBe(false);
-        if (!r.ok) expect(r.errors.map((e) => e.path)).toContain(`inputs[${inputs.indexOf('air')}]`);
+        if (!r.ok) expect(r.errors.map((e) => e.path)).toContain(`inputs[${inputs.indexOf(removed)}]`);
       }),
     );
   });

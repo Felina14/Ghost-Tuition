@@ -12,7 +12,7 @@ import { createHost, hostStep } from '../skeleton/interpreter/host';
 import type { HostInput } from '../skeleton/interpreter/host';
 import { getInterpreter } from '../skeleton/interpreter/registry';
 import { validateAppEvent } from '../skeleton/interpreter/validate';
-import { showsTypedAnswer, typedLanguage } from '../skeleton/strokes/typedAnswer';
+import { DEFAULT_TYPED_LANGUAGE, showsTypedAnswer } from '../skeleton/strokes/typedAnswer';
 import { getAppRegistration, registerApp } from '../skeleton/shell/appRegistry';
 import type { Item } from '../skeleton/types/lesson';
 import type { AppEvent, CheckResult, JsonObject } from '../skeleton/types/judging';
@@ -145,8 +145,8 @@ describe('onAppEvent through the registration (Req 19.4)', () => {
 
 describe('the typed path and the help control come from the Skeleton (Req 14.2, 14.8, 14.9, 18.3)', () => {
   it('shows the Skeleton\'s typed-answer control for the inputs this App declares, in English', () => {
-    expect(showsTypedAnswer(['touch', 'voice'])).toBe(true);
-    expect(typedLanguage(['en-US'])).toBe('en-US');
+    expect(showsTypedAnswer(['touch'])).toBe(true);
+    expect(DEFAULT_TYPED_LANGUAGE).toBe('en-US');
   });
 
   it.todo('offers a "Show me the abacus" control that raises the support level for one Item to outline and records it as helped (Skeleton gap S8, see apps/abacus/README.md)');

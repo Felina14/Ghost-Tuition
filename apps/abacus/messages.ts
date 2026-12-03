@@ -1,5 +1,5 @@
 // Every learner-facing sentence of the abacus-solver spec, in one table (design.md "Messages"). Pure and static: the same input gives the same text.
-// The voice model may rephrase these for speech, but the captions are always these templates, and nothing here decides a result.
+// The captions are always these templates, and nothing here decides a result.
 import { HINTS, ROD_NAMES } from './hints';
 import type { Method, ParseErrorCode, RodIndex, SolverReason } from './types';
 

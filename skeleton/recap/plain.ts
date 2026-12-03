@@ -24,21 +24,19 @@ function validate(value: unknown): Validated {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return { ok: false, reason: 'did not return an object' };
   const o = value as Record<string, unknown>;
   for (const key of Object.keys(o)) {
-    if (key !== 'plainText' && key !== 'creativeStyle') return { ok: false, reason: `returned an unknown field "${key}"` };
+    if (key !== 'plainText') return { ok: false, reason: `returned an unknown field "${key}"` };
   }
   const text = o['plainText'];
   if (typeof text !== 'string' || text.trim().length === 0) return { ok: false, reason: 'plainText must be a non-empty string' };
   if (codePoints(text) > MAX_RECAP_CHARS) return { ok: false, reason: `plainText is longer than ${MAX_RECAP_CHARS} characters` };
-  const style = o['creativeStyle'];
-  if (style !== undefined && style !== 'rhyme' && style !== 'story') return { ok: false, reason: 'creativeStyle must be "rhyme" or "story"' };
-  const request: RecapRequest = { plainText: text, ...(style === undefined ? {} : { creativeStyle: style }) };
+  const request: RecapRequest = { plainText: text };
   return { ok: true, request };
 }
 
 /**
- * The text and optional style the Skeleton uses for a recap (Req 12.1 to 12.3). With no generator it is the
+ * The text the Skeleton uses for a recap (Req 12.1 to 12.3). With no generator it is the
  * default Plain_Recap. A generator runs inside try/catch with the frozen recap; a throw, a malformed result, an
- * empty or over-long `plainText`, an unknown style or an unknown field makes the Skeleton fall back to the default
+ * empty or over-long `plainText` or an unknown field (`creativeStyle` included, since lean-skeleton removed the creative recap) makes the Skeleton fall back to the default
  * text and call `diag` once with the reason. `diag` is bound to the App's id by the caller, so the diagnostic names it.
  */
 export function resolveRequest(recap: SessionRecap, generator: RecapGenerator | undefined, diag: (message: string) => void): RecapRequest {

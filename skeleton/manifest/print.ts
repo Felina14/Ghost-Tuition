@@ -41,7 +41,6 @@ export function printManifest(m: LessonManifest): string {
     order: m.order,
     ...(m.featured !== undefined ? { featured: m.featured } : {}),
     ...(m.inputs ? { inputs: [...m.inputs] } : {}),
-    ...(m.speechLanguages ? { speechLanguages: [...m.speechLanguages] } : {}),
     ...(m.keys ? { keys: [...m.keys] } : {}),
     ...(m.coach !== undefined ? { coach: m.coach } : {}),
     ...(m.practiceTest !== undefined ? { practiceTest: m.practiceTest } : {}),

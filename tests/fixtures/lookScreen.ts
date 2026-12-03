@@ -85,7 +85,7 @@ export function mountLookScreen(o: { reduced?: boolean } = {}): LookScreen {
   const container = document.createElement('div');
   document.body.append(container);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => new Proxy({}, { get: (_t, n) => (n === 'measureText' ? () => ({ width: 10 }) : n === 'createLinearGradient' ? () => ({ addColorStop: () => undefined }) : () => undefined), set: () => true })) as never);
-  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, relayUrl: null, makeSound: () => sound });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, makeSound: () => sound });
   const registration = { interpreter, onAppEvent, demonstrate: (it: Item) => (it.id === 'i0' ? demoSteps : null) } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);

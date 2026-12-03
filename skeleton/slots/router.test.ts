@@ -14,7 +14,7 @@ import { deliverDone, deliverStroke, deliverTranscript, type SlotApp, type SlotC
 
 const item: Item = { id: 'a', label: 'a', pass: { consecutiveCorrect: 1 }, target: { expected: 'cat' } };
 const manifest: LessonManifest = {
-  id: 'm', title: 't', description: 'd', order: 0, inputs: ['touch', 'voice'], supportLevels: ['s'],
+  id: 'm', title: 't', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['s'],
   items: [item], levels: [{ id: 'L1', items: ['a'] }],
 };
 

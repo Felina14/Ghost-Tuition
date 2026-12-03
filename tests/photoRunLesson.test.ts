@@ -77,7 +77,7 @@ function mountLesson() {
     noticeFor: (e, item) => noticeFor(e, item),
     stageArt: { mountWork: (host) => mountWork(host, { setup: { cut: async () => ({ sticker: bmp(), mask: null, record: { usedFallback: false, reason: null, maskCoverage: 0.2 } }), loadScene: async () => bmp() }, reducedMotion: () => false, raf: (cb) => (frames.push(cb), frames.length), caf: () => void (frames.length = 0) }) },
   };
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => frameNow }, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => frameNow } });
   const ctx: LessonMountContext = {
     app: { id: 'run', title: manifest.title, description: manifest.description, manifest, path: '/apps/run/lesson.json' },
     registration,
@@ -218,7 +218,8 @@ describe('Photo Run in the lesson screen (task 7.3, Req 5.1, 5.4, 5.7)', () => {
       expect(t.container.textContent).not.toMatch(/hasn't learned this one yet|No camera needed here/);
       const shown = [...t.container.querySelectorAll('button')].filter(visible).map((b) => b.textContent?.trim());
       for (const label of ['Start', 'Retry', 'Undo', 'Redo', 'Ask', 'Start over', 'Show me', 'Start the run']) expect(shown, label).not.toContain(label);
-      for (const label of ['Voice', 'Captions', 'Pause', 'Tools']) expect(shown, label).toContain(label);
+      for (const label of ['Captions', 'Pause', 'Tools']) expect(shown, label).toContain(label);
+      expect(shown).not.toContain('Voice'); // lean-skeleton 4.2
     };
     check();
     await t.toReady();

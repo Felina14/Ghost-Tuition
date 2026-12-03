@@ -5,22 +5,17 @@ import type { SlotOutcome } from '../slots/router';
 import type { InputKind } from '../types/lesson';
 import type { SpeechLanguage, Transcript } from '../types/transcript';
 
-/** The language of a typed answer when the App declares none (Req 8.1). */
+/** The language of a typed answer (Req 8.1). There is no speech input, so it is always this one. */
 export const DEFAULT_TYPED_LANGUAGE: SpeechLanguage = 'en-US';
 
-/** The typed-answer control is shown for an App that declares `voice` or `touch` (Req 5.1, 8.1). */
+/** The typed-answer control is shown for an App that declares `touch` (Req 5.1, 8.1). */
 export function showsTypedAnswer(inputs: readonly InputKind[] | undefined): boolean {
-  return inputs !== undefined && inputs.some((i) => i === 'touch' || i === 'voice');
-}
-
-/** The first speech language the App lists, or `en-US` (design.md, Decision 22). */
-export function typedLanguage(speechLanguages: readonly SpeechLanguage[] | undefined): SpeechLanguage {
-  return speechLanguages?.[0] ?? DEFAULT_TYPED_LANGUAGE;
+  return inputs !== undefined && inputs.includes('touch');
 }
 
 /**
  * Builds the Transcript for a typed answer, or null when nothing is left after normalisation (Req 8.2).
- * An empty typed answer is never delivered, the same as an empty spoken one (Req 6.13).
+ * An empty typed answer is never delivered (Req 6.13).
  */
 export function typedTranscript(text: string, language: SpeechLanguage, timestamp: number): Transcript | null {
   const clean = normaliseTranscript(text);

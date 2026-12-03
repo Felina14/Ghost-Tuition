@@ -1,5 +1,5 @@
 // Named constants. Start values are tuning starting points (design.md, "Named constants")
-// and are expected to change after on-camera testing. Relay constants live in server/src/limits.ts.
+// and are expected to change after testing.
 
 // Landmark indices fixed by the MediaPipe model definition.
 /** Pose landmark index of the anatomical left shoulder. */
@@ -39,12 +39,6 @@ export const LOWER_SUPPORT_TRIGGER = 2;
 export const RAISE_SUPPORT_TRIGGER = 3;
 /** A round of items is on the order of 20 attempts; snapshots are small, so memory cost is negligible. */
 export const UNDO_DEPTH = 20;
-/** About the length of one spoken sentence plus time to retry. Prevents Bones from talking over itself on rapid attempts. */
-export const VOICE_EVENT_COOLDOWN_MS = 5000;
-/** Longest the learner should wait for a first hint of voice before captions appear locally. A local network round trip is well below this. */
-export const FALLBACK_SWITCH_TIME_MS = 2000;
-/** Fixed interval (no backoff). Frequent enough to restore voice soon after an outage, rare enough not to hammer the relay. */
-export const RECONNECT_INTERVAL_MS = 10000;
 /** Slowest playback speed. Taken from Req 10.2. */
 export const PLAYBACK_SPEED_MIN = 0.25;
 /** Fastest playback speed. Taken from Req 10.2. */
@@ -65,14 +59,6 @@ export const TARGET_MIN_FPS = 20;
 export const MEDIAPIPE_VERSION = '1.2.3';
 /** The delegate for the interactive segmenter. One cut per tap does not need the GPU, and the CPU delegate avoids GPU context loss on low-end phones. */
 export const SEGMENTER_DELEGATE = 'CPU';
-/** Keep-alive interval for the relay socket. Well under the usual 60 s idle timeout of load balancers and App Runner, so an idle lesson keeps its connection. */
-export const PING_INTERVAL_MS = 20000;
-/** Microphone audio is sent as 16 kHz mono 16-bit PCM, the input format the relay protocol fixes (design.md, "Message schema"). */
-export const MIC_SAMPLE_RATE = 16000;
-/** Length of one microphone chunk: short enough for low latency, long enough that message overhead stays small (about 4.3 KB of base64). */
-export const MIC_CHUNK_MS = 100;
-/** The relay's speech output is 24 kHz mono 16-bit PCM (design.md, "Message schema"). */
-export const SPEECH_SAMPLE_RATE = 24000;
 
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
 // Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
@@ -83,7 +69,7 @@ export const HAND_HOLD_MS = 250;
 export const MIN_FEATURE_VISIBLE_FRAMES = 3;
 /** In shoulder widths (normalised units). With hands touching, the two pose wrists are typically 0.1 to 0.3 apart because the wrist landmark sits at the wrist, not at the touching fingers. Between this value and + UNCERTAIN_MARGIN the result is uncertain, as elsewhere. A start value to tune on camera. */
 export const POSE_CONTACT_DISTANCE = 0.3;
-/** A sign or exercise has a handful of features (hand shapes, location, contact, movement); more than 8 unseen entries is a checker bug, not data, and would make a notice too long to read. The relay's MAX_NOT_VISIBLE_PARTS is the same number. */
+/** A sign or exercise has a handful of features (hand shapes, location, contact, movement); more than 8 unseen entries is a checker bug, not data, and would make a notice too long to read. */
 export const MAX_UNSEEN_FEATURES = 8;
 /** Pose landmark index of the anatomical left elbow. Fixed by the MediaPipe pose model. */
 export const POSE_LEFT_ELBOW = 13;
@@ -136,28 +122,16 @@ export const MAX_STROKE_POINTS = 600;
 export const MIN_STROKE_EXTENT = 0.03;
 /** Hand landmark index of the index fingertip. Fixed by the MediaPipe hand model, like HAND_WRIST. */
 export const HAND_INDEX_TIP = 8;
-/** A word or short phrase for a child (ages 4 to 8) in any of the four languages takes 1 to 4 seconds. 8 s leaves time to think after pressing, and bounds audio cost and the Transcribe session. */
-export const MAX_PUSH_TO_TALK_MS = 8000;
-/** Same value as the relay's TRANSCRIPTION_TIMEOUT_MS: the learner should not wait longer than this for text after letting go. */
-export const TRANSCRIPT_WAIT_MS = 10000;
-/** A spoken or typed answer here is a word or a short phrase. 200 code points covers a phrase in Tamil or Hindi (multi-code-point graphemes) and stays under the relay's MAX_FIELD_CHARS of 500. */
+/** A typed answer here is a word or a short phrase. 200 code points covers a phrase in Tamil or Hindi (multi-code-point graphemes). */
 export const MAX_TRANSCRIPT_CHARS = 200;
-/** A four-line rhyme or three short sentences is about 150 to 300 characters. 400 code points leaves room for Tamil and Hindi and keeps the panel readable on a phone without scrolling. The relay uses the same value. */
+/** A recap of three short sentences is about 150 to 300 characters. 400 code points leaves room for Tamil and Hindi and keeps the panel readable on a phone without scrolling. */
 export const MAX_RECAP_CHARS = 400;
-/** A short Bedrock Converse call returns in about 1 to 4 seconds. The Plain_Recap is already on screen, so waiting costs nothing, but swapping the text after many seconds would disturb a child who is reading, so late replies are dropped. */
-export const RECAP_TIMEOUT_MS = 8000;
-/** A lesson has at most a few dozen items; 20 labels per list bounds the request size (20 x 40 chars is far under the relay's MAX_MESSAGE_BYTES of 16 KB). Extra labels are dropped from the request; the Plain_Recap still lists all of them. */
-export const RECAP_MAX_LABELS = 20;
-/** An item label is a word or short phrase. */
-export const RECAP_LABEL_MAX_CHARS = 40;
 /** Nearly opaque bone-white so the sheet reads against the dark background at WCAG AA contrast, with a slight translucence that keeps the ghost look. */
 export const GHOST_FILL_ALPHA = 0.9;
 /** A small bob that is noticeable but never distracting or hiding landmarks. Zero under Reduced_Motion. */
 export const GHOST_BOB_PX = 3;
 /** One slow cycle every three seconds: calm, and far below any flashing rate. */
 export const GHOST_BOB_PERIOD_MS = 3000;
-/** Push-to-talk key for spoken answers. Does not clash with those declared-key letters. Ignored while a text field has focus. */
-export const TALK_KEY = 't';
 
 // Idle motion of the bones skin (skeleton-extensions task 12.3). The ghost's bob uses GHOST_BOB_PX and GHOST_BOB_PERIOD_MS.
 

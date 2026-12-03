@@ -70,7 +70,7 @@ function mount(o: { reduced?: boolean; free?: boolean } = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   let now = 0;
-  const build = createLessonMount({ win: fakeWindow(o.reduced ?? false), doc: document, clock: { now: () => now }, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(o.reduced ?? false), doc: document, clock: { now: () => now } });
   const registration = { interpreter: counter, onAppEvent, demonstrate, ...(o.free === false ? {} : { freeInput }) } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);

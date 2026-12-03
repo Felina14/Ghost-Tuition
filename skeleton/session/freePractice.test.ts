@@ -56,7 +56,7 @@ const resolve = (req: FreeInputRequest) => {
 const freeInput: FreeInput = { label: 'Ask', hint: 'Try go 2 5', resolve };
 
 const items: Item[] = ['a', 'b', 'c'].map((id, i) => ({ id, label: id, pass: { consecutiveCorrect: 2 }, target: { start: 0, answer: i + 1 } }));
-const manifest: LessonManifest = { id: 'counter', title: 't', description: 'd', order: 0, inputs: ['voice'], speechLanguages: ['en-US'], supportLevels: ['full', 'none'], items, levels: [{ id: 'L', items: ['a', 'b', 'c'] }] };
+const manifest: LessonManifest = { id: 'counter', title: 't', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['full', 'none'], items, levels: [{ id: 'L', items: ['a', 'b', 'c'] }] };
 
 const gate = (phase: GateState['phase']): GateState => ({ phase });
 const said = (text: string): Transcript => ({ text, language: 'en-US', source: 'speech', timestamp: 1 });

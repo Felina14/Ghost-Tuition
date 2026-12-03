@@ -126,7 +126,7 @@ describe('P50 recap generator faults fall back to the default text', () => {
     ['has a blank plainText', () => ({ plainText: '   ' })],
     ['has a non-string plainText', () => ({ plainText: 5 }) as never],
     ['has a plainText over the limit', () => ({ plainText: 'x'.repeat(MAX_RECAP_CHARS + 1) })],
-    ['has a bad style', () => ({ plainText: 'ok', creativeStyle: 'poem' }) as never],
+    ['has a creativeStyle (lean-skeleton removed the creative recap)', () => ({ plainText: 'ok', creativeStyle: 'rhyme' }) as never],
     ['has an unknown field', () => ({ plainText: 'ok', extra: 1 }) as never],
     ['tries to change the frozen recap', (x) => { (x.learned as string[]).push('hack'); return { plainText: 'ok' }; }],
   ];
@@ -138,10 +138,8 @@ describe('P50 recap generator faults fall back to the default text', () => {
     expect(r.learned).toEqual(['cat']); // untouched
   });
 
-  it('accepts a valid request, with or without a style, and returns a clean copy', () => {
+  it('accepts a valid request and returns a clean copy', () => {
     expect(resolveRequest(r, () => ({ plainText: 'Well done!' }), diagFor('a'))).toEqual({ plainText: 'Well done!' });
-    expect(resolveRequest(r, () => ({ plainText: 'Well done!', creativeStyle: 'rhyme' }), diagFor('a'))).toEqual({ plainText: 'Well done!', creativeStyle: 'rhyme' });
-    expect(resolveRequest(r, () => ({ plainText: 'ok', creativeStyle: undefined }), diagFor('a'))).toEqual({ plainText: 'ok' });
     expect(resolveRequest(r, () => ({ plainText: 'x'.repeat(MAX_RECAP_CHARS) }), diagFor('a')).plainText.length).toBe(MAX_RECAP_CHARS);
     expect(resolveRequest(r, () => ({ plainText: '😀'.repeat(MAX_RECAP_CHARS) }), diagFor('a')).plainText).toBe('😀'.repeat(MAX_RECAP_CHARS)); // code points, not UTF-16 units
     expect(lines).toEqual([]);
@@ -153,7 +151,6 @@ describe('P50 recap generator faults fall back to the default text', () => {
   });
 
   it('property: any fault gives exactly the default; any valid result is returned unchanged', () => {
-    const style = fc.constantFrom<unknown>(undefined, 'rhyme', 'story');
     const junk = fc.oneof(fc.constant<unknown>(null), fc.constant<unknown>(undefined), fc.string(), fc.integer(), fc.array(fc.anything()), fc.dictionary(fc.string(), fc.anything()));
     fc.assert(
       fc.property(junk, scenario, (value, [labels, ps]) => {
@@ -162,17 +159,16 @@ describe('P50 recap generator faults fall back to the default text', () => {
         const out = resolveRequest(rec, () => value as never, () => undefined);
         const valid =
           typeof value === 'object' && value !== null && !Array.isArray(value) &&
-          Object.keys(value).every((k) => k === 'plainText' || k === 'creativeStyle') &&
-          typeof (value as { plainText?: unknown }).plainText === 'string' && (value as { plainText: string }).plainText.trim().length > 0 && Array.from((value as { plainText: string }).plainText).length <= MAX_RECAP_CHARS &&
-          [undefined, 'rhyme', 'story'].includes((value as { creativeStyle?: unknown }).creativeStyle as never);
+          Object.keys(value).every((k) => k === 'plainText') &&
+          typeof (value as { plainText?: unknown }).plainText === 'string' && (value as { plainText: string }).plainText.trim().length > 0 && Array.from((value as { plainText: string }).plainText).length <= MAX_RECAP_CHARS;
         if (!valid) expect(out).toEqual({ plainText: defaultPlainText(rec) });
         else expect(out.plainText).toBe((value as { plainText: string }).plainText);
       }),
     );
     fc.assert(
-      fc.property(fc.string({ minLength: 1, maxLength: 50 }).filter((s) => s.trim().length > 0), style, (plainText, creativeStyle) => {
-        const gen: RecapGenerator = () => ({ plainText, ...(creativeStyle !== undefined ? { creativeStyle: creativeStyle as 'rhyme' | 'story' } : {}) });
-        expect(resolveRequest(r, gen, () => undefined)).toEqual({ plainText, ...(creativeStyle !== undefined ? { creativeStyle } : {}) });
+      fc.property(fc.string({ minLength: 1, maxLength: 50 }).filter((s) => s.trim().length > 0), (plainText) => {
+        const gen: RecapGenerator = () => ({ plainText });
+        expect(resolveRequest(r, gen, () => undefined)).toEqual({ plainText });
       }),
     );
   });

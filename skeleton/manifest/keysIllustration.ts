@@ -1,6 +1,6 @@
 // Declared keys and the Item illustration in the manifest (generic; it names no App and no key set).
 // Parsing and validation of `keys` and `items[i].illustration`, and the copy the printer uses. Every error names its path.
-import { MAX_DECLARED_KEYS, TALK_KEY } from '../constants';
+import { MAX_DECLARED_KEYS } from '../constants';
 import type { IllustrationShape, ItemIllustration } from '../types/lesson';
 import { noteProblem, type ManifestError } from './validate';
 
@@ -19,7 +19,7 @@ function unknownKeys(o: Obj, allowed: readonly string[], prefix: string, errors:
   for (const key of Object.keys(o)) if (!allowed.includes(key)) errors.push({ path: prefix + key, message: `Unknown field "${key}"` });
 }
 
-/** Validates the `keys` list: single lower-case characters, no duplicates, at most MAX_DECLARED_KEYS, and not the pen or talk key when the App uses `air` or `voice`. */
+/** Validates the `keys` list: single lower-case characters, no duplicates, at most MAX_DECLARED_KEYS. */
 export function validateKeys(doc: Readonly<Record<string, unknown>>): ManifestError[] {
   const keys = doc['keys'];
   if (keys === undefined) return [];
@@ -38,7 +38,6 @@ export function validateKeys(doc: Readonly<Record<string, unknown>>): ManifestEr
     if (k !== k.toLowerCase()) errors.push({ path: at, message: `Key ${show(k)} must be lower case` });
     if (seen.has(k)) errors.push({ path: at, message: `Duplicate key ${show(k)}` });
     seen.add(k);
-    if (k === TALK_KEY && inputs.includes('voice')) errors.push({ path: at, message: `Key ${show(k)} is the talk key and cannot be declared with the \`voice\` input` });
   });
   return errors;
 }

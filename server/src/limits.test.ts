@@ -22,7 +22,7 @@ describe('relay limits for answers and recap', () => {
     expect(limits.RECAP_TEMPERATURE).toBe(0.7);
   });
   it('mirrors the client constants', () => {
-    for (const name of ['MAX_RECAP_CHARS', 'RECAP_MAX_LABELS', 'RECAP_LABEL_MAX_CHARS', 'MAX_PUSH_TO_TALK_MS'] as const) {
+    for (const name of ['MAX_RECAP_CHARS'] as const) { // the other mirrored client constants went with the voice client (lean-skeleton 4.3)
       expect(limits[name], name).toBe(clientValue(name));
     }
   });

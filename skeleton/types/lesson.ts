@@ -1,13 +1,12 @@
 import type { HandFlags, NormalisationMode, NormalisedFrame } from './frame';
 import type { CoachSkinId } from './coach';
 import type { AnyIconId, IconId } from '../ui/icons';
-import type { SpeechLanguage } from './transcript';
 import type { CheckResult, JsonObject } from './judging';
 
 export type ItemId = string;
 
 /** The values of the manifest `inputs` list. */
-export type InputKind = 'touch' | 'voice';
+export type InputKind = 'touch';
 
 export interface RecordingFrame {
   /** Milliseconds relative to the start of the recording. */
@@ -139,10 +138,8 @@ export interface LessonManifest {
   readonly order: number;
   /** Makes this App the first card and the hero action of the home screen. Defaults to false. If several Apps set it, the first by `(order, id)` is the featured one. */
   readonly featured?: boolean;
-  /** Input slots the App uses: touch strokes, spoken or typed transcripts. */
+  /** Input slots the App uses: touch strokes and typed transcripts. */
   readonly inputs?: readonly InputKind[];
-  /** Languages the learner may speak in. Required with the `voice` input. */
-  readonly speechLanguages?: readonly SpeechLanguage[];
   /** The coach character. Defaults to `bones`. */
   readonly coach?: CoachSkinId;
   /** Allows practice-test mode for this App. It still needs the hidden `?test=1` query to turn on (practice-test mode, Req 21). */
@@ -171,7 +168,7 @@ export interface LessonManifest {
   /**
    * True: the App's own work area is the whole lesson, so the generic lesson parts it does not use are not drawn: the no-demonstration
    * panel, the Start, Retry, Undo and Redo controls, the Ask control, and the bottom primary action except
-   * for the recap at the end. The top bar, the Tools tray, the Settings and info sheets, Motion, voice and pause stay. Absent or false: the
+   * for the recap at the end. The top bar, the Tools tray, the Settings and info sheets, Motion and pause stay. Absent or false: the
    * full lesson screen.
    */
   readonly minimalChrome?: boolean;

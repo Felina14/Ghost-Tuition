@@ -49,7 +49,7 @@ function mount(manifest: LessonManifest) {
   const container = document.createElement('div');
   document.body.append(container);
   let host: WorkHost | null = null;
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 } });
   const registration = {
     interpreter: fixture as never,
     onAppEvent: (e: { type: string }) => (e.type === 'won' ? { status: 'correct' } : null),
@@ -107,9 +107,10 @@ describe('minimalChrome on the lesson screen (T36, T37, Req 13.2, 13.5, 13.8)', 
     expect(t.container.querySelector('.bones-ask-host')).toBeNull();
   });
 
-  it('on: keeps the top bar (voice, captions, pause), the Tools tray and the work area', () => {
+  it('on: keeps the top bar (captions, pause), the Tools tray and the work area, and has no Voice button', () => {
     const t = mount(base({ minimalChrome: true }));
-    for (const label of ['Voice', 'Captions', 'Pause', 'Tools']) expect(t.shownButtons(), label).toContain(label);
+    for (const label of ['Captions', 'Pause', 'Tools']) expect(t.shownButtons(), label).toContain(label);
+    expect(t.shownButtons()).not.toContain('Voice');
     expect(t.host()).not.toBeNull();
     expect(t.container.contains((t.host() as WorkHost).element)).toBe(true);
   });

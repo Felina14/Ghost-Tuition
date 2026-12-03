@@ -6,7 +6,7 @@ import type { Stroke } from '../types/stroke';
 import type { SpeechLanguage, Transcript } from '../types/transcript';
 import { createAttemptStore } from './attemptStore';
 import { renderStrokeControls, showsEditing, strokeControlsModel, WRITE_BIGGER_NOTICE, type DoneResult } from './strokeControls';
-import { DEFAULT_TYPED_LANGUAGE, renderTypedAnswer, showsTypedAnswer, typedLanguage, typedTranscript } from './typedAnswer';
+import { DEFAULT_TYPED_LANGUAGE, renderTypedAnswer, showsTypedAnswer, typedTranscript } from './typedAnswer';
 
 const stroke = (n: number): Stroke => ({ source: 'touch', points: [{ x: n, y: n, t: n }] });
 const buttons = (root: HTMLElement): HTMLButtonElement[] => [...root.querySelectorAll('button')];
@@ -154,18 +154,14 @@ describe('Done, Clear and Undo-last-stroke controls', () => {
 });
 
 describe('typed answer (pure helpers)', () => {
-  it('is shown for an App that declares touch or voice, and for no other', () => {
+  it('is shown for an App that declares touch, and for no other', () => {
     expect(showsTypedAnswer(['touch'])).toBe(true);
-    expect(showsTypedAnswer(['voice'])).toBe(true);
-    expect(showsTypedAnswer(['touch', 'voice'])).toBe(true);
     expect(showsTypedAnswer([])).toBe(false);
     expect(showsTypedAnswer(undefined)).toBe(false);
   });
 
-  it('uses the first speech language the App lists, or en-US', () => {
-    expect(typedLanguage(['ta-IN', 'en-IN'])).toBe('ta-IN');
-    expect(typedLanguage([])).toBe(DEFAULT_TYPED_LANGUAGE);
-    expect(typedLanguage(undefined)).toBe('en-US');
+  it('types every answer in en-US: there is no speech language any more (lean-skeleton 4.1)', () => {
+    expect(DEFAULT_TYPED_LANGUAGE).toBe('en-US');
   });
 
   it('builds a typed Transcript from normalised text, and none when nothing is left', () => {

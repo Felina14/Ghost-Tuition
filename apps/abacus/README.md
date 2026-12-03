@@ -56,7 +56,7 @@ The Skeleton's lesson engine lowers the support as the learner gets it right, an
 
 ### Invisible mode
 
-In invisible mode the App **never judges an imagined abacus**. The hand, touch and keys move nothing, and the abacus is not described aloud or in text. The learner gives the **answer** by voice (push to talk) or by typing it, and only that number is judged. A spoken or typed answer is read as digits ("42") or English number words up to "nine hundred ninety-nine" ("forty two", "one hundred and five"). Anything else is "uncertain" ("I did not catch a number. Try again") and does not count.
+In invisible mode the App **never judges an imagined abacus**. The hand, touch and keys move nothing, and the abacus is not described aloud or in text. The learner gives the **answer** by typing it, and only that number is judged. A typed answer is read as digits ("42") or English number words up to "nine hundred ninety-nine" ("forty two", "one hundred and five"). Anything else is "uncertain" ("I did not catch a number. Try again") and does not count.
 
 ## Ask Bones any sum
 
@@ -67,7 +67,6 @@ The learner can ask Bones about any sum, not only the ones in the lesson.
 How to ask:
 
 - **Typed:** open "Ask Bones a sum" under the board, type a sum such as `47 + 38` or `120 - 45`, and press Enter or Ask. `plus` and `minus` work too, and a trailing `=`, `?` or `.` is ignored. Only the digits 0 to 9 are read; number words such as "forty-seven" are not.
-- **Spoken:** say the sum with the answer microphone. The same rules apply to the words that come back.
 - **Keyboard only:** the field, Ask, the demonstration controls and the board all work from the keyboard. Esc closes the field.
 
 Bones then shows the moves on the board, one rod at a time from the hundreds rod to the ones rod, as the soroban is taught. Each step names the rod, the beads and the method. With reduced motion (or Motion off) the steps do not play by themselves; "Step forward" moves through them. Then the board goes back to the start and the learner does the sum by touch or keyboard.
@@ -89,7 +88,7 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 
 ## Limits
 
-- **English speech only.** Answers are understood in English (`en-US`) only, spoken or typed.
+- **English only.** Typed number words are understood in English only.
 - **A typed answer also counts in the visible modes.** The Skeleton shows the typed-answer box at every support level, and the answer Checker does not know the support level.
 - **Not a sign of mastery.** Passing the levels shows the learner can work the beads and give answers. It does not replace a teacher's assessment.
 - **Not yet reviewed by a soroban teacher.** The hints, the demo wording and the level order should be checked by a person who teaches the soroban (task 11.6).
@@ -107,7 +106,7 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 | `interpreter.ts` | Turns frames, touch, keys and the lesson context into bead events. Holds the bead state. |
 | `technique.ts`, `hints.ts` | The thumb and index rules and the one table of hint texts. |
 | `rules.ts` | Turns an event into `correct`, `mistake` or `uncertain`. |
-| `checker.ts` | Judges a spoken or typed answer. |
+| `checker.ts` | Judges a typed answer. |
 | `recap.ts`, `captions.ts` | The recap text, the live-region text for the beads, and the captions. |
 | `target.ts`, `types.ts`, `constants.ts` | The Item target reader, shared types, and every named threshold with its rationale. |
 | `solver.ts` | The method solver: the bead moves of a sum, rod by rod from the hundreds rod, each with its method. |
@@ -118,7 +117,7 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 
 ## Tests
 
-`npm test` runs everything. The judging code is pure and tested without a camera, a microphone, a network or any AWS credential. Properties include: the bead/number bijection for 0 to 999, every move keeping the state in range, set then remove restoring the state, and the same input always giving the same events. The method solver is tested exhaustively, not by random samples: every start and every number from 0 to 999, for both + and -, is solved, and each move is checked to be legal, the moves to give exactly the answer, and each step's method to match an independent reference written in the test.
+`npm test` runs everything. The judging code is pure and tested without a network or any AWS credential. Properties include: the bead/number bijection for 0 to 999, every move keeping the state in range, set then remove restoring the state, and the same input always giving the same events. The method solver is tested exhaustively, not by random samples: every start and every number from 0 to 999, for both + and -, is solved, and each move is checked to be legal, the moves to give exactly the answer, and each step's method to match an independent reference written in the test.
 
 `npm run stats` prints the lines of code in `/skeleton` and in `apps/abacus` as separate rows. `lesson.json` is counted as code, so the App's row includes its 28 Problems.
 
@@ -144,11 +143,10 @@ None of them is worked around with App code.
 
 | # | Need | Status | Notes |
 |---|---|---|---|
-| S8 | A "Show me the abacus" help control | **missing** | Requirement 14.8. The Skeleton has no control that raises the support level for one Item and records it as helped, and the Lesson_Engine has no `helped` record. The typed-answer control does exist and is shown for this App's inputs (`touch`, `voice`), so the non-voice path is covered (14.2, 14.9, 18.3). |
+| S8 | A "Show me the abacus" help control | **missing** | Requirement 14.8. The Skeleton has no control that raises the support level for one Item and records it as helped, and the Lesson_Engine has no `helped` record. The typed-answer control does exist and is shown for this App's input (`touch`), so the typed path is covered (14.2, 14.9, 18.3). |
 | S9 | An App theme hook | **missing** | `theme.css` is scoped to `[data-app='abacus']`, but the lesson stage does not set a `data-app` attribute yet. Until it does (a generic attribute carrying the manifest id), the decoration does not show. Nothing breaks without it. |
 | S10 | Support level for the answer Checker | **missing** | The transcript Checker cannot tell the support level, and the typed-answer control is shown at every level. A correct typed answer therefore also counts when the beads are visible. It is still the right answer, so this is accepted for now. |
 
 ### Notes for the manifest
 
-- `speechLanguages` uses `en-US`, a code the Skeleton knows, not `en` as the design text shows.
 - Captions and the live-region text are in `captions.ts` (`describeState`, `supportCaption`, `demoCaption`, `CAPTIONS`). The Skeleton reads the live-region text from `committed(state).live.text`, once it reads `committed` at all (S1).

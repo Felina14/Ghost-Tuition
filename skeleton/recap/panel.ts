@@ -2,14 +2,9 @@ import type { LiveRegion } from '../a11y/liveRegion';
 import type { RecapFlow, RecapView } from './flow';
 import { button } from '../ui/components/button';
 import { h } from '../ui/dom';
-import { iconSvg } from '../ui/icons';
 
 /** The heading of the recap panel. */
 export const RECAP_HEADING = 'Lesson recap';
-/** The label shown with a creative text (Req 13.5). Text, so it never relies on colour. */
-export const MADE_BY_AI = 'Made by AI';
-/** Shown while a creative text is being made; the plain recap is already on screen. */
-export const RECAP_WAITING = 'Making a creative recap…';
 
 export interface RecapPanelDeps {
   readonly flow: RecapFlow;
@@ -33,11 +28,9 @@ export interface RecapPanel {
 let counter = 0;
 
 /**
- * The recap panel (Req 11.6, 11.7, 13.5, 13.13, 15.5). A section with a heading, the recap text, a "Made by AI"
- * label for a creative text, and native "Close" and "Practise again" buttons. Text is set with `textContent` only,
- * so nothing from the Relay is ever read as markup. When it opens, focus moves to the heading; Escape and Close
- * close it and put focus back where it was. The live region announces the plain recap once, and the creative recap
- * once when it replaces it. The panel never animates under Reduced_Motion.
+ * The recap panel (Req 11.6, 11.7, 13.13, 15.5). A section with a heading, the recap text, and native "Close" and
+ * "Practise again" buttons. Text is set with `textContent` only, so nothing is ever read as markup. When it opens, focus moves to the heading; Escape and Close
+ * close it and put focus back where it was. The live region announces the recap once. The panel never animates under Reduced_Motion.
  */
 export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPanelDeps): RecapPanel {
   const id = `bones-recap-${++counter}`;
@@ -54,19 +47,6 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
   heading.tabIndex = -1; // focusable by script, not part of the Tab order
   const text = doc.createElement('p');
   text.className = 'bones-recap-text';
-  // The badge and the waiting note carry an icon beside their text. The text node is set alone, so the text never changes.
-  const badge = h(doc, 'p', 'bones-recap-badge');
-  const badgeIcon = h(doc, 'span', 'bones-recap-icon');
-  badgeIcon.append(iconSvg(doc, 'spark'));
-  badge.append(badgeIcon, doc.createTextNode(MADE_BY_AI));
-  badge.hidden = true;
-  const waiting = h(doc, 'p', 'bones-recap-waiting');
-  waiting.textContent = RECAP_WAITING;
-  waiting.hidden = true;
-  const waitingRow = h(doc, 'div', 'bones-recap-waiting-row');
-  const waitingIcon = h(doc, 'span', 'bones-recap-icon');
-  waitingIcon.append(iconSvg(doc, 'hourglass'));
-  waitingRow.append(waitingIcon, waiting);
   const actions = h(doc, 'div', 'bones-actions');
   const hasHome = deps.onHome !== undefined;
   const close = button(doc, { label: 'Close', variant: 'secondary' });
@@ -77,7 +57,7 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
     actions.append(button(doc, { label: RECAP_HOME_LABEL, variant: 'primary', icon: 'back', onClick: () => home() }));
   }
   const words = h(doc, 'div', 'bones-recap-words');
-  words.append(heading, text, badge, waitingRow);
+  words.append(heading, text);
   words.append(actions);
   if (deps.character) {
     const art = h(doc, 'div', 'bones-recap-art');
@@ -90,14 +70,10 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
 
   let open = false;
   let announcedPlain = false;
-  let announcedCreative = false;
   let opener: Element | null = null;
 
   const show = (v: RecapView): void => {
     text.textContent = v.text;
-    badge.hidden = !v.creative;
-    waiting.hidden = v.phase !== 'Requesting';
-    waitingIcon.hidden = waiting.hidden;
   };
 
   const refresh = (): void => {
@@ -122,13 +98,9 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
       show(v);
       heading.focus();
     } else show(v);
-    if (!announcedPlain && !v.creative) {
+    if (!announcedPlain) {
       announcedPlain = true;
       deps.live.announce(`${RECAP_HEADING}. ${v.text}`);
-    }
-    if (v.creative && !announcedCreative) {
-      announcedCreative = true;
-      deps.live.announce(`${MADE_BY_AI}. ${v.text}`);
     }
   };
 

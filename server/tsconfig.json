@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "vitest.config.ts", "../skeleton/voice/events.ts"]
+  "include": ["src", "vitest.config.ts"]
 }

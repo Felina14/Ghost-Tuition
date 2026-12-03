@@ -61,7 +61,7 @@ function pageKey(route: Route): string {
   return route.kind === 'app' ? `app:${route.id}` : route.kind;
 }
 
-/** Takes a page down: stops its session, closes voice, clears timers and listeners (Req 1.5). */
+/** Takes a page down: stops its session, clears timers and listeners (Req 1.5). */
 export type Teardown = () => void;
 
 /**

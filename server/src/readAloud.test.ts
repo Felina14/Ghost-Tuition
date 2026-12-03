@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientMessage, RelayMessage } from '../../skeleton/voice/events';
+import type { ClientMessage, RelayMessage } from './events';
 import { createConnection, createStreamGate, type Connection, type LogFields, type TimerApi } from './connection';
 import {
   EVENT_WINDOW_MS,

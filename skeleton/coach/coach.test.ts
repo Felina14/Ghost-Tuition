@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { askLabel, canvasLabel, heardText, micExplanation, speakerLabel, stillAnsweringNote } from './text';
+import { askLabel, canvasLabel, speakerLabel } from './text';
 import { createSessionController } from '../session/controller';
 import { lessonControlsModel } from '../session/controls';
-import { createCaptionPanel } from '../voice/captionPanel';
-import { createVoiceCoach, type CoachDeps } from '../voice/coach';
-import { captionFor } from '../voice/captions';
-import type { ClientMessage, CoachSkinId, VoiceEvent } from '../voice/events';
+import { createCaptionPanel } from '../captions/captionPanel';
+import { createCaptionCoach } from '../captions/coach';
+import { captionFor } from '../captions/captions';
+import type { VoiceEvent } from '../captions/events';
+import type { CoachSkinId } from '../types/coach';
 import type { GateState } from '../gate/gate';
 import type { LessonEffect } from '../lesson/engine';
 import type { AppEvent, CheckResult, Interpreter } from '../types/judging';
 import type { Item, LessonManifest } from '../types/lesson';
 import { expressionFor } from './expression';
 import { COACH_SKIN_IDS, getCoachSkin } from './skins';
-import { MIC_EXPLANATION } from '../voice/builders';
 
 describe('coach skins (6.1)', () => {
   it('there are exactly two skins, bones and ghost, each with its own id and display name', () => {
@@ -64,37 +64,30 @@ describe('expressionFor (6.3)', () => {
 
 describe('coach naming text (6.2)', () => {
   it('the helpers use the name they are given', () => {
-    expect(speakerLabel('Ghost', 'relay')).toBe('Ghost: ');
-    expect(speakerLabel('Ghost', 'local')).toBe('Ghost (text only): ');
-    expect(stillAnsweringNote('Ghost')).toBe('Ghost is still answering. Try again in a moment.');
-    expect(heardText('Ghost')).toBe('Ghost heard that');
+    expect(speakerLabel('Ghost')).toBe('Ghost (text only): ');
     expect(askLabel('Ghost')).toBe('Ask Ghost a question');
     expect(canvasLabel('Ghost')).toBe('Ghost on the left and your skeleton on the right');
-    expect(micExplanation('Ghost')).toContain('Ghost would like to use your microphone');
   });
 
   it('keeps the existing Bones wording by default', () => {
-    expect(MIC_EXPLANATION).toBe(micExplanation('Bones'));
-    expect(speakerLabel('Bones', 'relay')).toBe('Bones: ');
-    expect(lessonControlsModel({ lesson: {} as never, currentItem: null, started: false, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null }, true).question.label).toBe('Ask Bones a question');
+    expect(speakerLabel('Bones')).toBe('Bones (text only): ');
+    expect(lessonControlsModel({ lesson: {} as never, currentItem: null, started: false, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null }).question.label).toBe('Ask Bones a question');
   });
 
   it('the caption panel labels each line with the coach name given to it', () => {
     const doc = document;
     const ghost = createCaptionPanel(doc, 'Ghost');
-    ghost.show('hello', 'relay');
-    ghost.show('hi', 'local');
-    expect(ghost.element.textContent).toContain('Ghost: hello');
-    expect(ghost.element.textContent).toContain('Ghost (text only): hi');
+    ghost.show('hi');
+    expect(ghost.element.textContent).toBe('Ghost (text only): hi');
     expect(ghost.element.textContent).not.toContain('Bones');
     const bones = createCaptionPanel(doc);
-    bones.show('hello', 'relay');
-    expect(bones.element.textContent).toBe('Bones: hello');
+    bones.show('hello');
+    expect(bones.element.textContent).toBe('Bones (text only): hello');
   });
 
   it('the control model uses the coach name for the question label', () => {
     const view = { lesson: {} as never, currentItem: null, started: false, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null };
-    expect(lessonControlsModel(view, false, 'Ghost').question.label).toBe('Ask Ghost a question');
+    expect(lessonControlsModel(view, 'Ghost').question.label).toBe('Ask Ghost a question');
   });
 });
 
@@ -119,11 +112,11 @@ describe('P52 coach naming', () => {
     );
   });
 
-  it('every line the panel shows for a ghost is labelled "Ghost", for both caption sources', () => {
+  it('every line the panel shows for a ghost is labelled "Ghost"', () => {
     fc.assert(
-      fc.property(eventArb('ghost'), fc.constantFrom<'local' | 'relay'>('local', 'relay'), (event, source) => {
+      fc.property(eventArb('ghost'), (event) => {
         const panel = createCaptionPanel(document, getCoachSkin('ghost').displayName);
-        panel.show(captionFor(event, 'ghost'), source);
+        panel.show(captionFor(event, 'ghost'));
         const text = panel.element.textContent ?? '';
         expect(text.startsWith('Ghost')).toBe(true);
         expect(text).not.toMatch(/bones/i);
@@ -135,34 +128,25 @@ describe('P52 coach naming', () => {
     for (const id of COACH_SKIN_IDS) {
       const name = getCoachSkin(id).displayName;
       const other = getCoachSkin(id === 'ghost' ? 'bones' : 'ghost').displayName;
-      for (const text of [speakerLabel(name, 'relay'), speakerLabel(name, 'local'), stillAnsweringNote(name), heardText(name), askLabel(name), canvasLabel(name), micExplanation(name)]) {
+      for (const text of [speakerLabel(name), askLabel(name), canvasLabel(name)]) {
         expect(text).toContain(name);
         expect(text).not.toContain(other);
       }
     }
   });
 
-  it('the voice coach puts the chosen coach on every event it sends, and the question-cooldown note uses its name', () => {
+  it('the caption coach builds every event with the chosen coach, and its captions never name the other coach', () => {
     fc.assert(
       fc.property(fc.constantFrom<CoachSkinId>('bones', 'ghost'), (coach) => {
-        const sent: ClientMessage[] = [];
-        const notes: string[] = [];
-        let t = 0;
-        const deps: CoachDeps = {
-          coach, now: () => t, send: (m) => (sent.push(m), true), connect: () => undefined, closeSocket: () => undefined, newId: () => 'i',
-          showCaption: () => undefined, showNote: (x) => void notes.push(x), playAudio: () => undefined, onVoiceEventSent: () => undefined,
-        };
-        const vc = createVoiceCoach(deps);
-        vc.onRelayMessage({ v: 1, type: 'ready', sessionId: 's' }, false);
-        vc.startLesson('L', 'a', false);
-        vc.handleEffect({ type: 'success', item: 'a', streak: 1 }, false);
-        vc.handleEffect({ type: 'mistake', item: 'a', mistake: { code: 'c', bodyPart: 'b', expected: 'e', actual: 'a', hint: 'h' } }, false);
-        vc.ask('a', 'why?', false);
-        t = 100;
-        vc.ask('a', 'again?', false); // inside the cooldown
-        expect(sent.length).toBeGreaterThanOrEqual(4);
-        for (const m of sent) if (m.type === 'voice_event') expect(m.event.coach).toBe(coach);
-        expect(notes.join()).toContain(getCoachSkin(coach).displayName);
+        const captions: string[] = [];
+        const cc = createCaptionCoach({ coach, showCaption: (t) => void captions.push(t) });
+        cc.startLesson('L', 'a', false);
+        cc.handleEffect({ type: 'success', item: 'a', streak: 1 }, false);
+        cc.handleEffect({ type: 'mistake', item: 'a', mistake: { code: 'c', bodyPart: 'b', expected: 'e', actual: 'a', hint: 'h' } }, false);
+        cc.ask('a', 'why?', false);
+        expect(captions).toHaveLength(4);
+        const other = getCoachSkin(coach === 'ghost' ? 'bones' : 'ghost').displayName;
+        for (const c of captions) expect(c).not.toContain(other);
       }),
     );
   });
@@ -199,15 +183,10 @@ const stepArb: fc.Arbitrary<Step> = fc.oneof(
 
 function runWith(coach: CoachSkinId, steps: readonly Step[]) {
   let now = 0;
-  const sent: ClientMessage[] = [];
   const captions: string[] = [];
   const effects: LessonEffect[] = [];
   const shown: string[] = [];
-  const voice = createVoiceCoach({
-    coach, now: () => now, send: (m) => (sent.push(m), true), connect: () => undefined, closeSocket: () => undefined, newId: () => 'id',
-    showCaption: (t) => void captions.push(t), showNote: () => undefined, playAudio: () => undefined, onVoiceEventSent: () => undefined,
-  });
-  voice.onRelayMessage({ v: 1, type: 'ready', sessionId: 's' }, false);
+  const voice = createCaptionCoach({ coach, showCaption: (t) => void captions.push(t) });
   const controller = createSessionController({
     manifest: MANIFEST,
     gateState: () => ACTIVE,
@@ -230,13 +209,11 @@ function runWith(coach: CoachSkinId, steps: readonly Step[]) {
     }
     views.push(JSON.parse(JSON.stringify(controller.view())));
   }
-  return { views, effects, shown, sent, captions };
+  return { views, effects, shown, captions };
 }
 
-const stripCoach = (m: ClientMessage): unknown => (m.type === 'voice_event' ? { ...m, event: { ...m.event, coach: undefined } } : m);
-
 describe('P42 skin independence', () => {
-  it('the whole lesson glue gives identical Lesson_States, effects, results and voice events (apart from the coach field) with either skin', () => {
+  it('the whole lesson glue gives identical Lesson_States, effects, results and captions with either skin', () => {
     fc.assert(
       fc.property(fc.array(stepArb, { maxLength: 60 }), (steps) => {
         const a = runWith('bones', steps);
@@ -244,17 +221,14 @@ describe('P42 skin independence', () => {
         expect(b.views).toEqual(a.views); // Lesson_State, current item, notices, flags after every step
         expect(b.effects).toEqual(a.effects);
         expect(b.shown).toEqual(a.shown);
-        expect(b.sent.map(stripCoach)).toEqual(a.sent.map(stripCoach));
-        for (const m of a.sent) if (m.type === 'voice_event') expect(m.event.coach).toBe('bones');
-        for (const m of b.sent) if (m.type === 'voice_event') expect(m.event.coach).toBe('ghost');
         expect(b.captions).toEqual(a.captions); // the caption wording does not depend on the skin
       }),
     );
   });
 
-  it('the harness really exercises the lesson: a run of correct answers passes items and sends events', () => {
+  it('the harness really exercises the lesson: a run of correct answers passes items and shows captions', () => {
     const r = runWith('ghost', ['c', 'c', 'c', 'c', 'c', 'c'].map((_, i): Step => ({ k: 'key', key: i < 6 ? 'c' : 'm' })));
     expect(r.effects.some((e) => e.type === 'item-passed')).toBe(true);
-    expect(r.sent.some((m) => m.type === 'voice_event')).toBe(true);
+    expect(r.captions.length).toBeGreaterThan(0);
   });
 });

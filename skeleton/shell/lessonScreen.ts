@@ -8,8 +8,8 @@ const LEAN_PANEL_PAD_PX = 24;
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar, readColors } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
-import { demoCanvasLabel, heardText, liveRegionLabel, micExplanation } from '../coach/text';
-import { AMBIENT_STAGE_GHOSTS, LEAN_PHONE_TEACHER_PX, TALK_KEY } from '../constants';
+import { demoCanvasLabel, liveRegionLabel } from '../coach/text';
+import { AMBIENT_STAGE_GHOSTS, LEAN_PHONE_TEACHER_PX } from '../constants';
 import { DEFAULT_COACH } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
 import { demonstrationFor } from '../demo/model';
@@ -20,27 +20,21 @@ import { createDemoView } from '../demo/view';
 import { bindChecker, bindInterpreter, createSessionController, type SessionController } from '../session/controller';
 import { renderLessonControls, type LessonControls } from '../session/controls';
 import { pauseStatus } from '../gate/gate';
-import { createAudioOutput, type AudioContextLike } from '../voice/audio';
 import { createRecapFlow } from '../recap/flow';
 import { renderRecapPanel } from '../recap/panel';
-import { createRecapRelay } from '../recap/relayAdapter';
 import { renderIllustration, type IllustrationView } from '../illustration/illustration';
 import { filterKey, focusKind, NO_KEYS_HELD, releaseAllKeys, type KeyFilterResult, type KeyHold } from '../session/keys';
 import { createAttemptStore } from '../strokes/attemptStore';
 import { renderStrokeControls, showsEditing, type StrokeControls } from '../strokes/strokeControls';
 import { mountTouchCanvas, type MountedTouchCanvas } from '../strokes/touchCanvas';
-import { renderTypedAnswer, showsTypedAnswer, typedLanguage, type TypedAnswer } from '../strokes/typedAnswer';
-import { createAnswerPushToTalk, type AnswerPushToTalk } from '../transcript/pushToTalkClient';
-import { renderTalkControl as renderAnswerTalkControl, type TalkControl as AnswerTalkControl } from '../transcript/talkControl';
-import { createCaptionPanel } from '../voice/captionPanel';
-import { createVoiceClient, type SocketLike } from '../voice/client';
-import { createBrowserMicCapture, createPushToTalk, renderTalkControl } from '../voice/mic';
+import { DEFAULT_TYPED_LANGUAGE, renderTypedAnswer, showsTypedAnswer, type TypedAnswer } from '../strokes/typedAnswer';
+import { createCaptionPanel } from '../captions/captionPanel';
+import { createCaptionCoach } from '../captions/coach';
 import type { Clock } from '../clock';
 import type { CheckResult } from '../types/judging';
 import type { WorkView } from '../stage/art';
 import type { AvatarLike } from '../session/controller';
 import type { Item, StepContext } from '../types/lesson';
-import type { SpeechLanguage } from '../types/transcript';
 import { demoSpeedFor, itemNoticeRows, lessonNoteRows, unavailableRows } from './notes';
 import { noteList } from './notesView';
 import type { LessonChrome, LessonMount, LessonMountContext } from './shell';
@@ -90,8 +84,6 @@ export interface LessonScreenEnv {
   readonly win: Window & typeof globalThis;
   readonly doc: Document;
   readonly clock: Clock;
-  /** The Relay's WebSocket URL (from the Vite env), or null for text-only captions. */
-  readonly relayUrl?: string | null;
   /** Makes the board sounds of a Look bar screen. Default: Web Audio. Tests pass a fake. */
   readonly makeSound?: () => SoundOutput;
 }
@@ -165,8 +157,8 @@ let lessonCounter = 0;
 
 /**
  * The real lesson screen: canvas with the Avatar, caption panel, lesson controls, the demonstration Player, the
- * session controller, the Voice_Coach and the recap, plus the input slots the App declares in `inputs`: the Touch_Canvas,
- * the writing controls, the typed answer and the answer microphone. Strokes, Done and Transcripts go to the
+ * session controller, the caption coach and the recap, plus the input slots the App declares in `inputs`: the Touch_Canvas,
+ * the writing controls and the typed answer. Strokes, Done and Transcripts go to the
  * session controller, which hands them to the slot router, so they reach an App's Checker or Interpreter and nothing
  * else (Req 9.1). Browser-bound; it is exercised in Node with a fake window in `lessonInputs.test.ts`.
  */
@@ -185,7 +177,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // An App that mounts its own work area (`stageArt.mountWork`) takes the touch input itself, so the Skeleton's touch canvas and stroke controls are not made.
     const ownsWork = reg?.stageArt?.mountWork !== undefined;
     const usesTouch = inputs.includes('touch') && !ownsWork;
-    const usesVoice = inputs.includes('voice');
     const store = createAttemptStore();
     // The Look bar screen (screens-look): when the App's Interpreter commits a counter board and the App does not draw its own work, the board is the screen.
     // One board, Bones and one bubble beside it, Check and the ask pill below, and every other control in the Tools tray or the info sheet.
@@ -274,7 +265,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     if (sourcesPara) lessonNotesHost.append(sourcesPara);
     // A generated demonstration or the placeholder takes the place of the replayed skeleton when the item has no recording (first-run-fixes).
     const demoView = createDemoView({ doc, character: () => coachCharacter(doc, coachId, { size: 96, reducedMotion: reduced.current() }).element });
-    // The instruction as a large speech bubble from the coach, shown whenever the coach is not speaking aloud (no relay, relay down, or voice switched off).
+    // The instruction as a large speech bubble from the coach. Bones speaks only through his bubbles and the captions (lean-skeleton Req 4.6).
     const instructionBubble = speechBubble(doc, { character: coachCharacter(doc, coachId, { size: 56, reducedMotion: reduced.current() }).element, coachName, large: true });
     instructionBubble.setLive('off'); // the bottom bubble and the transcript already announce the same words
     instructionBubble.element.hidden = true;
@@ -292,9 +283,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const hintCard = statusCard(doc);
     // With `minimalChrome` the App's work area is the whole lesson: none of the generic parts below that it does not use are drawn.
     const minimal = m.minimalChrome === true;
-    const heard = doc.createElement('p');
-    heard.setAttribute('role', 'status');
-    const inputHost = doc.createElement('div'); // the Touch_Canvas, the writing controls, the typed answer, the answer microphone
+    const inputHost = doc.createElement('div'); // the Touch_Canvas, the writing controls and the typed answer
     inputHost.className = 'bones-input-host';
     // The keyboard hints are plain visible text (manifest `keyHints`), so the keys are never a secret.
     const keyHints = m.keyHints ? doc.createElement('ul') : null;
@@ -325,8 +314,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       // The current item in words for screen readers; the bubble says it aloud and in text.
       itemLine.classList.add('bones-sr-only');
       lean.work.append(itemLine);
-      heard.classList.add('bones-sr-only');
-      lookSide.append(statusDock, heard, freeDetail);
+      lookSide.append(statusDock, freeDetail);
       lean.root.append(lookSide);
       // Disclaimers, sources and the key list live in the info sheet (theme.md, "Look bar").
       sheet = infoSheet(doc, {
@@ -336,7 +324,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.root.append(sheet.element);
     } else {
       // With `minimalChrome` the work area says its own keys, so the generic key list is not repeated under it, and the work area may use the whole slot.
-      you.body.append(statusDock, heard, inputHost, ...(keyHints && !minimal ? [keyHints] : []));
+      you.body.append(statusDock, inputHost, ...(keyHints && !minimal ? [keyHints] : []));
       if (minimal) lean.root.classList.add('bones-lean--minimal');
     }
     if (!look) lean.work.append(you.element);
@@ -400,40 +388,21 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     wrap.append(live.element as unknown as HTMLElement);
     const avatar = createAvatar({ canvas, layout: 'panels', learnerCanvas, win, now: () => clock.now(), live, reducedMotion: reduced.current, mode: 'body', coach: coachId });
 
-    let voiceOn = true;
-    const audio = createAudioOutput(() => new win.AudioContext() as unknown as AudioContextLike);
-    const timers = { setInterval: (f: () => void, ms: number) => win.setInterval(f, ms), clearInterval: (h: number) => win.clearInterval(h) };
-    const client = createVoiceClient({
-      relayUrl: env.relayUrl ?? null,
-      createSocket: (url) => new win.WebSocket(url) as unknown as SocketLike,
-      now: () => clock.now(),
-      timers,
-      newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
-      clientId: win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2),
+    // Bones's words: captions built from the structured event, in the bubble and the captions log (lean-skeleton Req 4.6). No voice.
+    const coach = createCaptionCoach({
       coach: coachId,
-      isPaused: () => pauseStatus(gateState()) === 'Paused',
-      showCaption: (text, source, meta) => {
-        captionPanel.show(text, source, meta);
-        bubble.setText(text); // every spoken prompt is also in the bubble (Req 9.6)
+      showCaption: (text) => {
+        captionPanel.show(text);
+        bubble.setText(text); // every caption is also in the bubble (Req 9.6)
       },
-      showNote: (text) => void (heard.textContent = text),
-      playAudio: (m) => audio.play(m),
-      onVoiceEventSent: () => void (heard.textContent = heardText(coachName)),
     });
-    const coach = client.coach;
-    client.start();
 
-    // The recap (Req 11.1): built from the lesson at its end, shown at once as plain text, and a creative version is
-    // asked of the Relay only if the App's generator wants one. The Relay link is narrowed to the recap's messages.
+    // The recap (Req 11.1): built from the lesson at its end and shown at once as plain text. Nothing leaves the browser.
     const recapFlow = createRecapFlow({
       manifest: m,
       appId: ctx.app.id,
       ...(reg?.recap ? { generator: reg.recap } : {}),
-      relay: createRecapRelay(client),
-      clock,
-      newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
       newSession: ctx.newSession,
-      language: typedLanguage(m.speechLanguages),
     });
     const recapPanel = renderRecapPanel(doc, wrap, {
       flow: recapFlow,
@@ -442,12 +411,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       character: coachCharacter(doc, coachId, { size: 96, expression: 'cheering', reducedMotion: reduced.current() }).element,
       ...(ctx.leave ? { onHome: ctx.leave } : {}),
     });
-    const ptt = createPushToTalk({
-      capture: createBrowserMicCapture(win),
-      send: (m) => client.send(m),
-      newId: () => String(Math.random()).slice(2),
-    });
-    const talk = renderTalkControl(doc, controlsHost, ptt, micExplanation(coachName));
 
     // Practice-test mode (practice-test Req 21): only when the manifest allows it and the address has the hidden query. Otherwise nothing is made.
     const practiceLog = practiceEnabled(m, win.location?.search ?? '') ? createPracticeLog({ now: () => clock.now(), epoch: () => Date.now() }, MAX_PRACTICE_RECORDS) : null;
@@ -580,9 +543,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let strokeControls: StrokeControls | null = null;
     let typed: TypedAnswer | null = null;
     let freeControl: FreeInputControl | null = null;
-    let answerPtt: AnswerPushToTalk | null = null;
-    let answerTalk: AnswerTalkControl | null = null;
-    let offRelay: (() => void) | null = null;
 
     // The counter board (tasks.md task 15): drawn when the App's Interpreter commits a `board`. The touch surface is placed over it in the
     // same square, so touch points (width units) and the drawing share one coordinate system.
@@ -727,7 +687,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     if (!ownsWork && showsTypedAnswer(m.inputs)) {
       const typedHost = doc.createElement('div');
       lean.tray.add('typed', typedHost);
-      typed = renderTypedAnswer(doc, typedHost, { language: typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
+      typed = renderTypedAnswer(doc, typedHost, { language: DEFAULT_TYPED_LANGUAGE, now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
     }
     let marksKey = '';
     const refreshMarks = (): void => {
@@ -748,25 +708,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     refreshMarks();
     const offMarks = controller.subscribe(refreshMarks);
 
-    if (usesVoice) {
-      answerPtt = createAnswerPushToTalk({
-        capture: createBrowserMicCapture(win),
-        send: (message) => client.send(message),
-        newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
-        now: () => clock.now(),
-        initialActive: gateActive(),
-        deliver: (transcript) => controller.onTranscript(transcript),
-        showHearing: (text) => captionPanel.hearing(text),
-      });
-      const answers = answerPtt;
-      offRelay = client.onMessage((message) => answers.onRelayMessage(message));
-      const talkHost = doc.createElement('div');
-      lean.tray.add('answer-talk', talkHost);
-      answerTalk = renderAnswerTalkControl(doc, talkHost, { ptt: answerPtt, languages: m.speechLanguages ?? ['en-US'], explanation: micExplanation(coachName) });
-    }
     const setInputsActive = (active: boolean): void => {
       touch?.controller.setActive(active);
-      answerPtt?.setGateActive(active);
     };
 
     // The recap is emitted when the lesson completes, or when the learner ends the session (Req 11.1). A recap that is due
@@ -915,19 +858,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         controller,
         ...(demoPlayer ? { player: demoPlayer } : {}),
         coachName,
-        toggleVoice: () => {
-          voiceOn = !voiceOn;
-          coach.setVoiceOn(voiceOn); // off: audio is discarded, captions continue
-          if (!voiceOn) audio.flush();
-          refreshInstruction(); // with the voice off the instruction shows as a bubble
-          return voiceOn;
-        },
-        initialVoiceOn: voiceOn,
-        showVoice: false,
       });
     };
     // The instruction bubble: deterministic text from the lesson data, recomputed only when the item, the step, the demonstration step or the support level changes,
-    // and shown or hidden by whether the coach is speaking aloud.
+    // and shown whenever there is an item.
     let instructionKey = '';
     /**
      * The Look bar screen's instruction (screens-look review): the item's prompt or the App's `promptFor` line, else the item's label
@@ -948,15 +882,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         if (key === instructionKey) return;
         instructionKey = key;
         lookText = item === null ? '' : lookInstruction(item, v);
-        if (lookText !== '') captionPanel.show(lookText, 'local');
+        if (lookText !== '') captionPanel.show(lookText);
         refreshLookBubble();
         return;
       }
       const item = shownItem(v);
       const demoStep = demoPlayer?.frameIndex() ?? 0;
       const key = `${item?.id ?? ''}#${demoStep}#${v.lesson.supportLevel}`;
-      const speaking = client.mode() === 'Voice' && voiceOn;
-      const visible = item !== null && !speaking;
+      const visible = item !== null;
       let changed = false;
       if (key !== instructionKey) {
         instructionKey = key;
@@ -965,18 +898,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         instructionBubble.setText(text);
       }
       instructionBubble.element.hidden = !visible;
-      // The bottom bubble carries the same words when the coach is not speaking, so the two always agree.
+      // The bottom bubble carries the same words, so the two always agree.
       if (visible && changed && instructionBubble.text() !== '') {
-        captionPanel.show(instructionBubble.text(), 'local'); // a prompt in the bubble is also in the transcript, as for every caption
+        captionPanel.show(instructionBubble.text()); // a prompt in the bubble is also in the transcript, as for every caption
         bubble.setText(instructionBubble.text());
       }
     };
-    const offInstructionView = controller.subscribe(refreshInstruction);
-    const offInstructionVoice = client.onMessage(() => refreshInstruction()); // the relay says it is ready, or that voice is unavailable
-    const offInstruction = (): void => {
-      offInstructionView();
-      offInstructionVoice();
-    };
+    const offInstruction = controller.subscribe(refreshInstruction);
     // The free input (an App's `freeInput`): a field to ask for a one-off practice item, and the card of a pass. It only calls the session controller.
     const freeInputReg = reg?.freeInput;
     freeControl = freeInputReg
@@ -1050,13 +978,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       primary.hidden = recapOpen || (minimal && action.kind !== 'recap');
     });
 
-    const toggleVoice = (): boolean => {
-      voiceOn = !voiceOn;
-      coach.setVoiceOn(voiceOn); // off: audio is discarded, captions continue
-      if (!voiceOn) audio.flush();
-      refreshInstruction(); // with the voice off the instruction shows as a bubble
-      return voiceOn;
-    };
     let captionsOn = true;
     const setCaptions = (on: boolean): void => {
       captionsOn = on;
@@ -1100,7 +1021,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       }
       syncOverlay();
     };
-    // The Look bar screen's top bar holds four icons: sound, captions, info and the Shell's back. Voice, Pause and Motion are rows in the Tools tray.
+    // The Look bar screen's top bar holds four icons: sound, captions, info and the Shell's back. Pause and Motion are rows in the Tools tray.
     const offBar = look
       ? chrome.topBar.add([
           { id: 'sound', label: 'Sound', icon: 'voice-on', offIcon: 'voice-off', pressed: soundOn, onClick: () => {
@@ -1112,7 +1033,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           { id: 'info', label: 'About this lesson', icon: 'info', onClick: () => sheet?.open(chrome.topBar.control('info') ?? null) },
         ])
       : chrome.topBar.add([
-          { id: 'voice', label: 'Voice', icon: 'voice-on', offIcon: 'voice-off', pressed: voiceOn, onClick: () => chrome.topBar.setPressed('voice', toggleVoice()) },
           { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: captionsOn, onClick: () => setCaptions(!captionsOn) },
           { id: 'pause', label: 'Pause', icon: 'pause', onClick: () => pauseManual() },
         ]);
@@ -1139,15 +1059,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       });
       lean.bubble.append(replay);
     }
-    // The tray rows of a Look bar screen that the top bar of other screens holds: voice, pause, keyboard help (and motion, below).
+    // The tray rows of a Look bar screen that the top bar of other screens holds: pause, keyboard help (and motion, below).
     if (look) {
-      const voiceButton = button(doc, { label: 'Voice', variant: 'secondary', icon: voiceOn ? 'voice-on' : 'voice-off', pressed: voiceOn });
-      voiceButton.addEventListener('click', () => {
-        const on = toggleVoice();
-        voiceButton.setAttribute('aria-pressed', String(on));
-        voiceButton.querySelector('svg')?.replaceWith(iconSvg(doc, on ? 'voice-on' : 'voice-off'));
-      });
-      lean.tray.add('voice', voiceButton);
       lean.tray.add('pause', button(doc, { label: 'Pause', variant: 'secondary', icon: 'pause', onClick: () => pauseManual() }));
       if (keyHints) {
         const keysButton = button(doc, { label: 'Keyboard help', variant: 'secondary', icon: 'info' });
@@ -1269,9 +1182,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let frameHandle = win.requestAnimationFrame(function loop() {
       demoPlayer?.tick();
       if (look && lookDemo.on) paintHand(); // the bone hand moves with the counter
-      refreshInstruction(); // shows or hides the instruction bubble when the voice becomes available or not
-      recapFlow.tick(); // ends a creative request that has waited too long
-      answerPtt?.tick(); // stops a recording that is too long, and ends a wait for an answer that never comes
+      refreshInstruction(); // follows the demonstration step
       frameHandle = win.requestAnimationFrame(loop);
     });
     avatar.start();
@@ -1296,9 +1207,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       if (e.type === 'keyup') return;
       const tag = target?.tagName;
       if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
-      // T belongs to the answer microphone when the App declares it.
-      const k = e.key.toLowerCase();
-      if (usesVoice && k === TALK_KEY) return;
       controller.key(e.key, e.repeat);
     };
     const onBlur = (): void => sendKeys(releaseAllKeys(hold));
@@ -1345,13 +1253,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           win.removeEventListener('blur', onBlur);
         }
         win.cancelAnimationFrame(frameHandle);
-        client.stop();
-        audio.flush();
-        ptt.dispose();
-        talk.destroy();
-        offRelay?.();
-        answerTalk?.destroy();
-        answerPtt?.dispose();
         typed?.destroy();
         offFree();
         offDemoPlayer?.();

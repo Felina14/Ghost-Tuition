@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { ClientMessage, CoachSkinId, RecapStyle, RelayMessage, SpeechLanguage } from '../../skeleton/voice/events';
+import type { ClientMessage, CoachSkinId, RecapStyle, RelayMessage, SpeechLanguage } from './events';
 import { createConnection, createStreamGate, type LogFields, type TimerApi } from './connection';
 import { MAX_RECAP_CHARS, RECAP_CALL_TIMEOUT_MS, RECAP_MAX_OUTPUT_TOKENS, RECAP_TEMPERATURE } from './limits';
 import type { SonicClient } from './sonic';

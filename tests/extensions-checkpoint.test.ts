@@ -56,7 +56,9 @@ function rows(): Row[] {
 }
 
 /** Properties whose code exists now and must have a test. P54, P55 and P56 is the relay validators (task 16). */
-const PURE: number[] = [...Array.from({ length: 16 }, (_, i) => 33 + i), 49, 50, 51, 52, 53, 54, 55, 56, 57];
+/** P48 (push-to-talk) is retired: lean-skeleton task 4.3 removed push-to-talk and its tests. */
+const RETIRED = new Set([48]);
+const PURE: number[] = [...Array.from({ length: 16 }, (_, i) => 33 + i), 49, 50, 51, 52, 53, 54, 55, 56, 57].filter((n) => !RETIRED.has(n));
 
 describe('9 checkpoint: pure logic of skeleton-extensions', () => {
   it('design.md lists P33 to P57, each with a property statement', () => {

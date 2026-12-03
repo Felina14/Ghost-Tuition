@@ -69,7 +69,7 @@ function mount(opts: { registration?: Partial<AppRegistration>; gate?: () => Gat
   document.body.append(container);
   roots.push(container);
   let sessions = 0;
-  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, relayUrl: null });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => now } });
   const ctx: LessonMountContext = {
     app: { id: 'words', title: 'Words', description: 'd', manifest, path: '/apps/words/lesson.json' },
     registration: { interpreter, onAppEvent, ...(opts.registration ?? {}) } as AppRegistration,
@@ -131,13 +131,12 @@ describe('recap wiring in the lesson screen (13.2)', () => {
     expect(t.dialog().querySelector('.bones-recap-text')!.textContent).toBe('You learned 1 word. Brilliant!');
   });
 
-  it('works offline: there is no relay, so the plain recap stands and no creative request is waited for', () => {
-    const t = mount({ registration: { recap: () => ({ plainText: 'Plain!', creativeStyle: 'rhyme' }) } });
+  it('works offline: there is no relay, so the plain recap shows with no waiting note and no creative label', () => {
+    const t = mount({ registration: { recap: () => ({ plainText: 'Plain!' }) } });
     endButton(t.container).click();
     expect(t.dialog().hidden).toBe(false);
     expect(t.dialog().querySelector('.bones-recap-text')!.textContent).toBe('Plain!');
-    expect((t.dialog().querySelector('.bones-recap-waiting') as HTMLElement).hidden).toBe(true);
-    expect((t.dialog().querySelector('.bones-recap-badge') as HTMLElement).hidden).toBe(true);
+    expect(t.dialog().querySelector('.bones-recap-waiting, .bones-recap-badge')).toBeNull();
   });
 
   it('Practise again calls the Shell\'s new-session function once, and Close does not', () => {

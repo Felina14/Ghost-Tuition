@@ -1,9 +1,10 @@
 import { unseenCaption } from '../coach/text';
-import type { CoachSkinId, VoiceEvent } from './events';
+import type { CoachSkinId } from '../types/coach';
+import type { VoiceEvent } from './events';
 
 /**
- * Local caption for a Voice_Event, built only from the event's own fields (Req 21.6, 21.7, 27.2).
- * Used in text-only mode and whenever a prompt cannot be sent. Deterministic and friendly.
+ * The caption for a coach event, built only from the event's own fields (Req 21.6, 21.7, 27.2). It is the speech bubble's text and the captions
+ * log line. Pure, deterministic and friendly.
  */
 export function captionFor(event: VoiceEvent, coach: CoachSkinId = event.coach): string {
   // The wording speaks about the learner's practice and never names the speaker, so it is the same for every
@@ -11,7 +12,7 @@ export function captionFor(event: VoiceEvent, coach: CoachSkinId = event.coach):
   // (Req 10.5). `coach` is part of the signature so a skin can add its own wording later without a new call site.
   void coach;
   switch (event.type) {
-    // `event.item` is an Item id for the Relay. It is never shown: no learner-facing text contains an id (Felina's review after task 7).
+    // `event.item` is an Item id. It is never shown: no learner-facing text contains an id (Felina's review after task 7).
     case 'lesson-start':
       return "Welcome! Let's practise.";
     case 'mistake':
@@ -24,7 +25,7 @@ export function captionFor(event: VoiceEvent, coach: CoachSkinId = event.coach):
     case 'prompt':
       return event.text;
     case 'question':
-      return `You asked: "${event.text}". Spoken answers are not available right now.`;
+      return `You asked: "${event.text}".`;
   }
 }
 

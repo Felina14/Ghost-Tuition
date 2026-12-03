@@ -10,8 +10,8 @@ import { discoverRegistry } from '../skeleton/shell/discovery';
 import { LOOK_ONCE_MORE, LOOK_YOUR_TURN } from '../skeleton/shell/lessonScreen';
 import type { AppEvent, CheckResult, JsonObject } from '../skeleton/types/judging';
 import type { Item } from '../skeleton/types/lesson';
-import { captionFor } from '../skeleton/voice/captions';
-import { eventFromEffect, lessonStartEvent, notVisibleEvent } from '../skeleton/voice/builders';
+import { captionFor } from '../skeleton/captions/captions';
+import { eventFromEffect, lessonStartEvent, notVisibleEvent } from '../skeleton/captions/builders';
 
 const reg = discoverRegistry();
 const hubApps = reg.apps.filter((a) => a.manifest.hidden !== true);

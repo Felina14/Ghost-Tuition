@@ -46,7 +46,7 @@ function mount(over: Partial<LessonManifest> = {}) {
   const m: LessonManifest = { ...manifest, ...over };
   const registration: AppRegistration<null> = { checker: { checker: wrongChecker, targetFor: () => null } };
   const ctx: LessonMountContext = { app: { id: 'fix', title: 'Fixture', description: 'd', manifest: m, path: '/apps/fix/lesson.json' }, registration: registration as unknown as AppRegistration, container, gateState: () => ACTIVE, newSession: () => undefined };
-  const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: null })(ctx);
+  const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 } })(ctx);
   mounts.push(mounted);
   mounted.start();
   return { container, mounted };

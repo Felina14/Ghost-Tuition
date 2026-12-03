@@ -121,7 +121,7 @@ export interface SessionController {
   onDeliver(frame: DeliveredFrame): void;
   /** From the gate runner: every effect except deliver. */
   onGateEffect(effect: GateEffect, state: GateState): void;
-  /** Starts the lesson (voice lesson-start, Interpreter resumes). Called by `ready` for camera Apps, directly for non-camera Apps. */
+  /** Starts the lesson (the coach's lesson-start caption, Interpreter resumes). */
   begin(): void;
   /** The learner presses Start for a Checker-based attempt. Ignored unless the gate is Active. */
   startAttempt(): void;

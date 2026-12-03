@@ -10,7 +10,7 @@ import type { Transcript } from '../types/transcript';
 import { createSessionController, type SessionController } from './controller';
 
 const items: Item[] = ['a', 'b'].map((id) => ({ id, label: id, pass: { consecutiveCorrect: 1 }, target: { expected: id === 'a' ? 'cat' : 'dog' } }));
-const manifest: LessonManifest = { id: 'words', title: 't', description: 'd', order: 0, inputs: ['touch', 'voice'], supportLevels: ['full', 'none'], items, levels: [{ id: 'L', items: ['a', 'b'] }] };
+const manifest: LessonManifest = { id: 'words', title: 't', description: 'd', order: 0, inputs: ['touch'], supportLevels: ['full', 'none'], items, levels: [{ id: 'L', items: ['a', 'b'] }] };
 
 const gate = (phase: GateState['phase']): GateState => ({ phase });
 const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'wrong', bodyPart: 'word', expected: 'x', actual: 'y', hint: 'try again' } };

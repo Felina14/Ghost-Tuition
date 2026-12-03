@@ -79,7 +79,7 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; media?: {
   roots.push(container);
   const w = fakeWindow(o.media);
   const m = o.manifest ?? manifest();
-  const build = createLessonMount({ win: w.win, doc: document, clock: { now: () => 0 }, relayUrl: null });
+  const build = createLessonMount({ win: w.win, doc: document, clock: { now: () => 0 } });
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
     registration: (o.withInterpreter === false ? {} : { interpreter: recordingInterpreter(seen) }) as AppRegistration,

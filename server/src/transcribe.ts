@@ -1,5 +1,5 @@
 import { StartStreamTranscriptionCommand, TranscribeStreamingClient, type AudioStream } from '@aws-sdk/client-transcribe-streaming';
-import type { SpeechLanguage } from '../../skeleton/voice/events';
+import type { SpeechLanguage } from './events';
 import { TRANSCRIBE_NO_TAMIL_REGIONS } from './limits';
 
 // ---- What the rest of the relay sees ---------------------------------------------------------

@@ -91,7 +91,7 @@ function mount(o: { manifest?: LessonManifest; lines?: Lines; gate?: () => GateS
   document.body.append(container);
   roots.push(container);
   const m = o.manifest ?? manifest();
-  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, relayUrl: null });
+  const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 } });
   let gate = ACTIVE;
   const registration = {
     interpreter,

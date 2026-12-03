@@ -4,7 +4,7 @@ import type { Item, ItemProgress, LessonManifest, LessonState } from '../types/l
 import { bonesSvg } from '../ui/characters/bones';
 import { primaryButtons } from '../ui/components/button';
 import { createRecapFlow } from './flow';
-import { MADE_BY_AI, RECAP_HEADING, RECAP_HOME_LABEL, RECAP_WAITING, renderRecapPanel } from './panel';
+import { RECAP_HEADING, RECAP_HOME_LABEL, renderRecapPanel } from './panel';
 
 // visual-design 5.6: the recap restyled as a celebration panel. Strings and flow are unchanged (panel.test.ts).
 
@@ -19,9 +19,8 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function setup(opts: { home?: () => void; creative?: boolean } = {}) {
-  const relay = { send: () => true, onMessage: () => () => undefined };
-  const flow = createRecapFlow({ manifest, appId: 'a', clock: { now: () => 0 }, relay, newId: () => 'r1', newSession: () => undefined, ...(opts.creative ? { generator: () => ({ plainText: 'Plain text', creativeStyle: 'rhyme' as const }) } : {}) });
+function setup(opts: { home?: () => void } = {}) {
+  const flow = createRecapFlow({ manifest, appId: 'a', newSession: () => undefined });
   const root = document.createElement('div');
   document.body.append(root);
   const panel = renderRecapPanel(document, root, { flow, live: { announce: () => undefined }, reducedMotion: () => true, character: bonesSvg(document, { expression: 'cheering', size: 96, reducedMotion: true }), ...(opts.home ? { onHome: opts.home } : {}) });
@@ -41,17 +40,10 @@ describe('recap panel style', () => {
     expect(el.querySelector('.bones-recap-text')?.textContent).toBe('Today you learned: cat. Keep practising: dog.');
   });
 
-  it('the "Made by AI" badge and the waiting note keep their text and gain an icon', () => {
-    const { el } = setup({ creative: true });
-    const badge = el.querySelector('.bones-recap-badge') as HTMLElement;
-    expect(badge.textContent).toBe(MADE_BY_AI);
-    expect(badge.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    const waiting = el.querySelector('.bones-recap-waiting') as HTMLElement;
-    expect(waiting.textContent).toBe(RECAP_WAITING);
-    expect(waiting.hidden).toBe(false);
-    const icon = el.querySelector('.bones-recap-waiting-row .bones-recap-icon') as HTMLElement;
-    expect(icon.querySelector('svg')).not.toBeNull();
-    expect(icon.hidden).toBe(false);
+  it('has no "Made by AI" badge and no waiting note: the creative recap went with the relay (lean-skeleton 4.3)', () => {
+    const { el } = setup();
+    expect(el.querySelector('.bones-recap-badge, .bones-recap-waiting, .bones-recap-waiting-row')).toBeNull();
+    expect(el.textContent).not.toMatch(/Made by AI|creative recap/);
   });
 
   it('with a home action, "Back to home" is the only primary and goes home', () => {

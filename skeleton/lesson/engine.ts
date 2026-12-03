@@ -227,7 +227,7 @@ export function createSession(manifest: LessonManifest): LessonSession {
 /**
  * Applies an action with history (Req 18). A state-changing action pushes the previous snapshot
  * (bounded by UNDO_DEPTH) and clears redo. undo and redo swap snapshots. Effects already sent
- * (voice events) are not unsent.
+ * (captions already shown) are not unsent.
  */
 export function stepSession(session: LessonSession, action: Action, manifest: LessonManifest): SessionOutcome {
   if (action.type === 'undo') {

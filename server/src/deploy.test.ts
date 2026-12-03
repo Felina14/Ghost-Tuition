@@ -64,7 +64,7 @@ describe('the relay imports nothing from /skeleton except types', () => {
     for (const f of files(join(root, 'src')).filter((x) => x.endsWith('.ts') && !x.endsWith('.test.ts'))) {
       const lines = read(f).split('\n').filter((l) => /from '\.\.\/\.\.\/skeleton/.test(l) || /require\(.*skeleton/.test(l));
       for (const l of lines) expect(l, `${f}: ${l}`).toMatch(/^import type /);
-      expect(read(f), f).not.toMatch(/from '\.\.\/\.\.\/skeleton\/(?!voice\/events')/);
+      expect(read(f), f).not.toMatch(/from '\.\.\/\.\.\/skeleton\//);
     }
   });
 });

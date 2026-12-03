@@ -69,7 +69,7 @@ function page(size = LAPTOP, frames: FrameHost = { requestAnimationFrame: () => 
     host: fakeHost('#/abacus'),
     motion: createMotionStore({ reduced: false }),
     frames,
-    mountLesson: createLessonMount({ win: fakeWin(size), doc: document, clock: { now: () => 0 }, relayUrl: null }),
+    mountLesson: createLessonMount({ win: fakeWin(size), doc: document, clock: { now: () => 0 } }),
   });
   return { root, lean: root.querySelector('.bones-lean') as HTMLElement, shell };
 }
@@ -216,14 +216,14 @@ describe('Phantom Abacus: the rod labels (screens-look Req 2.7)', () => {
 });
 
 describe('Phantom Abacus: the Tools tray holds the rest (screens-look P19, Req 2.12, 2.23)', () => {
-  it('opens with voice, typed answer, speed and keyboard help and no Air mode switch; Esc closes it and gives focus back; it never covers the board', () => {
+  it('opens with typed answer, speed and keyboard help, and no Voice row or Air mode switch; Esc closes it and gives focus back; it never covers the board', () => {
     const { lean, shell } = page();
     const toggle = lean.querySelector('.bones-tray-toggle') as HTMLButtonElement;
     const tray = lean.querySelector('.bones-tray') as HTMLElement;
     expect(tray.hidden).toBe(true);
     toggle.click();
     expect(tray.hidden).toBe(false);
-    expect(tray.querySelector('[data-tool="voice"] button')).not.toBeNull();
+    expect(tray.querySelector('[data-tool="voice"]')).toBeNull(); // lean-skeleton 4.2
     expect(lean.textContent).not.toMatch(/Air mode/i); // lean-skeleton 3.1
     expect(tray.querySelector('form[aria-label="Type your answer"]')).not.toBeNull();
     expect([...tray.querySelectorAll('label')].some((l) => /^Speed/.test(l.textContent ?? '') && l.querySelector('select') !== null)).toBe(true);
@@ -374,7 +374,7 @@ describe('the value always equals what the board shows, and the bubble gives the
     document.body.append(container);
     const win = fakeWin(LAPTOP);
     if (o.reduced) (win as unknown as { matchMedia: unknown }).matchMedia = (q: string) => ({ matches: q.includes('reduce'), addEventListener: () => undefined, removeEventListener: () => undefined });
-    const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: null })({
+    const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 } })({
       app: { id: app.id, title: app.title, description: app.description, manifest: app.manifest, path: app.path },
       registration: { ...reg, interpreter } as never,
       container,

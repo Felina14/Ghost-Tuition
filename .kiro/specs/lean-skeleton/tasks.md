@@ -74,47 +74,60 @@
     - The `strokes` demonstration visual, the demonstration canvas and `DEMO_STROKE_PX_PER_S` went with the stroke guide that drew them. The `dots` visual stays (not in the brief).
     - P65 is `tests/leanSkeletonManifest.test.ts`; the keys and illustration tests that were in `keysPad.test.ts` are in `manifest/keysIllustration.test.ts`.
 
-- [ ] 3. Hand tracking and Author Mode (UI entry points first, then modules)
-  - [ ] 3.1 Remove abacus Air mode
+- [x] 3. Hand tracking and Author Mode (UI entry points first, then modules)
+  - [x] 3.1 Remove abacus Air mode
     - Delete `apps/abacus/airGesture.ts` and its tests. Remove the Air toggle, Air copy, `air` input, `landmarkers`, `airOptIn` and any `T` or `P` key binding from `lesson.json`, the interpreter, messages, captions and tests. Rod 0 stays the learner's right on the touch board (Req 1.9); check that the board layout tests still pass.
     - _Requirements: 1.1, 1.9_
-  - [ ] 3.2 Remove the camera UI from the shell
+  - [x] 3.2 Remove the camera UI from the shell
     - Remove the camera preview, calibration checklist, camera permission flow, hand overlay, tracking-loss banner and the Camera switch from `shell/` and the Settings and info sheets. Keep the manual Pause card. The gate keeps `Active` and manual `Paused`; `Calibrating` and tracking loss go (Decision 12). Remove the `airPen*`, `penControl` strokes modules and their tests.
     - _Requirements: 1.2, 1.3, 1.8_
-  - [ ] 3.3 Remove Author Mode and its route
+  - [x] 3.3 Remove Author Mode and its route
     - Delete the `#/author` route and `skeleton/author/` (recording, takes, confusion panels), `checker/takes.ts`, the `recording`, `recordings` and `takes` manifest fields and their tests. An unknown route already shows Home; add no redirect (Decision 11 of the requirements' decisions list, item 11).
     - _Requirements: 1.4, 1.6, 1.7_
-  - [ ] 3.4 Delete the tracking modules
+  - [x] 3.4 Delete the tracking modules
     - After the callers are gone, delete `skeleton/tracker/` (including `convention.ts`), `skeleton/zones/` and their tests; remove their exports and constants and update `publicApi.test.ts`, `constants.test.ts` and the abacus and shell tests that named them. Remove `landmarkers`, `normalisation` and `penHand` from the manifest parser, printer and types. The segmenter lives on in `skeleton/mediapipe/` from task 1. `@mediapipe/tasks-vision` stays.
     - _Requirements: 1.2, 1.5, 1.7, 1.8_
-  - [ ] 3.5 Write tests P66 (hand-tracking part), P67, P71 and P64 (camera part)
+  - [x] 3.5 Write tests P66 (hand-tracking part), P67, P71 and P64 (camera part)
     - P66: abacus and Photo Run `lesson.json` have no `air` input, `landmarkers`, `airOptIn` or removed field. P67: `#/author` and any random `#/<word>` not in the route table resolve to Home (`fc.string`). P71: while manually paused no answer, bead move or recap commits, and after Resume the same input commits (random event sequences). P64: no `getUserMedia`, `navigator.mediaDevices` or `MediaRecorder` text under `skeleton/`, `apps/` and `src/`.
     - _Requirements: 1.1, 1.3, 1.4, 1.6, 1.7, 4.2_
-  - [ ] 3.6 Run `npm test` and `npm run build`; both must pass
+  - [x] 3.6 Run `npm test` and `npm run build`; both must pass
     - _Requirements: 9.3_
   - [ ] 3.7 Check the Abacus and Home screens at 1280x720
     - State what each shows: the abacus board fills at least 55% of the screen, Bones with his bubble, the progress row, no Air switch, no camera text, nothing scrolls, at most 25 words outside the bubble. Home shows the moonlit scene, hero and two doors. Headless screenshots are taken by the driver. **(needs human)** if they cannot be taken.
     - _Requirements: 8.6, 8.8_
+  - Notes from the implementation (no TANGLED items):
+    - The gate is now `Active` or manual `Paused` only (`skeleton/gate/gate.ts`); the Shell always passes an Active gate and the manual Pause card in the lesson screen is the only pause. The hidden corner-camera slot left `leanFrame`; `airOn` in the pure layouts and the camera CSS stay for the task 6.3 sweep (they have readers or are CSS).
+    - Removed with their tests: `skeleton/tracker/`, `skeleton/zones/`, `skeleton/author/`, `skeleton/recorder/`, `checker/takes.ts`, `gate/handNotices.ts`, `strokes/airPen*.ts`, `strokes/penControl.ts`, `shell/takes.ts`, `shell/requiredForItem.ts`, the preview, checklist, banner and air-switch components, `avatar/trail.ts`, `avatar/regions.ts`, the author card, `apps/abacus/airGesture.ts`, `tests/arbitraries.ts` and `tests/cameraMirrorFinal.test.ts`; the tracker, zone, mirror, author and pen-key constants (`PEN_KEY`, `HAND_NOTICE_MS`, `PAUSE_BANNER_MAX_HEIGHT_RATIO`, `AUTHOR_ROUTE_ID` and the rest with no reader).
+    - The frame Checker helpers (`checker/pose`, `sequence`, `features`, `collector`, `landmarks`), `player/`, `types/frame` and the Look bar bone hand are kept: they still have importers (the public API, the demo player, the frame slot). With no camera they get no frames; whether they go is for the task 6 sweep.
+    - The app-abacus properties A4 (tracking loss) and A17 (finger decision) are retired in `tests/abacus-final.test.ts`. skeleton-extensions P53 (cameraless gate) has a new property in `skeleton/shell/leanRoutes.test.ts`.
+    - P64 (camera part) is `tests/leanSkeletonCamera.test.ts`; it exempts `skeleton/voice/mic.ts` (audio only, asserted `video: false`) until task 4.
 
-- [ ] 4. Voice (UI entry points first, then the client)
-  - [ ] 4.1 Remove the abacus spoken-answer UI
+- [x] 4. Voice (UI entry points first, then the client)
+  - [x] 4.1 Remove the abacus spoken-answer UI
     - Remove "Say your answer", the hold-to-talk control, the language picker, the spoken path of "Ask Bones any sum", and `voice` and `speechLanguages` from the manifest, messages, captions, constants and tests. Keep the typed answer if the abacus shows it today (Decision 3 of the requirements' decisions list, item 3).
     - _Requirements: 4.1, 4.7_
-  - [ ] 4.2 Remove Bones's spoken voice from the shell
+  - [x] 4.2 Remove Bones's spoken voice from the shell
     - Remove the Voice button from the top bar and the voice, language and speech rows from the Settings sheet. Remove speech playback, the voice mode and the cooldown. Keep captions, sound effects (`skeleton/sound`) and the speech bubble with its deterministic text from the structured event.
     - _Requirements: 4.2, 4.3, 4.6_
-  - [ ] 4.3 Delete the voice client and relay protocol code
+  - [x] 4.3 Delete the voice client and relay protocol code
     - Delete `skeleton/voice/` parts for the Nova Sonic client, relay messages, builders, validators, microphone, audio, cooldown and mode, and `transcript/pushToTalk*` and `talkControl`. Keep what captions need (move the caption files into a captions-only module if they share a folder, no rename of public names), and keep `transcript/normalise.ts` only if the typed answer imports it. Remove `VITE_VOICE_RELAY_URL` and any other relay setting from code and config. Remove exports, constants (push-to-talk, transcript wait, relay limits) and tests that only served them.
     - _Requirements: 4.2, 4.3, 4.7, 4.8_
-  - [ ] 4.4 Write tests P64 (audio part), P73 and P74
+  - [x] 4.4 Write tests P64 (audio part), P73 and P74
     - P64: no microphone capture or speech audio code remains. P73: with a fake audio context, sound effects play on correct and mistake events and no speech audio path exists. P74: the bubble text for each kept coach event type is a pure, non-empty function of the structured event (`fc` over events).
     - _Requirements: 4.2, 4.3, 4.6_
-  - [ ] 4.5 Run `npm test` and `npm run build`; both must pass
+  - [x] 4.5 Run `npm test` and `npm run build`; both must pass
     - The build still contains the server typecheck at this point; it goes in task 5.
     - _Requirements: 9.3_
   - [ ] 4.6 Check the Abacus screen at 1280x720
     - State what it shows: the top bar has no Voice button, no "Say your answer", no hold-to-talk, no language picker; bubble text and sound effects still work; nothing scrolls. **(needs human)** if the driver cannot take the screenshot.
     - _Requirements: 4.1, 4.2, 8.6_
+  - Notes from the implementation (no TANGLED items):
+    - Captions moved to `skeleton/captions/` (`events.ts` with `VoiceEvent`, `builders.ts`, `captions.ts`, `captionPanel.ts`) with a new text-only `coach.ts` (`createCaptionCoach`). The caption text is `captionFor(event)` as before; the 5 s voice cooldown is gone, so a repeated result gets its caption each time. The question caption drops "Spoken answers are not available right now."
+    - Deleted `skeleton/voice/` (client, relay messages, builders, validators, mic, audio, cooldown, mode), `transcript/pushToTalk*`, `transcript/talkControl` and their tests, the Voice button and tray row, `typedLanguage`, `speechLanguages`, the `voice` input, `TALK_KEY` and the push-to-talk, transcript-wait, relay-recap and reconnect constants. `transcript/normalise.ts` stays (the typed answer imports it).
+    - The recap's creative request was relay protocol code (Req 4.2), so `recap/relayAdapter.ts`, the `Requesting` and `ShowingCreative` phases, the "Made by AI" badge, the waiting note and `creativeStyle` went; neither App asked for a creative recap. skeleton-extensions P49 and P51 were rewritten for the plain recap; P48 (push-to-talk) is retired in `tests/extensions-checkpoint.test.ts`.
+    - The relay's protocol types now live in `server/src/events.ts`, so the server still type-checks until task 5 deletes it. The `server-skeleton-import` exemption for `skeleton/voice/events` in `scripts/check-boundaries.mjs` is now unused; task 5.2 removes it with the other server rules.
+    - Voice-only CSS (talk control, caption "hearing" line, recap badge) stays for the task 6.3 sweep.
+    - P64 is now the full camera and microphone scan (`tests/leanSkeletonCamera.test.ts`); P73 is `tests/leanSkeletonSound.test.ts`; P74 is in `skeleton/captions/captions.test.ts`.
 
 - [ ] 5. Remove the server
   - [ ] 5.1 Delete `server/` and its build hooks

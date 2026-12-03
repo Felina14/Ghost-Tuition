@@ -1,4 +1,4 @@
-import type { ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from '../../skeleton/voice/events';
+import type { ClientMessage, CoachSkinId, SpeechLanguage, VoiceEvent } from './events';
 import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS, RECAP_LABEL_MAX_CHARS, RECAP_MAX_LABELS, RECAP_SPEAK_MAX_UNITS } from './limits';
 
 export type ProtocolErrorCode = 'too_large' | 'bad_json' | 'bad_version' | 'bad_type' | 'bad_field';

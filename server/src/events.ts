@@ -1,4 +1,5 @@
-// Type-only. The relay imports this file with `import type`, so it must contain no runtime code.
+// Type-only: the relay's protocol types. They lived in skeleton/voice/events.ts until lean-skeleton task 4 removed the voice client; the
+// relay goes in task 5. No runtime code.
 
 export type ProtocolVersion = 1;
 

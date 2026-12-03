@@ -39,7 +39,7 @@ function mount(gate: () => GateState) {
   const m = manifest();
   const registration = { transcriptChecker: { checker: rodChecker as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` }, registration, container, gateState: gate, newSession: () => undefined };
-  const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: null })(ctx);
+  const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 } })(ctx);
   mounts.push(mounted);
   mounted.start();
   return { mounted, container, q: <T extends Element>(sel: string): T => container.querySelector(sel) as T };

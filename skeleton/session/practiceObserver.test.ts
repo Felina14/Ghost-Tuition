@@ -15,7 +15,7 @@ import { createSessionController } from './controller';
 const ACTIVE: GateState = { phase: 'Active' };
 const ids = ['a', 'b', 'c', 'd'];
 const items: Item[] = ids.map((id) => ({ id, label: id, pass: { consecutiveCorrect: 2 }, target: null as never }));
-const manifest: LessonManifest = { id: 'fixture', title: 't', description: 'd', order: 1, supportLevels: ['full', 'mid', 'none'], inputs: ['voice'], items, levels: [{ id: 'L1', items: ids }] };
+const manifest: LessonManifest = { id: 'fixture', title: 't', description: 'd', order: 1, supportLevels: ['full', 'mid', 'none'], inputs: ['touch'], items, levels: [{ id: 'L1', items: ids }] };
 
 /** correct for "c", a mistake for "m", uncertain for anything else. */
 const checker: Checker<never, 'transcript'> = {

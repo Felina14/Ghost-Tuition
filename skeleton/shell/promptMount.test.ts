@@ -43,7 +43,7 @@ function mount(m: LessonManifest, reg: { interpreter?: Interpreter<null>; transc
     crypto: { randomUUID: () => 'id' }, URL: { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }, Blob, matchMedia: undefined,
     ...(o.search !== undefined ? { location: { search: o.search } } : {}),
   } as unknown as Window & typeof globalThis;
-  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: null });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 } });
   const registration = { ...(reg.interpreter ? { interpreter: reg.interpreter } : {}), ...(reg.transcriptChecker ? { transcriptChecker: { checker: checker as never, targetFor: (i: Item) => i.target } } : {}) } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);

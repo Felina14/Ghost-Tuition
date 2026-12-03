@@ -1,4 +1,4 @@
-import type { CoachSkinId, VoiceEvent } from '../../skeleton/voice/events';
+import type { CoachSkinId, VoiceEvent } from './events';
 import { MAX_FIELD_CHARS, MAX_RECAP_CHARS } from './limits';
 
 /**

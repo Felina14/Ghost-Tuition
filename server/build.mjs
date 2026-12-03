@@ -1,4 +1,4 @@
-// Bundles the relay into one file. Types from skeleton/voice/events.ts are erased, so nothing from
+// Bundles the relay into one file. Its protocol types (src/events.ts) are erased, so nothing from
 // /skeleton ends up in the bundle. Dependencies stay external and come from node_modules.
 import { build } from 'esbuild';
 

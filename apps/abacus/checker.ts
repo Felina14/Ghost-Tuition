@@ -1,5 +1,5 @@
 // The answer Checker (design.md "Answer Checker", Req 14). Pure: the same text and the same answer always give the same result.
-// A spoken or typed Transcript is only an input here. The verdict is decided by exact comparison of a parsed whole number.
+// A typed Transcript is only an input here. The verdict is decided by exact comparison of a parsed whole number.
 import { normaliseTranscript } from '../../skeleton/index';
 import type { Checker, CheckResult, Item, Transcript } from '../../skeleton/index';
 import { MAX_ANSWER_WORDS } from './constants';
@@ -45,7 +45,7 @@ function parseWords(text: string): number | null {
 }
 
 /**
- * Reads a whole number from 0 to 999 out of a spoken or typed answer, or returns null (no guessing, no fuzzy match).
+ * Reads a whole number from 0 to 999 out of a typed answer, or returns null (no guessing, no fuzzy match).
  * Case is folded, surrounding spaces and trailing `. , ! ?` are dropped. The text is digits (up to three) or English number words.
  */
 export function parseAnswer(text: string): number | null {

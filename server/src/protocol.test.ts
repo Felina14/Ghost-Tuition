@@ -1,7 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { ClientMessage } from '../../skeleton/voice/events';
-import { validateRelayMessage } from '../../skeleton/voice/validate';
+import type { ClientMessage } from './events';
 import { MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_NOT_VISIBLE_PARTS, RECAP_LABEL_MAX_CHARS, RECAP_MAX_LABELS } from './limits';
 import { parseClientMessage } from './protocol';
 
@@ -195,13 +194,6 @@ describe('P56 relay validators reject malformed purpose, recap and scope', () =>
       fc.array(fc.string({ minLength: 1, maxLength: RECAP_LABEL_MAX_CHARS }).filter((x) => x.trim().length > 0 && [...x].length <= RECAP_LABEL_MAX_CHARS), { maxLength: RECAP_MAX_LABELS }),
       (style, learned) => parseClientMessage(JSON.stringify({ v: 1, type: 'recap_request', id: 'r', coach: 'ghost', style, language: 'hi-IN', learned, practise: [] })).ok,
     ));
-  });
-  it('the client validator rejects an unavailable message with an unknown scope', () => {
-    fc.assert(fc.property(fc.string().filter((x) => !scopes.has(x)), fc.boolean(), (scope, retryable) =>
-      validateRelayMessage(JSON.stringify({ v: 1, type: 'unavailable', reason: 'x', retryable, scope })).ok === false));
-  });
-  it('the client validator accepts every known scope', () => {
-    for (const scope of scopes) expect(validateRelayMessage(JSON.stringify({ v: 1, type: 'unavailable', reason: 'x', retryable: true, scope })).ok).toBe(true);
   });
 });
 

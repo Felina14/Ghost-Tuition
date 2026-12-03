@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { ClientMessage, RelayMessage, SpeechLanguage } from '../../skeleton/voice/events';
+import type { ClientMessage, RelayMessage, SpeechLanguage } from './events';
 import { createConnection, createStreamGate, type LogFields, type TimerApi } from './connection';
 import { MAX_ANSWER_AUDIO_BYTES, MAX_EVENTS_PER_10S, MAX_PUSH_TO_TALK_MS, TRANSCRIBE_GRACE_MS, TRANSCRIBE_NO_TAMIL_REGIONS, TRANSCRIPTION_TIMEOUT_MS } from './limits';
 import type { SonicClient } from './sonic';

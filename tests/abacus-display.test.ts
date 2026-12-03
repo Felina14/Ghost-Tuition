@@ -62,7 +62,7 @@ function mount(m: LessonManifest) {
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
-  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 }, relayUrl: null });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => 0 } });
   const ctx = {
     app: { id: m.id, title: m.title, description: m.description, manifest: m, path: '/apps/abacus/lesson.json' },
     registration: registration as never,

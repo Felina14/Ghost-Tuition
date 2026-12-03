@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ClientMessage, RelayMessage } from '../../skeleton/voice/events';
+import type { ClientMessage, RelayMessage } from './events';
 import { createConnection, createStreamGate, type Connection, type LogFields, type TimerApi } from './connection';
 import { EVENT_WINDOW_MS, MAX_CONCURRENT_SONIC_STREAMS, MAX_EVENTS_PER_10S, MAX_FIELD_CHARS, MAX_MESSAGE_BYTES, MAX_QUEUED_TURNS, MAX_SESSION_MS, MAX_UTTERANCE_AUDIO_BYTES, MAX_VIOLATIONS, SONIC_TURN_TIMEOUT_MS, TRANSCRIPTION_TIMEOUT_MS } from './limits';
 import { buildUserTurn, LISTEN_ONLY_PROMPT, SYSTEM_PROMPT, systemPromptFor } from './prompt';

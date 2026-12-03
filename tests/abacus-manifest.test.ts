@@ -26,8 +26,7 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
     expect(m.id).toBe('abacus');
     expect(m.icon).toBe('beads');
     expect(m.coach).toBe('bones');
-    expect(m.inputs).toEqual(['touch', 'voice']);
-    expect(m.speechLanguages).toEqual(['en-US']);
+    expect(m.inputs).toEqual(['touch']);
     expect(m.supportLevels).toEqual(['visible', 'faded', 'outline', 'invisible']);
     expect(m.items).toHaveLength(28);
     expect(m.levels.map((l) => l.items.length)).toEqual([10, 12, 6]);
@@ -47,12 +46,12 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
   it('rejects damaged copies, each with an error naming where it is', () => {
     const base = JSON.parse(text) as Record<string, unknown> & { items: Array<Record<string, unknown>>; levels: Array<{ id: string; items: string[] }> };
     const damage: ReadonlyArray<readonly [string, (m: typeof base) => void]> = [
-      ['speech language "en"', (m) => (m['speechLanguages'] = ['en'])],
+      ['speechLanguages (removed)', (m) => (m['speechLanguages'] = ['en-US'])],
       ['unknown icon', (m) => (m['icon'] = 'abacus')],
       ['audience over 80 characters', (m) => (m['audience'] = 'x'.repeat(81))],
       ['empty audience', (m) => (m['audience'] = '  ')],
       ['unknown coach', (m) => (m['coach'] = 'robot')],
-      ['air input (removed)', (m) => (m['inputs'] = ['touch', 'air', 'voice'])],
+      ['air input (removed)', (m) => (m['inputs'] = ['touch', 'air'])],
       ['landmarkers (removed)', (m) => (m['landmarkers'] = ['hands'])],
       ['unknown input', (m) => (m['inputs'] = ['touch', 'smell'])],
       ['duplicate item id', (m) => (m.items[1]!['id'] = m.items[0]!['id'])],

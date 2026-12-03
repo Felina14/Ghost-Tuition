@@ -96,7 +96,7 @@ describe('styleguide page (visual-design 6.2)', () => {
     for (const v of ['primary', 'secondary', 'icon']) expect(buttons.querySelector(`.bones-btn--${v}`), v).not.toBeNull();
     expect(buttons.querySelector('button:disabled')?.textContent).toContain('Finish this step first');
     expect(buttons.querySelector('.bones-sg-focus')).not.toBeNull();
-    expect([...s('top-bar').querySelectorAll('[data-control]')].map((b) => b.getAttribute('data-control'))).toEqual(['voice', 'captions', 'pause', 'back']);
+    expect([...s('top-bar').querySelectorAll('[data-control]')].map((b) => b.getAttribute('data-control'))).toEqual(['captions', 'pause', 'back']);
     expect([...s('panels').querySelectorAll('.bones-panel')].map((p) => accessibleName(p))).toEqual(['Bones shows you', 'You']);
     expect(s('speech-bubble').querySelector('.bones-bubble-text')?.textContent).not.toBe('');
     expect([...s('bones').querySelectorAll('svg[data-character="bones"]')].map((e) => e.getAttribute('data-expression'))).toEqual(['happy', 'thinking', 'cheering']);

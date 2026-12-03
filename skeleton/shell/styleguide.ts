@@ -307,7 +307,6 @@ export function renderStyleguide(doc: Document, root: HTMLElement, opts: { reado
   const bar = topBar(doc, {
     appName: SAMPLE.title,
     controls: [
-      { id: 'voice', label: 'Voice', icon: 'voice-on', offIcon: 'voice-off', pressed: true, onClick: () => bar.setPressed('voice', bar.control('voice')?.getAttribute('aria-pressed') !== 'true') },
       { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: false, onClick: () => bar.setPressed('captions', bar.control('captions')?.getAttribute('aria-pressed') !== 'true') },
       { id: 'pause', label: 'Pause', icon: 'pause', onClick: noop },
       { id: 'back', label: 'Back to home', icon: 'back', onClick: noop },

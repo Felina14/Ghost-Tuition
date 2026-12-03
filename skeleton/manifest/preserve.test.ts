@@ -4,7 +4,7 @@ import { parseManifest } from './parse';
 import { printManifest } from './print';
 
 // first-run-fixes task 2.1 (clause 3.1): a manifest with none of the new fields (demo, noDemoText) prints the same bytes as before, and
-// other unknown fields are still errors. The golden text below was printed by the code before any first-run-fixes change, less the fields lean-skeleton tasks 2 and 3 removed.
+// other unknown fields are still errors. The golden text below was printed by the code before any first-run-fixes change, less the fields lean-skeleton tasks 2 to 4 removed.
 
 const DOC = {
   "id": "golden",
@@ -15,11 +15,7 @@ const DOC = {
   "order": 3,
   "featured": true,
   "inputs": [
-    "touch",
-    "voice"
-  ],
-  "speechLanguages": [
-    "en-US"
+    "touch"
   ],
   "coach": "ghost",
   "practiceTest": true,
@@ -109,11 +105,7 @@ const GOLDEN = [
   "  \"order\": 3,",
   "  \"featured\": true,",
   "  \"inputs\": [",
-  "    \"touch\",",
-  "    \"voice\"",
-  "  ],",
-  "  \"speechLanguages\": [",
-  "    \"en-US\"",
+  "    \"touch\"",
   "  ],",
   "  \"coach\": \"ghost\",",
   "  \"practiceTest\": true,",

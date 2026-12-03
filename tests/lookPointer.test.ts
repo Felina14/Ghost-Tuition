@@ -67,7 +67,7 @@ function mount(dpr: number) {
   } as unknown as Window & typeof globalThis;
   const container = document.createElement('div');
   document.body.append(container);
-  const m = createLessonMount({ win, doc: document, clock: { now: () => performance.now() }, relayUrl: null })({
+  const m = createLessonMount({ win, doc: document, clock: { now: () => performance.now() } })({
     app: { id: app.id, title: app.title, description: app.description, manifest: app.manifest, path: app.path },
     registration: { ...reg, interpreter } as never, container, gateState: () => ACTIVE, newSession: () => undefined,
   });

@@ -42,17 +42,11 @@ describe('constants', () => {
     expect(c.MAX_STROKE_POINTS).toBe(600);
     expect(c.MIN_STROKE_EXTENT).toBe(0.03);
     expect(c.HAND_INDEX_TIP).toBe(8);
-    expect(c.MAX_PUSH_TO_TALK_MS).toBe(8000);
-    expect(c.TRANSCRIPT_WAIT_MS).toBe(10000);
     expect(c.MAX_TRANSCRIPT_CHARS).toBe(200);
     expect(c.MAX_RECAP_CHARS).toBe(400);
-    expect(c.RECAP_TIMEOUT_MS).toBe(8000);
-    expect(c.RECAP_MAX_LABELS).toBe(20);
-    expect(c.RECAP_LABEL_MAX_CHARS).toBe(40);
     expect(c.GHOST_FILL_ALPHA).toBe(0.9);
     expect(c.GHOST_BOB_PX).toBe(3);
     expect(c.GHOST_BOB_PERIOD_MS).toBe(3000);
-    expect(c.TALK_KEY).toBe('t');
     expect(c.BONES_SWAY_PX).toBe(2);
     expect(c.BONES_SWAY_PERIOD_MS).toBe(4000);
     expect(c.BONES_SWAY_PX).toBeLessThanOrEqual(c.GHOST_BOB_PX); // Bones moves no more than the ghost does
@@ -60,12 +54,7 @@ describe('constants', () => {
     expect(c.MIN_STROKE_EXTENT).toBeGreaterThan(c.MIN_STROKE_POINT_DISTANCE);
     expect(c.GHOST_FILL_ALPHA).toBeGreaterThan(0);
     expect(c.GHOST_FILL_ALPHA).toBeLessThanOrEqual(1);
-    expect(c.MAX_TRANSCRIPT_CHARS).toBeLessThanOrEqual(500); // relay MAX_FIELD_CHARS
-    expect(c.RECAP_MAX_LABELS * c.RECAP_LABEL_MAX_CHARS * 4).toBeLessThan(16384); // relay MAX_MESSAGE_BYTES, 4 bytes per char worst case
-    expect(c.MAX_PUSH_TO_TALK_MS).toBeLessThan(c.TRANSCRIPT_WAIT_MS * 2);
-    for (const k of ['f', 'd', 's', 'j', 'k', 'l']) {
-      expect(c.TALK_KEY).not.toBe(k); // keys an App is likely to declare
-    }
+    for (const n of ['MAX_PUSH_TO_TALK_MS', 'TRANSCRIPT_WAIT_MS', 'RECAP_TIMEOUT_MS', 'RECAP_MAX_LABELS', 'RECAP_LABEL_MAX_CHARS', 'TALK_KEY', 'VOICE_EVENT_COOLDOWN_MS']) expect(n in c, n).toBe(false); // lean-skeleton 4.3
   });
 
   it('gives every skeleton-extensions constant a rationale comment of at least a sentence', () => {
@@ -81,7 +70,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(17); // the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2)
+    expect(count).toBe(11); // the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2) and the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3)
   });
 
   it('has the hand-overlap-tracking constants with their start values and sane ranges', () => {
@@ -186,8 +175,6 @@ describe('constants', () => {
     expect(c.APP_TEXT_MAX_CHARS).toBe(600);
     expect(c.APP_TEXT_MAX_CHARS).toBeGreaterThanOrEqual(c.NOTE_MAX_CHARS); // longer than a manifest note, since an App writes whole guides
     expect(Number.isInteger(c.MAX_DECLARED_KEYS) && c.MAX_DECLARED_KEYS >= 8).toBe(true); // six dots and two help keys fit
-    // The talk key never clashes with a key an App is likely to declare for keys pressed together and help keys.
-    for (const k of ['f', 'd', 's', 'j', 'k', 'l', 'r', 'h']) expect(c.TALK_KEY).not.toBe(k);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Declared keys and the lost-hand notice'));
     expect(start).toBeGreaterThan(0);

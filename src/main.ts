@@ -6,7 +6,6 @@ import { systemClock } from '../skeleton/clock';
 import { discoverRegistry } from '../skeleton/shell/discovery';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { createShell } from '../skeleton/shell/shell';
-import { resolveRelayUrl } from '../skeleton/voice/client';
 import { watchReducedMotion } from '../skeleton/a11y/reducedMotion';
 import { createMotionStore, type StorageLike } from '../skeleton/ambient/motion';
 import { startRouter } from '../skeleton/shell/route';
@@ -39,7 +38,7 @@ function showApp(root: HTMLElement): () => void {
     frames: window,
     registry: discoverRegistry(),
     homeSubline: HOME_SUBLINE,
-    mountLesson: createLessonMount({ win: window, doc: document, clock: systemClock, relayUrl: resolveRelayUrl(import.meta.env as Record<string, unknown>) }),
+    mountLesson: createLessonMount({ win: window, doc: document, clock: systemClock }),
   });
   // The Shell shows the page for the hash on its own (`host` above), so there is no showHome call here.
   return () => {

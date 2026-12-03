@@ -89,7 +89,7 @@ describe('SP6: the demonstration controls are available in every session state',
   it('SP6 property: for any combination of started, paused, in progress, result and notice, there is no recording demonstration (lean-skeleton 3.3)', () => {
     fc.assert(
       fc.property(fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), (started, paused, attemptInProgress, hasResult, canStart) => {
-        const model = lessonControlsModel(view({ started, paused, attemptInProgress, hasResult, canStart }), true);
+        const model = lessonControlsModel(view({ started, paused, attemptInProgress, hasResult, canStart }));
         expect(model.demo.available).toBe(false);
         expect(model.demo.speeds.map((s) => s.value)).toContain(PLAYBACK_SPEED_MIN);
       }),
@@ -97,7 +97,7 @@ describe('SP6: the demonstration controls are available in every session state',
   });
 
   it('no item has a recording demonstration', () => {
-    expect(lessonControlsModel(view({ currentItem: { ...item } }), true).demo.available).toBe(false);
-    expect(lessonControlsModel(view({ currentItem: { id: 'b', label: 'b', pass: { consecutiveCorrect: 1 } } }), true).demo.available).toBe(false);
+    expect(lessonControlsModel(view({ currentItem: { ...item } })).demo.available).toBe(false);
+    expect(lessonControlsModel(view({ currentItem: { id: 'b', label: 'b', pass: { consecutiveCorrect: 1 } } })).demo.available).toBe(false);
   });
 });

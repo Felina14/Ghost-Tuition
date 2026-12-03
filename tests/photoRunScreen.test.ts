@@ -59,7 +59,7 @@ function mount(vw: number, vh: number) {
     noticeFor: (e, item) => noticeFor(e, item),
     stageArt: { mountWork: (host) => mountWork(host, { setup: { cut: async () => ({ sticker: bmp(80, 120), mask: null, record: { usedFallback: false, reason: null, maskCoverage: 0.2 } }), loadScene: async () => bmp() }, reducedMotion: () => false, raf: (cb) => (frames.push(cb), frames.length), caf: () => void (frames.length = 0) }) },
   };
-  const build = createLessonMount({ win, doc: document, clock: { now: () => now }, relayUrl: null });
+  const build = createLessonMount({ win, doc: document, clock: { now: () => now } });
   const ctx: LessonMountContext = {
     app: { id: 'run', title: manifest.title, description: manifest.description, manifest, path: '/apps/run/lesson.json' },
     registration,

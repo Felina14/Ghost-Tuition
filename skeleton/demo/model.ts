@@ -99,7 +99,7 @@ export function derivedSteps(item: Item): readonly DemoStep[] {
 export function placeholderText(manifest: Pick<LessonManifest, 'noDemoText'>, coachName: string, coachId?: CoachSkinId): string {
   if (manifest.noDemoText !== undefined && manifest.noDemoText.trim().length > 0) return manifest.noDemoText.trim();
   const who = coachId === 'ghost' ? 'The ghost' : coachName;
-  return `${who} hasn't learned this one yet - record it in Author Mode`;
+  return `${who} hasn't learned this one yet`;
 }
 
 /**

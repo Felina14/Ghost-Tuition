@@ -105,8 +105,8 @@ describe('motion control in the top bar (task 5.4)', () => {
     bar.add([
       { id: 'tools', label: 'Tools', icon: 'tools', onClick: noop },
       { id: 'motion', label: 'Motion on', icon: 'motion-on', offIcon: 'motion-off', pressed: true, onClick: noop },
-      { id: 'voice', label: 'Voice', icon: 'voice-on', offIcon: 'voice-off', pressed: true, onClick: noop },
+      { id: 'sound', label: 'Sound', icon: 'voice-on', offIcon: 'voice-off', pressed: true, onClick: noop },
     ]);
-    expect([...bar.element.querySelectorAll('button')].map((b) => b.dataset['control'])).toEqual(['voice', 'motion', 'tools', 'back']);
+    expect([...bar.element.querySelectorAll('button')].map((b) => b.dataset['control'])).toEqual(['sound', 'motion', 'tools', 'back']);
   });
 });

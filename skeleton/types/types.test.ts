@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Checker, InputBySlot, InterpreterInput, NormalisedStrokes, SessionRecap, Stroke, Transcript, Item, LessonManifest } from '../index';
-import type { ClientMessage, RelayMessage, VoiceEvent } from '../voice/events';
+import type { VoiceEvent } from '../captions/events';
 
 // These tests are mostly compile-time: `npm run build` type-checks them (tsc --noEmit covers *.test.ts).
 describe('skeleton-extensions types', () => {
@@ -34,7 +34,7 @@ describe('skeleton-extensions types', () => {
     expect(inputs.map((i) => i.kind)).toEqual(['stroke', 'attempt-end', 'transcript']);
   });
 
-  it('carry the coach on every voice event and the new relay messages', () => {
+  it('carry the coach on every coach event', () => {
     const events: VoiceEvent[] = [
       { type: 'lesson-start', coach: 'ghost', lessonId: 'l', item: 'i' },
       { type: 'mistake', coach: 'bones', item: 'i', code: 'c', bodyPart: 'b', expected: 'e', actual: 'a', hint: 'h' },
@@ -42,18 +42,6 @@ describe('skeleton-extensions types', () => {
       { type: 'question', coach: 'bones', item: 'i', text: 'q' },
     ];
     expect(events.every((e) => e.coach === 'bones' || e.coach === 'ghost')).toBe(true);
-    const client: ClientMessage[] = [
-      { v: 1, type: 'audio_start', id: 'a', sampleRate: 16000, format: 'pcm_s16le', purpose: 'answer', language: 'hi-IN' },
-      { v: 1, type: 'recap_request', id: 'r', coach: 'ghost', style: 'rhyme', language: 'en-US', learned: ['cat'], practise: [] },
-    ];
-    const relay: RelayMessage[] = [
-      { v: 1, type: 'transcript', id: 'a', text: 'cat', language: 'en-IN', final: true },
-      { v: 1, type: 'recap_text', id: 'r', text: 'A rhyme' },
-      { v: 1, type: 'unavailable', reason: 'region', retryable: false, scope: 'transcribe', id: 'a' },
-      { v: 1, type: 'unavailable', reason: 'down', retryable: true },
-    ];
-    expect(client).toHaveLength(2);
-    expect(relay).toHaveLength(4);
   });
 
   it('describe a recap with labels and counts only', () => {
@@ -61,14 +49,10 @@ describe('skeleton-extensions types', () => {
     expect(Object.keys(recap).sort()).toEqual(['coach', 'learned', 'lessonId', 'practise', 'totals']);
   });
 
-  it('let a manifest declare inputs, languages and coach', () => {
+  it('let a manifest declare inputs and coach', () => {
     const item: Item = { id: 'cat', label: 'cat', pass: { consecutiveCorrect: 2 } };
-    const m: Pick<LessonManifest, 'inputs' | 'speechLanguages' | 'coach'> = {
-      inputs: ['touch', 'voice'],
-      speechLanguages: ['en-IN', 'en-US', 'ta-IN', 'hi-IN'],
-      coach: 'ghost',
-    };
+    const m: Pick<LessonManifest, 'inputs' | 'coach'> = { inputs: ['touch'], coach: 'ghost' };
     expect(item.id).toBe('cat');
-    expect(m.speechLanguages).toHaveLength(4);
+    expect(m.inputs).toEqual(['touch']);
   });
 });

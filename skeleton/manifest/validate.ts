@@ -1,5 +1,6 @@
 import { MAX_SOURCES, MAX_SOURCE_FIELD_CHARS, MAX_AUDIENCE_CHARS, MAX_INFO_CHARS, MAX_ITEM_NOTICES, MAX_LESSON_NOTES, NOTE_MAX_CHARS, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN, ROUTE_ID_PATTERN, STYLEGUIDE_ROUTE_ID } from '../constants';
 import { DOOR_ART_IDS } from '../types/lesson';
+import { hasValidALabels } from './punycode';
 import { ICON_IDS, UI_ICON_IDS } from '../ui/icons';
 
 export interface ManifestError {
@@ -8,9 +9,8 @@ export interface ManifestError {
   readonly message: string;
 }
 
-export const INPUT_KINDS = ['touch', 'voice'] as const;
-/** The Amazon Transcribe streaming languages the Skeleton supports (design.md, "Relay: Transcribe streaming"). */
-export const SPEECH_LANGUAGES = ['en-IN', 'en-US', 'ta-IN', 'hi-IN'] as const;
+/** The one input an App can declare: the touch surface and the typed answer (lean-skeleton removed `air` and `voice`). */
+export const INPUT_KINDS = ['touch'] as const;
 export const COACH_SKINS = ['bones', 'ghost'] as const;
 /** The coach used when the manifest has no `coach` field (Req 10.1). The parser leaves the field absent; consumers apply this. */
 export const DEFAULT_COACH = 'bones' as const;
@@ -24,7 +24,7 @@ const show = (v: unknown): string => {
 };
 
 /**
- * Validates `inputs`, `speechLanguages` and `coach` (Req 1.2, 6.2, 6.3, 10.1, 10.2).
+ * Validates `inputs` and `coach` (Req 1.2, 6.2, 10.1, 10.2).
  * Every error names its field path, and the value where the requirement asks for it.
  */
 export function validateInputFields(doc: Readonly<Record<string, unknown>>): ManifestError[] {
@@ -32,29 +32,14 @@ export function validateInputFields(doc: Readonly<Record<string, unknown>>): Man
   const inputs = doc['inputs'];
   const kinds: string[] = [];
   if (inputs !== undefined) {
-    if (!Array.isArray(inputs)) errors.push({ path: 'inputs', message: 'inputs must be a list of touch, voice' });
+    if (!Array.isArray(inputs)) errors.push({ path: 'inputs', message: 'inputs must be a list of touch' });
     else {
       inputs.forEach((v: unknown, i) => {
         if (typeof v === 'string' && (INPUT_KINDS as readonly string[]).includes(v)) kinds.push(v);
-        else errors.push({ path: `inputs[${i}]`, message: `Unknown input ${show(v)}. Use touch or voice` });
+        else errors.push({ path: `inputs[${i}]`, message: `Unknown input ${show(v)}. Use touch` });
       });
     }
   }
-  const langs = doc['speechLanguages'];
-  const voice = kinds.includes('voice');
-  if (langs === undefined) {
-    if (voice) errors.push({ path: 'speechLanguages', message: 'The `voice` input requires speechLanguages with at least one of en-IN, en-US, ta-IN, hi-IN' });
-  } else if (!Array.isArray(langs)) {
-    errors.push({ path: 'speechLanguages', message: 'speechLanguages must be a list of en-IN, en-US, ta-IN, hi-IN' });
-  } else {
-    if (langs.length === 0 && voice) errors.push({ path: 'speechLanguages', message: 'The `voice` input requires at least one speech language' });
-    langs.forEach((v: unknown, i) => {
-      if (!(typeof v === 'string' && (SPEECH_LANGUAGES as readonly string[]).includes(v))) {
-        errors.push({ path: `speechLanguages[${i}]`, message: `Unsupported speech language ${show(v)}. Use en-IN, en-US, ta-IN or hi-IN` });
-      }
-    });
-  }
-
   const coach = doc['coach'];
   if (coach !== undefined && !(typeof coach === 'string' && (COACH_SKINS as readonly string[]).includes(coach))) {
     errors.push({ path: 'coach', message: `Invalid coach ${show(coach)}. Use "bones" or "ghost"` });
@@ -227,11 +212,11 @@ export function validateSources(doc: Readonly<Record<string, unknown>>): Manifes
   return errors;
 }
 
-/** True for a well-formed `https:` address with a host. */
+/** True for a well-formed `https:` address with a host whose Punycode labels decode (checked here, not by the runtime's URL parser). */
 function isHttpsUrl(v: string): boolean {
   try {
     const u = new URL(v);
-    return u.protocol === 'https:' && u.hostname.length > 0;
+    return u.protocol === 'https:' && u.hostname.length > 0 && hasValidALabels(u.hostname);
   } catch {
     return false;
   }

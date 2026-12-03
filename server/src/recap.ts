@@ -1,5 +1,5 @@
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
-import type { CoachSkinId, RecapStyle, SpeechLanguage } from '../../skeleton/voice/events';
+import type { CoachSkinId, RecapStyle, SpeechLanguage } from './events';
 import { MAX_RECAP_CHARS, RECAP_MAX_OUTPUT_TOKENS, RECAP_TEMPERATURE } from './limits';
 
 // ---- What the rest of the relay sees ---------------------------------------------------------
