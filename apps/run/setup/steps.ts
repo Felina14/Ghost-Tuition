@@ -1,4 +1,4 @@
-import type { TapPoint } from '../../../skeleton/index';
+import type { TapPoint } from '../cutout/types';
 import { CROSSHAIR_SHIFT_FACTOR, CROSSHAIR_STEP } from './constants';
 
 /** What a tap picks out of the photo. */

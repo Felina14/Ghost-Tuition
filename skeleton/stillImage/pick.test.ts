@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setDiagnosticSink } from '../diagnostic';
 import { PHOTO_MAX_SIDE_PX } from '../constants';
-import { fitSize } from '../cutout/browserIO';
+import { fitSize } from './fit';
 import { pickStillImage, showBitmap, STILL_IMAGE_ERROR_TEXT, stillImageButtons } from './pick';
 
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;

@@ -17,7 +17,7 @@ function walk(dir: string): string[] {
 }
 const photoRunTests = [
   ...walk('apps/run/tests'),
-  ...['skeleton/cutout', 'skeleton/sound', 'skeleton/stillImage', 'skeleton/stage'].flatMap(walk),
+  ...['apps/run/cutout', 'skeleton/sound', 'skeleton/stillImage', 'skeleton/stage'].flatMap(walk),
   ...walk('tests').filter((p) => /photoRun/.test(p)),
   'skeleton/shell/lessonWork.test.ts',
 ].filter((p) => p.endsWith('.test.ts'));
@@ -52,7 +52,7 @@ describe('photo-run final checks (task 9.2)', () => {
 
   it('loads the dev pages only behind import.meta.env.DEV, so the production build drops them', () => {
     const main = read('src/main.ts');
-    const pages: readonly (readonly [string, string])[] = [['#/dev/cutout', 'skeleton/cutout/devCheck'], ['#/dev/run-setup', 'apps/run/setup/devPage'], ['#/dev/run-play', 'apps/run/play/devPage']];
+    const pages: readonly (readonly [string, string])[] = [['#/dev/cutout', 'apps/run/cutout/devCheck'], ['#/dev/run-setup', 'apps/run/setup/devPage'], ['#/dev/run-play', 'apps/run/play/devPage']];
     for (const [hash, mod] of pages) {
       const at = main.indexOf(mod);
       expect(at, mod).toBeGreaterThan(0);

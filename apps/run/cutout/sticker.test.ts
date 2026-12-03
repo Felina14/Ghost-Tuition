@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { CUT_MAX_SIDE_PX, MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE, STICKER_MAX_SIDE_PX, STICKER_PAD_PX } from '../constants';
-import { setDiagnosticSink } from '../diagnostic';
+import { CUT_MAX_SIDE_PX, MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE, STICKER_MAX_SIDE_PX, STICKER_PAD_PX } from './constants';
+import { setDiagnosticSink } from '../../../skeleton/index';
 import { cleanMask, countOn } from './clean';
 import { maskShape } from './geometry';
 import { cutSticker } from './sticker';

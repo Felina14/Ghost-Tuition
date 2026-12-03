@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import type { StickerResult, TapPoint } from '../../../skeleton/index';
+import type { StickerResult, TapPoint } from '../cutout/types';
 import { mountSetup, OWN_PHOTO_TITLE, PRIVACY_TEXT, REASON_TEXT, stickerNote } from '../setup/screen';
 import type { SetupResult } from '../setup/screen';
 import type { SampleScene } from '../scenes/index';

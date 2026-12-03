@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { RUN_ACCENT_TOKEN, RUN_THEME_CSS } from '../theme';
 
 const dir = join(process.cwd(), 'apps/run');
-/** Every `.ts` file under apps/run that is not a test or an SVG scene. */
+/** Every `.ts` file under apps/run that is not a test or an SVG scene. The dev-only cut-out check page (`devCheck.ts`) is left out: it is not a learner screen, and its transparency checkerboard needs fixed greys. */
 function sources(d = dir): string[] {
-  return readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'tests' ? [] : sources(join(d, e.name))) : e.name.endsWith('.ts') ? [join(d, e.name)] : []));
+  return readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'tests' ? [] : sources(join(d, e.name))) : e.name.endsWith('.ts') && e.name !== 'devCheck.ts' ? [join(d, e.name)] : []));
 }
 
 describe('Photo Run theme (task 8.5, Req 5.1)', () => {

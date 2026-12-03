@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_RAGGED_RATIO } from '../constants';
+import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_RAGGED_RATIO } from './constants';
 import { cleanMask } from './clean';
 import { maskShape } from './geometry';
 import { cutSticker } from './sticker';

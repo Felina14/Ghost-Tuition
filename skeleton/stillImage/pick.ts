@@ -1,6 +1,6 @@
 import { PHOTO_MAX_SIDE_PX } from '../constants';
 import { diagnostic } from '../diagnostic';
-import { fitSize } from '../cutout/browserIO';
+import { fitSize } from './fit';
 
 export type StillImageSource = 'camera' | 'file';
 

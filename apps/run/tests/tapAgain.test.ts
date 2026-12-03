@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { StickerResult, TapPoint } from '../../../skeleton/index';
+import type { StickerResult, TapPoint } from '../cutout/types';
 import { mountSetup, TAP_AGAIN_BUSY_TEXT } from '../setup/screen';
 import type { SetupResult } from '../setup/screen';
 import { redoPromptFor, replaceAt, tapAgainLabel } from '../setup/steps';

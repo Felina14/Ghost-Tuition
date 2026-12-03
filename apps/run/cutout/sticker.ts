@@ -1,5 +1,5 @@
-import { CUT_MAX_SIDE_PX, MASK_PIXEL_THRESHOLD, OUTLINE_PX, OUTLINE_STEPS, STICKER_MAX_SIDE_PX, STICKER_PAD_PX } from '../constants';
-import { diagnostic } from '../diagnostic';
+import { CUT_MAX_SIDE_PX, MASK_PIXEL_THRESHOLD, OUTLINE_PX, OUTLINE_STEPS, STICKER_MAX_SIDE_PX, STICKER_PAD_PX } from './constants';
+import { diagnostic } from '../../../skeleton/index';
 import { createBrowserIO } from './browserIO';
 import { bitsToMask, cleanMask, countOn } from './clean';
 import { addOutline, alphaBounds, alphaToGrey, clampTap, cropRect, cutOut, maskShape, maskToAlpha, outlineOffsets, roundedRectAlpha, scaleToFit } from './geometry';

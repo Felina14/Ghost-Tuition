@@ -1,4 +1,4 @@
-import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE } from '../constants';
+import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE } from './constants';
 import type { MaskShape, MaskStats, MaskVerdict } from './types';
 
 /** Share of the photo the mask covers, 0..1. 0 when there are no pixels. */

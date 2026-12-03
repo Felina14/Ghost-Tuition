@@ -1,4 +1,4 @@
-import type { TapPoint } from '../../../skeleton/index';
+import type { TapPoint } from '../cutout/types';
 import { ROLES } from '../setup/steps';
 import type { Role } from '../setup/steps';
 import { DEFAULT_TAPS } from './defaults';

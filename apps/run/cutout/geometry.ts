@@ -1,4 +1,4 @@
-import { CROP_FRACTION, CROP_RADIUS_FRACTION, MASK_PIXEL_THRESHOLD, OUTLINE_PX, OUTLINE_STEPS } from '../constants';
+import { CROP_FRACTION, CROP_RADIUS_FRACTION, MASK_PIXEL_THRESHOLD, OUTLINE_PX, OUTLINE_STEPS } from './constants';
 import type { Bits } from './clean';
 import type { MaskData, MaskShape, MaskStats, Rect, RgbaImage, TapPoint } from './types';
 

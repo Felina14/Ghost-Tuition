@@ -1,5 +1,6 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { InteractiveSegmenterLike, MaskLike } from '../tracker/landmarkers';
+import type { InteractiveSegmenterLike, MaskLike } from '../../../skeleton/index';
 import { wrapSegmenter } from './segmenter';
 
 const maskOf = (over: Partial<MaskLike> & { f?: Float32Array; u?: Uint8Array }): { mask: MaskLike; closed: () => boolean } => {
@@ -46,5 +47,21 @@ describe('wrapSegmenter', () => {
   it('returns null when there is no mask', () => {
     expect(wrapSegmenter(innerOf(undefined)).segment(src, { x: 0, y: 0 })).toBeNull();
     expect(wrapSegmenter(innerOf([])).segment(src, { x: 0, y: 0 })).toBeNull();
+  });
+});
+
+describe('P61 float and uint8 masks of equal values give the same MaskData', () => {
+  it('within one quantisation step (1/255)', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(fc.integer({ min: 0, max: 255 }), { minLength: 1, maxLength: 64 }), async (bytes) => {
+        const u = new Uint8Array(bytes);
+        // Byte 1 is the 0/1 category value, kept as 1, so the equal float is 1; every other byte b is b / 255.
+        const f = Float32Array.from(bytes, (b) => (b > 1 ? b / 255 : b));
+        const fromU = await wrapSegmenter(innerOf([maskOf({ u }).mask])).segment(src, { x: 0.5, y: 0.5 });
+        const fromF = await wrapSegmenter(innerOf([maskOf({ f }).mask])).segment(src, { x: 0.5, y: 0.5 });
+        expect(fromU?.values.length).toBe(bytes.length);
+        for (let i = 0; i < bytes.length; i++) expect(Math.abs((fromU?.values[i] ?? 0) - (fromF?.values[i] ?? 0))).toBeLessThanOrEqual(1 / 255);
+      }),
+    );
   });
 });

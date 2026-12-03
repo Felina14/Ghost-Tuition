@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StickerResult, WorkHost } from '../../../skeleton/index';
+import type { WorkHost } from '../../../skeleton/index';
+import type { StickerResult } from '../cutout/types';
 import { interpreter, initialState } from '../checker';
 import { mountWork, PLAY_LABEL } from '../play/work';
 import { OWN_PHOTO_TITLE, PRIVACY_TEXT } from '../setup/screen';

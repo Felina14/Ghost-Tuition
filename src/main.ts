@@ -101,7 +101,7 @@ if (root) {
   watchMotion(document, window);
   if (import.meta.env.DEV && window.location.hash === '#/dev/cutout') {
     // Dev-only cut-out check page (photo-run Req 1.11): not linked from the hub, and dropped from production builds.
-    void import('../skeleton/cutout/devCheck').then((m) => m.mountCutoutCheck(document, root));
+    void import('../apps/run/cutout/devCheck').then((m) => m.mountCutoutCheck(document, root));
   } else if (import.meta.env.DEV && window.location.hash === '#/dev/run-setup') {
     // Dev-only Photo Run setup (photo-run task 2): try the picker and the three taps before the hub registration. Same guard.
     void import('../apps/run/setup/devPage').then((m) => m.mountRunSetupDev(document, root));

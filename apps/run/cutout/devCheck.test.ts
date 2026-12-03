@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MASK_MAX_COVERAGE, MASK_MIN_COVERAGE } from '../constants';
+import { MASK_MAX_COVERAGE, MASK_MIN_COVERAGE } from './constants';
 import { describeCut, mountCutoutCheck } from './devCheck';
 import { CHECK_FIXTURES } from './devFixtures';
 import type { StickerResult } from './types';
@@ -78,12 +78,12 @@ describe('check page (Req 1.11)', () => {
   });
 
   it('is reachable only from the dev guard in main.ts, and is not exported, linked or registered', () => {
-    const main = read('../../src/main.ts');
+    const main = read('../../../src/main.ts');
     const at = main.indexOf('cutout/devCheck');
     expect(at).toBeGreaterThan(0);
     expect(main.slice(Math.max(0, at - 250), at)).toContain('import.meta.env.DEV');
     expect(main.match(/devCheck/g)).toHaveLength(1);
-    expect(read('../index.ts')).not.toMatch(/devCheck|devFixtures/);
-    for (const f of ['../shell/home.ts', '../shell/registry.ts', '../shell/router.ts', '../shell/discovery.ts']) expect(read(f)).not.toMatch(/dev\/cutout|devCheck/);
+    expect(read('../../../skeleton/index.ts')).not.toMatch(/devCheck|devFixtures/);
+    for (const f of ['../../../skeleton/shell/home.ts', '../../../skeleton/shell/registry.ts', '../../../skeleton/shell/router.ts', '../../../skeleton/shell/discovery.ts']) expect(read(f)).not.toMatch(/dev\/cutout|devCheck/);
   });
 });

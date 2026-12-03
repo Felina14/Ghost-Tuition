@@ -1,4 +1,4 @@
-import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE } from '../constants';
+import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE } from './constants';
 import { CHECK_FIXTURES } from './devFixtures';
 import { cutSticker, closeCutter } from './sticker';
 import type { StickerResult, TapPoint } from './types';

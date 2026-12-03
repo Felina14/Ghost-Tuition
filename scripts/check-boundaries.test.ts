@@ -85,6 +85,27 @@ describe('rules', () => {
 });
 
 // P32
+describe('P62 the moved cutter is checked like the rest of an App (lean-skeleton)', () => {
+  const forbidden: readonly [string, string][] = [
+    ["import { FilesetResolver } from '@mediapipe/tasks-vision';", 'app-mediapipe'],
+    ['navigator.mediaDevices.getUserMedia({ video: true });', 'app-getUserMedia'],
+    ['const m = navigator.mediaDevices;', 'app-mediaDevices'],
+    ['const c = new AudioContext();', 'app-audio'],
+    ["const s = new WebSocket('wss://x');", 'app-websocket'],
+    ["import { x } from '../../../skeleton/mediapipe/segmenter';", 'app-skeleton-deep-import'],
+  ];
+  it('flags each forbidden use under apps/run/cutout', () => {
+    for (const [code, rule] of forbidden) expect(rules([f('apps/run/cutout/bad.ts', `${code}\n`)]), code).toContain(`apps/run/cutout/bad.ts:${rule}`);
+  });
+  it('accepts the public entry and a private 2D canvas context in the cutter only', () => {
+    expect(rules([f('apps/run/cutout/ok.ts', "import { createInteractiveSegmenter } from '../../../skeleton/index';\nconst c = canvas.getContext('2d');\n")])).toEqual([]);
+    expect(rules([f('apps/run/play/x.ts', "const c = canvas.getContext('2d');\n")])).toEqual(['apps/run/play/x.ts:app-canvas-context']);
+  });
+  it('flags a Skeleton import from apps, so the Skeleton never reaches the moved cutter', () => {
+    expect(rules([f('skeleton/stillImage/x.ts', "import { cutSticker } from '../../apps/run/cutout/sticker';")])).toEqual(['skeleton/stillImage/x.ts:skeleton-apps-import']);
+  });
+});
+
 describe('P32 the check flags every forbidden import in a synthetic file set', () => {
   type Case = { rule: string; path: string; text: string };
   const name = fc.constantFrom('a', 'b', 'c', 'd');

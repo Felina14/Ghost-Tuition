@@ -1,4 +1,4 @@
-import { MASK_CLEAN_MAX_PASSES, MASK_HOLE_FILL_MAX_PX, MASK_PIXEL_THRESHOLD, MASK_SMOOTH_RADIUS_PX } from '../constants';
+import { MASK_CLEAN_MAX_PASSES, MASK_HOLE_FILL_MAX_PX, MASK_PIXEL_THRESHOLD, MASK_SMOOTH_RADIUS_PX } from './constants';
 import { tapPixel } from './geometry';
 import type { MaskData, TapPoint } from './types';
 

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE } from '../constants';
+import { MASK_MAX_BBOX_COVERAGE, MASK_MAX_COVERAGE, MASK_MAX_RAGGED_RATIO, MASK_MIN_COVERAGE } from './constants';
 import type { Bits } from './clean';
 import { maskShape } from './geometry';
 import { maskCoverage, maskVerdict } from './verdict';
@@ -130,5 +130,19 @@ describe('maskCoverage (R9)', () => {
         expect(c).toBe(s.total === 0 ? 0 : s.foreground / s.total);
       }),
     );
+  });
+});
+
+describe('P60 golden verdicts (written out by hand, not computed by the implementation)', () => {
+  const golden: readonly [string, MaskShape | null, MaskVerdict][] = [
+    ['a clean subject', { coverage: 0.1, bboxCoverage: 0.2, raggedRatio: 15 }, { kind: 'use_mask' }],
+    ['a speck', { coverage: 0.005, bboxCoverage: 0.01, raggedRatio: 15 }, { kind: 'rounded_crop', reason: 'tiny' }],
+    ['the whole photo', { coverage: 0.9, bboxCoverage: 1, raggedRatio: 15 }, { kind: 'rounded_crop', reason: 'whole_photo' }],
+    ['a scene (box over 40%)', { coverage: 0.3, bboxCoverage: 0.5, raggedRatio: 15 }, { kind: 'rounded_crop', reason: 'too_big' }],
+    ['a ragged blob', { coverage: 0.1, bboxCoverage: 0.2, raggedRatio: 100 }, { kind: 'rounded_crop', reason: 'ragged' }],
+    ['no mask', null, { kind: 'rounded_crop', reason: 'failure' }],
+  ];
+  it.each(golden)('%s', (_name, s, expected) => {
+    expect(maskVerdict(s)).toEqual(expected);
   });
 });

@@ -1,10 +1,5 @@
+import { fitSize } from '../../../skeleton/index';
 import type { CutIO, PreparedImage, RgbaImage } from './types';
-
-/** The size a w by h image is drawn at so its longer side is at most `maxSide` (never enlarged). Pure. */
-export function fitSize(w: number, h: number, maxSide: number): { width: number; height: number } {
-  const k = Math.min(1, maxSide / Math.max(w, h, 1));
-  return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) };
-}
 
 function sourceSize(image: TexImageSource): { w: number; h: number } {
   const a = image as unknown as { width?: number; height?: number; videoWidth?: number; videoHeight?: number; naturalWidth?: number; naturalHeight?: number };

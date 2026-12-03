@@ -1,6 +1,4 @@
-import { diagnostic } from '../diagnostic';
-import { resolveModelUrls } from '../tracker/config';
-import { createMediaPipeFactory, type InteractiveSegmenterLike } from '../tracker/landmarkers';
+import { createInteractiveSegmenter, diagnostic, type InteractiveSegmenterLike } from '../../../skeleton/index';
 import { clampTap } from './geometry';
 import type { MaskData, SegmenterLike } from './types';
 
@@ -37,13 +35,12 @@ export function wrapSegmenter(inner: InteractiveSegmenterLike): SegmenterLike {
 let shared: Promise<SegmenterLike> | undefined;
 
 /**
- * The lazily created segmenter that `cutSticker` uses by default: same pinned, overridable URLs and wasm loading path as the
- * landmarkers (Req 1.2). The CPU delegate is used because a single tap-time cut does not need the GPU (design.md, Decision 4).
+ * The lazily created segmenter that `cutSticker` uses by default: pinned, overridable URLs and wasm loading come from the
+ * skeleton's loader (`createInteractiveSegmenter`), which uses the CPU delegate because a single tap-time cut does not need the GPU.
  */
 export function sharedSegmenter(): Promise<SegmenterLike> {
   shared ??= (async () => {
-    const urls = resolveModelUrls((import.meta as unknown as { env?: Record<string, unknown> }).env ?? {});
-    return wrapSegmenter(await createMediaPipeFactory(urls).createSegmenter('CPU'));
+    return wrapSegmenter(await createInteractiveSegmenter());
   })();
   // A failed load must not be cached: the next tap tries again.
   shared.catch(() => {

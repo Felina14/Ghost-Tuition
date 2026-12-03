@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { MASK_CLEAN_MAX_PASSES, MASK_HOLE_FILL_MAX_PX, MASK_SMOOTH_RADIUS_PX } from '../constants';
+import { MASK_CLEAN_MAX_PASSES, MASK_HOLE_FILL_MAX_PX, MASK_SMOOTH_RADIUS_PX } from './constants';
 import { cleanBits, cleanMask, countOn, maskToBits } from './clean';
 import type { Bits } from './clean';
 import { tapPixel } from './geometry';

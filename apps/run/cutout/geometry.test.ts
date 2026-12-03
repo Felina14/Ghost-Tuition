@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { CROP_FRACTION, OUTLINE_PX, OUTLINE_STEPS, STICKER_PAD_PX } from '../constants';
+import { CROP_FRACTION, OUTLINE_PX, OUTLINE_STEPS, STICKER_PAD_PX } from './constants';
 import { addOutline, alphaBounds, clampTap, cropRect, cutOut, maskStats, maskToAlpha, outlineOffsets, roundedRectAlpha, scaleToFit, tapPixel } from './geometry';
 import type { RgbaImage } from './types';
 

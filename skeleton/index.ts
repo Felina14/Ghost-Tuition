@@ -42,7 +42,7 @@ export { parseRecording } from './recorder/parse';
 export type { ParseRecordingResult, RecordingError } from './recorder/parse';
 export { framesOfRecording } from './recorder/frames';
 // Reports a problem in an App-supplied module through the Skeleton's diagnostic sink.
-export { diagnostic } from './diagnostic';
+export { diagnostic, setDiagnosticSink } from './diagnostic';
 // Constants Apps may read. Camera, tracker and relay settings are deliberately not exported.
 export {
   POSE_LEFT_SHOULDER,
@@ -97,13 +97,11 @@ export { demonstrationFor } from './demo/model';
 export type { DemoStep, DemoVisual, Demonstration, DemonstrationInput } from './demo/model';
 // Stage art (immersive-ui): the optional drawing hooks an App may register. Types only; the drawing surface holds no canvas, camera or state handle.
 export type { DemoSurface, StageArt, UnitRect, WorkHost, WorkState, WorkView } from './stage/art';
-// Tap-to-cut on a still image (photo-run Req 1): a white-outlined sticker, with a rounded crop when a cut fails. Runs in the browser; nothing is uploaded.
-export { cutSticker, closeCutter } from './cutout/sticker';
-export { maskVerdict, maskCoverage } from './cutout/verdict';
-export { cleanBits, cleanMask, maskToBits } from './cutout/clean';
-export type { Bits, CleanOptions } from './cutout/clean';
-export type { CutRecord, FallbackReason, MaskShape, MaskStats, MaskVerdict, StickerResult, TapPoint } from './cutout/types';
-export { maskShape } from './cutout/geometry';
+// The one MediaPipe call an App may use: a loader that returns an interactive segmenter (tap-to-cut).
+export { createInteractiveSegmenter } from './mediapipe/segmenter';
+export type { InteractiveSegmenterLike, MaskLike } from './mediapipe/segmenter';
+// A pure sizing helper for decoded photos.
+export { fitSize } from './stillImage/fit';
 // Choosing a still picture (photo-run Req 2): a plain file input, kept in memory, never uploaded, never the tracking camera. `showBitmap` shows a bitmap as an element without handing out a drawing context.
 export { pickStillImage, stillImageButtons, showBitmap, bitmapFromMarkup, STILL_IMAGE_ERROR_TEXT } from './stillImage/pick';
 export type { StillImageChoice, StillImageSource, StillImageButtons } from './stillImage/pick';

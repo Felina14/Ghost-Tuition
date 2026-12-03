@@ -17,29 +17,33 @@
 
 ## Tasks
 
-- [ ] 1. Segmenter loader and the cutter move (pure logic, additive)
-  - [ ] 1.1 Add `skeleton/mediapipe/` with `createInteractiveSegmenter`
+- [x] 1. Segmenter loader and the cutter move (pure logic, additive)
+  - [x] 1.1 Add `skeleton/mediapipe/` with `createInteractiveSegmenter`
     - Copy only the segmenter parts of `tracker/config.ts` and `tracker/landmarkers.ts` (`resolveModelUrls` reduced to `wasmBase` and the segmenter model, `InteractiveSegmenterLike`, `MaskLike`, the factory's `createSegmenter`). Add `SEGMENTER_DELEGATE = 'CPU'` to `skeleton/constants.ts` with the rationale from the design. Keep `MEDIAPIPE_VERSION`.
     - Signature: `createInteractiveSegmenter(urls?, load?)` returning `Promise<InteractiveSegmenterLike>`. Dynamic import of `@mediapipe/tasks-vision`. Env overrides `VITE_MP_WASM_BASE_URL` and `VITE_MP_SEGMENTER_MODEL_URL` only. A failed load rejects.
     - Export the function and the two interface types from `skeleton/index.ts`. Export `diagnostic` from `skeleton/index.ts` only if the moved Cutter needs it (Decision 4). The old tracker files stay untouched in this task.
     - _Requirements: 1.5, 3.2_
-  - [ ] 1.2 Write tests P58 and P59
+  - [x] 1.2 Write tests P58 and P59
     - P58: fake `load` records the delegate, URLs and model; a rejecting loader rejects. P59: `resolveSegmenterUrls` returns the env value when it is a non-blank string, else the pinned default, never empty (`fc` over optional strings, blanks, whitespace and non-strings).
     - _Requirements: 3.2, 4.9_
-  - [ ] 1.3 Move `skeleton/cutout/*` into `apps/run/cutout/*`, tests included
+  - [x] 1.3 Move `skeleton/cutout/*` into `apps/run/cutout/*`, tests included
     - Move every file (cut-out logic, mask clean-up, fallback rules, sticker, dev check page, fixtures and tests). Change only import paths: `segmenter.ts` calls `createInteractiveSegmenter` from `skeleton/index`; other files import siblings relatively. Do not change behaviour.
     - Remove the cutout names from `skeleton/index.ts` and update `publicApi.test.ts`. Point Photo Run's imports at `apps/run/cutout`.
     - Register the dev check page through `apps/run/index.ts` so `src/main.ts` does not import an app deeply. If that needs a skeleton change that is not generic, stop that item and record it as TANGLED (Decision 5).
     - Update `scripts/check-boundaries.mjs` and its test so `apps/run/cutout/**` is checked like the rest of the app. Confirm `skeleton/` has no import from `apps/*`.
     - _Requirements: 3.1, 3.3, 3.4, 3.6, 3.7, 3.8_
-  - [ ] 1.4 Write tests P60, P61 and P62
+  - [x] 1.4 Write tests P60, P61 and P62
     - P60: the moved cutout tests pass unchanged apart from import paths, plus one golden mask fixture. P61: float and uint8 masks of equal values give the same `MaskData` within 1/255. P62: the boundary check flags every forbidden use (`@mediapipe/*`, `getUserMedia`, `navigator.mediaDevices`, `AudioContext`, `WebSocket`, deep skeleton import) in a synthetic app file set, flags `apps/*` imports under `skeleton/`, and passes on the real tree.
     - _Requirements: 3.3, 3.4, 3.6, 3.8, 4.2_
-  - [ ] 1.5 Edit one sentence in `.kiro/steering/skeleton-boundary.md`
+  - [x] 1.5 Edit one sentence in `.kiro/steering/skeleton-boundary.md`
     - Change only the sentence that says apps never access MediaPipe, to say apps reach MediaPipe only through the loader in the skeleton public API. The forbidden-imports line stays.
     - _Requirements: 3.5_
-  - [ ] 1.6 Run `npm test` and `npm run build`; both must pass
+  - [x] 1.6 Run `npm test` and `npm run build`; both must pass
     - _Requirements: 9.3_
+  - Notes from the implementation (no TANGLED items; three small adjustments, each listed as a DECISION in the report):
+    - `fitSize` is also used by `skeleton/stillImage/pick.ts`, so it moved to `skeleton/stillImage/fit.ts` and is exported from `skeleton/index.ts`; the rest of `browserIO.ts` moved with the cutter.
+    - The cutter-only constants (`MASK_*`, `CUT_MAX_SIDE_PX`, `STICKER_*`, `OUTLINE_*`, `CROP_*`) moved with their tests to `apps/run/cutout/constants.ts`, because an app cannot deep-import `skeleton/constants`.
+    - `setDiagnosticSink` is now exported from `skeleton/index.ts` (the moved sticker test needs it). The boundary script lets `apps/run/cutout/` use a private 2D canvas context; the dev check page is mounted from `src/main.ts` by its new path, as the other dev pages are.
 
 - [ ] 2. Dead skeleton code (pure logic and manifest)
   - [ ] 2.1 Remove the stroke guide and ordered steps

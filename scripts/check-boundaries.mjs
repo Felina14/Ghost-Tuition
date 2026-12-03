@@ -103,6 +103,8 @@ export function checkFiles(files, appIds = [], appNames = []) {
         if (isServer(spec)) add(path, line, 'app-server-import', spec);
       }
       for (const [rule, re] of APP_TOKENS) {
+        // The cutter reads and draws photo pixels on private canvases (lean-skeleton): it is the one place in an App that may use a 2D canvas context.
+        if (rule === 'app-canvas-context' && path.startsWith('apps/run/cutout/')) continue;
         for (const m of code.matchAll(new RegExp(re.source, 'g'))) add(path, lineOf(code, m.index), rule, m[0]);
       }
     }

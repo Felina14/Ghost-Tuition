@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { SoundOutput, StickerResult, TapPoint, WorkHost, WorkState } from '../../../skeleton/index';
+import type { SoundOutput, WorkHost, WorkState } from '../../../skeleton/index';
+import type { StickerResult, TapPoint } from '../cutout/types';
 import { commitOf, initialState, interpreter } from '../checker';
 import type { RunInterpState } from '../checker';
 import { MAX_STEP_DT } from '../game/constants';
