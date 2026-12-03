@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["brand.ts", "skeleton", "apps", "src", "tests", "scripts", "vitest.config.ts", "vite.config.ts"]
+  "include": ["brand.ts", "skeleton", "apps", "examples", "src", "tests", "scripts", "vitest.config.ts", "vite.config.ts"]
 }

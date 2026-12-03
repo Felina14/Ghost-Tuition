@@ -68,6 +68,12 @@ function stringLiterals(code) {
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const norm = (p) => p.split(sep).join('/');
 
+/** The folders whose code is an app: `apps/<name>` and `examples/<name>`. An example is held to every rule an app is (rib-xylophone Req 2.1). */
+const APP_FOLDERS = ['apps', 'examples'];
+
+/** The app or example folder a repo-relative path is in (`apps/<name>` or `examples/<name>`), or null. */
+export const appRootOf = (p) => /^(apps|examples)\/[^/]+(?=\/)/.exec(p)?.[0] ?? null;
+
 const isDeepSkeleton = (s) => /(^|\/)skeleton\/(?!index(\.[a-z]+)?$)[^/]/.test(s);
 
 const APP_TOKENS = [
@@ -94,7 +100,7 @@ export function checkFiles(files, appIds = [], appNames = []) {
   for (const { path, text } of files) {
     if (!CODE.test(path)) continue;
     const code = stripComments(text);
-    const inApps = path.startsWith('apps/');
+    const inApps = /^(apps|examples)\//.test(path);
     const inSkeleton = path.startsWith('skeleton/');
     // The host entry in src/ is part of the client bundle, so it is held to the same no-AWS rule as the Skeleton.
     const inClient = inSkeleton || path.startsWith('src/');
@@ -127,13 +133,13 @@ export function checkFiles(files, appIds = [], appNames = []) {
 
     if (inSkeleton) {
       for (const { spec, line } of importsOf(code)) {
-        if (/(^|\/)apps\//.test(spec) && path !== 'skeleton/shell/discovery.ts') add(path, line, 'skeleton-apps-import', spec);
+        if (/(^|\/)(apps|examples)\//.test(spec) && path !== 'skeleton/shell/discovery.ts') add(path, line, 'skeleton-apps-import', spec);
         if (/(^|\/)_planning\//.test(spec)) add(path, line, 'skeleton-planning-import', spec);
       }
       if (!isTest) {
         for (const { value, line } of stringLiterals(code)) {
           for (const id of appIds) {
-            if (value === id || new RegExp(`(^|/)apps/${escape(id)}(/|$)`).test(value)) add(path, line, 'skeleton-app-id', id);
+            if (value === id || new RegExp(`(^|/)(apps|examples)/${escape(id)}(/|$)`).test(value)) add(path, line, 'skeleton-app-id', id);
           }
         }
         // An App's display name (its lesson.json `title`) never appears in Skeleton code; comments may name the spec they come from.
@@ -158,9 +164,9 @@ export function checkFiles(files, appIds = [], appNames = []) {
 /**
  * The words the Skeleton must not know (true-skeleton requirements.md, Domain_Word; design.md "Boundary check"): the seven words of Felina's rule as they appear in
  * the two apps (a rod, a bead, the soroban and the abacus; a lane, a sticker and a photo) plus the Latin plural `abaci`. The plurals `s` and `es` are added by the
- * matcher, not listed. This is the Domain_Word list of the spec's requirements and design, which leave out "sum": it is also an ordinary word for a total.
+ * matcher, not listed. The last three (`xylophone`, `rib`, `tune`) keep the example app's knowledge out of the Skeleton (rib-xylophone Req 2.4). This is the Domain_Word list of the spec's requirements and design, which leave out "sum": it is also an ordinary word for a total.
  */
-export const DOMAIN_WORDS = ['rod', 'bead', 'soroban', 'abacus', 'abaci', 'lane', 'sticker', 'photo'];
+export const DOMAIN_WORDS = ['rod', 'bead', 'soroban', 'abacus', 'abaci', 'lane', 'sticker', 'photo', 'xylophone', 'rib', 'tune'];
 
 /** The files the Domain_Word rule reads (Req 5.2): code, styles, manifests and the host page, tests included. Markdown is not shipped code, so it is not read. */
 export const DOMAIN_SCAN_EXTENSIONS = ['.ts', '.tsx', '.css', '.json', '.html'];
@@ -228,8 +234,8 @@ export function checkAllowList(allow, raw) {
   return out;
 }
 
-/** The App folder a repo-relative path is in (`apps/<name>/...`), or null. */
-const appOf = (p) => /^apps\/([^/]+)\//.exec(p)?.[1] ?? null;
+/** The App or example folder a repo-relative path is in (`apps/<name>/...` or `examples/<name>/...`), or null. */
+const appOf = (p) => appRootOf(p);
 
 /**
  * Imports from one App into another (Req 5.5): [{ file, line, spec, target }], where `target` is the imported path from `apps/` on. A relative specifier is
@@ -244,9 +250,9 @@ export function crossAppImports(path, text) {
     let target = null;
     if (spec.startsWith('./') || spec.startsWith('../')) {
       const resolved = posix.normalize(posix.join(posix.dirname(path), spec));
-      if (resolved.startsWith('apps/')) target = resolved;
+      if (/^(apps|examples)\//.test(resolved)) target = resolved;
     } else {
-      const m = /(?:^|\/)(apps\/[^/]+(?:\/.*)?)$/.exec(spec);
+      const m = /(?:^|\/)((?:apps|examples)\/[^/]+(?:\/.*)?)$/.exec(spec);
       if (m) target = m[1];
     }
     if (target === null) continue;
@@ -286,7 +292,7 @@ export function checkDomain(files, allow = DOMAIN_ALLOW_LIST) {
       raw.push(...hits);
       for (const h of hits.filter((x) => !allowed(allow, x))) violations.push({ file: h.file, line: h.line, rule: 'skeleton-domain-word', detail: domainMessage(h) });
     }
-    if (path.startsWith('apps/') && CODE.test(path)) {
+    if (/^(apps|examples)\//.test(path) && CODE.test(path)) {
       for (const h of crossAppImports(path, text)) violations.push({ file: h.file, line: h.line, rule: 'app-cross-import', detail: crossAppMessage(h) });
     }
   }
@@ -294,22 +300,24 @@ export function checkDomain(files, allow = DOMAIN_ALLOW_LIST) {
   return violations;
 }
 
-/** Reads App ids from apps/<name>/lesson.json (the `id` field) and App folder names. */
+/** Reads App ids from apps/<name>/lesson.json and examples/<name>/lesson.json (the `id` field) and the folder names. */
 export function readAppIds(root) {
   const ids = new Set();
-  const apps = join(root, 'apps');
-  if (!existsSync(apps)) return [];
-  for (const name of readdirSync(apps)) {
-    const dir = join(apps, name);
-    if (!statSync(dir).isDirectory()) continue;
-    ids.add(name);
-    const manifest = join(dir, 'lesson.json');
-    if (existsSync(manifest)) {
-      try {
-        const id = JSON.parse(readFileSync(manifest, 'utf8')).id;
-        if (typeof id === 'string' && id.length > 0) ids.add(id);
-      } catch {
-        // A broken manifest is the Manifest_Parser's job to report.
+  for (const folder of APP_FOLDERS) {
+    const apps = join(root, folder);
+    if (!existsSync(apps)) continue;
+    for (const name of readdirSync(apps)) {
+      const dir = join(apps, name);
+      if (!statSync(dir).isDirectory()) continue;
+      ids.add(name);
+      const manifest = join(dir, 'lesson.json');
+      if (existsSync(manifest)) {
+        try {
+          const id = JSON.parse(readFileSync(manifest, 'utf8')).id;
+          if (typeof id === 'string' && id.length > 0) ids.add(id);
+        } catch {
+          // A broken manifest is the Manifest_Parser's job to report.
+        }
       }
     }
   }
@@ -326,28 +334,31 @@ function walk(root, dir, out, keep = (name) => CODE.test(name)) {
   }
 }
 
-/** Reads the App titles (the `title` field of apps/<name>/lesson.json), the names a learner sees. */
+/** Reads the App titles (the `title` field of apps/<name>/lesson.json and examples/<name>/lesson.json), the names a learner sees. */
 export function readAppNames(root) {
   const names = new Set();
-  const apps = join(root, 'apps');
-  if (!existsSync(apps)) return [];
-  for (const name of readdirSync(apps)) {
-    const manifest = join(apps, name, 'lesson.json');
-    if (!existsSync(manifest)) continue;
-    try {
-      const title = JSON.parse(readFileSync(manifest, 'utf8')).title;
-      if (typeof title === 'string' && title.trim().length > 0) names.add(title.trim());
-    } catch {
-      // A broken manifest is the Manifest_Parser's job to report.
+  for (const folder of APP_FOLDERS) {
+    const apps = join(root, folder);
+    if (!existsSync(apps)) continue;
+    for (const name of readdirSync(apps)) {
+      const manifest = join(apps, name, 'lesson.json');
+      if (!existsSync(manifest)) continue;
+      try {
+        const title = JSON.parse(readFileSync(manifest, 'utf8')).title;
+        if (typeof title === 'string' && title.trim().length > 0) names.add(title.trim());
+      } catch {
+        // A broken manifest is the Manifest_Parser's job to report.
+      }
     }
   }
   return [...names];
 }
 
-/** Checks the real repository under `root`: apps, skeleton and the host entry in src. */
+/** Checks the real repository under `root`: apps, examples, skeleton and the host entry in src. */
 export function checkRepo(root) {
   const files = [];
   walk(root, join(root, 'apps'), files);
+  walk(root, join(root, 'examples'), files);
   walk(root, join(root, 'skeleton'), files);
   walk(root, join(root, 'src'), files);
   // The Domain_Word rule also reads the Skeleton's styles, manifests and pages (Req 5.2).

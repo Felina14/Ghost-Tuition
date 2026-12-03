@@ -1,7 +1,8 @@
 // The new-app template (true-skeleton Req 6, design.md "Scaffold hook and template"). The scaffold-app hook runs this script when an
-// apps/<name>/lesson.json is created: it writes the files an app needs that do not exist yet, and never overwrites one.
+// apps/<name>/lesson.json or examples/<name>/lesson.json is created: it writes the files an app needs that do not exist yet, and never overwrites one.
 //
 //   node scripts/scaffold-app.mjs apps/<name>
+//   node scripts/scaffold-app.mjs examples/<name>
 //
 // An app is a lesson.json, a checker module, a theme and its index.ts (skeleton-boundary.md), plus its own work area mounted through
 // `stageArt.mountWork`. Every file imports only the Skeleton's public entry. Nothing here names an existing app or a domain word.
@@ -14,6 +15,9 @@ export const DEFAULT_SKELETON_IMPORT = '../../skeleton/index';
 
 /** An app id is the folder name: lower-case letters, digits and dashes, starting with a letter (the route id rule). */
 export const APP_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
+
+/** The folders a new app may be scaffolded in: an app under apps/ or an example under examples/ (rib-xylophone Req 2.5). Both sit two levels under the repository root, so the template's import path is the same. */
+export const SCAFFOLD_DIR_PATTERN = /(^|\/)(apps|examples)\/[^/]+\/?$/;
 
 /**
  * The files of a new app, keyed by their path inside the app folder. `skeleton` is the import specifier of the public entry from the app folder; the
@@ -165,8 +169,8 @@ export function scaffoldApp(appDir, opts = {}) {
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const dir = process.argv[2];
-  if (!dir || !/(^|\/)apps\/[^/]+\/?$/.test(dir)) {
-    console.error('Usage: node scripts/scaffold-app.mjs apps/<name>');
+  if (!dir || !SCAFFOLD_DIR_PATTERN.test(dir)) {
+    console.error('Usage: node scripts/scaffold-app.mjs apps/<name> | examples/<name>');
     process.exit(1);
   }
   const { created, skipped } = scaffoldApp(dir.replace(/\/$/, ''));

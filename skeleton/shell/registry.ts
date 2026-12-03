@@ -38,7 +38,12 @@ function routeIdOf(app: AppEntry): string {
 const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 function appIdOf(path: string): string {
-  return /^\/apps\/([^/]+)\//.exec(path)?.[1] ?? path;
+  return /^\/(?:apps|examples)\/([^/]+)\//.exec(path)?.[1] ?? path;
+}
+
+/** True when a bundled manifest path is in the examples folder (`/examples/<name>/lesson.json`). Examples are listed after the apps and never displace one. */
+export function isExamplePath(path: string): boolean {
+  return /^\/examples\/[^/]+\//.test(path);
 }
 
 /**
@@ -62,7 +67,21 @@ export function buildRegistry(manifestTexts: Readonly<Record<string, string>>): 
     }
   }
 
-  valid.sort((a, b) => a.manifest.order - b.manifest.order || byCodePoint(a.id, b.id) || byCodePoint(a.path, b.path));
+  // Apps first, then examples, each by (order, id, path).
+  valid.sort((a, b) => Number(isExamplePath(a.path)) - Number(isExamplePath(b.path)) || a.manifest.order - b.manifest.order || byCodePoint(a.id, b.id) || byCodePoint(a.path, b.path));
+
+  // An example never displaces an app: one that shares an app's id or route is left out and named in a note (not a failure).
+  const notes: string[] = [];
+  const appIds = new Set(valid.filter((a) => !isExamplePath(a.path)).map((a) => a.id));
+  const appRoutes = new Set(valid.filter((a) => !isExamplePath(a.path)).map(routeIdOf));
+  for (let i = valid.length - 1; i >= 0; i--) {
+    const entry = valid[i] as AppEntry;
+    if (!isExamplePath(entry.path)) continue;
+    const clash = appIds.has(entry.id) ? `id "${entry.id}"` : appRoutes.has(routeIdOf(entry)) ? `route "${routeIdOf(entry)}"` : null;
+    if (clash === null) continue;
+    notes.unshift(`The example at ${entry.path} uses the ${clash} of an app, so the example is left out.`);
+    valid.splice(i, 1);
+  }
 
   const apps: AppEntry[] = [];
   const firstById = new Map<string, AppEntry>();
@@ -97,8 +116,8 @@ export function buildRegistry(manifestTexts: Readonly<Record<string, string>>): 
   failures.sort((a, b) => byCodePoint(a.path, b.path));
   const featured = apps.filter((a) => a.manifest.featured === true);
   const chosen = featured[0];
-  if (chosen === undefined) return { apps, failures };
-  const diagnostics = featured.length > 1 ? [`More than one app sets featured (${featured.map((a) => `"${a.id}"`).join(', ')}). "${chosen.id}" is the featured app; the others are listed normally.`] : [];
+  if (chosen === undefined) return { apps, failures, ...(notes.length > 0 ? { diagnostics: notes } : {}) };
+  const diagnostics = [...notes, ...(featured.length > 1 ? [`More than one app sets featured (${featured.map((a) => `"${a.id}"`).join(', ')}). "${chosen.id}" is the featured app; the others are listed normally.`] : [])];
   return {
     apps: [chosen, ...apps.filter((a) => a !== chosen)],
     failures,

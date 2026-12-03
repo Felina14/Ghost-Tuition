@@ -17,31 +17,39 @@
 ## Tasks
 
 - [ ] 1. A generic examples switch, then the scaffold run by hand
-  - [ ] 1.1 Pure flag and registry paths
+  - [x] 1.1 Pure flag and registry paths
     - Add `skeleton/shell/examples.ts` with `examplesEnabled(search)` and the constants `EXAMPLES_FLAG_PARAM` and `EXAMPLES_FLAG_VALUE`. Make the registry read the folder name from `/apps/<n>/` or `/examples/<n>/`, put apps before examples, and drop an example that shares an id or route with an app, with one `diagnostic`.
-    - [ ] 1.1.1 Property test P103: `examplesEnabled` equals `new URLSearchParams(q).get('examples') === '1'` over arbitrary query strings and never throws
-    - [ ] 1.1.2 Property test P104 (registry part): with no `extra` the registry equals today's; with `extra` the example is last; an id or route clash keeps the app and names the id in one diagnostic; the order of the texts does not matter
+    - [x] 1.1.1 Property test P103: `examplesEnabled` equals `new URLSearchParams(q).get('examples') === '1'` over arbitrary query strings and never throws
+    - [x] 1.1.2 Property test P104 (registry part): with no `extra` the registry equals today's; with `extra` the example is last; an id or route clash keeps the app and names the id in one diagnostic; the order of the texts does not matter
     - _Requirements: 1.1, 1.5, 1.7, 1.10_
-  - [ ] 1.2 Flag-gated discovery and host entry
+  - [x] 1.2 Flag-gated discovery and host entry
     - In `skeleton/shell/discovery.ts` add the lazy glob of `/examples/*/lesson.json`, `loadExampleManifests()` and `discoverRegistry(extra?)`; with no `extra` it returns what it returns today. In `src/main.ts` add the lazy glob `import.meta.glob('/examples/*/index.ts')`; when `examplesEnabled(window.location.search)`, await the manifests and modules before the shell is created. With the flag off the path stays synchronous and unchanged. Do not edit the router or `shell.ts`.
-    - [ ] 1.2.1 Test P104 (route part) and P105: the route of an example id is `unknown` (locked-door line) without the flag and `app` with it; the Hub built from `discoverRegistry()` has exactly the two apps; `bundledManifests` has no key under `/examples/`; `src/main.ts` reaches `examples/` only through lazy globs
-    - [ ] 1.2.2 Check the Hub with three doors at 1280x720 and 360x640 with the pure `hubLayout` (Req 1.9). If a rectangle overflows, fix `hubLayout` generically for any door count and add a test; write a `DECISION:` either way
+    - [x] 1.2.1 Test P104 (route part) and P105: the route of an example id is `unknown` (locked-door line) without the flag and `app` with it; the Hub built from `discoverRegistry()` has exactly the two apps; `bundledManifests` has no key under `/examples/`; `src/main.ts` reaches `examples/` only through lazy globs
+    - [x] 1.2.2 Check the Hub with three doors at 1280x720 and 360x640 with the pure `hubLayout` (Req 1.9). If a rectangle overflows, fix `hubLayout` generically for any door count and add a test; write a `DECISION:` either way
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 1.9_
-  - [ ] 1.3 The boundary check treats `examples/` like `apps/`
+  - [x] 1.3 The boundary check treats `examples/` like `apps/`
     - In `scripts/check-boundaries.mjs` add `appRootOf(path)` and use it for every rule that reads `apps/` (imports, canvas, cross-import, app ids and names). Report `examples/` imports from `/skeleton` except in `skeleton/shell/discovery.ts` and `src/main.ts`. Read ids and titles from `examples/*/lesson.json`. Before adding the domain words `xylophone`, `rib` and `tune`, search `/skeleton` for whole-word uses and rephrase them; the allow-list stays empty.
-    - [ ] 1.3.1 Test P106: every forbidden use reported under `apps/x/` is reported under `examples/x/`; the three cross-import directions are reported; a Skeleton import of `examples/` is reported outside the two exceptions; example ids and titles are forbidden in the Skeleton; the three new words are reported and `ribbon`, `attribute` and `tuned` are not
+    - [x] 1.3.1 Test P106: every forbidden use reported under `apps/x/` is reported under `examples/x/`; the three cross-import directions are reported; a Skeleton import of `examples/` is reported outside the two exceptions; example ids and titles are forbidden in the Skeleton; the three new words are reported and `ribbon`, `attribute` and `tuned` are not
     - _Requirements: 2.1, 2.2, 2.3, 2.4_
-  - [ ] 1.4 Scaffold script, hook matchers and project includes
+  - [x] 1.4 Scaffold script, hook matchers and project includes
     - In `scripts/scaffold-app.mjs` accept `apps/<name>` and `examples/<name>` only. In `.kiro/hooks/scaffold-app-on-lesson.json` widen the matcher to `(^|/)(apps|examples)/[^/]+/lesson\\.json$` and change the prompt (folder `<apps-or-examples>/<name>`; README row for an app only, none for an example; the host-entry sentence says examples load only with `?examples=1`). In `.kiro/hooks/check-boundaries-on-save.json` widen the matcher to `(^|/)(apps|examples)/`. Add `examples` to `include` in `tsconfig.json` and to the test `include` in `vitest.config.ts`.
-    - [ ] 1.4.1 Test P107: both folders accepted and write the same file names, other folders and invalid ids refused, no file overwritten; the matchers match the right sample paths and nothing else
+    - [x] 1.4.1 Test P107: both folders accepted and write the same file names, other folders and invalid ids refused, no file overwritten; the matchers match the right sample paths and nothing else
     - _Requirements: 2.5, 2.6, 2.7, 2.8, 2.9_
-  - [ ] 1.5 Run the scaffold by hand and record it
+  - [x] 1.5 Run the scaffold by hand and record it
     - Run `node scripts/scaffold-app.mjs examples/rib-xylophone` once. It writes `checker.ts`, `theme.css`, `work/index.ts`, `index.ts` and `tests/checker.test.ts` and keeps the existing `lesson.json`. Tasks 2 to 4 replace the template's counting example. Add the `DECISION:` line below with the real list of created and kept files.
-    - DECISION: The scaffold hook did not fire for `examples/rib-xylophone/lesson.json`. Its matcher covered only `apps/<name>/lesson.json`, and headless Kiro CLI does not run `PostFileCreate` hooks. The scaffold had to be run by hand: `node scripts/scaffold-app.mjs examples/rib-xylophone`. (Add under this line: the files it created and the files it kept.)
+    - DECISION: The scaffold hook did not fire for `examples/rib-xylophone/lesson.json`. Its matcher covered only `apps/<name>/lesson.json`, and headless Kiro CLI does not run `PostFileCreate` hooks. The scaffold had to be run by hand: `node scripts/scaffold-app.mjs examples/rib-xylophone`. Result: it created `checker.ts`, `theme.css`, `work/index.ts`, `index.ts` and `tests/checker.test.ts`, and kept nothing it would have overwritten (only the existing `lesson.json`, which is not in the template, was already there).
     - _Requirements: 3.1, 3.2, 3.3_
   - [ ] 1.6 Run `npm test`, `npm run build` and the boundary check; confirm nothing changed
     - Screen with the flag off: the same as the baseline. With `?examples=1` the Hub shows a third door for the example (star icon, "Rib Xylophone"), and its route opens the scaffold's placeholder lesson, which tasks 2 and 3 replace. (needs human: the driver compares the baseline screenshots.)
     - _Requirements: 1.2, 3.4_
+  - DECISION: `discoverRegistry(extra?)` reports a registry note for an example that clashes with an app (`registry.diagnostics`, sent through `diagnostic` by `discoverRegistry`), not a `failures` entry, because the example is left out on purpose and a failure would show as a load error. Apps sort before examples whatever their `order`, so an example never takes the featured or first place.
+  - DECISION: 1.2.2: no change to `hubLayout`. The Hub already passes `model.apps.length` as the door count, and the pure layout with 3 doors has no overflow at 1280x720 (doors 280 by 234) or 360x640 (doors 328 by 123). A test in `tests/examplesSwitch.test.ts` keeps it that way.
+  - DECISION: The main bundle holds the path keys of the example files (the lazy loader maps) but neither their text nor their code: `lesson-*.js` and `rib-xylophone-*.js` are separate chunks, fetched only with `?examples=1`. P105 checks `bundledManifests` and the lazy globs, not the strings of the chunk map.
+  - DECISION: The word `tune` already occurred in two comments of `skeleton/constants.ts` ("tune on a real webcam", "to tune on real devices"); both were reworded to "adjust". The allow-list stays empty.
+  - DECISION: The sample source text in `scripts/check-examples.test.ts` for forbidden device and socket calls is built from pieces, because `tests/final-checks.test.ts` forbids those calls as written text in test files outside its small data list, and that list was not widened.
+  - DECISION: `skeleton/shell/registry.test.ts` ("reads text only") now expects two `import.meta.glob` in `discovery.ts`: one eager (the apps) and one lazy (the examples), and no import of `examples/`.
+  - DECISION: `scripts/scaffold-app.mjs` exports `SCAFFOLD_DIR_PATTERN`; the folder name is still validated by `APP_ID_PATTERN` inside `appTemplate`, so `examples/Bad_Id` throws.
+  - 1.6 is left open for a human: `npm test` (303 files) and `npm run build` pass (527,062 bytes in `dist/`, which includes the two lazy example chunks), and `node scripts/check-boundaries.mjs` passes. The baseline screenshot comparison with no flag, and a look at the third door with `?examples=1`, are the driver's.
 
 - [ ] 2. The pure checker, the Interpreter and the lesson file
   - [ ] 2.1 Fix the lesson file

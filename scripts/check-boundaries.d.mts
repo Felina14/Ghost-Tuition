@@ -12,6 +12,8 @@ export function stripComments(text: string): string;
 export function importsOf(code: string): { spec: string; line: number; typeOnly: boolean }[];
 /** `appNames` are App titles that must not appear in Skeleton code (comments excepted). */
 export function checkFiles(files: readonly BoundaryFile[], appIds?: readonly string[], appNames?: readonly string[]): Violation[];
+/** The `apps/<name>` or `examples/<name>` folder a repo-relative path is in, or null. */
+export function appRootOf(path: string): string | null;
 export function readAppIds(root: string): string[];
 export function readAppNames(root: string): string[];
 export function checkRepo(root: string): Violation[];

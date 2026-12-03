@@ -8,6 +8,6 @@ export default defineConfig({
     // The styleguide reads tokens.css as text (`?raw`); Vitest only returns CSS text for files it is told to process.
     css: { include: [/tokens\.css/] },
     setupFiles: ['tests/setup.ts'],
-    include: ['{skeleton,apps,src,tests,scripts}/**/*.test.ts'],
+    include: ['{skeleton,apps,examples,src,tests,scripts}/**/*.test.ts'],
   },
 });

@@ -26,7 +26,7 @@ export const MAX_AUDIENCE_CHARS = 80;
 export const RENDER_MAX_DPR = 1.5;
 
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
-// Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
+// Start values reasoned from the MediaPipe docs and landmark geometry, not measured: adjust on a real webcam (tasks 8.6 to 8.8).
 
 /** A sign or exercise has a handful of features (hand shapes, location, contact, movement); more than 8 unseen entries is a checker bug, not data, and would make a notice too long to read. */
 export const MAX_UNSEEN_FEATURES = 8;
@@ -82,7 +82,7 @@ export const CARD_DESCRIPTION_MAX_LINES = 2;
 /** Most `lessonNotes` a home card shows: one, the practice-companion line. The other notes (what the App checks, which keys to press) stay on the lesson screen, where they help while practising. */
 export const CARD_NOTES_MAX = 1;
 
-// Immersive UI (.kiro/specs/immersive-ui, design.md "Named constants"). Starting values to tune on real devices.
+// Immersive UI (.kiro/specs/immersive-ui, design.md "Named constants"). Starting values to adjust on real devices.
 
 // Routing.
 
@@ -436,3 +436,8 @@ export const HOME_DOOR_AREA_MIN_FRACTION = 0.55;
 export const HOME_PARALLAX_EASE_MS = 120;
 /** Height in px of the lantern zone above a door on a wide screen: a chain, a cap and the lantern itself. With the 300 px door the group is 400 px, 55.6% of 720, so it clears `HOME_DOOR_AREA_MIN_FRACTION` with a margin. */
 export const HOME_LANTERN_PX = 100;
+
+/** The URL query parameter that switches the examples on (`?examples=1`). */
+export const EXAMPLES_FLAG_PARAM = 'examples';
+/** The only value of `EXAMPLES_FLAG_PARAM` that switches the examples on. Any other value, or none, leaves them off. */
+export const EXAMPLES_FLAG_VALUE = '1';

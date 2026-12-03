@@ -91,7 +91,10 @@ describe('build-time discovery', () => {
     expect(code).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|node:fs|require\(|WebSocket/);
     expect(code).not.toMatch(/import\s[^;]*from\s+['"]\/?apps\//);
     expect(code).toMatch(/query:\s*'\?raw'/);
-    expect(code.match(/import\.meta\.glob/g)).toHaveLength(1); // the manifests only: recordings went with Author Mode (lean-skeleton)
+    // The manifests only (recordings went with Author Mode): the apps' eagerly, and the examples' lazily, so they stay out of the main bundle.
+    expect(code.match(/import\.meta\.glob/g)).toHaveLength(2);
+    expect(code.match(/eager:\s*true/g)).toHaveLength(1);
+    expect(code).not.toMatch(/import\s[^;]*from\s+['"]\/?examples\//);
   });
 });
 
@@ -126,5 +129,52 @@ describe('route ids (immersive-ui task 1.4)', () => {
       }),
       { numRuns: 100 },
     );
+  });
+});
+
+describe('P104: examples in the registry', () => {
+  const ex = (dir: string) => `/examples/${dir}/lesson.json`;
+  const apps = { [dirOf('a')]: JSON.stringify(manifest('alpha', 5)), [dirOf('b')]: JSON.stringify(manifest('beta', 6)) };
+
+  it('with no examples the registry is the apps only, with no diagnostics added', () => {
+    const r = buildRegistry(apps);
+    expect(r.apps.map((a) => a.id)).toEqual(['alpha', 'beta']);
+    expect(r.diagnostics).toBeUndefined();
+    expect(discoverRegistry().apps.every((a) => a.path.startsWith('/apps/'))).toBe(true);
+  });
+
+  it('lists an example after the apps even when its order is lower, and reads its folder name from /examples/', () => {
+    const r = buildRegistry({ ...apps, [ex('demo')]: JSON.stringify(manifest('demo', 1)) });
+    expect(r.apps.map((a) => a.id)).toEqual(['alpha', 'beta', 'demo']);
+    expect(r.apps[2]?.routeId).toBe('demo');
+    expect(r.diagnostics).toBeUndefined();
+    const bad = buildRegistry({ [ex('broken')]: '{ nope' });
+    expect(bad.failures[0]?.appId).toBe('broken');
+  });
+
+  it('an example that shares an id or a route with an app is left out, with one note naming it', () => {
+    const sameId = buildRegistry({ ...apps, [ex('x')]: JSON.stringify(manifest('alpha', 1, 'Example')) });
+    expect(sameId.apps.map((a) => a.title)).toEqual(['Title alpha', 'Title beta']);
+    expect(sameId.failures).toEqual([]);
+    expect(sameId.diagnostics).toHaveLength(1);
+    expect(sameId.diagnostics?.[0]).toContain('"alpha"');
+    const sameRoute = buildRegistry({ ...apps, [ex('b')]: JSON.stringify(manifest('other', 1)) });
+    expect(sameRoute.apps.map((a) => a.id)).toEqual(['alpha', 'beta']);
+    expect(sameRoute.diagnostics).toHaveLength(1);
+    expect(sameRoute.diagnostics?.[0]).toContain('"b"');
+  });
+
+  it('does not depend on the order in which the texts are given', () => {
+    const entries = [
+      ...Object.entries(apps),
+      [ex('one'), JSON.stringify(manifest('one', 9))],
+      [ex('two'), JSON.stringify(manifest('two', 2))],
+      [ex('clash'), JSON.stringify(manifest('beta', 1))],
+    ] as [string, string][];
+    const expected = buildRegistry(Object.fromEntries(entries));
+    expect(expected.apps.map((a) => a.id)).toEqual(['alpha', 'beta', 'two', 'one']);
+    fc.assert(fc.property(fc.shuffledSubarray(entries, { minLength: entries.length, maxLength: entries.length }), (shuffled) => {
+      expect(buildRegistry(Object.fromEntries(shuffled))).toEqual(expected);
+    }));
   });
 });

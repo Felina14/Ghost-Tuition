@@ -15,7 +15,7 @@ const FILLER = ['counter', 'value', 'item', 'the', 'work', 'step', 'column'];
 
 describe('the constants', () => {
   it('are the lists of design.md, and the allow-list starts empty', () => {
-    expect([...DOMAIN_WORDS]).toEqual(['rod', 'bead', 'soroban', 'abacus', 'abaci', 'lane', 'sticker', 'photo']);
+    expect([...DOMAIN_WORDS]).toEqual(['rod', 'bead', 'soroban', 'abacus', 'abaci', 'lane', 'sticker', 'photo', 'xylophone', 'rib', 'tune']);
     expect([...DOMAIN_SCAN_EXTENSIONS]).toEqual(['.ts', '.tsx', '.css', '.json', '.html']);
     expect([...DOMAIN_ALLOW_LIST]).toEqual([]);
   });

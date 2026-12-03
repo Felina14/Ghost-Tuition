@@ -1,0 +1,7 @@
+/*
+ * Theme of rib-xylophone. Decoration only, scoped to this app's screens. An app may override only --bones-accent-warm and add decoration; it keeps the dark
+ * background, the bone-white characters and the single mint learner accent, and uses the shared tokens (--bones-*) for every value (theme.md).
+ */
+[data-app='rib-xylophone'] {
+  /* --bones-accent-warm: var(--bones-accent-warm); */
+}
