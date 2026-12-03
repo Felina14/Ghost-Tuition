@@ -19,6 +19,8 @@ Friendly-spooky, never scary: a dark page with bone-white skeletons and soft glo
 | **Phantom Abacus** (learn) | `#/abacus` | Move the beads of a soroban, the Japanese abacus, by touch or with the keyboard. Bones demonstrates on the board, you copy, the code checks the beads and the answer, and the abacus fades level by level until you calculate on an imagined one. "Ask Bones any sum" turns a sum you type into a one-off practice item. The method and what is not yet confirmed with a teacher are in [apps/abacus/SOURCES.md](apps/abacus/SOURCES.md). See also the [app README](apps/abacus/README.md). |
 | **Photo Run** (play) | `#/run` | Tap a hero, a monster and a treasure in your own photo, or in one of three original Halloween SVG scenes (Haunted House Hill, Graveyard Gate, Moonlit Pumpkin Patch). Each tap becomes a sticker, and the photo becomes the backdrop of a 3-lane endless runner: dodge the monster, grab the treasure. The help fades by level. The cut-out runs in the browser, so the photo never leaves the device. |
 
+Examples: apps that live in `examples/` instead of `apps/` and are not part of the product show on the Hub only with `?examples=1` in the address (off by default); see [examples/README.md](examples/README.md).
+
 ## How the skeleton is shared
 
 ```

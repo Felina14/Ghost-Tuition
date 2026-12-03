@@ -135,15 +135,21 @@
   - 4.3 is left open for a human: `npm test` (315 files, 2,748 tests), `npm run build` (539,133 bytes) and the boundary check pass. The screenshots at 1280x720 (flag off: the baseline; flag on: Rib Xylophone at rest, mid-demonstration, "Your turn", a right note, a wrong note with its label, the celebration, the Tools tray, and the Hub with three doors), the phone look, the speed of the demonstration and the sound are the driver's. With no flag the only change to a screen is the info sheet code path for an App that supplies `infoSheet` and chrome, which neither app does.
 
 - [ ] 5. Docs and the final check
-  - [ ] 5.1 Docs
+  - [x] 5.1 Docs
     - Write `examples/README.md`: what an example is, how to switch examples on (`?examples=1`), the three own parts of Rib Xylophone (lesson file, work area, checker) and the generic things the Skeleton gained for it. Add one line about `?examples=1` to the main `README.md` and no row to the app table. Add one line to `.kiro/steering/structure.md` that says `examples/` holds examples that are not apps. Keep the sentences "two apps" and the folder lists true.
-    - [ ] 5.1.1 Test P123
+    - [x] 5.1.1 Test P123
     - _Requirements: 15.1, 15.2, 15.3, 2.9_
-  - [ ] 5.2 Repository checks
-    - [ ] 5.2.1 Test P122: no `xylophone`, `rib`, `tune`, the example id or its title anywhere under `skeleton/`; every new Public_API export has a user and is listed in `publicApi.test.ts`
+  - [x] 5.2 Repository checks
+    - [x] 5.2.1 Test P122: no `xylophone`, `rib`, `tune`, the example id or its title anywhere under `skeleton/`; every new Public_API export has a user and is listed in `publicApi.test.ts`
     - Search the whole repository for leftovers: the scaffold's counting example, `TODO` lines the scaffold wrote, the `lesson.json` fields removed in task 2, and any temporary file.
     - _Requirements: 14.6, 14.7, 3.4_
   - [ ] 5.3 Final check
     - Run `npm test`, `npm run build` and `node scripts/check-boundaries.mjs`. Re-read the brief and the MUST NOT APPEAR list against the screen and confirm each: the flag is off by default and nothing changes without it; the example is in `examples/`, so the repository shows two application folders; the app supplies only a lesson file, a work area and a checker; every generic addition is in `/skeleton` with no domain word; the three property tests the brief names (P108, P109, P111) pass. List anything not verified (the sound by ear, the real-device speed, the screenshots).
     - Screen: with the flag off, the same as the baseline; with the flag on, the Hub with three doors and Rib Xylophone as in the brief. (needs human: the driver takes the final screenshots at 1280x720.)
     - _Requirements: 15.4, 15.5_
+  - DECISION: The line in the main README sits just above "How the skeleton is shared", outside the app table, and links to `examples/README.md`. `structure.md` gained one tree line for `examples/` and its dependency-direction sentence now names `examples/*` beside `apps/*`. "Two apps" and the other folder lists are unchanged and still true (P123 checks the README table has exactly Phantom Abacus and Photo Run).
+  - DECISION: The leftovers search is a test (P122, `tests/ribXylophoneRepo.test.ts`) and not only a one-off search: it checks that the example holds exactly the files an example has, with no `TODO`, no scaffold counting example (`MIN_VALUE`, `'answered'`, the sample work area), none of the `lesson.json` fields task 2 removed, and no stray temporary file. A folder called `Claude outputs` in the repository root is not from this spec and was left alone.
+  - Final check, what was run: `npm test` (316 files, 2,758 tests), `npm run build` (539,133 bytes; the two example chunks and their stylesheet are separate files), `node scripts/check-boundaries.mjs` (passes). The three property tests the brief names pass: P108 (a tune played back exactly is always correct), P109 (one wrong note is always caught and names the right bar) and P111 (the hints shown never increase from level to level), with P110 and P112.
+  - Final check, what holds: the flag is off by default and with none the registry, the Hub and the bundled manifests are the two apps' only (P103 to P105); the example is in `examples/`, so `apps/` still has two application folders; the app is its lesson file, its checker and Interpreter, its work area and its theme; every generic addition is in `/skeleton` with no domain word (P122 and the boundary check); the MUST NOT APPEAR list is checked by P120 wherever jsdom can see it.
+  - Final check, NOT verified in this session: the screenshots at 1280x720 (flag off against the baseline; flag on, the Hub with three doors and Rib Xylophone in each state), the phone look, the sound of the eight pitches by ear, the demonstration speed on a real device (1 s a note at the fastest, 2 s at the slowest), and "nothing scrolls", which jsdom cannot measure (checked on the pure layout and the stylesheet only). The sub-tasks 1.6, 3.5 and 4.3 are still open for the same reason.
+  - 5.3 is left open for a human: the commands pass, and the final screenshots are the driver's.

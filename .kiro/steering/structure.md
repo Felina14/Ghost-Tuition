@@ -12,6 +12,7 @@ Ghost Tuition is touch and keyboard only: no camera, no microphone and no server
 │   │                    # board/, demo/ (bone hand), strokes/ (touch surface), prompt/, fx/,
 │   │                    # and its extras: freeInput/ (Ask Bones), typedAnswer/, practice/ (?test=1 panel)
 │   └── run/             # Photo Run (hub, play), with its own photo cutter in run/cutout/, model loader in run/mediapipe/, picker in run/stillImage/ and playfield in run/play/
+├── examples/            # Examples that are not apps: same files as an app, shown on the Hub only with ?examples=1 (off by default)
 ├── src/                 # Host entry that starts the shell
 ├── scripts/             # boundary check, new-app template (scaffold-app.mjs), stats, hook helpers, smoke check
 ├── _planning/           # Local planning notes, git-ignored
@@ -42,4 +43,4 @@ Modules (specs may refine): `lesson/` (engine), `checker/` and `interpreter/` (j
 
 ## Dependency direction
 
-`apps/*` → `skeleton` public API. `skeleton` never imports from `apps/*`. Nothing imports from `_planning/`.
+`apps/*` and `examples/*` → `skeleton` public API. `skeleton` never imports from `apps/*` or `examples/*` (the build-time discovery file and the host entry load them by glob only). An app or example never imports another. Nothing imports from `_planning/`.
