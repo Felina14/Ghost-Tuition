@@ -121,6 +121,12 @@
   - [ ] 4.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
     - Screen: mid-demonstration of 47 + 38 with Bones's bony hand moving beads on the same board and the caption in his bubble, then "Your turn", as in the baseline. (needs human: the driver compares the screenshots.)
     - _Requirements: 4.6, 4.7_
+  - TANGLED: Group 4b depends on group 4a, which is itself tangled (see the TANGLED line under task 3, still unapproved), so nothing was moved and the abacus is whole. What is tangled here:
+    1. `demo/model.ts` imports `board/read` and `board/types`, and `demo/view.ts` imports `board/render`. The `board/` folder is still in the Skeleton, because task 3 could not move it. A demo module moved to `apps/abacus` would deep-import `skeleton/board/*` (forbidden for an app), and the Skeleton would still import it back from `lessonScreen.ts` (forbidden for the Skeleton).
+    2. `lessonScreen.ts` is the only user of the demonstration code, and uses it inside the Look bar branch: `demonstrationFor`, `instructionText`/`itemContext` (`demo/instruction`), `createDemoPlayer`, `createDemoView`, `DemoStep`, and `handOverlay`, which `onLookStep` and `paintHand` drive from `lookDemo` (`handTarget`, `towardBeam`, the step player's `current()` and `frameIndex()`). Task 4.3 wants the lesson screen to play the steps and the work view to show them through `showStep`, but the work view of 4.3 is the one task 3 was to create.
+    3. The decision in 4.1 can be made now, and does not change: the step player (`demo/player.ts`, `player/controls.ts`) has no board knowledge and is used by the lesson screen for any app, so it stays in the Skeleton; `DemoStep` becomes `{ caption; visual?: JsonValue }`. It cannot be made generic alone, because `validateDemoSteps` in `demo/model.ts` calls `readBoard`.
+    The proposed re-slicing under task 3 covers this task too: 4b is one of the four groups that must move as one chain once the generic layout, chrome and display hooks exist.
+  - 4.1 to 4.5 are left open. Nothing was changed for this task: `npm test` and `npm run build` still pass as at the end of task 2.
 
 - [ ] 5. Abacus 4c: strokes, touch canvas, typed answer and transcript
   - [ ] 5.1 Search and plan the group
