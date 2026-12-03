@@ -63,28 +63,27 @@ Rules:
 
 ## Layout
 
-Direction (spec: `.kiro/specs/immersive-ui`): Ghost Tuition is a night scene you walk into, not a form. Product name in all user-facing text is "Ghost Tuition". Each app has its own full-screen hash route (`#/abacus`, `#/sign`, `#/ghostwriter`, `#/braille`, `#/author`); the Hub (`#/`) shows no app UI. Browser back works.
+Direction (spec: `.kiro/specs/immersive-ui`): Ghost Tuition is a night scene you walk into, not a form. Product name in all user-facing text is "Ghost Tuition". Each app has its own full-screen hash route (`#/abacus`, `#/sign`, `#/ghostwriter`, `#/braille`); the Hub (`#/`) shows no app UI. Browser back works.
 
-Left and right on the stage follow one convention (see `tech.md`, "One coordinate convention"): the preview is mirrored like a mirror, the learner's right hand is on the right, and zone 0 / rod 0 ("ones") is the learner's right. Video, overlay, zone bands, rod order and hand labels must all agree with what the learner sees.
+Left and right on the stage are the learner's own: rod 0 ("ones") is the learner's right (see `tech.md`). Rod order and labels must agree with what the learner sees.
 
 - Full-height stage (`min-height: 100dvh`), content centred, max width about 1280px, generous padding. No controls stacked in the top-left corner on a bare page.
-- **Top bar:** Ghost Tuition logo (small skull SVG) + app name on the left; the candle/pumpkin progress row in the middle of a lesson; small icon-and-label controls on the right: Motion on/off, voice on/off, pause, Tools, Settings, back (on a Look bar screen the right side is icon buttons only, see "Look bar"). Each has an accessible name and a visible label or tooltip, a 44px minimum hit area, and a toggle state shown with `aria-pressed` and an icon change (not colour alone).
+- **Top bar:** Ghost Tuition logo (small skull SVG) + app name on the left; the candle/pumpkin progress row in the middle of a lesson; small icon-and-label controls on the right: Motion on/off, pause, Tools, Settings, back (on a Look bar screen the right side is icon buttons only, see "Look bar"). Each has an accessible name and a visible label or tooltip, a 44px minimum hit area, and a toggle state shown with `aria-pressed` and an icon change (not colour alone).
 - **One interactive stage per lesson** (replaces the old two panels). A single large rounded stage (`--radius-lg`, `--bg-panel`, `--shadow-soft`; the work object itself has no bordered grey panel, see "Look bar"):
-  - The work is the centre: the live camera (**mirrored, dimmed to about 25%**, behind the glowing mint learner skeleton), or the drawing canvas, abacus board or Braille cell. Labelled "You" in mint (not on a Look bar screen). Mirroring is visual only and never changes left/right anatomy (correctness.md). If the camera is off or denied, the work area shows a friendly illustrated placeholder and the non-camera path.
+  - The work is the centre: the drawing canvas, abacus board or Braille cell. Labelled "You" in mint (not on a Look bar screen).
   - The teacher character (Bones or the Ghost) lives on the stage beside the work, not above or below it, and demonstrates in place on the same surface: a ghost hand traces the stroke on the same canvas; Bones' bony hand moves beads on the same abacus; dots light on the same Braille cell; the sign demo plays as a translucent bone-white ghost overlay next to the learner. Demo overlays are labelled ("Bones shows you", except on a Look bar screen, where the speech bubble carries the caption), never alter what the checker sees, and are never read by judging code.
   - Below 900px the teacher shrinks into a stage corner and never covers the work area. Nothing overflows horizontally at 320px.
-- **Speech bubble:** a large bubble (body text 20px or more) that comes from the teacher character, tail pointing at them, always shows the active prompt. With voice off it shows deterministic text built from the structured event. `aria-live="polite"`.
-- **Touch first, camera optional:** an app whose camera is an extra (`airOptIn`) opens with its board first and biggest, its key hints as visible text, and a labelled switch "Air mode (beta)", off by default and with one sentence on why the camera is needed. The camera picture, zones, calibration and tracking messages exist only while the switch is on.
-- **Progressive disclosure:** the stage shows only the current step's primary action (a Look bar screen shows one primary button): at most two large buttons (for example "Show me" and "I'm done"), one of them the single primary. Retry, Undo, Redo, Clear, typing, language, Ask, the captions log and per-finger settings live in a collapsible **Tools tray** (toggle with `aria-expanded` and `aria-controls`, collapsed by default, Esc closes and returns focus) or a **Settings sheet** (modal dialog for voice, captions, motion, sound and app settings). Unavailable tools stay in place, disabled, with a text reason. App keyboard shortcuts work with the tray closed.
+- **Speech bubble:** a large bubble (body text 20px or more) that comes from the teacher character, tail pointing at them, always shows the active prompt, as deterministic text built from the structured event. `aria-live="polite"`.
+- **Progressive disclosure:** the stage shows only the current step's primary action (a Look bar screen shows one primary button): at most two large buttons (for example "Show me" and "I'm done"), one of them the single primary. Retry, Undo, Redo, Clear, typing, the captions log and per-finger settings live in a collapsible **Tools tray** (toggle with `aria-expanded` and `aria-controls`, collapsed by default, Esc closes and returns focus) or a **Settings sheet** (modal dialog for captions, motion, sound and app settings). Unavailable tools stay in place, disabled, with a text reason. App keyboard shortcuts work with the tray closed.
 - Tab order: top bar, work area, bubble, step actions, Tools toggle.
 
 ## Home (the haunted hub)
 
 - **Scene:** a moonlit night in inline SVG: moon, slowly drifting fog, silhouetted hills and a small graveyard, all from tokens, behind everything. Text always sits on a `--bg-panel` surface or a verified scrim, never straight on the scene.
 - **Hero (Look bar: title and one line only, no paragraph):** "Ghost Tuition", the tagline "Free after-school lessons from a skeleton who never goes home." and the sub-line "Abacus, sign, writing and Braille, taught by Bones, for anyone your hands can learn.", with illustrated Bones waving (SVG: rounded skull, friendly eyes, a waving bony hand).
-- **Doors (Look bar: two doors, Phantom Abacus and Photo Run, side by side; Bones Sign, Ghost Writer and Air Braille are hidden):** glowing doors or tombstones, one per app, in a responsive arrangement (2 across at wide, 1 on mobile). Each is one focusable link to its route with an SVG icon, the app name, one short line and one "who it's for" line. Hover and focus lift it slightly and show the focus ring. The **"Make your own lesson"** door is removed from the Hub (the `#/author` route still works by direct link). No app UI, camera controls, checklists or load errors on the Hub.
+- **Doors (Look bar: two doors, Phantom Abacus and Photo Run, side by side; Bones Sign, Ghost Writer and Air Braille are hidden):** glowing doors or tombstones, one per app, in a responsive arrangement (2 across at wide, 1 on mobile). Each is one focusable link to its route with an SVG icon, the app name, one short line and one "who it's for" line. Hover and focus lift it slightly and show the focus ring. The **"Make your own lesson"** door is removed from the Hub. No app UI or load errors on the Hub.
 - **One disclaimer, in the info sheet (Look bar: not on the Hub screen):** a single short line, opened by a small "About" link, "Ghost Tuition is a practice companion, not a replacement for teachers." Not on the doors or the screen. The fuller disclaimer lives in each app's info sheet (Bones Sign's also covers single isolated signs, the dictionary variant and Deaf teachers, see sign-accuracy.md).
-- **App intro** (first screen of each route): title, audience line, one Start button, an info sheet link, and, where the app has a non-camera path, a small labelled switch "Practise without the camera" (`role="switch"`, off by default). One sentence says why the camera is needed before any permission request.
+- **App intro** (first screen of each route): title, audience line, one Start button and an info sheet link.
 - **Load errors** appear only in a dev-only panel, never on the Hub; failed apps are omitted from production.
 
 ## Look bar
@@ -108,18 +107,11 @@ A UI task is done only when the screen matches its brief at 1280x720 (what fills
 - Both animate gently (bob, blink, small wave) using CSS or canvas, with periods of 3s or longer and no flashing. Under `prefers-reduced-motion: reduce` they render as a static pose with no loops.
 - Characters are decorative: `aria-hidden="true"` unless they convey state not available as text.
 
-## Calibration
-
-- Shown as a friendly illustrated checklist, not a bullet list. Each step is a row with an icon (for example: camera, hand, full body in frame, light), a short label, and a status badge with an icon and text: `done` (check), `needs attention` (warning shape + hint text), `waiting` (hourglass). Colour reinforces but never carries the status.
-- Hints name the fix in plain words ("Step back so I can see your elbows").
-- The list is a real `<ul>` or `role="list"` with each row's status readable by screen readers, and calibration is fully completable by keyboard. A "Skip, use the keyboard" path is available where one exists.
-
 ## Paused state
 
-- Both pause messages sit in the **status dock**, a strip in the page flow directly below the work area (the camera and skeleton box and the board), never over the video, the board or the face (camera-mirror-fix). One message shows at a time: a manual pause over a tracking loss over a hint. A message about something that is not a body part (a wrong column or zone) uses a small status card in the same dock (`role="status"`, 16px or larger text, at most about 15% of the viewport height).
+- The pause message sits in the **status dock**, a strip in the page flow directly below the work area (the board), never over the board. One message shows at a time: a manual pause over a hint. A message about something that is not a body part (a wrong column) uses a small status card in the same dock (`role="status"`, 16px or larger text, at most about 15% of the viewport height).
 - A **manual pause** (the learner pressed Pause) shows a compact card in the dock (`--radius-md`, no backdrop) with a small Ghost, the title "Paused", one sentence explaining why, and a primary "Resume" button (48px). It is a labelled `role="region"` and not a modal dialog, because it covers nothing. Focus moves to Resume and returns to the Pause control on close. Esc resumes. The gate still stops all judging while it is open. No slide under reduced motion.
-- A **tracking loss** (the camera cannot see a required part) shows a compact, non-modal banner in the dock, at most about one fifth of the viewport height, so the learner can still see themselves above it. It has a small Ghost, the title "I can't see you" and one line naming the lost required part ("I lost your right hand. Hold it up in front of the camera.") plus "Nothing counts while I cannot see you." It is `role="status"` with `aria-live="polite"`, takes no focus, has no backdrop, no focus trap and no button (it closes by itself when tracking returns), and never takes the pointer. It slides in only when motion is allowed. Only parts the current item needs can cause it.
-- Neither ever reads as a mistake: no `--danger` colour, no outline on body parts (see correctness.md).
+- A pause never reads as a mistake: no `--danger` colour, no outline on body parts (see correctness.md).
 
 ## Buttons and focus
 
@@ -138,24 +130,24 @@ A UI task is done only when the screen matches its brief at 1280x720 (what fills
 
 - 2 to 4 small, cute ghosts float and drift across the hub and the lesson stage (SVG moved with CSS transforms, or one small canvas). A bat flits across at most once every 20 seconds, one at a time. Candles and pumpkins glow-pulse. Fog drifts slowly.
 - Ambient elements are decorative: `aria-hidden="true"`, `pointer-events: none`, never focusable, never the only carrier of meaning.
-- **Keep-out rule:** an ambient sprite never overlaps the work area, the tracked-hand overlay, the speech bubble or an open dialog. The stage passes keep-out rectangles to the ambient layer, which clamps or reroutes sprites.
-- **Performance:** a small sprite budget, no per-frame layout reads, pause when the tab is hidden. An FPS governor turns ambient motion off when the camera loop stays below the target FPS (20), and back on only after a longer recovery streak.
+- **Keep-out rule:** an ambient sprite never overlaps the work area, the speech bubble or an open dialog. The stage passes keep-out rectangles to the ambient layer, which clamps or reroutes sprites.
+- **Performance:** a small sprite budget, no per-frame layout reads, pause when the tab is hidden. An FPS governor turns ambient motion off when the frame loop stays below the target FPS (20), and back on only after a longer recovery streak.
 - Under `prefers-reduced-motion: reduce` (or Motion off) ghosts, candles and pumpkins are static in fixed positions outside the keep-out rectangles, and fog is a static gradient.
 - Friendly-spooky: rounded shapes, smiling faces, slow speeds, no sudden appearances.
 
 ## Progress, feedback and reward
 
 - **Progress row:** at the top of a lesson, one candle or pumpkin per item (default pumpkin; an app theme may choose candle). Lit when the item is passed, shown by shape (flame or carved glow versus plain) as well as colour. It is a list with an accessible name ("Progress: 3 of 8 lit"), each icon reads "Item 3, lit" or "Item 3, not yet", and the current item has an outline and `aria-current="step"`.
-- **Correct:** ghosts swirl around the edge of the work area, the item's pumpkin lights, a short celebration (2 seconds at most) and an optional quiet chime. Sound is off by default when voice is off. Static glow plus check icon plus text when motion is off.
+- **Correct:** ghosts swirl around the edge of the work area, the item's pumpkin lights, a short celebration (2 seconds at most) and an optional quiet chime. Static glow plus check icon plus text when motion is off.
 - **Near miss (`mistake`):** the teacher points at the exact part or element to fix on the stage. The part also gets a `--danger` outline and a text label. Pointing comes from the structured mistake event, never from model output.
-- **Uncertain or tracking loss:** a gentle "I can't see your hand" bubble from the teacher. Never `--danger`, never counted as a mistake or as correct, never commits anything (see Paused state).
+- **Uncertain:** a gentle bubble from the teacher saying it could not tell. Never `--danger`, never counted as a mistake or as correct, never commits anything.
 - Every meaningful animation has a text equivalent in the bubble or a live region.
 - **Spell-book recap:** at the end of a lesson an open-book page shows one entry per item with stars (shapes plus "3 of 3 stars" text), a total ("You earned 14 of 18 stars."), items to revisit, and one primary button. Not a text log. Stars come from a pure function of recorded attempts. With motion off all stars show at once, statically.
 
 ## Styleguide route
 
-- `/styleguide` renders live: every colour token with name, value and contrast ratio; the type scale in Latin and Tamil samples; spacing and radius samples; shadows and glow; buttons (primary, secondary, icon, disabled, focus state); top bar with the Motion toggle; the hub scene, hero with waving Bones, doors (including "Make your own lesson") and footer line; the ambient layer; a lesson stage with placeholder content, the teacher with a speech bubble and a demo overlay sample; progress row (unlit, partly lit, all lit); Tools tray closed and open; settings and info sheets; reward, near-miss pointer and uncertain bubble; the spell book; Bones in all three expressions; the Ghost; calibration checklist with all three statuses; the paused overlay card.
-- It needs no camera, voice or network (fonts fall back). It is keyboard-navigable and passes the same contrast rules. It lives in `/skeleton/shell` and names no app in code.
+- `/styleguide` renders live: every colour token with name, value and contrast ratio; the type scale in Latin and Tamil samples; spacing and radius samples; shadows and glow; buttons (primary, secondary, icon, disabled, focus state); top bar with the Motion toggle; the hub scene, hero with waving Bones, doors and footer line; the ambient layer; a lesson stage with placeholder content, the teacher with a speech bubble and a demo overlay sample; progress row (unlit, partly lit, all lit); Tools tray closed and open; settings and info sheets; reward, near-miss pointer and uncertain bubble; the spell book; Bones in all three expressions; the Ghost; the paused overlay card.
+- It needs no network (fonts fall back). It is keyboard-navigable and passes the same contrast rules. It lives in `/skeleton/shell` and names no app in code.
 
 ## Implementation notes
 

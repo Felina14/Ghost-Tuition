@@ -131,19 +131,14 @@ describe('23.3 the README', () => {
     expect(readme).toMatch(/practice companion/i);
     expect(readme).toMatch(/not a replacement for human teachers/i);
   });
-  it('lists the reference laptop from the design', () => {
-    expect(readme).toMatch(/reference laptop/i);
-    expect(readme).toMatch(/MacBook Air with M1/);
-    expect(readme).toMatch(/640\s*(×|x)\s*480/);
-  });
-  it('has a measured frame rate section that states the result honestly', () => {
-    expect(readme).toMatch(/^## Measured frame rate/m);
-    expect(readme).toMatch(/\?bench=1/);
-    expect(readme).toMatch(/not (yet )?measured|Pending/i);
+  // lean-skeleton 7.1 (Req 7.6): the camera, its reference laptop and frame-rate benchmark, Air mode, voice and the relay are gone from the README.
+  it('has no camera, frame-rate, benchmark, Air mode or relay sections any more', () => {
+    expect(readme).not.toMatch(/^## (Reference laptop|Measured frame rate)/m);
+    expect(readme).not.toMatch(/\?bench=1|Air mode|Nova Sonic|push-to-talk|Author Mode lets|webcam/i);
   });
   it('has a limits section that lists what the human checks still have to confirm', () => {
     expect(readme).toMatch(/^## Limits/m);
-    for (const topic of ['hand label', 'frame rate', 'relay', 'screen reader', 'real camera']) expect(readme.toLowerCase(), topic).toContain(topic);
+    for (const topic of ['screen reader', 'real phone', 'cut-out']) expect(readme.toLowerCase(), topic).toContain(topic);
   });
   it('names no relay setting (lean-skeleton 4.3) and no key', () => {
     expect(readme).not.toMatch(/VITE_VOICE_RELAY_URL/);

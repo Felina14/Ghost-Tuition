@@ -8,33 +8,34 @@ Ghost Tuition is a Kiroween 2026 entry in the Skeleton Crew category: **one skel
 
 > **Ghost Tuition is a practice companion, not a replacement for human teachers.** It gives quick, specific feedback while you practise. It does not replace a teacher who can see the whole picture.
 
-Friendly-spooky, never scary: a dark page with bone-white skeletons and soft glows, rounded shapes and a warm voice. Children are among the users.
+**Touch and keyboard only.** There is no camera, no microphone and no server. Everything runs in the browser as plain static files, and your photos never leave the device. (Photo Run's "Take a photo" opens your device's own camera app through the browser's file picker; Ghost Tuition itself never turns a camera on.)
+
+Friendly-spooky, never scary: a dark page with bone-white skeletons and soft glows, rounded shapes and a warm tone. Children are among the users.
 
 ## The two apps
 
 | App | Route | What you do |
 |---|---|---|
-| **Phantom Abacus** (learn) | `#/abacus` | Move the beads of a soroban, the Japanese abacus. Bones demonstrates on the board, you copy, the code checks the beads and the answer, and the abacus fades level by level until you calculate on an imagined one. "Ask Bones any sum" turns a sum you type or say into a one-off practice item. The method and what is not yet confirmed with a teacher are in [apps/abacus/SOURCES.md](apps/abacus/SOURCES.md). See also the [app README](apps/abacus/README.md). |
-| **Photo Run** (play) | `#/run` | Tap a hero, a monster and a treasure in your own photo, or in one of three original Halloween SVG scenes (Haunted House Hill, Graveyard Gate, Moonlit Pumpkin Patch). Each tap becomes a sticker, and the photo becomes the backdrop of a 3-lane endless runner: dodge the monster, grab the treasure. The help fades by level. Your photo stays on the device. |
-
-Both open on a board you can use by touch or keyboard with no camera. Phantom Abacus also has an optional "Air mode (beta)" switch, off by default, that asks for the camera so Bones can follow your hand.
+| **Phantom Abacus** (learn) | `#/abacus` | Move the beads of a soroban, the Japanese abacus, by touch or with the keyboard. Bones demonstrates on the board, you copy, the code checks the beads and the answer, and the abacus fades level by level until you calculate on an imagined one. "Ask Bones any sum" turns a sum you type into a one-off practice item. The method and what is not yet confirmed with a teacher are in [apps/abacus/SOURCES.md](apps/abacus/SOURCES.md). See also the [app README](apps/abacus/README.md). |
+| **Photo Run** (play) | `#/run` | Tap a hero, a monster and a treasure in your own photo, or in one of three original Halloween SVG scenes (Haunted House Hill, Graveyard Gate, Moonlit Pumpkin Patch). Each tap becomes a sticker, and the photo becomes the backdrop of a 3-lane endless runner: dodge the monster, grab the treasure. The help fades by level. The cut-out runs in the browser, so the photo never leaves the device. |
 
 ## How the skeleton is shared
 
 ```
-skeleton/   the template: tracker, recorder and player, checkers, lesson engine, avatar, voice client, shell
-apps/       each app is a lesson.json, a checker or interpreter, and a theme
+skeleton/   the template: lesson engine, checkers, the Interpreter host, board and prompt drawing, Bones and his speech bubble,
+            captions, sound cues, the segmenter loader, the shell (Hub, lesson screen, Tools tray, recap)
+apps/       each app is a lesson.json, a checker or interpreter, and a theme (Photo Run also owns its photo cutter)
 src/        the host entry that starts the shell
 scripts/    the boundary check and the code-size report
 ```
 
-The skeleton does the showing, watching, judging, teaching and talking. An app only says what to teach: a `lesson.json` manifest, a checker or interpreter, and a theme. Apps import `skeleton/index.ts` and nothing else. `npm run build` runs a boundary check that fails if an app reaches around that entry, if `/skeleton` names an app, or if AWS strings appear in `/skeleton`. The line counts below show how little each app adds to the skeleton.
+The skeleton does the showing, judging, teaching and talking (in the speech bubble), and fades the help. An app only says what to teach: a `lesson.json` manifest, a checker or interpreter, and a theme. Apps import `skeleton/index.ts` and nothing else. `npm run build` runs a boundary check that fails if an app reaches around that entry, if `/skeleton` names an app, or if AWS strings appear in `/skeleton`. The line counts below show how little each app adds to the skeleton.
 
-**Correctness.** Every judgement (is this right, which bead moved, did the runner hit the monster, what is the answer) is deterministic, unit-tested code. The voice model only phrases feedback from a structured event. It never decides whether something is correct. Losing the camera, or a low-confidence frame, pauses the lesson and is never counted as a mistake or as correct.
+**Correctness.** Every judgement (is this right, which bead moved, did the runner hit the monster, what is the answer) is deterministic, unit-tested code. Bones's words are built from a structured event (what was expected, what happened, a hint), so the same result always gives the same words. When in doubt the result is "uncertain", never a mistake.
 
 **Help that fades.** An app lists support levels in `lesson.json`. The skeleton shows full help, then less, then none, and moves the learner on only from what the checker recorded.
 
-**Voice.** Bones can talk through Amazon Nova Sonic via the relay. Without the relay, everything works with on-screen captions only.
+**What leaves the device.** Nothing you do. The page loads its own files, one Google Fonts stylesheet, and, for Photo Run's cut-out, the MediaPipe Interactive Segmenter's runtime and model. Your photo is cut out in the browser and is never uploaded.
 
 ## Run and test
 
@@ -45,7 +46,7 @@ The skeleton does the showing, watching, judging, teaching and talking. An app o
 | `npm install` | Installs the app. |
 | `npm run dev` | Starts the Vite dev server. |
 | `npm test` | Runs every test: the property tests (at least 100 cases each), unit tests and the jsdom screens. No test needs a camera, microphone or network. |
-| `npm run build` | Typechecks the app, runs the boundary check, then builds. |
+| `npm run build` | Typechecks the app, runs the boundary check, then builds the static site into `dist/`. |
 | `npm run stats` | Prints lines of code in `/skeleton` and in each `/apps/*` as a markdown table. `npm run stats -- --write` also refreshes the table below. |
 
 ### Line counts
@@ -53,81 +54,43 @@ The skeleton does the showing, watching, judging, teaching and talking. An app o
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 47209 |
+| `skeleton` | 46396 |
 | `apps/abacus` | 6475 |
 | `apps/run` | 9928 |
 <!-- stats:end -->
 
 ### Settings
 
-The browser app reads optional settings, in a Vite env file that is not committed:
+The browser app reads two optional settings, in a Vite env file that is not committed:
 
-- `VITE_MP_WASM_BASE_URL`, `VITE_MP_POSE_MODEL_URL`, `VITE_MP_HAND_MODEL_URL`, `VITE_MP_FACE_MODEL_URL`, `VITE_MP_SEGMENTER_MODEL_URL`: optional addresses for self-hosting the MediaPipe files. Otherwise they download from the pinned public locations. Video never leaves the browser.
+- `VITE_MP_WASM_BASE_URL`, `VITE_MP_SEGMENTER_MODEL_URL`: optional addresses for self-hosting the MediaPipe runtime and the segmenter model that Photo Run's cut-out uses. Otherwise they download from the pinned public locations. They are public addresses, never secrets.
 
-There are no AWS credentials anywhere in the code. There is no server: the relay in `server/` was removed (spec `lean-skeleton`, task 5).
-
-## Reference laptop
-
-Frame-rate and rendering targets are checked on this machine:
-
-- Apple MacBook Air with M1 (2020), 8 GB RAM, or an equivalent Windows laptop (for example Intel Core i5-1135G7 with Iris Xe graphics, 8 GB RAM). Minimum: 4 CPU cores, 8 GB RAM, an integrated GPU with WebGL 2.
-- The latest stable Chrome on desktop with hardware acceleration on, and one active Bones tab.
-- The built-in 720p webcam, requested at 640×480 and 30 fps.
-- Plugged in, not in a low-power mode, normal room light, the learner 0.5 to 2 m from the camera.
-- A viewport of about 1280×720.
-
-## Measured frame rate
-
-**Not yet measured.** The target is at least 20 frames per second, taken as the lowest rate over every sliding 5-second window of a 60-second run, with `pose`, `hands` and `face` all declared and the required parts in view. The code for the benchmark is in place: open the app with `?bench=1`, stand in view for 60 seconds, and the page prints the result. It has to be run on the reference laptop by a person; it cannot be measured in Node.
-
-| Date | Machine and browser | Declared landmarkers | Lowest 5-second rate | Result |
-|---|---|---|---|---|
-| Pending | Pending | pose, hands, face | Pending | Pending |
-
-If the rate falls below 22 fps for two seconds, the tracker steps down once per session: first the camera drops to 480×360, then (when `face` is declared) the face model runs on every second frame. It never steps back up, and the screen shows a "performance mode" note.
+There are no AWS credentials anywhere in the code. The site is static, so it can be hosted on S3 and CloudFront or Amplify Hosting; nothing is deployed by this repository.
 
 ## Limits
 
-What is known, and what the hands-on checks still have to confirm. Nothing below has been checked on real hardware yet.
+What is known, and what a person still has to check by eye or on a real device.
 
 **Not yet checked by a person**
 
-- **Real camera, permission flows:** the camera explanation, denial and no-camera screens are tested with fakes only (task 15.13).
-- **Hand label:** which hand MediaPipe calls "left" and "right" for an un-mirrored camera frame has to be confirmed on a real camera. The code swaps the label as the design says, but the current MediaPipe documentation reads as if no swap is needed. Raise your right hand and check it is labelled right, with the preview mirrored and not mirrored (task 15.11).
-- **Frame rate:** see above (task 15.12).
-- **Visuals:** how Bones, the glow, the outline and the pause banner look, and whether anything could scare a child (task 16.6).
-- **Keyboard and screen reader:** a keyboard-only walk through the home screen, a lesson and Author Mode, and the screen reader announcements for pause, mistake and success (tasks 19.5 and 23.4).
-- **Recording on camera:** recording, previewing and saving a real recording, then reading the file back (task 20.7).
-- **Relay against Nova Sonic:** voice, captions and push-to-talk against the real service, the IAM review, and falling back to text-only when the relay stops (tasks 21.6, 21.7 and 22.10). Nothing has been deployed (task 22.11).
-
-**Not yet checked by a person: input slots, skins and recap** (spec `skeleton-extensions`)
-
-- **Touch and air pen on real devices:** drawing with a finger on a phone and a tablet, and writing in the air with the camera (tasks 10.5 and 11.4).
-- **Skins:** how the ghost and Bones look, that neither can scare a child, and the frame rate of each skin (task 12.6).
-- **Recap panel:** reading it on a phone and with a screen reader (task 13.4).
-- **Push-to-talk on a real microphone** (task 14.6).
-- **Transcribe in all four languages:** real streaming for `en-IN`, `en-US`, `ta-IN` and `hi-IN`, access removed, and the Tamil early exit in an unsupported Region (task 17.7). Tamil and Hindi recognition quality is not known.
-- **Bedrock recap:** the output in English, Tamil and Hindi, and whether it stays child-safe and friendly. The suggested model (Nova 2 Lite) has not been checked for Tamil or Hindi, and the IAM policy's list of Regions for its inference profile has to be confirmed (task 18.8).
-- **Deployment:** nothing from this spec has been deployed (task 18.9).
-- **Full accessibility pass:** keyboard-only and screen reader use of the new controls, and reduced motion (task 19.4).
+- **Keyboard and screen reader:** a keyboard-only walk through the Hub and both apps, and the screen reader announcements for pause, mistake and success.
+- **Touch on real devices:** using the board and the runner with a finger on a phone and a tablet.
+- **Skins:** how the ghost and Bones look, and that neither can scare a child.
+- **Recap panel:** reading it on a phone and with a screen reader.
 
 **Not yet checked by a person: Photo Run** (spec `photo-run`)
 
-- **The segmenter model:** the interactive segmenter's model address follows the pinned pattern of the other models but has not been downloaded yet. The dev-only check page (`npm run dev`, then open `#/dev/cutout`) cuts two or three test pictures at fixed taps and shows the mask, the sticker and whether the fallback was used; the coverage thresholds (1% and 85%) are starting values to be set there (tasks 1.9 and 9.5).
-- **Cut-out quality with real photos** of a person, a pet and a toy, and whether the rounded crop reads as a deliberate sticker (task 9.5).
-- **Phone camera and upload** on a real device (task 2.4), the default taps of the sample scenes (task 3.4), the road and the controls on a real phone (task 5.5), the sound of the beeps (task 6.4), the four levels fading the help (task 7.6), and the full accessibility pass (task 9.4). Two dev-only pages help with these: `#/dev/run-setup` and `#/dev/run-play`. None of the three dev pages is linked from the hub or included in a production build.
-- **Photo Run polish** (spec `photo-run-polish`): the clean-up and fallback limits (40% box, raggedness 40) were tuned on synthetic masks only; whether a spider tapped on a busy night photo of a house falls back while a cloth ghost and a pumpkin pile still cut is for a person to judge on `#/dev/cutout` (task 6.7). Also open: the scene, motion and feedback by eye (tasks 3.7, 4.7), Level 1 for a first-time player (task 1.7), "Tap again" on a real photo (task 7.4), the whole flow on a laptop and a phone (task 8.5) and the final pass (task 9.8). At 1280x720 the road is 908 by 568 px (56% of the screen) with its button row under it. A browser smoke check, `npm run smoke:run` (needs Playwright, see `scripts/smoke-run.mjs`, not part of `npm test`), opens `#/run` against the dev server, plays a run to its end overlay and saves screenshots.
-- **Known limits:** the cut-out is automatic and can be rough at the edges, or miss thin parts such as tails and fingers. Stars for each run are told at the end of the run; the end-of-lesson recap names the runs finished and the runs to try again, but not the stars. The skeleton has no info-sheet screen yet, so the info-sheet text in `lesson.json` is also shown as lesson notes.
+- **The segmenter model:** the interactive segmenter's model address follows the pinned pattern but has not been downloaded yet. The dev-only check page (`npm run dev`, then open `#/dev/cutout`) cuts two or three test pictures at fixed taps and shows the mask, the sticker and whether the fallback was used; the coverage thresholds (1% and 85%) are starting values to be set there.
+- **Cut-out quality with real photos** of a person, a pet and a toy, and whether the rounded crop reads as a deliberate sticker.
+- **Taking a photo and uploading one** on a real phone, the default taps of the sample scenes, the road and the controls on a real phone, the sound of the beeps, the four levels fading the help, and the full accessibility pass. Two dev-only pages help with these: `#/dev/run-setup` and `#/dev/run-play`. None of the three dev pages is linked from the hub or included in a production build.
+- **Photo Run polish** (spec `photo-run-polish`): the clean-up and fallback limits (40% box, raggedness 40) were tuned on synthetic masks only; whether a spider tapped on a busy night photo of a house falls back while a cloth ghost and a pumpkin pile still cut is for a person to judge on `#/dev/cutout`. Also open: the scene, motion and feedback by eye, Level 1 for a first-time player, "Tap again" on a real photo, the whole flow on a laptop and a phone, and the final pass. At 1280x720 the road is 908 by 568 px (56% of the screen) with its button row under it. A browser smoke check, `npm run smoke:run` (needs Playwright, see `scripts/smoke-run.mjs`, not part of `npm test`), opens `#/run` against the dev server, plays a run to its end overlay and saves screenshots.
+- **Known limits:** the cut-out is automatic and can be rough at the edges, or miss thin parts such as tails and fingers. Stars for each run are told at the end of the run; the end-of-lesson recap names the runs finished and the runs to try again, but not the stars.
 
 **Known limits of the design**
 
-- One learner in view, assumed upright. There is no rotation correction.
-- Judging works on a held pose or a movement of a few seconds, from landmarks. It cannot see what the camera cannot see (a hand behind the body, a very dark room).
-- Text-only mode shows local captions from the same fields the voice would phrase. It is plainer than the spoken version.
-- Voice questions and spoken answers use push-to-talk. If the microphone is not allowed, type instead.
+- Bones speaks only through his speech bubble and the captions log. There is no spoken voice.
+- Typed number words are understood in English only.
 - Stroke inputs are not matched against a letter by the template. An app's checker decides, and a very short mark or a tremor is treated as "not enough to check", never as a mistake.
-- Speech recognition can mishear, especially for young children's voices and for Tamil and Hindi. The typed answer is always available as a fallback.
-- The relay protects the AWS bill with an origin allow-list, size and rate limits, a connection cap and a session limit. It has no user accounts.
 
 ## The screens (Look bar)
 
@@ -142,24 +105,24 @@ The look is set by `.kiro/steering/theme.md` and built in `skeleton/ui/` (spec `
 - **Tokens.** Every colour, radius, spacing step, shadow, glow and font stack is a CSS variable in `skeleton/ui/tokens.css`, named with a `--bones-` prefix (`--bones-bone`, `--bones-accent-warm`, `--bones-radius-lg`). Components read only these variables. An app theme may override `--bones-accent-warm` and the two decoration accents, nothing else. A test computes the WCAG contrast of every text, accent and border colour and checks the ratios printed in `theme.md`.
 - **Fonts.** One Google Fonts request loads Baloo Thambi 2 (headings, buttons, card titles; it has Tamil glyphs in the same rounded style), Noto Sans and Noto Sans Tamil (body text), with `display=swap`. The URL is in `index.html` and `skeleton/ui/fonts.ts`, and a test keeps them equal.
 - **Icons.** An app picks its home-card icon from a fixed set of shape names: `beads`, `hands`, `pencil`, `dots`, `body`, `mic`, `star`, `spark` (the default). To add one, add the id to `ICON_IDS` and its drawing to `PARTS` in `skeleton/ui/icons.ts`. Name the shape, never an app. The manifest parser rejects any other value.
-- **Door preview (optional).** An app can put a small, playable preview in its Hub door by registering a `doorPreview` factory next to its other hooks: `registerApp('<id>', { ..., doorPreview })`, where `doorPreview: DoorPreviewFactory` is exported by `skeleton/index.ts`. The Skeleton calls it the first time the door opens with `{ element, motionAllowed }` and gets back `{ start, stop, dispose }`: `start` when the door opens, `stop` when it closes (release every timer and animation frame there), `dispose` when the Hub goes. Draw inside `element`, read `motionAllowed()` each time you animate, and take keys by listening for `keydown` on `element` (the door forwards keys typed on its link; Enter, Tab and Escape stay with the door). Taps use `click`. Limits: the preview gets no camera, microphone, audio, MediaPipe, socket or server, an app may not add pointer listeners, it may import only from `skeleton/index` (the two preview types are all it needs) and its own app's files, and it never judges anything. Without a factory, or if it throws, the door shows the app's `doorArt` picture. See `apps/abacus/doorPreview.ts` and `apps/run/doorPreview.ts`.
+- **Door preview (optional).** An app can put a small, playable preview in its Hub door by registering a `doorPreview` factory next to its other hooks: `registerApp('<id>', { ..., doorPreview })`, where `doorPreview: DoorPreviewFactory` is exported by `skeleton/index.ts`. The Skeleton calls it the first time the door opens with `{ element, motionAllowed }` and gets back `{ start, stop, dispose }`: `start` when the door opens, `stop` when it closes (release every timer and animation frame there), `dispose` when the Hub goes. Draw inside `element`, read `motionAllowed()` each time you animate, and take keys by listening for `keydown` on `element` (the door forwards keys typed on its link; Enter, Tab and Escape stay with the door). Taps use `click`. Limits: the preview gets no audio, MediaPipe or socket, an app may not add pointer listeners, it may import only from `skeleton/index` (the two preview types are all it needs) and its own app's files, and it never judges anything. Without a factory, or if it throws, the door shows the app's `doorArt` picture. See `apps/abacus/doorPreview.ts` and `apps/run/doorPreview.ts`.
 - **Characters.** Bones and the Ghost are inline SVG with happy, thinking and cheering faces. The face comes from the coach event (correct cheers, a mistake thinks, anything else stays happy), never from model text.
 - **Motion.** Every loop (the bob, blink and wave of the characters) runs only when `prefers-reduced-motion` allows it, and the page follows a change of the setting without a reload. Under reduced motion a success shows a steady glow with the check icon and the word "Correct" instead of a fading glow.
-- **Styleguide.** `/styleguide` shows every token, with its value and contrast, and every shared component, built with the same code the screens use. It needs no camera, microphone or network. On static hosting use `#/styleguide`, which works with no server rule. The path form `/styleguide` works with `npm run dev`. On S3 and CloudFront it needs a custom error response that returns `index.html` for a 403 or 404; that rule is not set up here.
+- **Styleguide.** `/styleguide` shows every token, with its value and contrast, and every shared component, built with the same code the screens use. It needs no network. On static hosting use `#/styleguide`, which works with no rewrite rule on the host. The path form `/styleguide` works with `npm run dev`. On S3 and CloudFront it needs a custom error response that returns `index.html` for a 403 or 404; that rule is not set up here.
 
 **Design limits**
 
 - The fonts load from Google Fonts. Offline, or with the fonts blocked, the page falls back to the system fonts. It stays usable but looks plainer, and Tamil then depends on the device's own Tamil font.
 - Tamil rendering at small sizes has not been checked on a low-end Android phone.
-- Everything a person has to look at is still open: the overall look, a friendly-not-scary check with an adult and a child, the 320px phone layout, how the camera image lines up with the learner skeleton, and the frame rate with the glow (spec `visual-design`, tasks marked "needs human").
+- Everything a person has to look at is still open: the overall look, a friendly-not-scary check with an adult and a child, and the 320px phone layout (spec `visual-design`, tasks marked "needs human").
 
 ## Accessibility
 
-Every control is a native element in reading order with a visible focus outline. Every spoken prompt has a caption. Colour is never the only signal: states use an icon, a label or an outline as well. `prefers-reduced-motion` stops every loop and pulse and replaces the success fade with a steady glow plus a check icon and text, and stops demonstrations from playing by themselves. Text colours meet WCAG AA against the dark background (a test computes the contrast). Pause, resume, mistake and success are announced through a polite live region. Every feature has a non-camera or non-voice path where one is feasible.
+Every control is a native element in reading order with a visible focus outline, and everything works with the keyboard alone. Every prompt Bones gives is text in his speech bubble and in the captions log. Colour is never the only signal: states use an icon, a label or an outline as well. `prefers-reduced-motion` stops every loop and pulse and replaces the success fade with a steady glow plus a check icon and text, and stops demonstrations from playing by themselves. Text colours meet WCAG AA against the dark background (a test computes the contrast). Pause, resume, mistake and success are announced through a polite live region.
 
-## Removed apps
+## Removed parts
 
-Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026 (spec `.kiro/specs/repo-cleanup`). The git history keeps them. Skeleton code and the relay that only they used are still here and are listed in `.kiro/specs/repo-cleanup/candidates.md` for a later decision.
+Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026 (spec `.kiro/specs/repo-cleanup`). Hand tracking with the camera, Author Mode, voice and the relay server were removed on 3 Dec 2026 (spec `.kiro/specs/lean-skeleton`). The git history keeps them.
 
 ## Licence
 

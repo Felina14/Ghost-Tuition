@@ -177,21 +177,26 @@
     - No package was removed: every dependency is imported or runs as a tool (`tsc`, `vite`, `vitest`, the jsdom environment, the `node` types), so the lockfile is unchanged.
     - P68 to P70 are in `tests/leanSkeletonTray.test.ts`; P76, P77 and P79 in `tests/leanSkeletonRepo.test.ts`.
 
-- [ ] 7. README, product, structure, tech and the steering line removals (docs)
-  - [ ] 7.1 Rewrite `README.md`
+- [x] 7. README, product, structure, tech and the steering line removals (docs)
+  - [x] 7.1 Rewrite `README.md`
     - Say plainly: touch and keyboard only, no camera, no microphone, no server, and photos never leave the device. Drop the sections on the camera, Air mode, voice, the relay, relay deployment and Author Mode. Keep run, test, build and stats instructions that still exist.
     - _Requirements: 7.1, 7.2, 7.6_
-  - [ ] 7.2 Rewrite `product.md`, `structure.md` and `tech.md`
+  - [x] 7.2 Rewrite `product.md`, `structure.md` and `tech.md`
     - `product.md`: drop the camera and Nova Sonic "How it works" text, keep "Bones shows it, you try it, code checks it, the help fades.", add that photos never leave the device. `structure.md`: drop `server/`, `power/` and the camera and voice modules from the tree. `tech.md`: drop the pose, hand and face landmarkers, the 20 fps target, the relay, App Runner, the voice fallback line and the coordinate convention; keep Vite, TypeScript strict, Vitest, fast-check, static hosting, MIT, and MediaPipe only for the Interactive Segmenter.
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
-  - [ ] 7.3 Remove the camera and voice lines from `accessibility.md`, `correctness.md` and `theme.md`
+  - [x] 7.3 Remove the camera and voice lines from `accessibility.md`, `correctness.md` and `theme.md`
     - Remove only lines and sections that name a removed part (camera and microphone permission, Air Braille, tracking loss, mirroring, calibration, the camera stage and "Touch first, camera optional"). Keep keyboard, caption, colour, motion and contrast rules, deterministic judging and the three statuses, the Look bar, tokens and everything for the three screens (Decision 8).
     - _Requirements: 7.7, 7.8, 7.9_
-  - [ ] 7.4 Write tests P78 and P75 (source part)
+  - [x] 7.4 Write tests P78 and P75 (source part)
     - P78: README and steering contain "no camera", "no microphone" and "no server", README and `product.md` contain "never leave the device", and no steering file names a removed module path as present. P75 (source part): no `ws://`, `wss://`, `amazonaws.com`, `VITE_VOICE_RELAY_URL` or credential pattern under `skeleton/`, `apps/`, `src/` and `index.html`.
     - _Requirements: 4.9, 7.1, 7.2, 7.9_
-  - [ ] 7.5 Run `npm test` and `npm run build`; both must pass
+  - [x] 7.5 Run `npm test` and `npm run build`; both must pass
     - _Requirements: 9.3_
+  - Notes from the implementation (no TANGLED items):
+    - README: rewritten around "touch and keyboard only, no camera, no microphone, no server, photos never leave the device". The Air mode line, the voice and relay paragraphs, the reference laptop and measured frame rate sections, the camera, relay, Transcribe, Bedrock and Author Mode limits and the landmarker settings are gone; run, test, build, stats, the Look bar, design, accessibility and the Photo Run limits stay. One sentence says Photo Run's "Take a photo" hands over to the device's own camera app through the file picker.
+    - `product.md`, `structure.md` and `tech.md` rewritten as Req 7 says. `accessibility.md` lost the Air Braille line, the camera and microphone permission line and the words "or camera gestures"; `correctness.md` lost the Nova Sonic, tracking-loss and mirroring lines. `theme.md` lost Calibration, the tracking-loss banner, the camera stage, "Touch first, camera optional", the camera switch on the app intro, the voice control and settings, the `#/author` route and the "Make your own lesson" styleguide door; the Look bar, tokens, motion and the screens are untouched. `skeleton-boundary.md` is not edited again: Req 3.5 allows exactly one changed sentence, and its remaining `/server` and voice-relay words are prohibitions, not present modules.
+    - `tests/final-checks.test.ts` and `tests/docsConsistency.test.ts` asserted the reference laptop, the benchmark, camera and relay limits and the tracking-loss banner; those asserts contradicted Req 7.6 and design.md and now assert their absence.
+    - P78 and P75 (source part) are in `tests/leanSkeletonDocs.test.ts`. P75 scans source files; test files may hold a `wss://` line as data to prove it is rejected.
 
 - [ ] 8. Final checks
   - [ ] 8.1 Run the whole suite and the production build

@@ -1,15 +1,17 @@
 # Repository structure
 
+Ghost Tuition is touch and keyboard only: no camera, no microphone and no server. The repository is a static web app.
+
 ```
 /
-├── skeleton/            # The template: tracker, recorder/player, checker interface,
-│                        # lesson engine, Bones avatar, voice coach client, app registry + shell
+├── skeleton/            # The template: lesson engine, checker interface, Interpreter host,
+│                        # Bones and his speech bubble, captions, sound cues, segmenter loader,
+│                        # app registry + shell (Hub, lesson screen, Tools tray, recap)
 ├── apps/
 │   ├── abacus/          # Phantom Abacus (hub, learn, hero)
-│   └── run/             # Photo Run (hub, play)
-├── server/              # Node WebSocket relay to Amazon Nova Sonic (App Runner)
-├── power/               # Kiro Power packaging (plugin.json, create-bones-app skill)
-├── scripts/             # stats, scaffolder
+│   └── run/             # Photo Run (hub, play), with its own photo cutter in run/cutout/
+├── src/                 # Host entry that starts the shell
+├── scripts/             # boundary check, stats, hook helpers, smoke check
 ├── _planning/           # Local planning notes, git-ignored
 ├── .kiro/               # steering, specs, hooks (committed)
 └── README.md
@@ -29,16 +31,8 @@ An app is only these things. It uses the `/skeleton` public API and nothing else
 
 ## Skeleton (`/skeleton/`)
 
-Suggested modules (specs may refine): `tracker/`, `recorder/` (record + player), `checker/` (interface, static-pose and DTW helpers), `lesson/` (engine), `avatar/`, `voice/` (client), `shell/` (home screen, app registry), and a single public entry `index.ts` that is the only import surface for apps.
-
-## Server (`/server/`)
-
-Nova Sonic relay only. It receives structured events from the client and streams speech and text back. No judging logic lives here.
-
-## Power (`/power/`)
-
-Kiro Power packaging: `plugin.json`, the `create-bones-app` skill, usage docs.
+Modules (specs may refine): `lesson/` (engine), `checker/` and `interpreter/` (judging interfaces and helpers), `session/` and `slots/` (the lesson controller and input routing), `board/`, `prompt/` and `demo/` (what is drawn on the work), `avatar/`, `coach/` and `ui/characters/` (Bones), `captions/` (Bones's words from structured events), `sound/` (sound cues), `mediapipe/` (the Interactive Segmenter loader), `stillImage/` (photo picking), `stage/` (layouts), `ambient/`, `home/` and `shell/` (Hub, lesson screen, app registry, styleguide), `recap/`, `ui/` (tokens and shared components), and a single public entry `index.ts` that is the only import surface for apps.
 
 ## Dependency direction
 
-`apps/*` → `skeleton` public API. `skeleton` never imports from `apps/*`. `server` shares only event type definitions with `skeleton/voice`. Nothing imports from `_planning/`.
+`apps/*` → `skeleton` public API. `skeleton` never imports from `apps/*`. Nothing imports from `_planning/`.

@@ -9,20 +9,19 @@ const read = (p: string): string => readFileSync(join(root, p), 'utf8');
 const theme = read('.kiro/steering/theme.md');
 const paused = theme.slice(theme.indexOf('## Paused state'), theme.indexOf('## Buttons and focus'));
 
-// camera-mirror-fix 5.3: both messages moved into the status dock below the work area; the manual pause card is a labelled region, not a modal dialog.
-describe('theme.md "Paused state" matches the dock, the pause card and the banner', () => {
-  it('describes the compact region card for a manual pause only, and the banner for a tracking loss, both in the dock below the work area', () => {
+// camera-mirror-fix 5.3: the pause message sits in the status dock below the work area; the manual pause card is a labelled region, not a modal dialog.
+// lean-skeleton 7.3 removed the tracking-loss banner with the camera, so the section describes the manual pause only.
+describe('theme.md "Paused state" matches the dock and the pause card', () => {
+  it('describes the compact region card for a manual pause in the dock below the work area, never as a mistake', () => {
     expect(paused).toMatch(/status dock[\s\S]*below the work area/i);
     expect(paused).toMatch(/manual pause[\s\S]*role="region"[\s\S]*not a modal dialog/i);
-    expect(paused).toMatch(/tracking loss[\s\S]*compact, non-modal banner in the dock/i);
-    expect(paused).toMatch(/role="status"[\s\S]*aria-live="polite"[\s\S]*takes no focus/);
     expect(paused).toMatch(/no `--danger` colour/);
   });
 
-  it('is the only steering text that talks about the banner, and the other sections still hold', () => {
+  it('no longer describes a tracking-loss banner or calibration, and the other sections still hold', () => {
     expect(theme).toMatch(/## Buttons and focus/);
     expect(theme).toMatch(/## Home/);
-    expect(theme.match(/non-modal banner/g)).toHaveLength(1);
+    expect(theme).not.toMatch(/non-modal banner|tracking loss|## Calibration/i);
   });
 });
 
