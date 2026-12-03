@@ -16,7 +16,7 @@ describe('constants', () => {
     expect(c.PLAYBACK_SPEED_MIN).toBeLessThan(c.PLAYBACK_SPEED_MAX);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Several recordings per item'));
-    const stop = lines.findIndex((l) => l.startsWith('// Declared keys, the on-screen pad'));
+    const stop = lines.findIndex((l) => l.startsWith('// Declared keys and the lost-hand notice'));
     expect(start).toBeGreaterThan(0);
     expect(stop).toBeGreaterThan(start);
     let count = 0;
@@ -221,20 +221,18 @@ describe('constants', () => {
     }
     expect(count).toBe(2);
   });
-  it('has the declared-keys, pad and notice constants with documented values and rationale comments', () => {
-    expect(c.PAD_MIN_HIT_PX).toBe(64);
+  it('has the declared-keys and notice constants with documented values and rationale comments', () => {
     expect(c.MAX_DECLARED_KEYS).toBe(12);
     expect(c.HAND_NOTICE_MS).toBe(1000);
     expect(c.APP_TEXT_MAX_CHARS).toBe(600);
     expect(c.APP_TEXT_MAX_CHARS).toBeGreaterThanOrEqual(c.NOTE_MAX_CHARS); // longer than a manifest note, since an App writes whole guides
-    expect(c.PAD_MIN_HIT_PX).toBeGreaterThanOrEqual(44); // theme.md: 44px minimum hit area
     expect(Number.isInteger(c.MAX_DECLARED_KEYS) && c.MAX_DECLARED_KEYS >= 8).toBe(true); // six dots and two help keys fit
     expect(c.HAND_NOTICE_MS).toBeGreaterThan(c.HAND_OVERLAP_SETTLE_MS);
     expect(c.HAND_NOTICE_MS).toBeGreaterThan(c.HAND_HOLD_MS);
     // The pen and talk keys never clash with a key an App is likely to declare for keys pressed together and help keys.
     for (const k of ['f', 'd', 's', 'j', 'k', 'l', 'r', 'h']) expect([c.PEN_KEY, c.TALK_KEY]).not.toContain(k);
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    const start = lines.findIndex((l) => l.startsWith('// Declared keys, the on-screen pad'));
+    const start = lines.findIndex((l) => l.startsWith('// Declared keys and the lost-hand notice'));
     expect(start).toBeGreaterThan(0);
     let count = 0;
     const stop = lines.findIndex((l) => l.startsWith('// First-run fixes')); // the next section has its own test below
@@ -245,7 +243,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(4);
+    expect(count).toBe(3);
   });
 
   it('has the demonstration step limit (first-run-fixes 3.1)', () => {
@@ -266,15 +264,14 @@ describe('constants', () => {
   });
 
   it('has the generated-demonstration and bubble constants, each with a rationale comment (first-run-fixes 5.1, 5.5)', () => {
-    expect([c.DEMO_STEP_MS, c.DEMO_STROKE_PX_PER_S, c.BUBBLE_FONT_SCALE]).toEqual([2000, 0.6, 1.25]);
+    expect([c.DEMO_STEP_MS, c.BUBBLE_FONT_SCALE]).toEqual([2000, 1.25]);
     expect(c.DEMO_SPEED_MIN).toBe(c.PLAYBACK_SPEED_MIN);
     expect(c.DEMO_SPEED_MAX).toBe(c.PLAYBACK_SPEED_MAX);
     expect(c.DEMO_SPEED_MIN).toBeLessThan(c.DEMO_SPEED_MAX);
     expect(c.DEMO_STEP_MS).toBeGreaterThanOrEqual(1000); // long enough to read a short line
-    expect(c.DEMO_STROKE_PX_PER_S).toBeGreaterThan(0);
     expect(c.BUBBLE_FONT_SCALE).toBeGreaterThanOrEqual(1.25); // bugfix 2.13: at least about 1.25 times the body size
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    for (const name of ['DEMO_STEP_MS', 'DEMO_SPEED_MIN', 'DEMO_SPEED_MAX', 'DEMO_STROKE_PX_PER_S', 'BUBBLE_FONT_SCALE']) {
+    for (const name of ['DEMO_STEP_MS', 'DEMO_SPEED_MIN', 'DEMO_SPEED_MAX', 'BUBBLE_FONT_SCALE']) {
       const at = lines.findIndex((l) => l.startsWith(`export const ${name} `));
       expect(at, name).toBeGreaterThan(0);
       expect(lines[at - 1]?.startsWith('/**') && (lines[at - 1]?.length ?? 0) > 40, name).toBe(true);

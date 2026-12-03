@@ -112,66 +112,6 @@ export const MIC_CHUNK_MS = 100;
 /** The relay's speech output is 24 kHz mono 16-bit PCM (design.md, "Message schema"). */
 export const SPEECH_SAMPLE_RATE = 24000;
 
-// Ordered steps of one Item attempt (G1).
-
-/** Most steps an Item may list. A word of about ten written parts plus one spoken step; a longer list would not fit a child's attention for one attempt. */
-export const MAX_ITEM_STEPS = 12;
-/** Most strokes in one guide. A written part has 1 to 4 strokes; 8 leaves room for an author without allowing a drawing. */
-export const GUIDE_MAX_STROKES = 8;
-/** Most points in one guide stroke. A curve reads well with 6 to 12 points; 64 is generous and keeps the manifest small. */
-export const GUIDE_MAX_POINTS = 64;
-/** Most alternative stroke lists for one step. A part rarely has more than one other common form. */
-export const GUIDE_MAX_ALTERNATIVES = 3;
-/** Longest `stepNoun`, in characters. A single short word such as "Letter" or "Move". */
-export const STEP_NOUN_MAX_CHARS = 20;
-
-// Stroke guide (the guide and demonstration of an Item step, G2).
-
-/** The longer side of the guide fills this fraction of the shorter side of the canvas. A letter that fills 80% leaves a margin all round, so a child's wobble past the line still lands on the canvas. */
-export const GUIDE_FILL = 0.8;
-/** Milliseconds of the demonstration per unit of stroke length (the Glyph's longer side is 1). 1500 ms for a full-height stroke is slow enough for a 4 to 8 year old to follow with a finger, and still under two seconds. */
-export const GUIDE_DEMO_MS_PER_UNIT = 1500;
-/** The shortest a demonstrated stroke takes. A tiny tick would otherwise flash past; 600 ms is well over the 333 ms of three changes a second. */
-export const GUIDE_DEMO_MIN_STROKE_MS = 600;
-/** The longest a demonstrated stroke takes. A long curve at the pace above would drag; 2500 ms keeps a child's attention. */
-export const GUIDE_DEMO_MAX_STROKE_MS = 2500;
-/** The pause between two demonstrated strokes, so the learner sees where one ends and the next begins. */
-export const GUIDE_DEMO_GAP_MS = 500;
-/** A guide stroke shorter than this (in guide units, the longer side being 1) is a dot: its caption says "make a small dot" and it has no arrow. About the size of a fingertip mark on a letter. */
-export const GUIDE_DOT_LENGTH = 0.06;
-
-
-// Beat under the recap (G3).
-
-/** The slowest beat a recap may ask for, in beats per minute. 40 is a slow lullaby pulse, one beat every 1.5 seconds; below it the beat stops feeling like a rhythm. */
-export const BEAT_MIN_BPM = 40;
-/** The fastest beat a recap may ask for. At 160 beats per minute the visual marker changes 2.7 times a second, which stays under the limit of three changes a second, and a child can still chant along. */
-export const BEAT_MAX_BPM = 160;
-/** Markers in the visual beat row, and beats in a bar. Four is the usual count of a chant and fits a phone screen. */
-export const BEAT_MARKERS = 4;
-/** The beat fades in over this many milliseconds, so it never starts suddenly at full volume. Two seconds is clearly gradual and still short enough that the learner hears the beat before the chant is over. */
-export const BEAT_FADE_IN_MS = 2000;
-/** The most any beat tone is amplified, on a scale where 1 is full scale. 0.2 keeps the beat well under the voice (the coach's voice is played at full scale), so the words stay clear. */
-export const BEAT_MAX_GAIN = 0.2;
-/** How strong the off-beat tick is next to the low pulse, as a fraction. The tick is lighter (0.4), so the pulse carries the beat and the tick only fills it. */
-export const BEAT_TICK_GAIN_FRAC = 0.4;
-/** Pitch of the low pulse, in hertz: a soft drum-like thump that sits below the human voice. */
-export const BEAT_PULSE_HZ = 110;
-/** Pitch of the light off-beat tick, in hertz: high and short, like a rim click. */
-export const BEAT_TICK_HZ = 880;
-/** Length of the low pulse, in milliseconds. Long enough to be felt as a thump, short enough to end before the off-beat. */
-export const BEAT_PULSE_MS = 140;
-/** Length of the off-beat tick, in milliseconds: a click, not a note. */
-export const BEAT_TICK_MS = 50;
-/** The longest the beat plays, in milliseconds. A 400-character chant is read aloud in about 30 seconds; 45 seconds covers a slow reading and ends a beat whose reader never finishes. */
-export const BEAT_MAX_MS = 45_000;
-/** How long a chant with no voice is given, per character of text, in milliseconds. 70 ms a character is about 14 characters a second, a child reading aloud at an easy pace. */
-export const BEAT_TEXT_MS_PER_CHAR = 70;
-/** How far ahead of now the beat player schedules tones, in milliseconds. A second is far longer than a timer can be late on a busy phone, so no beat is missed, and short enough that stopping is prompt. */
-export const BEAT_LOOKAHEAD_MS = 1000;
-/** How often the beat player wakes to schedule tones and move the visual marker, in milliseconds. 100 ms is finer than the shortest beat (375 ms at 160 per minute), so the marker is never more than a tenth of a second late. */
-export const BEAT_TICK_INTERVAL_MS = 100;
-
 // Hands that overlap or drop out, and occlusion-aware checking (hand-overlap-tracking design.md, "New named constants").
 // Start values reasoned from the MediaPipe docs and landmark geometry, not measured: tune on a real webcam (tasks 8.6 to 8.8).
 
@@ -308,10 +248,8 @@ export const MAX_ITEM_NOTICES = 3;
 /** Most mistake codes a recap keeps per item to practise. A lesson item is passed or set aside after a handful of attempts, so ten covers a normal session and bounds the size of the recap. */
 export const RECAP_MAX_CODES_PER_ITEM = 10;
 
-// Declared keys, the on-screen pad and the lost-hand notice (the declared-keys, pad and lost-hand additions).
+// Declared keys and the lost-hand notice (the declared-keys and lost-hand additions).
 
-/** Smallest hit area of a pad button, in CSS pixels, both ways. 64 px is well above the 44 px minimum of the theme and fits a thumb on a phone, so a learner who cannot look at the screen still lands on the right dot. */
-export const PAD_MIN_HIT_PX = 64;
 /** Most keys a manifest may declare for delivery to an App. The largest need is eight keys (six that are pressed together, plus two help keys); 12 leaves room without letting an App claim the whole keyboard, which would take keys from the learner's screen reader and browser. */
 export const MAX_DECLARED_KEYS = 12;
 /** How long a hand must stay flagged as overlapping or duplicate-labelled before the coach speaks a hint to move the hands apart, in milliseconds. One second is longer than HAND_OVERLAP_SETTLE_MS and HAND_HOLD_MS, so hands that cross for a moment are not nagged, and short enough to help a learner who is stuck. */
@@ -329,8 +267,6 @@ export const DEMO_STEP_MS = 2000;
 export const DEMO_SPEED_MIN = PLAYBACK_SPEED_MIN;
 /** Fastest speed of a generated demonstration (see `DEMO_SPEED_MIN`). */
 export const DEMO_SPEED_MAX = PLAYBACK_SPEED_MAX;
-/** How fast the ghost draws a stroke in a generated demonstration, in units of the guide box (its longer side is 1) per second. A letter of one or two strokes then takes about 2 to 3 s, in step with `DEMO_STEP_MS`, and a child can follow the pen. A start value to check on a screen. The name keeps "PX" from the tasks file; the unit is the guide box, not pixels. */
-export const DEMO_STROKE_PX_PER_S = 0.6;
 /** How much larger the instruction bubble in the demonstration panel is than body text. 1.25 times the 16 px body minimum is 20 px: clearly a prominent line, still wrapping at 320 px. The token `--bones-font-size-bubble` in tokens.css is this value in rem. */
 export const BUBBLE_FONT_SCALE = 1.25;
 

@@ -8,8 +8,6 @@ import { cellIllustration, createDemoView } from './view';
 // first-run-fixes 5.4: the view of a generated demonstration and of the placeholder, in jsdom with a fake clock and a fake canvas.
 
 const board = { columns: [{ upper: 0 as const, lower: 2 as const, value: 2, label: 'Rod 0' }], inUse: 1, selected: null, highlight: null };
-const stroke = { points: [[0, 0], [1, 1]] as [number, number][], says: 'Down' };
-const COLORS = { line: '#fff', number: '#000', glow: '#0ff', font: 'sans-serif' };
 
 let painted = 0;
 beforeEach(() => {
@@ -26,7 +24,7 @@ function setup(steps: readonly DemoStep[]) {
   let t = 0;
   const clock = { now: () => t };
   const player = createDemoPlayer(steps, { clock, reducedMotion: false });
-  const view = createDemoView({ doc: document, character: () => document.createElementNS('http://www.w3.org/2000/svg', 'svg'), colors: () => COLORS });
+  const view = createDemoView({ doc: document, character: () => document.createElementNS('http://www.w3.org/2000/svg', 'svg') });
   document.body.append(view.element);
   return { view, player, advance: (ms: number) => void (t += ms) };
 }
@@ -62,27 +60,6 @@ describe('the demonstration view', () => {
     view.showGenerated([{ caption: 'Only this' }], player);
     expect(view.element.querySelector('.bones-demo-step')?.textContent).toBe('Only this');
     expect(view.element.querySelector('.bones-demo-visual')?.hasAttribute('hidden')).toBe(true); // a text step has no picture
-  });
-
-  it('draws strokes on a canvas named by the caption: whole and numbered at rest, one by one while it plays', () => {
-    const steps: DemoStep[] = [{ caption: 'Write A', visual: { kind: 'strokes', strokes: [stroke], drawn: 1 } }];
-    const { view, player, advance } = setup(steps);
-    view.showGenerated(steps, player);
-    const canvas = view.element.querySelector('canvas') as HTMLCanvasElement;
-    expect(canvas.getAttribute('aria-label')).toBe('Write A');
-    expect(painted).toBeGreaterThan(0); // the static sequence at rest
-    player.play();
-    advance(300);
-    player.tick();
-    const before = painted;
-    view.tick();
-    expect(painted).toBeGreaterThan(before); // a frame of the demonstration
-    const again = painted;
-    view.tick();
-    expect(painted).toBe(again); // nothing moved, so nothing is repainted
-    advance(DEMO_STEP_MS * 3);
-    player.tick();
-    expect(player.state()).toBe('Ended');
   });
 
   it('draws the six-dot cell with its numbers as text and the raised dots filled, and says which are raised', () => {

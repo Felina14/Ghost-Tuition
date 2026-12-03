@@ -45,27 +45,34 @@
     - The cutter-only constants (`MASK_*`, `CUT_MAX_SIDE_PX`, `STICKER_*`, `OUTLINE_*`, `CROP_*`) moved with their tests to `apps/run/cutout/constants.ts`, because an app cannot deep-import `skeleton/constants`.
     - `setDiagnosticSink` is now exported from `skeleton/index.ts` (the moved sticker test needs it). The boundary script lets `apps/run/cutout/` use a private 2D canvas context; the dev check page is mounted from `src/main.ts` by its new path, as the other dev pages are.
 
-- [ ] 2. Dead skeleton code (pure logic and manifest)
-  - [ ] 2.1 Remove the stroke guide and ordered steps
+- [x] 2. Dead skeleton code (pure logic and manifest)
+  - [x] 2.1 Remove the stroke guide and ordered steps
     - Delete `strokes/guide.ts`, `guideDraw.ts`, `guideView.ts`, `session/steps.ts`, `manifest/steps.ts` and their tests. Remove the ordered-steps code from the session controller, slot router and `shell/lessonScreen.ts`, and the `guide` and `steps` manifest fields from parse, print, validate and types. Read Photo Run's use of `guideModes` first: keep the field if it only names the help level (Decision 6); record the question if unclear.
     - _Requirements: 2.1, 2.7, 2.8_
-  - [ ] 2.2 Remove the dot pad, the key-chord reader and the readout
+  - [x] 2.2 Remove the dot pad, the key-chord reader and the readout
     - Delete `skeleton/pad/`, `manifest/keysPad.ts`, `skeleton/readout/` and their tests; remove the `keys`, `pad` and `readout` manifest fields. Keep `session/keys.ts` and `ui/components/valueReadout.ts`.
     - _Requirements: 2.2, 2.3, 2.7_
-  - [ ] 2.3 Remove the beat-timed recap chant
+  - [x] 2.3 Remove the beat-timed recap chant
     - Delete `recap/beat.ts`, `beatPlayer.ts`, `webBeatAudio.ts`, `chant.ts`, `chantView.ts`, their tests, and the `beatBpm` and `creativeStyle` recap fields. Keep the rest of `recap/`.
     - _Requirements: 2.4, 2.7_
-  - [ ] 2.4 Remove the sign citation rule
+  - [x] 2.4 Remove the sign citation rule
     - Remove `citation` and `requiresCitation` from `manifest/parse.ts`, `print.ts`, `validate.ts`, `types/lesson.ts` and `shell/notes.ts`, with their tests. Keep the abacus `sources` field.
     - _Requirements: 2.5, 2.7_
-  - [ ] 2.5 Remove `power/` and `scripts/run-ts.mjs`
+  - [x] 2.5 Remove `power/` and `scripts/run-ts.mjs`
     - Search first that no script, hook, test or doc calls them. Keep the `ghost` coach skin, the `hidden` flag and the icon ids.
     - _Requirements: 2.6, 2.9_
-  - [ ] 2.6 Update the public API and constants tests, then write P65
+  - [x] 2.6 Update the public API and constants tests, then write P65
     - Remove the exports of every module deleted here from `skeleton/index.ts` and update `publicApi.test.ts` (Req 2.8). P65: both app manifests parse, and for random valid manifests built from the kept fields the parse result is the same value as before the change; a manifest with a removed field behaves like any unknown field does today (Decision 7).
     - _Requirements: 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.8_
-  - [ ] 2.7 Run `npm test` and `npm run build`; both must pass
+  - [x] 2.7 Run `npm test` and `npm run build`; both must pass
     - _Requirements: 9.3_
+  - Notes from the implementation:
+    - TANGLED: the `keys` manifest field (2.2) - `session/keys.ts`, which this task keeps, is reached only through the `keys` field (the declared-key filter in the lesson screen). Removing the field would leave `keys.ts` dead, so the `keys` field, its validation (`manifest/keysIllustration.ts`) and the declared-key path stay. The pad, the readout and the Interpreter `indicators` hook are removed.
+    - `guideModes` stays (Decision 6): Photo Run's manifest uses it only to name its help levels. Only the stroke-guide code that drew it is gone.
+    - The Item `illustration` parser moved from `manifest/keysPad.ts` to `manifest/keysIllustration.ts`, because the illustration is not part of the pad.
+    - `StepContext` and `StepSlot` stay as the generic context of the App's line hooks (`promptFor`, `noticeFor`): an item is one step. `itemContext` in `demo/instruction.ts` builds it.
+    - The `strokes` demonstration visual, the demonstration canvas and `DEMO_STROKE_PX_PER_S` went with the stroke guide that drew them. The `dots` visual stays (not in the brief).
+    - P65 is `tests/leanSkeletonManifest.test.ts`; the keys and illustration tests that were in `keysPad.test.ts` are in `manifest/keysIllustration.test.ts`.
 
 - [ ] 3. Hand tracking and Author Mode (UI entry points first, then modules)
   - [ ] 3.1 Remove abacus Air mode

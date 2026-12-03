@@ -19,14 +19,6 @@ export function heardText(displayName: string): string {
   return `${displayName} heard that`;
 }
 
-/**
- * The label of the control that reads the recap aloud over a beat. For the ghost it reads "Chant with the ghost"; for another coach it uses the coach's
- * name ("Chant with Bones"). The name comes from the skin, so the wording is the same whatever the App.
- */
-export function chantLabel(skin: 'bones' | 'ghost', displayName: string): string {
-  return skin === 'ghost' ? `Chant with the ${displayName.toLowerCase()}` : `Chant with ${displayName}`;
-}
-
 /** The label of the question box. */
 export function askLabel(displayName: string): string {
   return `Ask ${displayName} a question`;

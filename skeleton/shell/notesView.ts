@@ -1,8 +1,8 @@
-// The DOM for the rows and the citation of notes.ts (the several-takes additions, K7, K8). Every row is an icon and its text, so no meaning rests on colour; a link
+// The DOM for the rows of notes.ts (the several-takes additions, K7, K8). Every row is an icon and its text, so no meaning rests on colour; a link
 // has its own visible words. Nothing here is interactive except the link.
 import { h } from '../ui/dom';
 import { iconSvg } from '../ui/icons';
-import type { CitationLine, NoteRow, PickerOption } from './notes';
+import type { NoteRow, PickerOption } from './notes';
 
 /** A list of rows, each an icon and its text, or null when there are none. */
 export function noteList(doc: Document, rows: readonly NoteRow[], className: string): HTMLUListElement | null {
@@ -14,20 +14,6 @@ export function noteList(doc: Document, rows: readonly NoteRow[], className: str
     ul.append(li);
   }
   return ul;
-}
-
-/** The citation as one visible line, with the dictionary entry as a link (new tab, no referrer) when it is a web address. */
-export function citationParagraph(doc: Document, line: CitationLine): HTMLParagraphElement {
-  const p = h(doc, 'p', 'bones-citation bones-note');
-  p.append(h(doc, 'span', undefined, line.text));
-  if (line.href !== undefined) {
-    const a = h(doc, 'a', 'bones-citation-link', 'Open the dictionary entry (opens in a new tab)');
-    a.href = line.href;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    p.append(doc.createTextNode(' '), a);
-  }
-  return p;
 }
 
 /** "Show another signer": a labelled select of the takes, with `selected` chosen. `onPick` gets the position among the loaded takes. */

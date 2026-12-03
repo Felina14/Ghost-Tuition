@@ -7,7 +7,7 @@ import { printManifest } from './print';
 // first-run-fixes tasks 1.1 and 3.4: an item's `demo` text, item `requiredHands` and the root `noDemoText`.
 
 type Doc = Record<string, unknown>;
-const ctx = { recordingPaths: new Set<string>() };
+const ctx = { recordingPaths: new Set<string>(['recordings/a.json']) };
 
 const withDemo = (item: Doc = {}): Doc => ({
   id: 'demo',
@@ -43,8 +43,8 @@ describe('item demo text (defects 1.1 to 1.3)', () => {
     expect(r.ok).toBe(true);
   });
 
-  // Guard (passes today and after): an item with neither demo, steps nor recording is still an error in an app that declares a landmarker.
-  it('an item with no recording, steps or demo still needs a demonstration', () => {
+  // Guard (passes today and after): an item with neither demo nor recording is still an error in an app that declares a landmarker.
+  it('an item with no recording or demo still needs a demonstration', () => {
     const doc = withDemo();
     delete (doc['items'] as Doc[])[0]?.['demo'];
     const r = parseManifest(JSON.stringify(doc), ctx);
@@ -72,7 +72,7 @@ const docArb: fc.Arbitrary<Doc> = fc
     const first = (doc['items'] as Doc[])[0] as Doc;
     if (r.demo) first['demo'] = r.demo;
     else delete first['demo'];
-    if (r.demo === undefined) first['steps'] = [{ slot: 'event', label: 'Do it' }];
+    if (r.demo === undefined) first['recording'] = 'recordings/a.json';
     if (r.hands) first['requiredHands'] = r.hands;
     if (r.noDemoText !== undefined) doc['noDemoText'] = r.noDemoText;
     if (r.second) {
@@ -101,8 +101,8 @@ describe('P-F2: demo, item requiredHands and noDemoText round-trip', () => {
     );
   });
 
-  it('prints the new fields in their fixed places: requiredHands after attemptWindowMs, demo after steps, noDemoText after lessonNotes', () => {
-    const doc = withDemo({ attemptWindowMs: 2000, requiredHands: ['right'], steps: [{ slot: 'event', label: 'Do it' }] });
+  it('prints the new fields in their fixed places: requiredHands after attemptWindowMs, demo after target, noDemoText after lessonNotes', () => {
+    const doc = withDemo({ attemptWindowMs: 2000, requiredHands: ['right'], target: { n: 1 } });
     doc['lessonNotes'] = ['A note'];
     doc['noDemoText'] = 'Nothing to show yet';
     const r = parseManifest(JSON.stringify(doc), ctx);
@@ -112,7 +112,7 @@ describe('P-F2: demo, item requiredHands and noDemoText round-trip', () => {
     const item = (printed['items'] as Doc[])[0] as Doc;
     const keys = Object.keys(item);
     expect(keys.indexOf('requiredHands')).toBe(keys.indexOf('attemptWindowMs') + 1);
-    expect(keys.indexOf('demo')).toBe(keys.indexOf('steps') + 1);
+    expect(keys.indexOf('demo')).toBe(keys.indexOf('target') + 1);
     const root = Object.keys(printed);
     expect(root.indexOf('noDemoText')).toBe(root.indexOf('lessonNotes') + 1);
   });
@@ -165,18 +165,17 @@ describe('P-F3: a bad demo is rejected at the right path and never throws', () =
 });
 
 describe('P-F4: demo counts as a demonstration, nothing else does by accident', () => {
-  const sources = fc.record({ demo: fc.boolean(), steps: fc.boolean(), recording: fc.boolean(), recordings: fc.boolean() }).filter((s) => !(s.recording && s.recordings));
-  it('an item with demo, steps, recording or recordings loads; one with none gives the "needs a demonstration" error', () => {
+  const sources = fc.record({ demo: fc.boolean(), recording: fc.boolean(), recordings: fc.boolean() }).filter((s) => !(s.recording && s.recordings));
+  it('an item with demo, recording or recordings loads; one with none gives the "needs a demonstration" error', () => {
     fc.assert(
       fc.property(sources, (s) => {
         const item: Doc = { id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } };
         if (s.demo) item['demo'] = ['Do it'];
-        if (s.steps) item['steps'] = [{ slot: 'event', label: 'Do it' }];
         if (s.recording) item['recording'] = 'recordings/a.json';
         if (s.recordings) item['recordings'] = ['recordings/a.json'];
         const doc = { ...withDemo(), items: [item] };
         const r = parseManifest(JSON.stringify(doc), { recordingPaths: new Set(['recordings/a.json']) });
-        if (s.demo || s.steps || s.recording || s.recordings) expect(r.ok, r.ok ? '' : JSON.stringify(r.errors)).toBe(true);
+        if (s.demo || s.recording || s.recordings) expect(r.ok, r.ok ? '' : JSON.stringify(r.errors)).toBe(true);
         else {
           expect(r.ok).toBe(false);
           if (!r.ok) expect(r.errors.map((e) => e.path)).toContain('items[0].recording');

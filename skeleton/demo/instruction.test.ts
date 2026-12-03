@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setDiagnosticSink } from '../diagnostic';
 import type { Item, StepContext } from '../types/lesson';
-import { instructionText } from './instruction';
+import { instructionText, itemContext } from './instruction';
 
 // first-run-fixes P-F15: the instruction text is deterministic, never empty, and follows a fixed order. It never reads a model output.
 
@@ -15,20 +15,19 @@ beforeEach(() => void (restore = setDiagnosticSink(() => undefined)));
 afterEach(() => void setDiagnosticSink(restore));
 
 describe('P-F15 instructionText', () => {
-  it('follows the order promptFor, step text, item prompt, demo step, generic line, and is never blank', () => {
+  it('follows the order promptFor, item prompt, demo step, generic line, and is never blank', () => {
     fc.assert(
-      fc.property(maybe(text), maybe(text), maybe(text), maybe(fc.array(text, { minLength: 1, maxLength: 4 })), text, fc.nat(6), (app, stepPrompt, itemPrompt, demo, label, demoStep) => {
+      fc.property(maybe(text), maybe(text), maybe(fc.array(text, { minLength: 1, maxLength: 4 })), text, fc.nat(6), (app, itemPrompt, demo, label, demoStep) => {
         const item = {
           id: 'x', label, pass: { consecutiveCorrect: 1 },
           ...(itemPrompt !== undefined ? { prompt: itemPrompt } : {}),
           ...(demo ? { demo } : {}),
-          ...(stepPrompt !== undefined ? { steps: [{ slot: 'event' as const, label: 's', prompt: stepPrompt }] } : {}),
         } as Item;
         const out = instructionText({ item, ctx: ctx(), coachName: 'Bones', demoStep, ...(app !== undefined ? { promptFor: () => app } : {}) });
-        // The reference: the first usable of the five, written here from the same rule (not by calling the helper).
+        // The reference: the first usable of the four, written here from the same rule (not by calling the helper).
         const trimmed = (v: string | undefined): string | undefined => (v !== undefined && v.trim().length > 0 ? v.trim() : undefined);
         const demoLine = demo ? trimmed(demo[Math.min(demoStep, demo.length - 1)]) : undefined;
-        const expected = trimmed(app) ?? trimmed(stepPrompt) ?? trimmed(itemPrompt) ?? demoLine ?? `Bones: copy me, ${label.trim()}`;
+        const expected = trimmed(app) ?? trimmed(itemPrompt) ?? demoLine ?? `Bones: copy me, ${label.trim()}`;
         expect(out).toBe(expected);
         expect(out.trim().length).toBeGreaterThan(0);
         // Deterministic: the same input gives the same text.
@@ -52,5 +51,18 @@ describe('P-F15 instructionText', () => {
   it('names the coach in the generic line, and the item id when the label is blank', () => {
     expect(instructionText({ item: { id: 'a', label: 'cat', pass: { consecutiveCorrect: 1 } }, ctx: ctx(), coachName: 'Ghost' })).toBe('Ghost: copy me, cat');
     expect(instructionText({ item: { id: 'a-1', label: ' ', pass: { consecutiveCorrect: 1 } }, ctx: ctx(), coachName: 'Bones' })).toBe('Bones: copy me, a-1');
+  });
+
+  it('itemContext is one step, sums the mistakes of every item, and carries the support level only when given', () => {
+    fc.assert(
+      fc.property(fc.array(fc.nat(20), { maxLength: 6 }), fc.option(text, { nil: undefined }), (mistakes, support) => {
+        const items = Object.fromEntries(mistakes.map((m, i) => [`i${i}`, { mistakes: m }]));
+        const c = itemContext({ items } as never, support);
+        expect([c.step, c.steps, c.slot]).toEqual([0, 1, 'event']);
+        expect(c.sessionMistakes).toBe(mistakes.reduce((a, b) => a + b, 0));
+        expect(c.support).toBe(support);
+        expect('support' in c).toBe(support !== undefined);
+      }),
+    );
   });
 });

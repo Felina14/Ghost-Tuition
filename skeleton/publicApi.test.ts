@@ -61,7 +61,6 @@ describe('public API surface (8.4)', () => {
         'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (photo-run)
         'createPlayfield', // a generic playing surface (photo-run)
         'pickStillImage', 'stillImageButtons', 'showBitmap', 'bitmapFromMarkup', 'STILL_IMAGE_ERROR_TEXT', // still pictures (photo-run)
-        'BEAT_MIN_BPM', 'BEAT_MAX_BPM', // the tempo range an App's recap may ask for (G3)
       ].sort(),
     );
   });

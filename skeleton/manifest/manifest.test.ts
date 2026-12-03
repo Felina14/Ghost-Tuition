@@ -17,11 +17,10 @@ const validDoc = (): Record<string, unknown> => ({
   landmarkers: ['pose', 'hands'],
   normalisation: 'body',
   requiredHands: ['left', 'right'],
-  requiresCitation: true,
   supportLevels: ['full-demo', 'none'],
   items: [
-    { id: 'a', label: 'A', recording: 'recordings/a.json', citation: { source: 'Dict', url: 'https://example.org/a', variant: 'v1' }, attemptWindowMs: 3000, pass: { consecutiveCorrect: 2 }, target: { k: [1, 2] } },
-    { id: 'b', label: 'B', recording: 'recordings/b.json', citation: { source: 'Dict' }, pass: { correctOf: { correct: 2, attempts: 3 } } },
+    { id: 'a', label: 'A', recording: 'recordings/a.json', attemptWindowMs: 3000, pass: { consecutiveCorrect: 2 }, target: { k: [1, 2] } },
+    { id: 'b', label: 'B', recording: 'recordings/b.json', pass: { correctOf: { correct: 2, attempts: 3 } } },
   ],
   levels: [{ id: 'L1', items: ['a', 'b'] }],
 });
@@ -44,7 +43,7 @@ describe('parseManifest', () => {
     if (r.ok) {
       expect(r.manifest.requiredHands).toEqual(['left', 'right']);
       expect(r.manifest.items[1]?.pass).toEqual({ correctOf: { correct: 2, attempts: 3 } });
-      expect(r.manifest.items[0]?.citation?.variant).toBe('v1');
+      expect(r.manifest.items[0]?.attemptWindowMs).toBe(3000);
     }
   });
 
@@ -62,13 +61,6 @@ describe('parseManifest', () => {
     const errs = errorsOf(mutated((d) => { d['items'][1].recording = 'recordings/missing.json'; }));
     expect(errs).toEqual([{ path: 'items[1].recording', message: expect.stringContaining('"b"') }]);
     expect(errs[0]?.message).toContain('recordings/missing.json');
-  });
-
-  it('15.4 missing citation when required names the item; fine when not required', () => {
-    const errs = errorsOf(mutated((d) => { delete d['items'][0].citation; }));
-    expect(errs).toEqual([{ path: 'items[0].citation', message: expect.stringContaining('"a"') }]);
-    expect(parse(mutated((d) => { delete d['items'][0].citation; d['requiresCitation'] = false; })).ok).toBe(true);
-    expect(parse(mutated((d) => { delete d['items'][0].citation; delete d['requiresCitation']; })).ok).toBe(true);
   });
 
   it('15.5 level referencing a missing item names level and id', () => {
@@ -113,9 +105,9 @@ describe('parseManifest', () => {
   });
 
   it('collects several errors at once, in check order', () => {
-    const errs = errorsOf(mutated((d) => { d['landmarkers'] = ['legs']; d['normalisation'] = 'x'; d['items'][1].id = 'a'; d['levels'][0].items.push('ghost'); d['items'][0].recording = 'nope'; delete d['items'][1].citation; }));
+    const errs = errorsOf(mutated((d) => { d['landmarkers'] = ['legs']; d['normalisation'] = 'x'; d['items'][1].id = 'a'; d['levels'][0].items.push('ghost'); d['items'][0].recording = 'nope'; }));
     const order = errs.map((e) => e.path.replace(/\[\d+\]/g, '[]'));
-    expect(order).toEqual(['landmarkers[]', 'normalisation', 'requiredHands', 'items[].id', 'levels[].items[]', 'levels[].items[]', 'items[].recording', 'items[].citation']);
+    expect(order).toEqual(['landmarkers[]', 'normalisation', 'requiredHands', 'items[].id', 'levels[].items[]', 'levels[].items[]', 'items[].recording']);
   });
 });
 
@@ -135,8 +127,8 @@ describe('printManifest', () => {
     const text = printManifest(r.manifest);
     expect(text.endsWith('}\n')).toBe(true);
     expect(text.split('\n')[1]).toBe('  "id": "demo",');
-    expect(Object.keys(JSON.parse(text))).toEqual(['id', 'title', 'description', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'supportLevels', 'items', 'levels']);
-    expect(Object.keys(JSON.parse(text).items[0])).toEqual(['id', 'label', 'recording', 'citation', 'attemptWindowMs', 'pass', 'target']);
+    expect(Object.keys(JSON.parse(text))).toEqual(['id', 'title', 'description', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'supportLevels', 'items', 'levels']);
+    expect(Object.keys(JSON.parse(text).items[0])).toEqual(['id', 'label', 'recording', 'attemptWindowMs', 'pass', 'target']);
     expect(printManifest(r.manifest)).toBe(text);
   });
 });
@@ -148,13 +140,6 @@ const posInt = fc.integer({ min: 1, max: 9 });
 const pass: fc.Arbitrary<PassCriteria> = fc.oneof(
   posInt.map((n) => ({ consecutiveCorrect: n })),
   fc.tuple(posInt, posInt).map(([a, b]) => ({ correctOf: { correct: Math.min(a, b), attempts: Math.max(a, b) } })),
-);
-const citation = fc.record({ source: text }, { requiredKeys: ['source'] }).chain((base) =>
-  fc.record({ url: fc.option(text, { nil: undefined }), variant: fc.option(text, { nil: undefined }) }).map((x) => ({
-    ...base,
-    ...(x.url !== undefined ? { url: x.url } : {}),
-    ...(x.variant !== undefined ? { variant: x.variant } : {}),
-  })),
 );
 const jsonObject = fc.dictionary(fc.string({ maxLength: 6 }), fc.jsonValue({ maxDepth: 2 })).map((o) => JSON.parse(JSON.stringify(o)) as Record<string, never>);
 
@@ -168,7 +153,6 @@ const validManifest: fc.Arbitrary<LessonManifest> = fc
       }),
     ),
     ids: fc.uniqueArray(word, { minLength: 0, maxLength: 5 }),
-    requiresCitation: fc.option(fc.boolean(), { nil: undefined }),
     id: word,
     title: text,
     description: text,
@@ -180,19 +164,17 @@ const validManifest: fc.Arbitrary<LessonManifest> = fc
   })
   .chain((b) =>
     fc
-      .array(fc.record({ label: text, window: fc.option(fc.integer({ min: 1, max: 20000 }), { nil: undefined }), pass, cit: fc.option(citation, { nil: undefined }), target: fc.option(jsonObject, { nil: undefined }) }), {
+      .array(fc.record({ label: text, window: fc.option(fc.integer({ min: 1, max: 20000 }), { nil: undefined }), pass, target: fc.option(jsonObject, { nil: undefined }) }), {
         minLength: b.ids.length,
         maxLength: b.ids.length,
       })
       .map((rows): LessonManifest => {
         const items: Item[] = b.ids.map((id, i) => {
           const r = rows[i] as (typeof rows)[number];
-          const cit = b.requiresCitation === true ? (r.cit ?? { source: 'S' }) : r.cit;
           return {
             id,
             label: r.label,
             recording: `recordings/${id}.json`,
-            ...(cit ? { citation: cit } : {}),
             ...(r.window !== undefined ? { attemptWindowMs: r.window } : {}),
             pass: r.pass,
             ...(r.target ? { target: r.target } : {}),
@@ -208,7 +190,6 @@ const validManifest: fc.Arbitrary<LessonManifest> = fc
           landmarkers: b.modeAndLm.landmarkers,
           normalisation: b.modeAndLm.mode,
           ...(hasHands && b.sides ? { requiredHands: b.sides } : {}),
-          ...(b.requiresCitation !== undefined ? { requiresCitation: b.requiresCitation } : {}),
           supportLevels: b.supportLevels,
           items,
           levels: [{ id: 'L1', items: levelItems }],

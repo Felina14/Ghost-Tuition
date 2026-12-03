@@ -12,12 +12,11 @@ import { createSession, stepSession, type LessonEffect, type LessonSession, type
 import type { DeliveredFrame } from '../tracker/runner';
 import type { NormalisedFrame } from '../types/frame';
 import type { AppEvent, Checker, CheckResult, Interpreter, InterpreterInput, JsonValue, UnseenFeature } from '../types/judging';
-import type { Action, Item, ItemStep, LessonManifest, LessonState, StepContext, StepSlot } from '../types/lesson';
+import type { Action, Item, LessonManifest, LessonState, StepContext } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
 import type { Stroke } from '../types/stroke';
 import type { Transcript } from '../types/transcript';
-import { noticeText, promptText } from './appText';
-import { DEFAULT_STEP_NOUN, INITIAL_STEP_STATE, reduceStep, stepContext, stepDoneText, stepProgressText, stepRules, stepSlots, type StepState } from './steps';
+import { noticeText } from './appText';
 import { deliverAttemptEnd, deliverDone, deliverStroke, deliverTranscript, type SlotApp, type SlotContext, type SlotOutcome } from '../slots/router';
 
 /** What the session needs from the Voice_Coach. */
@@ -81,8 +80,6 @@ export interface SessionDeps {
   readonly onAppEvent?: (event: AppEvent, item: Item | null, ctx?: StepContext) => CheckResult | null;
   /** The App's id, for the diagnostics about its own lines. Defaults to the manifest id. */
   readonly appId?: string;
-  /** Optional. The App's line for a step (at its start, on a retry): said and captioned in place of the manifest text. Output only; see `promptText`. */
-  readonly promptFor?: (item: Item, ctx: StepContext) => string | null;
   /** Optional. The App's line for an App_Event (what was read, a repeat of the prompt, a guide): said and captioned before the event's result. Output only. */
   readonly noticeFor?: (event: AppEvent, item: Item | null, ctx?: StepContext) => string | null;
   /**
@@ -97,21 +94,6 @@ export interface SessionDeps {
   readonly freeInput?: FreeInput;
 }
 
-/** Where the learner is in an Item that has ordered steps. Text and numbers only. */
-export interface StepView {
-  /** 0-based index of the current step. */
-  readonly index: number;
-  readonly count: number;
-  readonly slot: StepSlot;
-  /** The progress line, for example "Letter 2 of 4: m". */
-  readonly progress: string;
-  /** The speech language a transcript step starts on, if the step names one. */
-  readonly language: SpeechLanguage | null;
-  /** The live-region text for the last step that was finished, and a counter that changes each time there is a new one. */
-  readonly announce: string;
-  readonly seq: number;
-}
-
 export interface SessionView {
   readonly lesson: LessonState;
   readonly currentItem: Item | null;
@@ -123,10 +105,6 @@ export interface SessionView {
   readonly hasResult: boolean;
   readonly canStart: boolean;
   readonly notice: SessionNotice | null;
-  /** The ordered steps of the current Item, or null (or absent) for an Item without steps. */
-  readonly step?: StepView | null;
-  /** What the App's Interpreter shows as on or off now (its `indicators`), or null when it shows none. Read only, for the live readout. */
-  readonly indicators?: Readonly<Record<string, boolean>> | null;
   /** The free-practice pass, or null (or absent) when there is none. `currentItem` and `lesson` stay the lesson's own during a pass. */
   readonly free?: FreePracticeView | null;
   /** The last message from the free input, for the speech bubble and the live region, or null (or absent). */
@@ -168,11 +146,6 @@ export interface SessionController {
   endAttempt(): Pick<SlotOutcome, 'notice' | 'ignored'>;
   /** A spoken or typed answer. It reaches the App's transcript Checker or Interpreter and nothing else (Req 9.1). */
   onTranscript(transcript: Transcript): Pick<SlotOutcome, 'ignored'> & Partial<Pick<SlotOutcome, 'notice'>>;
-  /**
-   * The on or off indicators the App's Interpreter shows now (its `indicators`), or null when the App has none or it throws (reported once). Read only: it is
-   * for the live readout and never reaches a judgement.
-   */
-  indicators(): Readonly<Record<string, boolean>> | null;
   /** What the App's Interpreter commits now (its display JSON), or null when the App has no Interpreter or it throws. Read only. */
   committed(): JsonValue | null;
   /** The learner asked from the free-input field (explicit). Needs no microphone. Returns what happened, for the field's own text. */
@@ -199,12 +172,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
   let hasResult = false;
   let unseenNoticed = false; // the "could not see" notice goes out once per attempt
   let notice: SessionNotice | null = null;
-  // Ordered steps (G1): the index of the step of the current Item, and the text for the live region when a step is finished.
-  let stepState: StepState = INITIAL_STEP_STATE;
-  let stepSeq = 0;
-  let stepAnnounce = '';
-  let stepGlow = false; // a success glow for a finished step is on screen; the next stroke clears it
-  const stepNoun = manifest.stepNoun ?? DEFAULT_STEP_NOUN;
   let host: InterpreterHost<unknown> | null = deps.interpreter ? deps.interpreter.create() : null; // a new host per session
   // The free-practice pass. `saved` is the lesson's Interpreter host from before the pass; it is put back, as it was, when the pass ends.
   let free: FreeState = FREE_IDLE;
@@ -217,10 +184,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
   const active = (): boolean => gate().phase === 'Active';
   const paused = (): boolean => pauseStatus(gate()) === 'Paused';
   const currentItem = (): Item | null => manifest.items.find((i) => i.id === lesson.state.currentItem) ?? null;
-  const stepsOf = (): readonly ItemStep[] | null => {
-    const steps = currentItem()?.steps;
-    return steps !== undefined && steps.length > 0 ? steps : null;
-  };
   const notify = (): void => listeners.forEach((l) => l());
   // Observers never reach the lesson: each is called after the lesson has acted, on its own, and a failure is only a diagnostic (Req 21.5).
   const observers: readonly AttemptObserver[] = deps.observer === undefined ? [] : Array.isArray(deps.observer) ? deps.observer : [deps.observer as AttemptObserver];
@@ -243,37 +206,16 @@ export function createSessionController(deps: SessionDeps): SessionController {
   if (host && !active()) host = hostStep(host, { kind: 'suspend' }).host;
 
   // The lesson's own line for an item (`Item.prompt`) is said once when the item becomes the current one, and again on a retry. It is output only.
-  // The line of a step (`ItemStep.prompt`) is said when the learner reaches the step.
   let promptedItem: string | null = null;
-  let promptedStep: string | null = null;
-  let indicatorsReported = false;
   const appId = deps.appId ?? manifest.id;
-  /** What a hook is told about the step the learner is on, with the current support level; null for an Item without steps. */
-  const stepCtx = (): StepContext | null => stepContext(currentItem(), stepState, lesson.state, manifest.supportLevels[lesson.state.supportLevel]);
-  function promptStep(): void {
-    const item = currentItem();
-    const steps = stepsOf();
-    if (!started || item === null || steps === null) return;
-    const at = Math.min(stepState.step, steps.length - 1);
-    const key = `${item.id}#${at}`;
-    if (key === promptedStep) return;
-    promptedStep = key;
-    const fallback = steps[at]?.prompt;
-    const ctx = stepCtx();
-    const text = ctx === null ? fallback : promptText(deps.promptFor, appId, item, ctx, fallback);
-    if (text !== undefined) coach.sayPrompt?.(item.id, text, paused());
-  }
   function promptCurrent(): void {
     const id = lesson.state.currentItem;
     if (!started || id === null) return;
     if (id !== promptedItem) {
       promptedItem = id;
       const item = currentItem();
-      // An App that words its own step lines has them stand in for the Item's line, so the start of an Item is not said twice.
-      const stepsWordedByApp = deps.promptFor !== undefined && stepsOf() !== null;
-      if (item?.prompt !== undefined && !stepsWordedByApp) coach.sayPrompt?.(item.id, item.prompt, paused());
+      if (item?.prompt !== undefined) coach.sayPrompt?.(item.id, item.prompt, paused());
     }
-    promptStep();
   }
 
   // What the App says for an App_Event, before its result: output only, through the coach's caption and voice, in its own cooldown slot.
@@ -281,7 +223,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     if (deps.noticeFor === undefined) return;
     const item = currentItem();
     if (item === null) return;
-    const text = noticeText(deps.noticeFor, appId, event, item, stepCtx() ?? undefined);
+    const text = noticeText(deps.noticeFor, appId, event, item);
     if (text !== null) coach.sayPrompt?.(item.id, text, paused(), 'notice');
   }
 
@@ -390,19 +332,15 @@ export function createSessionController(deps: SessionDeps): SessionController {
     }
     for (const event of events) {
       sayNotice(event);
-      const result = deps.onAppEvent?.(event, currentItem(), stepCtx() ?? undefined);
+      const result = deps.onAppEvent?.(event, currentItem());
       if (!result) continue;
-      // An Item with a step that takes a result from an App_Event goes through the step reducer, as the result of that slot; any other Item is judged as before.
-      if (stepsTakeEvent()) routeResult(result, 'event');
-      else dispatchResult(result);
+      dispatchResult(result);
     }
   }
 
   function apply(action: Action): void {
-    const before = lesson.state.currentItem;
     const out = stepSession(lesson, action, manifest);
     lesson = out.session;
-    if (lesson.state.currentItem !== before) stepState = INITIAL_STEP_STATE; // a new item starts at its first step
     notice = out.notice ?? null;
     for (const effect of out.effects) coach.handleEffect(effect, paused());
     promptCurrent();
@@ -446,46 +384,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     ...(deps.strokeChecker ? { strokeChecker: deps.strokeChecker } : {}),
     ...(deps.transcriptChecker ? { transcriptChecker: deps.transcriptChecker } : {}),
   };
-  const slotContext = (): SlotContext => ({ app: slotApp, phase: gate().phase, host, item: currentItem(), step: stepCtx() });
-  // A result from a Checker. With ordered steps a `correct` that is not on the last step moves to the next step and is not sent on to the
-  // Lesson_Engine; anything else goes the usual way (G1). The reducer only decides where a result goes: it judges nothing.
-  function routeResult(result: CheckResult, from?: StepSlot): void {
-    const steps = stepsOf();
-    const slots = stepSlots(currentItem());
-    if (steps === null || slots === null) {
-      dispatchResult(result);
-      return;
-    }
-    const at = Math.min(stepState.step, slots.length - 1);
-    const before = lesson.state.currentItem;
-    const r = reduceStep(stepState, { kind: 'result', status: result.status, slot: from ?? (slots[at] as StepSlot) }, slots, stepRules(currentItem()));
-    stepState = r.state;
-    if (r.forward) {
-      // A result that ends the attempt starts the Item again from its first step. That step's line is said when the learner retries or the
-      // next item starts, not straight after the feedback.
-      const item = currentItem();
-      if (item !== null && r.state.step === 0) promptedStep = `${item.id}#0`;
-      dispatchResult(result); // the engine takes it (and may pass the Item and move on, which starts the next Item at its first step)
-      // A step that commits its own result and goes on: tell the learner which step is done and say the next step's line, if the Item did not change.
-      if (r.advanced && lesson.state.currentItem === before) {
-        stepSeq += 1;
-        stepAnnounce = stepDoneText(steps, at, stepNoun);
-        promptStep();
-        notify();
-      }
-    } else if (r.advanced) {
-      avatar.showResult(result);
-      stepGlow = true;
-      stepSeq += 1;
-      stepAnnounce = stepDoneText(steps, at, stepNoun);
-      promptStep();
-    }
-  }
-  /** True when a step of the current Item takes a result made from an App_Event. */
-  function stepsTakeEvent(): boolean {
-    const item = currentItem();
-    return item?.steps?.some((st) => st.slot === 'event' || st.accepts?.includes('event') === true) === true;
-  }
+  const slotContext = (): SlotContext => ({ app: slotApp, phase: gate().phase, host, item: currentItem() });
   // A key or a key-up for the Interpreter. The events it gives go through the App's rule exactly as the events of a frame do.
   function deliverKey(input: Extract<InterpreterInput, { kind: 'key' | 'key-up' | 'tick' }>): void {
     if (!host) return;
@@ -497,33 +396,13 @@ export function createSessionController(deps: SessionDeps): SessionController {
   function applyOutcome(out: SlotOutcome): void {
     host = out.host;
     // A Checker judges the lesson's item, so during a free-practice pass its result is not used.
-    if (out.result && !inPass()) routeResult(out.result);
+    if (out.result && !inPass()) dispatchResult(out.result);
     handleAppEvents(out.events);
     notify();
   }
 
-  function stepViewNow(): StepView | null {
-    const steps = stepsOf();
-    if (steps === null) return null;
-    const index = Math.min(stepState.step, steps.length - 1);
-    const current = steps[index] as ItemStep;
-    return {
-      index,
-      count: steps.length,
-      slot: current.slot,
-      progress: stepProgressText(steps, index, stepNoun),
-      language: current.language ?? null,
-      announce: stepAnnounce,
-      seq: stepSeq,
-    };
-  }
-
   const controller: SessionController = {
     onStroke(stroke) {
-      if (stepGlow) {
-        stepGlow = false;
-        avatar.clearResult();
-      }
       applyOutcome(deliverStroke(slotContext(), stroke, deps.now()));
     },
 
@@ -642,10 +521,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
       avatar.clearResult();
       hasResult = false;
       resetAttempt();
-      stepState = INITIAL_STEP_STATE; // a retry starts the Item again from its first step
-      stepGlow = false;
       promptedItem = null; // asked again: a retry repeats the lesson's line
-      promptedStep = null;
       promptCurrent();
       if (deps.checker && lesson.state.currentItem !== null) armed = true;
       resetGesture();
@@ -678,21 +554,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
       notify();
     },
 
-    indicators() {
-      const it = host?.interpreter;
-      if (!host || !it?.indicators) return null;
-      try {
-        const states = it.indicators(host.state);
-        return typeof states === 'object' && states !== null ? states : null;
-      } catch (error) {
-        if (!indicatorsReported) {
-          indicatorsReported = true;
-          diagnostic('indicators', appId, `threw an error: ${error instanceof Error ? error.message : String(error)}`);
-        }
-        return null;
-      }
-    },
-
     undo() {
       if (inPass()) return; // the lesson's own actions wait until the learner leaves the free-practice pass
       apply({ type: 'undo' });
@@ -715,7 +576,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
       const item = lesson.state.currentItem;
       if (item === null || inPass()) return;
       apply({ type: 'abandon', item });
-      stepState = INITIAL_STEP_STATE;
       observe((o) => o.itemAbandoned?.(item, deps.now()));
       resetAttempt();
       avatar.clearResult();
@@ -762,8 +622,6 @@ export function createSessionController(deps: SessionDeps): SessionController {
         hasResult,
         canStart: deps.checker !== undefined && active() && started && lesson.state.currentItem !== null && !(armed || collector.phase === 'collecting'),
         notice,
-        step: stepViewNow(),
-        indicators: controller.indicators(),
         free: free.kind === 'pass' ? free.view : null,
         freeMessage,
       };

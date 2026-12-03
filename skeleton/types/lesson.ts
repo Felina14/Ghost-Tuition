@@ -40,61 +40,19 @@ export interface Recording {
   readonly meta?: RecordingMeta;
 }
 
-export interface Citation {
-  readonly source: string;
-  readonly url?: string;
-  readonly variant?: string;
-}
-
 export type PassCriteria =
   | { readonly consecutiveCorrect: number }
   | { readonly correctOf: { readonly correct: number; readonly attempts: number } };
 
-/** How much of a step's guide is drawn: the whole guide with start points and arrows, a dotted outline with the start points, or nothing. */
+/** A help-level name an App may map its support levels to (`guideModes`): full help, part help, or none. Read by the App, not drawn by the Skeleton. */
 export type GuideMode = 'full' | 'dotted' | 'none';
 
-/**
- * What a step of an Item waits for: a written attempt (`stroke`, judged at Done), a spoken or typed answer (`transcript`), or a result the
- * App's Interpreter turns from an App_Event (`event`, for example a completed gesture).
- */
+/** The kind of input an Item is judged from: a written attempt (`stroke`), a spoken or typed answer (`transcript`), or a result made from an App_Event (`event`). */
 export type StepSlot = 'stroke' | 'transcript' | 'event';
 
-/** One guide stroke: points in the unit square (x, y), the Glyph's longer side being 1, and an optional caption for the stroke. */
-export interface GuideStroke {
-  readonly points: readonly (readonly [number, number])[];
-  readonly says?: string;
-}
-
-/** The strokes the guide draws and the demonstration plays for one step. */
-export interface StepGuide {
-  readonly strokes: readonly GuideStroke[];
-}
-
-/** One step of an Item that is done in order (ordered steps). */
-export interface ItemStep {
-  readonly slot: StepSlot;
-  /** Short text for the progress line, for example the Glyph being written or what to say. */
-  readonly label: string;
-  /** Said and captioned by the coach when the step starts. */
-  readonly prompt?: string;
-  /** For a `transcript` step: the speech language the talk control starts on. The learner may still change it. */
-  readonly language?: SpeechLanguage;
-  /** For a `stroke` step: what the guide draws. */
-  readonly guide?: StepGuide;
-  /** For a `stroke` step: other accepted stroke lists, for the App's Checker to read. */
-  readonly alternatives?: readonly (readonly GuideStroke[])[];
-  /** Further slots this step also accepts a result from, besides its own `slot` (for example a spoken-answer step that also takes an `event`). */
-  readonly accepts?: readonly StepSlot[];
-  /**
-   * When true, a `correct` on this step is also sent on to the Lesson_Engine and the observers as a Check_Result, and the Item then moves to
-   * its next step (on the last step it starts again from step 0, as before). Absent or false: a `correct` on a step that is not the last is held back.
-   */
-  readonly commit?: boolean;
-}
-
 /**
- * What the Skeleton tells an App's stroke or transcript Checker about the step being judged, as the optional second argument of
- * `targetFor`. `sessionMistakes` is the number of mistakes in the Lesson_State before this attempt, read only.
+ * What the Skeleton tells an App's line hooks (`promptFor`) about the item: an item is one step (`step` 0 of `steps` 1). `sessionMistakes` is the number of
+ * mistakes in the Lesson_State so far, read only.
  */
 export interface StepContext {
   /** 0-based index of the current step. */
@@ -143,15 +101,9 @@ export interface Item {
   readonly prompt?: string;
   /** Short notes shown with the item, each with an icon and text (never colour alone). */
   readonly notices?: readonly ItemNotice[];
-  readonly citation?: Citation;
   readonly attemptWindowMs?: number;
   readonly pass: PassCriteria;
   readonly target?: JsonObject;
-  /**
-   * Ordered steps of one attempt. A `correct` on a step that is not the last moves to the next step and is not a Check_Result for the
-   * Lesson_Engine. An Item without `steps` is judged as one input, as before.
-   */
-  readonly steps?: readonly ItemStep[];
   /** A small picture for the Demo_Panel, drawn from data. Optional. */
   readonly illustration?: ItemIllustration;
   /**
@@ -192,36 +144,6 @@ export interface ZoneGuideSpec {
   readonly to?: number;
 }
 
-/** One button of the on-screen pad. Press and release are delivered to the Interpreter as key-down and key-up of `key`. */
-export interface PadButtonSpec {
-  /** A key from the manifest `keys` list. */
-  readonly key: string;
-  /** The visible text on the button. */
-  readonly label: string;
-  /** The accessible name. */
-  readonly name: string;
-}
-
-/** An on-screen pad of large buttons, laid out row by row in `columns` columns. */
-export interface PadSpec {
-  readonly title: string;
-  readonly columns: number;
-  readonly buttons: readonly PadButtonSpec[];
-}
-
-/** One row of the live readout: a named on or off indicator fed by the Interpreter's `indicators`. */
-export interface ReadoutRow {
-  readonly id: string;
-  readonly label: string;
-  /** Matched exactly (ignoring case) against a Mistake_Event's `bodyPart` to outline and label this row. */
-  readonly part: string;
-}
-
-export interface ReadoutSpec {
-  readonly title: string;
-  readonly rows: readonly ReadoutRow[];
-}
-
 /** The small live picture on an App's Hub door: a counter board with ticking counters, or a road with a running sticker. The drawings stay inside the Skeleton. */
 export const DOOR_ART_IDS = ['board', 'road'] as const;
 export type DoorArt = (typeof DOOR_ART_IDS)[number];
@@ -251,7 +173,6 @@ export interface LessonManifest {
   /** Absent only for Apps with no landmarker (touch or voice only), which have nothing to normalise. */
   readonly normalisation?: NormalisationMode;
   readonly requiredHands?: readonly Side[];
-  readonly requiresCitation?: boolean;
   /** Input slots the App uses beyond landmark frames: touch strokes, air-pen strokes, spoken or typed transcripts. */
   readonly inputs?: readonly InputKind[];
   /** Which hand holds the air pen. Only with the `air` input. Defaults to `right`. */
@@ -271,10 +192,8 @@ export interface LessonManifest {
   readonly airOptIn?: boolean;
   /** Short lines shown as visible text under the board, saying which keys do what ("Up: move a counter up"). For an App whose keys are not a `keys` list. */
   readonly keyHints?: readonly string[];
-  /** Which guide mode each support level shows. Keys are declared `supportLevels`. Absent: every level shows the full guide. */
+  /** Which help mode each support level names. Keys are declared `supportLevels`. Read by the App; the Skeleton only checks it. */
   readonly guideModes?: Readonly<Record<string, GuideMode>>;
-  /** The noun of the step progress line, "Step" by default ("Letter 2 of 4"). */
-  readonly stepNoun?: string;
   /** Ordered from most support to least support. */
   readonly supportLevels: readonly string[];
   /** The support level a lesson starts at, one of `supportLevels`. Absent: the first (the most support). Mistakes move the lesson towards the first level, and a streak of correct answers away from it. */
@@ -283,10 +202,6 @@ export interface LessonManifest {
   readonly demoSpeeds?: Readonly<Record<string, number>>;
   /** The single-character keys the Skeleton delivers to the App's Interpreter (key-down, key-up, repeat flag). Absent: no key is delivered by this list. */
   readonly keys?: readonly string[];
-  /** An on-screen pad whose buttons act as the declared keys. */
-  readonly pad?: PadSpec;
-  /** Named on or off indicators shown in the "You" panel, fed by the Interpreter. */
-  readonly readout?: ReadoutSpec;
   /** Short notes shown on the lesson screen, for example what the App is and what it checks. */
   readonly lessonNotes?: readonly string[];
   /**

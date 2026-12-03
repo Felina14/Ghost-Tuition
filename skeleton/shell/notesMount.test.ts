@@ -10,7 +10,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// SP6 (the page): the lesson screen shows the take picker, follows the support level with the demonstration speed, and draws notes, notices, the citation and an
+// SP6 (the page): the lesson screen shows the take picker, follows the support level with the demonstration speed, and draws notes, notices and an
 // unavailable level as icon plus text. Generic fixtures with made-up ids; no camera, no network.
 const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
 const pose = [{ x: 0, y: 0, z: 0 }];
@@ -23,7 +23,7 @@ const texts: Record<string, string> = {
 const items: Item[] = [
   {
     id: 'i0', label: 'one', recordings: ['recordings/t1.json', 'recordings/bad.json', 'recordings/t3.json'], attemptWindowMs: 100, pass: { consecutiveCorrect: 9 },
-    citation: { source: 'A public dictionary', url: 'https://example.org/entry', variant: 'form 1' }, notices: [{ icon: 'warning', text: 'Not yet checked' }],
+    notices: [{ icon: 'warning', text: 'Not yet checked' }],
   },
   { id: 'i1', label: 'two', recordings: [], pass: { consecutiveCorrect: 1 } },
 ];
@@ -112,7 +112,7 @@ describe('SP6: the demonstration speed follows the support level', () => {
   });
 });
 
-describe('SP6: notes, notices, citation and unavailable levels are icon plus text', () => {
+describe('SP6: notes, notices and unavailable levels are icon plus text', () => {
   it('shows the lesson notes and the unavailable level, each with an icon and its words', () => {
     const t = mount();
     const rows = [...t.container.querySelectorAll('.bones-lesson-note-list .bones-note-row, .bones-unavailable-list .bones-note-row')];
@@ -120,24 +120,16 @@ describe('SP6: notes, notices, citation and unavailable levels are icon plus tex
     for (const r of rows) expect(r.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it('shows the current item\'s notice and its citation, with the entry as a link that opens safely', () => {
+  it('shows the current item\'s notice with an icon and its words', () => {
     const t = mount();
     const notice = t.container.querySelector('.bones-item-notice-list .bones-note-row') as HTMLElement;
     expect(notice.textContent).toBe('Not yet checked');
     expect(notice.querySelector('svg')).not.toBeNull();
-    const cite = t.container.querySelector('.bones-citation') as HTMLElement;
-    expect(cite.textContent).toContain('Source: A public dictionary (form 1)');
-    const link = cite.querySelector('a') as HTMLAnchorElement;
-    expect(link.href).toBe('https://example.org/entry');
-    expect(link.rel).toContain('noopener');
-    expect(link.target).toBe('_blank');
-    expect(link.textContent?.length).toBeGreaterThan(10);
   });
 
-  it('draws nothing for a manifest with no notes, notices or citation', () => {
+  it('draws nothing for a manifest with no notes or notices', () => {
     const t = mount({ lessonNotes: undefined, items: [{ id: 'i0', label: 'one', recording: 'recordings/t1.json', pass: { consecutiveCorrect: 9 } }, items[1]!], levels: [{ id: 'L1', items: ['i0', 'i1'] }] } as Partial<LessonManifest>);
     expect(t.container.querySelectorAll('.bones-note-row')).toHaveLength(0);
-    expect(t.container.querySelector('.bones-citation')).toBeNull();
     expect(t.container.querySelector('.bones-sources')).toBeNull(); // no sources, no "How ... knows this" line
   });
 

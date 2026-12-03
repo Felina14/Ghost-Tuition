@@ -25,8 +25,6 @@ export interface RecapView {
   readonly text: string;
   /** True when `text` came from the Relay ("Made by AI"). */
   readonly creative: boolean;
-  /** The beat the App asked for, in beats per minute, or null when it asked for none (or asked for one that is not valid). */
-  readonly beatBpm: number | null;
 }
 
 export interface RecapFlowDeps {
@@ -88,7 +86,6 @@ export function createRecapFlow(deps: RecapFlowDeps): RecapFlow {
   let phase: RecapPhase = 'Idle';
   let text = '';
   let creative = false;
-  let beatBpm: number | null = null;
   let pending: LessonState | null = null; // lesson completed while Paused
   let request: { readonly id: string; readonly at: number } | null = null;
   let unsubscribe: (() => void) | null = null;
@@ -144,7 +141,6 @@ export function createRecapFlow(deps: RecapFlowDeps): RecapFlow {
     phase = 'ShowingPlain';
     text = req.plainText;
     creative = false;
-    beatBpm = req.beatBpm ?? null;
     notify(); // the plain recap is on screen before anything goes to the network
     if (req.creativeStyle === undefined) return;
     const id = deps.newId();
@@ -172,7 +168,7 @@ export function createRecapFlow(deps: RecapFlowDeps): RecapFlow {
   }
 
   return {
-    view: () => ({ phase, text, creative, beatBpm }),
+    view: () => ({ phase, text, creative }),
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

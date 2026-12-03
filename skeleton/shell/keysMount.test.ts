@@ -7,7 +7,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// The lesson screen with declared keys and a pad (app-braille task 8.1 to 8.3), with a fake window and a recording Interpreter. Fixtures use made-up keys and ids.
+// The lesson screen with declared keys (app-braille task 8.1), with a fake window and a recording Interpreter. Fixtures use made-up keys and ids.
 
 const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
@@ -22,7 +22,6 @@ const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({
   items: [{ id: 'i0', label: 'i0', pass: { consecutiveCorrect: 1 } }],
   levels: [{ id: 'L', items: ['i0'] }],
   keys: ['a', 'b', 'x'],
-  pad: { title: 'Keys', columns: 2, buttons: [{ key: 'a', label: '1', name: 'Button 1' }, { key: 'b', label: '2', name: 'Button 2' }] },
   ...over,
 });
 
@@ -98,13 +97,7 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; media?: {
     target.dispatchEvent(e);
     return e;
   };
-  const padButton = (name: string): HTMLButtonElement => container.querySelector(`.bones-pad-button[aria-label="${name}"]`) as HTMLButtonElement;
-  const pointer = (el: HTMLElement, type: string, id: number): void => {
-    const e = new Event(type, { bubbles: true, cancelable: true });
-    for (const [k, v] of Object.entries({ pointerId: id, pointerType: 'touch', button: 0 })) Object.defineProperty(e, k, { value: v });
-    el.dispatchEvent(e);
-  };
-  return { seen, container, w, mounted, key, padButton, pointer };
+  return { seen, container, w, mounted, key };
 }
 
 describe('declared keys (G1)', () => {
@@ -162,69 +155,10 @@ describe('declared keys (G1)', () => {
   });
 
   it('keeps the older rule for an App with no `keys`: key-down only, no key-up and no blur handling', () => {
-    const t = mount({ manifest: manifest({ keys: undefined, pad: undefined }) });
+    const t = mount({ manifest: manifest({ keys: undefined }) });
     t.key('keydown', 'q');
     t.key('keyup', 'q');
     expect(t.seen).toEqual([{ kind: 'key', key: 'q' }]);
     expect(t.w.count('blur')).toBe(0);
   });
 });
-
-describe('the pad in the lesson (G2)', () => {
-  it('is drawn in the "You" panel inputs, with the declared buttons, when the manifest has a pad', () => {
-    const t = mount();
-    expect(t.container.querySelector('.bones-input-host .bones-pad')).not.toBeNull();
-    expect(t.padButton('Button 1')).not.toBeNull();
-    expect(t.padButton('Button 2')).not.toBeNull();
-    expect(mount({ manifest: manifest({ pad: undefined }) }).container.querySelector('.bones-pad')).toBeNull();
-  });
-
-  it('turns a press and a release into the key and key-up of that button, for several fingers', () => {
-    const t = mount({ media: { matches: true } });
-    pointerSequence(t);
-    expect(t.seen).toEqual([{ kind: 'key', key: 'a' }, { kind: 'key', key: 'b' }, { kind: 'key-up', key: 'a' }, { kind: 'key-up', key: 'b' }]);
-  });
-
-  it('toggles a button with a click that has no pointer, and lets go of it when toggled again', () => {
-    const t = mount({ media: { matches: true } });
-    const b = t.padButton('Button 1');
-    b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
-    b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
-    expect(t.seen).toEqual([{ kind: 'key', key: 'a' }, { kind: 'key-up', key: 'a' }]);
-  });
-
-  it('is shown on a narrow screen and hidden on a wide one until it is turned on with its control', () => {
-    const narrow = mount({ media: { matches: true } });
-    expect(narrow.container.querySelector('.bones-pad-grid')?.hasAttribute('hidden')).toBe(false);
-    const wide = mount({ media: { matches: false } });
-    expect(wide.container.querySelector('.bones-pad-grid')?.hasAttribute('hidden')).toBe(true);
-    (wide.container.querySelector('.bones-pad-toggle') as HTMLButtonElement).click();
-    expect(wide.container.querySelector('.bones-pad-grid')?.hasAttribute('hidden')).toBe(false);
-  });
-
-  it('lets go of its buttons and waits, saying so in words, while the lesson is paused', () => {
-    let gate = ACTIVE;
-    const t = mount({ media: { matches: true }, gate: () => gate });
-    t.padButton('Button 1').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
-    gate = PAUSED;
-    t.mounted.sink.onGateEffect({ type: 'pause' } as never, PAUSED);
-    expect(t.padButton('Button 1').getAttribute('aria-pressed')).toBe('false');
-    expect(t.container.querySelector('.bones-pad-status')?.textContent).toContain('Paused');
-    gate = ACTIVE;
-    t.mounted.sink.onGateEffect({ type: 'resume' } as never, ACTIVE);
-    expect(t.container.querySelector('.bones-pad-status')?.textContent).toBe('');
-  });
-
-  it('is removed when the screen is left', () => {
-    const t = mount();
-    t.mounted.unmount();
-    expect(t.container.querySelector('.bones-pad')).toBeNull();
-  });
-});
-
-function pointerSequence(t: ReturnType<typeof mount>): void {
-  t.pointer(t.padButton('Button 1'), 'pointerdown', 1);
-  t.pointer(t.padButton('Button 2'), 'pointerdown', 2);
-  t.pointer(t.padButton('Button 1'), 'pointerup', 1);
-  t.pointer(t.padButton('Button 2'), 'pointerup', 2);
-}

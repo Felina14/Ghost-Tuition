@@ -8,23 +8,15 @@ import { createPracticeLog } from '../practice/log';
 import { tallyOf } from '../practice/tally';
 import type { AttemptObserver, AttemptRecord } from '../practice/types';
 import type { AppEvent, Checker, CheckResult, Interpreter, InterpreterInput } from '../types/judging';
-import type { Item, LessonManifest, StepContext } from '../types/lesson';
+import type { Item, LessonManifest } from '../types/lesson';
 import { bindInterpreter, createSessionController } from './controller';
 
-// P23 (browser part) and P17: a fixture lesson whose Items are written then read, with steps that commit their own result. Fixtures use a made-up App, made-up keys and events.
+// P17: a fixture lesson whose Items are judged from key events and typed answers. Fixtures use a made-up App, made-up keys and events.
 
 const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
 const PAUSED: GateState = { ...ACTIVE, phase: 'Paused' };
 
-const twoStep = (id: string): Item => ({
-  id,
-  label: id,
-  pass: { consecutiveCorrect: 2 },
-  steps: [
-    { slot: 'event', label: 'Do it', prompt: `Do ${id}`, commit: true },
-    { slot: 'transcript', label: 'Say it', prompt: `Say ${id}`, accepts: ['event'], commit: true },
-  ],
-});
+const plain = (id: string): Item => ({ id, label: id, pass: { consecutiveCorrect: 2 } });
 const manifest = (items: Item[]): LessonManifest => ({
   id: 'demo', title: 'Demo', description: 'd', order: 1, landmarkers: [], supportLevels: ['guided', 'unguided'], items, levels: [{ id: 'L', items: items.map((i) => i.id) }],
 });
@@ -53,7 +45,7 @@ const rule = (event: AppEvent): CheckResult | null =>
   event.type !== 'ev' ? null : event.payload['n'] === 1 ? { status: 'correct' } : event.payload['n'] === 2 ? { status: 'mistake', mistake: { code: 'wrong-part', bodyPart: 'part x', expected: 'e', actual: 'a', hint: 'h' } } : { status: 'uncertain' };
 const sayChecker: Checker<null, 'transcript'> = { check: (t) => (t.text === 'ok' ? { status: 'correct' } : { status: 'uncertain' }) };
 
-function harness(items: Item[] = [twoStep('i0'), twoStep('i1')], observers: readonly AttemptObserver[] = [], onAppEventSpy?: (ctx: StepContext | undefined) => void) {
+function harness(items: Item[] = [plain('i0'), plain('i1')], observers: readonly AttemptObserver[] = []) {
   let gate = ACTIVE;
   let clock = 0;
   const calls: string[] = [];
@@ -71,7 +63,7 @@ function harness(items: Item[] = [twoStep('i0'), twoStep('i1')], observers: read
     },
     avatar: { showResult: (r) => void shown.push(r.status), clearResult: () => undefined, onGateEffect: () => undefined },
     interpreter: bindInterpreter('demo', interpreter),
-    onAppEvent: (e, item, ctx) => (onAppEventSpy?.(ctx), item ? rule(e) : null),
+    onAppEvent: (e, item) => (item ? rule(e) : null),
     transcriptChecker: { checker: sayChecker, targetFor: () => null },
     observer: observers,
   });
@@ -92,160 +84,8 @@ function harness(items: Item[] = [twoStep('i0'), twoStep('i1')], observers: read
     gate = ACTIVE;
     controller.onGateEffect({ type: 'resume' } as GateEffect, ACTIVE);
   };
-  return { controller, calls, shown, key, say, pause, resume, state: () => controller.view().lesson, stepIndex: () => controller.view().step?.index ?? null, current: () => controller.view().currentItem?.id ?? null };
+  return { controller, calls, shown, key, say, pause, resume, state: () => controller.view().lesson, current: () => controller.view().currentItem?.id ?? null };
 }
-
-describe('P23 (browser part): write then read, each its own result (Req 7.8, 11.4, 11.5, 11.6)', () => {
-  it('forwards a correct write once and moves to the read step, says the read line, and tells the learner the step is done', () => {
-    const t = harness();
-    expect(t.stepIndex()).toBe(0);
-    t.key('a');
-    expect(t.shown).toEqual(['correct']);
-    expect(t.state().items['i0']).toMatchObject({ attempts: 1, streak: 1, passed: false });
-    expect(t.stepIndex()).toBe(1);
-    expect(t.controller.view().step?.progress).toBe('Say it');
-    expect(t.controller.view().step?.announce).toContain('Done: Do it.');
-    expect(t.calls.filter((c) => c.startsWith('say:'))).toEqual(['say:prompt:i0:Do i0', 'say:prompt:i0:Say i0']);
-  });
-
-  it('forwards the correct read, which makes two in a row and passes the Item, and the next Item starts at its first step', () => {
-    const t = harness();
-    t.key('a');
-    t.say('ok');
-    expect(t.shown).toEqual(['correct', 'correct']);
-    expect(t.state().items['i0']?.passed).toBe(true);
-    expect(t.current()).toBe('i1');
-    expect(t.stepIndex()).toBe(0);
-    expect(t.calls.filter((c) => c.startsWith('say:')).at(-1)).toBe('say:prompt:i1:Do i1');
-  });
-
-  it('accepts a chord answer to the read step as the answer, and judges it the same way', () => {
-    const t = harness();
-    t.key('a');
-    t.key('a');
-    expect(t.state().items['i0']?.passed).toBe(true);
-    expect(t.shown).toEqual(['correct', 'correct']);
-    const u = harness();
-    u.key('a');
-    u.key('b'); // a wrong answer to the read step: a mistake, back to the first step
-    expect(u.shown).toEqual(['correct', 'mistake']);
-    expect(u.stepIndex()).toBe(0);
-    expect(u.state().items['i0']).toMatchObject({ streak: 0, passed: false });
-  });
-
-  it('forwards a mistake in the write step, resets to the first step, and lets the learner try again', () => {
-    const t = harness();
-    t.key('b');
-    expect(t.shown).toEqual(['mistake']);
-    expect(t.stepIndex()).toBe(0);
-    expect(t.state().items['i0']?.mistakes).toBe(1);
-    t.key('a');
-    expect(t.stepIndex()).toBe(1);
-  });
-
-  it('keeps a doubtful result on the step, changes nothing in the engine, and a spoken answer to the write step is ignored with a notice', () => {
-    const t = harness();
-    t.key('f');
-    expect(t.stepIndex()).toBe(0);
-    expect(t.state().items['i0']?.attempts ?? 0).toBe(0);
-    t.say('ok');
-    expect(t.stepIndex()).toBe(0);
-    expect(t.state().items['i0']?.attempts ?? 0).toBe(0);
-    t.key('a');
-    t.say('meh');
-    expect(t.stepIndex()).toBe(1);
-    expect(t.state().items['i0']?.passed).toBe(false);
-    t.key('f');
-    expect(t.stepIndex()).toBe(1);
-  });
-
-  it('gives no result for an event that has none, and none for a pause', () => {
-    const t = harness();
-    t.key('d');
-    t.key('r');
-    expect(t.shown).toEqual([]);
-    expect(t.stepIndex()).toBe(0);
-    t.key('a');
-    t.pause();
-    t.key('a'); // nothing is delivered while paused
-    t.resume();
-    expect(t.shown).toEqual(['correct']);
-    expect(t.stepIndex()).toBe(1);
-  });
-
-  it('passes the step context, with the support level, as the third argument of the App\'s rule', () => {
-    const seen: (StepContext | undefined)[] = [];
-    const t = harness(undefined, [], (c) => void seen.push(c));
-    t.key('a');
-    t.say('ok');
-    t.key('a');
-    expect(seen[0]).toEqual({ step: 0, steps: 2, slot: 'event', sessionMistakes: 0, support: 'guided' });
-    expect(seen[1]).toEqual({ step: 0, steps: 2, slot: 'event', sessionMistakes: 0, support: 'guided' });
-  });
-
-  it('leaves an Item with steps but none taking an event, and an Item with no steps, to be judged at once, as before', () => {
-    const stroke: Item = { id: 's', label: 's', pass: { consecutiveCorrect: 2 }, steps: [{ slot: 'stroke', label: 'w' }, { slot: 'transcript', label: 'say' }] };
-    const plain: Item = { id: 'p', label: 'p', pass: { consecutiveCorrect: 2 } };
-    for (const item of [stroke, plain]) {
-      const t = harness([item]);
-      t.key('a');
-      expect(t.shown).toEqual(['correct']);
-      expect(t.state().items[item.id]?.streak).toBe(1);
-    }
-  });
-
-  it('shows the indicators in the controller view', () => {
-    const t = harness();
-    expect(t.controller.view().indicators).toBeNull(); // the fixture Interpreter shows none
-  });
-
-  it('follows a hand-written model for any mix of events and spoken answers (write, read, mistake, doubt, nothing)', () => {
-    const arbStep = fc.constantFrom('a', 'b', 'f', 'd', 'r', 'say-ok', 'say-meh');
-    fc.assert(
-      fc.property(fc.array(arbStep, { maxLength: 40 }), (steps) => {
-        const t = harness([twoStep('i0'), twoStep('i1')]);
-        // the model: which Item, which step, and how many correct in a row
-        let item = 0;
-        let step = 0;
-        let streak = 0;
-        let mistakes = 0;
-        const results: string[] = [];
-        for (const s of steps) {
-          if (s === 'say-ok' || s === 'say-meh') t.say(s === 'say-ok' ? 'ok' : 'meh');
-          else t.key(s);
-          if (item >= 2) continue; // the lesson is over: nothing more counts
-          let status: string | null = null;
-          if (s === 'a') status = 'correct';
-          else if (s === 'b') status = 'mistake';
-          else if (s === 'f') status = 'uncertain';
-          else if (s === 'say-ok' && step === 1) status = 'correct';
-          else if (s === 'say-meh' && step === 1) status = 'uncertain';
-          if (status === null) continue;
-          results.push(status);
-          if (status === 'correct') {
-            streak += 1;
-            if (streak >= 2) {
-              item += 1;
-              step = 0;
-              streak = 0;
-            } else step = Math.min(step + 1, 1);
-          } else if (status === 'mistake') {
-            mistakes += 1;
-            streak = 0;
-            step = 0;
-          }
-        }
-        expect(t.shown).toEqual(results);
-        expect(t.current()).toBe(item >= 2 ? null : `i${item}`);
-        if (item < 2) {
-          expect(t.stepIndex()).toBe(step);
-          expect(t.state().items[`i${item}`]?.streak ?? 0).toBe(streak);
-        }
-        expect(Object.values(t.state().items).reduce((n, p) => n + p.mistakes, 0)).toBe(mistakes);
-      }),
-    );
-  });
-});
 
 describe('P17: practice-test mode never changes judging, and records what it should (Req 17.1 to 17.9, 19.18)', () => {
   const logOf = () => createPracticeLog({ now: () => 0, epoch: () => 1_700_000_000_000 }, 1000);
@@ -275,7 +115,7 @@ describe('P17: practice-test mode never changes judging, and records what it sho
       fc.property(fc.array(arbStep, { maxLength: 40 }), (steps) => {
         const outcome = (observers: readonly AttemptObserver[]) => {
           const t = play(steps, observers);
-          return { lesson: JSON.stringify(t.state()), shown: t.shown, calls: t.calls, step: t.stepIndex() };
+          return { lesson: JSON.stringify(t.state()), shown: t.shown, calls: t.calls };
         };
         const off = outcome([]);
         expect(outcome([logOf()])).toEqual(off);
@@ -319,7 +159,7 @@ describe('P17: practice-test mode never changes judging, and records what it sho
     );
   });
 
-  it('shows the write and the read of one Item as two rows of the same item id, the mistake code only on a mistake', () => {
+  it('shows two results of one Item as two rows of the same item id, the mistake code only on a mistake', () => {
     const log = logOf();
     const t = harness(undefined, [log]);
     t.key('b');
@@ -343,7 +183,7 @@ describe('P17: practice-test mode never changes judging, and records what it sho
     expect(t.shown).toEqual(['correct']);
   });
 
-  it('times the read from the write result, so the duration is the time to read, not the time since the Item began', () => {
+  it('times a result from the result before it, so the duration is the time of that attempt, not the time since the Item began', () => {
     const log = logOf();
     const t = harness(undefined, [log]);
     t.key('a'); // at 100 ms

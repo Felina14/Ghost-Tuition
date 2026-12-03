@@ -25,11 +25,6 @@ export interface PractiseDetail {
 export interface RecapRequest {
   readonly plainText: string;
   readonly creativeStyle?: RecapStyle;
-  /**
-   * Optional. A beat to play under the recap when the learner asks, in beats per minute (BEAT_MIN_BPM to BEAT_MAX_BPM). Only the tempo is
-   * the App's: the pattern, the volume and the fade are the Skeleton's. A value that is not a number in range is ignored.
-   */
-  readonly beatBpm?: number;
 }
 
 /** Optional, pure: reads no clock, camera, microphone, network or Lesson_Engine. */

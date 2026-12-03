@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DEMO_SPEED_MAX, DEMO_SPEED_MIN, DEMO_STEP_MS, DEMO_STROKE_PX_PER_S } from '../constants';
+import { DEMO_SPEED_MAX, DEMO_SPEED_MIN, DEMO_STEP_MS } from '../constants';
 import { controlsModel } from '../player/controls';
 import { createDemoPlayer, stepDurationMs } from './player';
 import type { DemoStep } from './model';
@@ -140,12 +140,9 @@ describe('createDemoPlayer', () => {
     expect(controlsModel(p.state(), 0, 0, 1, 'step').status).toBe('No steps');
   });
 
-  it('a step that draws strokes lasts at least as long as its strokes take at DEMO_STROKE_PX_PER_S', () => {
-    const long = { caption: 'draw', visual: { kind: 'strokes' as const, drawn: 1, strokes: [{ points: [[0, 0], [1, 0]] as [number, number][] }, { points: [[0, 0], [1, 0]] as [number, number][] }, { points: [[0, 0], [1, 0]] as [number, number][] }] } };
-    expect(stepDurationMs(long)).toBeCloseTo((3 / DEMO_STROKE_PX_PER_S) * 1000, 3);
-    const short = { ...long, visual: { ...long.visual, strokes: [{ points: [[0, 0], [0.1, 0]] as [number, number][] }] } };
-    expect(stepDurationMs(short)).toBe(DEMO_STEP_MS);
+  it('every step lasts DEMO_STEP_MS at normal speed', () => {
     expect(stepDurationMs({ caption: 'text' })).toBe(DEMO_STEP_MS);
+    expect(stepDurationMs({ caption: 'board', visual: { kind: 'dots', on: [1] } })).toBe(DEMO_STEP_MS);
   });
 });
 

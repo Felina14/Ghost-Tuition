@@ -5,7 +5,7 @@ import { initialLessonState } from '../lesson/engine';
 import { lessonControlsModel } from '../session/controls';
 import type { SessionView } from '../session/controller';
 import type { Item, LessonManifest, Recording } from '../types/lesson';
-import { citationLine, demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
+import { demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
 
 // SP6 (pure parts): the words and numbers the lesson screen shows about takes, notes, citations and unavailable levels. Generic fixtures, made-up ids.
 const base = (over: Partial<LessonManifest> = {}): LessonManifest => ({
@@ -79,25 +79,6 @@ describe('SP6: notes, notices, citations and unavailable levels are icon plus te
     expect(unavailableRows(base())).toEqual([]);
   });
 
-  it('shows the citation as a line of visible text, with a link only for a web address', () => {
-    const item = (citation: Item['citation']): Item => ({ id: 'a', label: 'a', ...(citation ? { citation } : {}), pass: { consecutiveCorrect: 1 } });
-    expect(citationLine(item({ source: 'A dictionary', url: 'https://example.org/e', variant: 'form 1' }))).toEqual({ text: 'Source: A dictionary (form 1)', href: 'https://example.org/e' });
-    expect(citationLine(item({ source: 'A dictionary' }))).toEqual({ text: 'Source: A dictionary' });
-    expect(citationLine(item({ source: 'A dictionary', url: 'javascript:alert(1)' }))).toEqual({ text: 'Source: A dictionary, entry: javascript:alert(1)' });
-    expect(citationLine(item({ source: 'A dictionary', url: 'page 12' }))?.href).toBeUndefined();
-    expect(citationLine(item(undefined))).toBeNull();
-    expect(citationLine(null)).toBeNull();
-  });
-
-  it('SP6 property: a link is made only for an http or https address', () => {
-    fc.assert(
-      fc.property(fc.string({ maxLength: 40 }), (url) => {
-        const line = citationLine({ id: 'a', label: 'a', citation: { source: 's', url }, pass: { consecutiveCorrect: 1 } });
-        if (line?.href !== undefined) expect(/^https?:\/\//i.test(line.href)).toBe(true);
-        expect(line?.text.length).toBeGreaterThan(0);
-      }),
-    );
-  });
 });
 
 describe('SP6: the demonstration controls are available in every session state', () => {

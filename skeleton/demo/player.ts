@@ -1,9 +1,8 @@
 // The player of a generated demonstration (first-run-fixes 5.3). It has the control surface of the recording Player (`DemoControls`), so the same demonstration controls
 // drive it, and it counts steps instead of frames. It plays once and stops. Pure apart from the injected clock: no DOM, nothing judged.
 import type { Clock } from '../clock';
-import { DEMO_SPEED_MAX, DEMO_SPEED_MIN, DEMO_STEP_MS, DEMO_STROKE_PX_PER_S } from '../constants';
+import { DEMO_SPEED_MAX, DEMO_SPEED_MIN, DEMO_STEP_MS } from '../constants';
 import type { DemoControls, PlayerState } from '../player/player';
-import { buildGuide } from '../strokes/guide';
 import type { DemoStep } from './model';
 
 export interface DemoPlayerOptions {
@@ -24,12 +23,9 @@ export interface DemoPlayer extends DemoControls {
   current(): DemoStep | null;
 }
 
-/** How long a step lasts at normal speed, in milliseconds: `DEMO_STEP_MS`, or longer when the step draws strokes (their length at `DEMO_STROKE_PX_PER_S`). */
-export function stepDurationMs(step: DemoStep): number {
-  if (step.visual?.kind !== 'strokes') return DEMO_STEP_MS;
-  const length = buildGuide({ strokes: step.visual.strokes }).strokes.reduce((sum, s) => sum + s.length, 0);
-  const drawMs = (length / DEMO_STROKE_PX_PER_S) * 1000;
-  return Math.max(DEMO_STEP_MS, Number.isFinite(drawMs) ? drawMs : DEMO_STEP_MS);
+/** How long a step lasts at normal speed, in milliseconds: `DEMO_STEP_MS` for every step. */
+export function stepDurationMs(_step: DemoStep): number {
+  return DEMO_STEP_MS;
 }
 
 export function createDemoPlayer(steps: readonly DemoStep[], opts: DemoPlayerOptions): DemoPlayer {

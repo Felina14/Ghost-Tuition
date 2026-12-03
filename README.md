@@ -54,9 +54,9 @@ The skeleton does the showing, watching, judging, teaching and talking. An app o
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 75061 |
+| `skeleton` | 67148 |
 | `apps/abacus` | 7523 |
-| `apps/run` | 8079 |
+| `apps/run` | 9931 |
 <!-- stats:end -->
 
 ### Settings

@@ -24,7 +24,6 @@ const DOC = {
   "requiredHands": [
     "right"
   ],
-  "requiresCitation": true,
   "inputs": [
     "air",
     "voice"
@@ -45,7 +44,6 @@ const DOC = {
   ],
   "coach": "ghost",
   "practiceTest": true,
-  "stepNoun": "Part",
   "supportLevels": [
     "slow",
     "normal"
@@ -73,11 +71,6 @@ const DOC = {
           "text": "Careful"
         }
       ],
-      "citation": {
-        "source": "Dictionary",
-        "url": "https://example.test/a",
-        "variant": "v1"
-      },
       "attemptWindowMs": 3000,
       "pass": {
         "consecutiveCorrect": 2
@@ -90,39 +83,15 @@ const DOC = {
     {
       "id": "b",
       "label": "B",
+      "recordings": [
+        "recordings/a.json"
+      ],
       "pass": {
         "correctOf": {
           "correct": 2,
           "attempts": 3
         }
       },
-      "citation": {
-        "source": "Dictionary"
-      },
-      "steps": [
-        {
-          "slot": "stroke",
-          "label": "B",
-          "prompt": "Write B",
-          "guide": {
-            "strokes": [
-              {
-                "points": [
-                  [
-                    0,
-                    0
-                  ],
-                  [
-                    1,
-                    1
-                  ]
-                ],
-                "says": "Down"
-              }
-            ]
-          }
-        }
-      ],
       "illustration": {
         "caption": "Dot one",
         "shapes": [
@@ -175,7 +144,6 @@ const GOLDEN = [
   "  \"requiredHands\": [",
   "    \"right\"",
   "  ],",
-  "  \"requiresCitation\": true,",
   "  \"inputs\": [",
   "    \"air\",",
   "    \"voice\"",
@@ -196,7 +164,6 @@ const GOLDEN = [
   "  ],",
   "  \"coach\": \"ghost\",",
   "  \"practiceTest\": true,",
-  "  \"stepNoun\": \"Part\",",
   "  \"supportLevels\": [",
   "    \"slow\",",
   "    \"normal\"",
@@ -224,11 +191,6 @@ const GOLDEN = [
   "          \"text\": \"Careful\"",
   "        }",
   "      ],",
-  "      \"citation\": {",
-  "        \"source\": \"Dictionary\",",
-  "        \"url\": \"https://example.test/a\",",
-  "        \"variant\": \"v1\"",
-  "      },",
   "      \"attemptWindowMs\": 3000,",
   "      \"pass\": {",
   "        \"consecutiveCorrect\": 2",
@@ -241,39 +203,15 @@ const GOLDEN = [
   "    {",
   "      \"id\": \"b\",",
   "      \"label\": \"B\",",
-  "      \"citation\": {",
-  "        \"source\": \"Dictionary\"",
-  "      },",
+  "      \"recordings\": [",
+  "        \"recordings/a.json\"",
+  "      ],",
   "      \"pass\": {",
   "        \"correctOf\": {",
   "          \"correct\": 2,",
   "          \"attempts\": 3",
   "        }",
   "      },",
-  "      \"steps\": [",
-  "        {",
-  "          \"slot\": \"stroke\",",
-  "          \"label\": \"B\",",
-  "          \"prompt\": \"Write B\",",
-  "          \"guide\": {",
-  "            \"strokes\": [",
-  "              {",
-  "                \"points\": [",
-  "                  [",
-  "                    0,",
-  "                    0",
-  "                  ],",
-  "                  [",
-  "                    1,",
-  "                    1",
-  "                  ]",
-  "                ],",
-  "                \"says\": \"Down\"",
-  "              }",
-  "            ]",
-  "          }",
-  "        }",
-  "      ],",
   "      \"illustration\": {",
   "        \"caption\": \"Dot one\",",
   "        \"shapes\": [",
@@ -325,7 +263,7 @@ describe('first-run-fixes preservation: the manifest', () => {
 
   // P-F5 (the example list of the existing tests is also kept): an unknown key is an error at its own path, at the root and on an item.
   it('P-F5: any other unknown key is still rejected with "Unknown field", at the root and on an item', () => {
-    const keyArb = fc.stringMatching(/^[a-z][a-zA-Z]{2,12}$/).filter((k) => !NEW_KEYS.includes(k) && !(k in DOC) && !['recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps', 'illustration', 'label', 'id'].includes(k));
+    const keyArb = fc.stringMatching(/^[a-z][a-zA-Z]{2,12}$/).filter((k) => !NEW_KEYS.includes(k) && !(k in DOC) && !['recording', 'recordings', 'prompt', 'notices', 'attemptWindowMs', 'pass', 'target', 'illustration', 'label', 'id'].includes(k));
     fc.assert(
       fc.property(keyArb, fc.constantFrom('root', 'item'), (key, where) => {
         const doc = structuredClone(DOC) as Record<string, unknown>;

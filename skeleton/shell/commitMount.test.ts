@@ -9,17 +9,13 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// App_Event results through the steps of the lesson screen, and the recap of a lesson made of written-then-read Items (app-braille task 10.1 and 10.3). A made-up App.
+// App_Event results in the lesson screen, and the recap of a lesson made of Items judged from events (app-braille task 10.3). A made-up App.
 
 const ACTIVE: GateState = { phase: 'Active', required: [], nonCameraPath: true, lowSince: null, holdSince: null };
 const items: Item[] = ['x', 'y'].map((id) => ({
   id,
   label: id,
   pass: { consecutiveCorrect: 2 },
-  steps: [
-    { slot: 'event', label: 'Do it', prompt: `Do ${id}`, commit: true },
-    { slot: 'transcript', label: 'Say it', prompt: `Say ${id}`, accepts: ['event'], commit: true },
-  ],
 }));
 const manifest: LessonManifest = { id: 'steps-app', title: 'Steps app', description: 'd', order: 0, landmarkers: [], inputs: ['voice'], speechLanguages: ['en-US'], supportLevels: ['s'], items, levels: [{ id: 'L', items: ['x', 'y'] }] };
 
@@ -104,28 +100,7 @@ function mount(recap: RecapGenerator) {
   return { container, press, ws: () => FakeWS.all[0], dialog: () => container.querySelector('[role="dialog"]') as HTMLElement, line: () => container.querySelector('.bones-item-line')?.textContent ?? '' };
 }
 
-describe('steps that take an event result, in the lesson screen (Req 7.8, 11.4 to 11.6)', () => {
-  it('moves from the write step to the read step on a correct event, shows the step, and passes the Item on the second correct', () => {
-    const t = mount(() => ({ plainText: 'plain' }));
-    expect(t.container.querySelector('.bones-step-line')?.textContent).toBe('Do it');
-    t.press('c');
-    expect(t.container.querySelector('.bones-step-line')?.textContent).toBe('Say it');
-    expect(t.line()).toBe('Now practising: x');
-    t.press('c');
-    expect(t.line()).toBe('Now practising: y');
-    expect(t.container.querySelector('.bones-step-line')?.textContent).toBe('Do it');
-  });
-
-  it('puts a mistake in the read step back to the write step of the same Item', () => {
-    const t = mount(() => ({ plainText: 'plain' }));
-    t.press('c');
-    t.press('m');
-    expect(t.line()).toBe('Now practising: x');
-    expect(t.container.querySelector('.bones-step-line')?.textContent).toBe('Do it');
-  });
-});
-
-describe('the recap of a lesson of written-then-read Items (Req 12.1, 12.4)', () => {
+describe('the recap of a lesson of Items judged from events (Req 12.1, 12.4)', () => {
   const generator: RecapGenerator = (r) => ({ plainText: `Learned: ${r.learned.join(', ')}. To practise: ${r.practise.join(', ')}.` });
 
   it('shows the App\'s plain text when the lesson is finished, and sends no recap request to the relay', () => {

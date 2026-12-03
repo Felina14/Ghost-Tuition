@@ -5,12 +5,11 @@ import type { BoardState } from '../board/types';
 import { MAX_DEMO_STEPS, NOTE_MAX_CHARS } from '../constants';
 import { diagnostic } from '../diagnostic';
 import type { CoachSkinId } from '../types/coach';
-import type { GuideStroke, Item, ItemIllustration, LessonManifest } from '../types/lesson';
+import type { Item, ItemIllustration, LessonManifest } from '../types/lesson';
 
 /** One thing the demonstration panel can draw for a step. */
 export type DemoVisual =
   | { readonly kind: 'board'; readonly board: BoardState }
-  | { readonly kind: 'strokes'; readonly strokes: readonly GuideStroke[]; readonly drawn: number }
   | { readonly kind: 'dots'; readonly on: readonly (1 | 2 | 3 | 4 | 5 | 6)[] }
   | { readonly kind: 'illustration'; readonly illustration: ItemIllustration };
 
@@ -56,20 +55,6 @@ function visualProblem(v: unknown): string | null {
   switch (v['kind']) {
     case 'board':
       return readBoard(v['board']) === null ? 'the board is not valid' : null;
-    case 'strokes': {
-      const strokes = v['strokes'];
-      if (!Array.isArray(strokes) || strokes.length === 0) return 'strokes must be a non-empty list';
-      for (const s of strokes) {
-        if (!isObj(s) || !Array.isArray(s['points']) || s['points'].length === 0) return 'every stroke needs points';
-        for (const p of s['points'] as unknown[]) {
-          if (!(Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === 'number' && Number.isFinite(n)))) return 'every point must be [x, y] with finite numbers';
-        }
-        if (s['says'] !== undefined && captionProblem(s['says']) !== null) return 'a stroke caption must be non-blank text';
-      }
-      const drawn = v['drawn'];
-      if (!(typeof drawn === 'number' && Number.isInteger(drawn) && drawn >= 0 && drawn <= strokes.length)) return 'drawn must be a whole number from 0 to the number of strokes';
-      return null;
-    }
     case 'dots': {
       const on = v['on'];
       if (!Array.isArray(on) || !on.every((d) => typeof d === 'number' && DOTS.includes(d))) return 'dots must be numbers from 1 to 6';
@@ -79,7 +64,7 @@ function visualProblem(v: unknown): string | null {
     case 'illustration':
       return isObj(v['illustration']) && typeof v['illustration']['caption'] === 'string' && Array.isArray(v['illustration']['shapes']) ? null : 'the illustration is not valid';
     default:
-      return 'a visual must be a board, strokes, dots or an illustration';
+      return 'a visual must be a board, dots or an illustration';
   }
 }
 
@@ -102,12 +87,8 @@ export function validateDemoSteps(value: unknown): { readonly ok: true; readonly
   return { ok: true, steps: out };
 }
 
-/** The steps that the item's own data gives with no App hook: the strokes of its guided steps, else its `demo` text, else the caption of its illustration. Empty when it has none. */
+/** The steps that the item's own data gives with no App hook: its `demo` text, else the caption of its illustration. Empty when it has none. */
 export function derivedSteps(item: Item): readonly DemoStep[] {
-  const guided = (item.steps ?? []).filter((s) => s.guide !== undefined && s.guide.strokes.length > 0);
-  if (guided.length > 0) {
-    return guided.map((s) => ({ caption: (s.prompt ?? s.label).trim() || s.label, visual: { kind: 'strokes' as const, strokes: s.guide!.strokes.map((st) => ({ points: st.points, ...(st.says !== undefined ? { says: st.says } : {}) })), drawn: s.guide!.strokes.length } }));
-  }
   if (item.demo !== undefined && item.demo.length > 0) return item.demo.map((caption) => ({ caption }));
   // The picture itself is already drawn in the panel (with its result marks), so this step carries its caption only.
   if (item.illustration !== undefined) return [{ caption: item.illustration.caption }];

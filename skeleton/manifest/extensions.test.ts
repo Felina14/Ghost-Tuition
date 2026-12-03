@@ -77,10 +77,10 @@ describe('manifest input fields (table of invalid and valid manifests)', () => {
   });
 
   it('prints the new fields in a fixed key order', () => {
-    const r = parse({ ...withCamera(base()), requiredHands: ['left'], requiresCitation: false, coach: 'ghost', speechLanguages: ['hi-IN'], penHand: 'left', inputs: ['air', 'voice'] });
+    const r = parse({ ...withCamera(base()), requiredHands: ['left'], coach: 'ghost', speechLanguages: ['hi-IN'], penHand: 'left', inputs: ['air', 'voice'] });
     if (!r.ok) throw new Error(JSON.stringify(r.errors));
     expect(Object.keys(JSON.parse(printManifest(r.manifest)))).toEqual([
-      'id', 'title', 'description', 'order', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation',
+      'id', 'title', 'description', 'order', 'landmarkers', 'normalisation', 'requiredHands',
       'inputs', 'penHand', 'speechLanguages', 'coach', 'supportLevels', 'items', 'levels',
     ]);
   });

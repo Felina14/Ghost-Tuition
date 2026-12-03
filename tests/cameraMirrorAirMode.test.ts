@@ -264,6 +264,6 @@ describe('P-M16: the board comes first', () => {
 
   it('an app without the opt-in keeps the camera-first order (the camera box before the inputs)', () => {
     const css = readFileSync(join(import.meta.dirname, '../skeleton/shell/lessonScreen.ts'), 'utf8');
-    expect(css).toMatch(/you\.body\.append\(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost/);
+    expect(css).toMatch(/you\.body\.append\(youStack, statusDock, calibrationHost, heard, inputHost/);
   });
 });

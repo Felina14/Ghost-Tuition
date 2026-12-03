@@ -5,7 +5,6 @@ import { hostStep, type InterpreterHost } from '../interpreter/host';
 import { normaliseStrokes } from '../strokes/normalise';
 import type { AppEvent, CheckResult, Checker, InterpreterInput } from '../types/judging';
 import type { Item, StepContext } from '../types/lesson';
-import type { StepNotice } from '../session/steps';
 import type { Stroke } from '../types/stroke';
 import type { Transcript } from '../types/transcript';
 
@@ -32,11 +31,6 @@ export interface SlotContext {
   readonly host: InterpreterHost<unknown> | null;
   /** The item being practised, or null between items. */
   readonly item: Item | null;
-  /**
-   * The step the learner is on, for an Item with ordered steps, or null or absent for an Item without. With it, only the input of the
-   * step's slot is judged, and the Checker is asked for its target with this context.
-   */
-  readonly step?: StepContext | null;
 }
 
 /** Why nothing was delivered. */
@@ -50,7 +44,7 @@ export interface SlotOutcome {
   /** Valid App_Events from the Interpreter, in order. */
   readonly events: readonly AppEvent[];
   /** Text to show the learner instead of judging, or null. */
-  readonly notice: 'write-bigger' | StepNotice | null;
+  readonly notice: 'write-bigger' | null;
   readonly ignored: Ignored | null;
 }
 
@@ -82,14 +76,12 @@ export function deliverStroke(ctx: SlotContext, stroke: Stroke, t: number): Slot
  */
 export function deliverDone(ctx: SlotContext, attempt: readonly Stroke[], t: number): SlotOutcome {
   if (ctx.phase !== 'Active') return nothing(ctx, 'gate');
-  // Ordered steps: Done only means something in a stroke step. In a transcript step nothing is judged and nothing reaches the Interpreter.
-  if (ctx.step && ctx.step.slot !== 'stroke') return nothing(ctx, null, 'say-now');
   const checker = ctx.app.strokeChecker;
   if (checker === undefined && ctx.host === null) return nothing(ctx, 'no-slot');
   const normalised = normaliseStrokes(attempt);
   if (normalised === null) return nothing(ctx, null, 'write-bigger');
   // A Checker needs an item to find its target. Without one it is skipped; the Interpreter still gets the input.
-  const result = checker !== undefined && ctx.item !== null ? runChecker(ctx.app.id, checker.checker, normalised, (ctx.step ? checker.targetFor(ctx.item, ctx.step) : checker.targetFor(ctx.item))) : null;
+  const result = checker !== undefined && ctx.item !== null ? runChecker(ctx.app.id, checker.checker, normalised, checker.targetFor(ctx.item)) : null;
   if (result === null && ctx.host === null) return nothing(ctx, 'no-item');
   const { host, events } = toHost(ctx, { kind: 'attempt-end', t });
   return { host, result, events, notice: null, ignored: null };
@@ -101,7 +93,6 @@ export function deliverDone(ctx: SlotContext, attempt: readonly Stroke[], t: num
  */
 export function deliverAttemptEnd(ctx: SlotContext, t: number): SlotOutcome {
   if (ctx.phase !== 'Active') return nothing(ctx, 'gate');
-  if (ctx.step && ctx.step.slot !== 'stroke') return nothing(ctx, null, 'say-now');
   if (ctx.host === null) return nothing(ctx, 'no-slot');
   const { host, events } = toHost(ctx, { kind: 'attempt-end', t });
   return { host, result: null, events, notice: null, ignored: null };
@@ -114,14 +105,12 @@ export function deliverAttemptEnd(ctx: SlotContext, t: number): SlotOutcome {
  */
 export function deliverTranscript(ctx: SlotContext, transcript: Transcript): SlotOutcome {
   if (ctx.phase !== 'Active') return nothing(ctx, 'gate');
-  // Ordered steps: a Transcript only means something in a transcript step. In a stroke step nothing is judged and nothing reaches the Interpreter.
-  if (ctx.step && ctx.step.slot !== 'transcript') return nothing(ctx, null, 'write-first');
   const checker = ctx.app.transcriptChecker;
   if (checker === undefined && ctx.host === null) {
     diagnostic('app', ctx.app.id, 'received a transcript but registers no transcript checker and no interpreter; it was discarded');
     return nothing(ctx, 'no-slot');
   }
-  const result = checker !== undefined && ctx.item !== null ? runChecker(ctx.app.id, checker.checker, transcript, (ctx.step ? checker.targetFor(ctx.item, ctx.step) : checker.targetFor(ctx.item))) : null;
+  const result = checker !== undefined && ctx.item !== null ? runChecker(ctx.app.id, checker.checker, transcript, checker.targetFor(ctx.item)) : null;
   if (result === null && ctx.host === null) return nothing(ctx, 'no-item');
   const { host, events } = toHost(ctx, { kind: 'transcript', t: transcript.timestamp, transcript });
   return { host, result, events, notice: null, ignored: null };

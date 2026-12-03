@@ -13,19 +13,16 @@ const manifest = (noDemoText?: string): LessonManifest => ({
   ...(noDemoText !== undefined ? { noDemoText } : {}),
 } as LessonManifest);
 
-const guide = { strokes: [{ points: [[0, 0], [1, 1]] as const }] };
 const itemArb: fc.Arbitrary<Item> = fc
   .record({
     recordings: fc.option(fc.constant(['recordings/a.json']), { nil: undefined }),
     demo: fc.option(fc.array(fc.string({ minLength: 1, maxLength: 30 }).filter((s) => s.trim().length > 0), { minLength: 1, maxLength: 4 }), { nil: undefined }),
-    guided: fc.boolean(),
     illustrated: fc.boolean(),
   })
   .map((r) => ({
     id: 'x', label: 'x', pass: { consecutiveCorrect: 1 },
     ...(r.recordings ? { recordings: r.recordings } : {}),
     ...(r.demo ? { demo: r.demo } : {}),
-    ...(r.guided ? { steps: [{ slot: 'stroke' as const, label: 'x', guide }] } : {}),
     ...(r.illustrated ? { illustration: { caption: 'c', shapes: [] } } : {}),
   }) as Item);
 
@@ -66,7 +63,6 @@ describe('the instruction text (P-F15)', () => {
 
 // ---- Unit tests (task 5.2): the order, the hook failure paths, the validator ----
 const board = { columns: [{ upper: 0 as const, lower: 1 as const, value: 1, label: 'Rod 0' }], inUse: 1, selected: null, highlight: null };
-const stroke = { points: [[0, 0], [1, 1]] as [number, number][] };
 const baseItem: Item = { id: 'x', label: 'x', pass: { consecutiveCorrect: 1 } };
 const run = (item: Item, over: Partial<Parameters<typeof demonstrationFor>[0]> = {}) => demonstrationFor({ item, manifest: manifest(), coachName: 'Bones', recordingLoaded: false, ...over });
 
@@ -89,10 +85,7 @@ describe('demonstrationFor: the order', () => {
     expect(run(item, { hook: () => [{ caption: 'from the hook' }] })).toEqual({ kind: 'generated', steps: [{ caption: 'from the hook' }] });
   });
 
-  it('3. the item data: guided strokes first, then demo text, then the illustration caption', () => {
-    const guided = { ...baseItem, demo: ['text'], steps: [{ slot: 'stroke' as const, label: 'A', prompt: 'Write A', guide: { strokes: [stroke] } }, { slot: 'transcript' as const, label: 'Say it' }] } as Item;
-    const d = run(guided);
-    expect(d.kind === 'generated' && d.steps).toEqual([{ caption: 'Write A', visual: { kind: 'strokes', strokes: [stroke], drawn: 1 } }]); // the "say it" step has no guide: skipped
+  it('3. the item data: demo text first, then the illustration caption', () => {
     expect(run({ ...baseItem, demo: ['one', 'two'] } as Item)).toEqual({ kind: 'generated', steps: [{ caption: 'one' }, { caption: 'two' }] });
     expect(run({ ...baseItem, illustration: { caption: 'The letter a', shapes: [] } })).toEqual({ kind: 'generated', steps: [{ caption: 'The letter a' }] });
   });
@@ -135,7 +128,7 @@ describe('validateDemoSteps', () => {
   it('accepts 1 to MAX_DEMO_STEPS steps with non-blank captions and drawable visuals, and trims the caption', () => {
     expect(ok([{ caption: 'a' }])).toBe(true);
     expect(ok(Array.from({ length: MAX_DEMO_STEPS }, () => ({ caption: 'a' })))).toBe(true);
-    expect(ok([{ caption: 'a', visual: { kind: 'board', board } }, { caption: 'b', visual: { kind: 'strokes', strokes: [stroke], drawn: 1 } }, { caption: 'c', visual: { kind: 'dots', on: [1, 4] } }, { caption: 'd', visual: { kind: 'illustration', illustration: { caption: 'x', shapes: [] } } }])).toBe(true);
+    expect(ok([{ caption: 'a', visual: { kind: 'board', board } }, { caption: 'c', visual: { kind: 'dots', on: [1, 4] } }, { caption: 'd', visual: { kind: 'illustration', illustration: { caption: 'x', shapes: [] } } }])).toBe(true);
     const r = validateDemoSteps([{ caption: '  hello  ' }]);
     expect(r.ok && r.steps[0]?.caption).toBe('hello');
   });
@@ -145,8 +138,6 @@ describe('validateDemoSteps', () => {
       'text', [], Array.from({ length: MAX_DEMO_STEPS + 1 }, () => ({ caption: 'a' })), [null], [{ caption: '' }], [{ caption: 5 }], [{ caption: 'x'.repeat(NOTE_MAX_CHARS + 1) }],
       [{ caption: 'a', visual: { kind: 'board', board: { columns: [] } } }],
       [{ caption: 'a', visual: { kind: 'strokes', strokes: [], drawn: 0 } }],
-      [{ caption: 'a', visual: { kind: 'strokes', strokes: [{ points: [[0, 'x']] }], drawn: 1 } }],
-      [{ caption: 'a', visual: { kind: 'strokes', strokes: [stroke], drawn: 2 } }],
       [{ caption: 'a', visual: { kind: 'dots', on: [0] } }], [{ caption: 'a', visual: { kind: 'dots', on: [7] } }], [{ caption: 'a', visual: { kind: 'dots', on: [1, 1] } }],
       [{ caption: 'a', visual: { kind: 'cat' } }], [{ caption: 'a', visual: 5 }],
     ];

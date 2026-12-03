@@ -1,9 +1,9 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { AppRegistration } from '../shell/appRegistry';
-import type { AppEvent, CheckResult, Interpreter, InterpreterInput } from './judging';
-import type { IllustrationShape, Item, ItemStep, LessonManifest, PadSpec, ReadoutSpec, StepContext, StepSlot } from './lesson';
+import type { AppEvent, CheckResult, InterpreterInput } from './judging';
+import type { IllustrationShape, Item, LessonManifest, StepContext, StepSlot } from './lesson';
 
-// Type-level checks of the generic additions (keys, pad, readout, illustration, event and commit steps, prompt and notice hooks).
+// Type-level checks of the generic additions (keys, illustration, the hook context, prompt and notice hooks).
 describe('generic input, step and hook types', () => {
   it('has key-up and the repeat flag on key inputs', () => {
     type Key = Extract<InterpreterInput, { kind: 'key' }>;
@@ -11,19 +11,12 @@ describe('generic input, step and hook types', () => {
     expectTypeOf<KeyUp['key']>().toEqualTypeOf<string>();
     expectTypeOf<Key['repeat']>().toEqualTypeOf<true | undefined>();
   });
-  it('lets an Interpreter give indicators', () => {
-    expectTypeOf<Interpreter<number>['indicators']>().toEqualTypeOf<((state: number) => Readonly<Record<string, boolean>>) | undefined>();
-  });
-  it('has the event slot, accepts and commit on steps, and support on the context', () => {
+  it('has the event slot and support on the hook context', () => {
     expectTypeOf<'event'>().toMatchTypeOf<StepSlot>();
-    expectTypeOf<ItemStep['accepts']>().toEqualTypeOf<readonly StepSlot[] | undefined>();
-    expectTypeOf<ItemStep['commit']>().toEqualTypeOf<boolean | undefined>();
     expectTypeOf<StepContext['support']>().toEqualTypeOf<string | undefined>();
   });
-  it('has keys, pad, readout and illustration on the manifest, all optional', () => {
+  it('has keys and illustration on the manifest, both optional', () => {
     expectTypeOf<LessonManifest['keys']>().toEqualTypeOf<readonly string[] | undefined>();
-    expectTypeOf<LessonManifest['pad']>().toEqualTypeOf<PadSpec | undefined>();
-    expectTypeOf<LessonManifest['readout']>().toEqualTypeOf<ReadoutSpec | undefined>();
     expectTypeOf<Item['illustration']>().not.toBeAny();
     expectTypeOf<IllustrationShape['on']>().toEqualTypeOf<boolean>();
   });

@@ -8,7 +8,7 @@ const LEAN_PANEL_PAD_PX = 24;
 import { watchReducedMotion } from '../a11y/reducedMotion';
 import { createAvatar, readColors } from '../avatar/renderer';
 import { getCoachSkin } from '../coach/skins';
-import { chantLabel, demoCanvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
+import { demoCanvasLabel, heardText, liveRegionLabel, micExplanation, ungradableCaption } from '../coach/text';
 import { gradeability } from '../checker/features';
 import { framesOfRecording } from '../recorder/frames';
 import { AMBIENT_STAGE_GHOSTS, LEAN_PHONE_TEACHER_PX, MIRRORED_PREVIEW, PEN_KEY, STREAM_ASPECT_FALLBACK, STREAM_ASPECT_MAX, STREAM_ASPECT_MIN, TALK_KEY } from '../constants';
@@ -16,7 +16,7 @@ import { frameRect, type FrameRect } from '../tracker/convention';
 import { DEFAULT_COACH, DEFAULT_PEN_HAND } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
 import { demonstrationFor } from '../demo/model';
-import { instructionText } from '../demo/instruction';
+import { instructionText, itemContext } from '../demo/instruction';
 import { createDemoPlayer, type DemoPlayer } from '../demo/player';
 import { renderFreeInput, type FreeInputControl } from '../freePractice/control';
 import { createDemoView } from '../demo/view';
@@ -28,13 +28,8 @@ import { createAudioOutput, type AudioContextLike } from '../voice/audio';
 import { createRecapFlow } from '../recap/flow';
 import { renderRecapPanel } from '../recap/panel';
 import { createRecapRelay } from '../recap/relayAdapter';
-import { createChant } from '../recap/chant';
-import { createBeatPlayer } from '../recap/beatPlayer';
-import { createWebBeatAudio, type WebAudioContextLike } from '../recap/webBeatAudio';
 import { lostPartsText, lostRequiredParts, NO_OVERLAP, OVERLAP_NOTICE_TEXT, overlapNoticeStep, type OverlapNoticeState } from '../gate/handNotices';
 import { renderIllustration, type IllustrationView } from '../illustration/illustration';
-import { renderPad, type PadControl } from '../pad/pad';
-import { renderReadout, type ReadoutView } from '../readout/readout';
 import { filterKey, focusKind, NO_KEYS_HELD, releaseAllKeys, type KeyFilterResult, type KeyHold } from '../session/keys';
 import { createAirPenController, type AirPenController } from '../strokes/airPenController';
 import { createAttemptStore } from '../strokes/attemptStore';
@@ -55,14 +50,10 @@ import type { LandmarkFrame } from '../types/frame';
 import type { AvatarLike } from '../session/controller';
 import type { Item, Recording, StepContext } from '../types/lesson';
 import type { SpeechLanguage } from '../types/transcript';
-import { sessionMistakes, STEP_NOTICE_TEXT } from '../session/steps';
-import { guideModeFor } from '../strokes/guide';
-import type { GuideColors } from '../strokes/guideDraw';
-import { canvasTarget, createGuideView, type GuideTarget, type GuideView } from '../strokes/guideView';
 import { bundledRecordings } from './discovery';
 import { demonstrationPaths, loadTakes } from './takes';
-import { citationLine, demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
-import { citationParagraph, noteList, takePicker } from './notesView';
+import { demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
+import { noteList, takePicker } from './notesView';
 import type { LessonChrome, LessonMount, LessonMountContext } from './shell';
 import type { GateState } from '../gate/gate';
 import type { SessionView } from '../session/controller';
@@ -331,13 +322,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const sourcesPara = renderSourcesLine(doc, m, coachName);
     if (sourcesPara) lessonNotesHost.append(sourcesPara);
     // A generated demonstration or the placeholder takes the place of the replayed skeleton when the item has no recording (first-run-fixes).
-    const drawColors = (): GuideColors => {
-      const style = win.getComputedStyle ? win.getComputedStyle(canvas) : { getPropertyValue: () => '' };
-      const colors = readColors(style);
-      const fontStack = (win.getComputedStyle ? win.getComputedStyle(canvas).getPropertyValue('--bones-font-display').trim() : '') || 'system-ui, sans-serif';
-      return { line: colors.bone, number: colors.surface, glow: colors.glow, font: fontStack };
-    };
-    const demoView = createDemoView({ doc, character: () => coachCharacter(doc, coachId, { size: 96, reducedMotion: reduced.current() }).element, colors: drawColors });
+    const demoView = createDemoView({ doc, character: () => coachCharacter(doc, coachId, { size: 96, reducedMotion: reduced.current() }).element });
     // The instruction as a large speech bubble from the coach, shown whenever the coach is not speaking aloud (no relay, relay down, or voice switched off).
     const instructionBubble = speechBubble(doc, { character: coachCharacter(doc, coachId, { size: 56, reducedMotion: reduced.current() }).element, coachName, large: true });
     instructionBubble.setLive('off'); // the bottom bubble and the transcript already announce the same words
@@ -396,20 +381,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     statusDock.className = 'bones-status-dock';
     const banner = pauseBanner(doc, { reducedMotion: reduced.current });
     const hintCard = statusCard(doc);
-    // The stroke guide (G2): a canvas over the writing area that never takes the pointer. The air-pen view gets one over the learner canvas.
-    const hasGuides = m.items.some((it) => it.steps?.some((st) => st.guide !== undefined) === true);
-    const guideTargets: GuideTarget[] = [];
-    let guideView: GuideView | null = null;
-    const newGuideCanvas = (width: number, height: number): HTMLCanvasElement => {
-      const c = doc.createElement('canvas');
-      c.width = width;
-      c.height = height;
-      c.className = 'bones-guide-canvas';
-      c.setAttribute('aria-hidden', 'true');
-      guideTargets.push(canvasTarget(c));
-      return c;
-    };
-    if (hasGuides && usesAir) youStack.append(newGuideCanvas(480, 420));
     // With `minimalChrome` the App's work area is the whole lesson: none of the generic parts below that it does not use are drawn.
     const minimal = m.minimalChrome === true;
     // With no camera the box holds nothing of use to a minimal screen, so it is not shown at all and the work area comes first.
@@ -421,13 +392,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     heard.setAttribute('role', 'status');
     const inputHost = doc.createElement('div'); // the Touch_Canvas, the pen, the writing controls, the typed answer, the answer microphone
     inputHost.className = 'bones-input-host';
-    // Ordered steps (G1, G4): the progress line ("Letter 2 of 4: m") is plain text; a notice says when an input was not for this step.
-    const stepLine = doc.createElement('p');
-    stepLine.className = 'bones-step-line';
-    stepLine.hidden = true;
-    const stepNotice = doc.createElement('p');
-    stepNotice.className = 'bones-step-notice';
-    stepNotice.setAttribute('role', 'status');
     // The keyboard hints are plain visible text (manifest `keyHints`), so the keys are never a secret.
     const keyHints = m.keyHints ? doc.createElement('ul') : null;
     if (keyHints && m.keyHints) {
@@ -510,7 +474,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       itemLine.classList.add('bones-sr-only');
       lean.work.append(itemLine);
       heard.classList.add('bones-sr-only');
-      lookSide.append(statusDock, calibrationHost, heard, stepLine, stepNotice, freeDetail);
+      lookSide.append(statusDock, calibrationHost, heard, freeDetail);
       lean.root.append(lookSide);
       // A camera App that is not Air mode shows its camera in the corner window from the start.
       if (!airOpt && hasCamera) {
@@ -527,11 +491,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.root.append(sheet.element);
     } else if (airOpt) {
       // Touch and keys first: the board (inside inputHost) and the hints, then the switch, then the messages. The camera block (picture, zones, skeleton) lives in the corner window while the switch is on.
-      you.body.append(inputHost, ...(keyHints ? [keyHints] : []), (airSw as NonNullable<typeof airSw>).element, statusDock, calibrationHost, heard, stepLine, stepNotice);
+      you.body.append(inputHost, ...(keyHints ? [keyHints] : []), (airSw as NonNullable<typeof airSw>).element, statusDock, calibrationHost, heard);
     } else {
       // Camera apps show the camera box first. With no camera at all the box holds only the friendly placeholder, which lean.css shrinks to one line.
       // With `minimalChrome` the work area says its own keys, so the generic key list is not repeated under it, and the work area may use the whole slot.
-      you.body.append(youStack, statusDock, calibrationHost, heard, stepLine, stepNotice, inputHost, ...(keyHints && !minimal ? [keyHints] : []));
+      you.body.append(youStack, statusDock, calibrationHost, heard, inputHost, ...(keyHints && !minimal ? [keyHints] : []));
       if (minimal) lean.root.classList.add('bones-lean--minimal');
     }
     if (!look) lean.work.append(you.element);
@@ -630,25 +594,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       newSession: ctx.newSession,
       language: typedLanguage(m.speechLanguages),
     });
-    // The chant (G3): a beat made in the browser and the coach reading the recap aloud, both only when the learner asks. The beat's sound is Web Audio
-    // behind a thin interface; with no Web Audio, or no sound allowed, the visual beat and the text are still there.
-    const beatPlayer = createBeatPlayer({
-      audio: typeof win.AudioContext === 'function' ? createWebBeatAudio(() => new win.AudioContext() as unknown as WebAudioContextLike) : null,
-      timers: { setInterval: (f, ms) => win.setInterval(f, ms), clearInterval: (h) => win.clearInterval(h as number) },
-      now: () => clock.now(),
-    });
-    const chant = createChant({
-      player: beatPlayer,
-      link: createRecapRelay(client),
-      coach: coachId,
-      text: () => recapFlow.view().text,
-      bpm: () => recapFlow.view().beatBpm,
-      canSpeak: () => voiceOn && client.mode() === 'Voice',
-      newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
-    });
     const recapPanel = renderRecapPanel(doc, wrap, {
       flow: recapFlow,
-      chant: { controller: chant, label: chantLabel(coachId, coachName), coachName },
       live,
       reducedMotion: reduced.current,
       character: coachCharacter(doc, coachId, { size: 96, expression: 'cheering', reducedMotion: reduced.current() }).element,
@@ -767,7 +714,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const controller: SessionController = createSessionController({
       manifest: m,
       appId: ctx.app.id,
-      ...(reg?.promptFor ? { promptFor: reg.promptFor } : {}),
       ...(reg?.noticeFor ? { noticeFor: reg.noticeFor } : {}),
       observer: practiceLog ? [practiceLog, promptObserver] : [promptObserver],
       gateState,
@@ -792,11 +738,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let touch: MountedTouchCanvas | null = null;
     let penControl: PenControl | null = null;
     let strokeControls: StrokeControls | null = null;
-    // Ordered steps: the speech language the current transcript step asks for (the learner may change the selector), and the notice line.
-    let stepLanguage: SpeechLanguage | null = null;
-    const showStepNotice = (text: string): void => {
-      stepNotice.textContent = text;
-    };
     let typed: TypedAnswer | null = null;
     let freeControl: FreeInputControl | null = null;
     let answerPtt: AnswerPushToTalk | null = null;
@@ -876,15 +817,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     refreshWork();
     const offWork = controller.subscribe(refreshWork);
     if (usesTouch) {
-      // The guide canvas sits over the Touch_Canvas in the same box, so the guide and the writing share one place.
-      let touchRoot: HTMLElement = board ? board.stack : inputHost;
-      let guideStack: HTMLElement | null = null;
-      if (hasGuides && !board) {
-        guideStack = doc.createElement('div');
-        guideStack.className = 'bones-guide-stack';
-        inputHost.append(guideStack);
-        touchRoot = guideStack;
-      }
+      const touchRoot: HTMLElement = board ? board.stack : inputHost;
       touch = mountTouchCanvas(doc, touchRoot, {
         label: 'Write your answer here with your finger',
         store,
@@ -893,12 +826,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         ...(board ? { pixelWidth: 600, pixelHeight: 600 } : {}),
         // On the Look bar board the touch surface covers the whole frame, so a point is mapped to the board's own units (non-finite before the first size: ignored).
         ...(look && board ? { mapPoint: (x: number, y: number) => board?.toBoard(x, y) ?? { x: Number.NaN, y: Number.NaN } } : {}),
-        onStroke: (stroke) => {
-          guideView?.onLearnerStroke();
-          controller.onStroke(stroke);
-        },
+        onStroke: (stroke) => controller.onStroke(stroke),
       });
-      guideStack?.append(newGuideCanvas(800, 600));
     }
     let lastLive: string | null = null;
     let invalidBoardReported = false;
@@ -950,27 +879,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         penHand: m.penHand ?? DEFAULT_PEN_HAND,
         store,
         initialActive: gateActive(),
-        onStroke: (stroke) => {
-          guideView?.onLearnerStroke();
-          controller.onStroke(stroke);
-        },
+        onStroke: (stroke) => controller.onStroke(stroke),
       });
       const penHost = doc.createElement('div');
       penControl = renderPenControl(doc, penHost, airPen);
       lean.tray.add('pen', penHost);
-    }
-    if (hasGuides && guideTargets.length > 0) {
-      const colors = readColors(win.getComputedStyle ? win.getComputedStyle(canvas) : { getPropertyValue: () => '' });
-      const fontStack = (win.getComputedStyle ? win.getComputedStyle(canvas).getPropertyValue('--bones-font-display').trim() : '') || 'system-ui, sans-serif';
-      guideView = createGuideView({
-        doc,
-        targets: guideTargets,
-        colors: { line: colors.bone, number: colors.surface, glow: colors.glow, font: fontStack },
-        reducedMotion: reduced.current,
-        scheduler: { request: (cb) => win.requestAnimationFrame(() => cb(clock.now())), cancel: (h) => win.cancelAnimationFrame(h) },
-        now: () => clock.now(),
-      });
-      inputHost.append(guideView.element);
     }
     // A Look bar board needs no Done: Check ends the attempt (screens-look Req 2.17).
     if ((usesTouch || usesAir) && !look) {
@@ -985,11 +898,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     if (!ownsWork && showsTypedAnswer(m.inputs)) {
       const typedHost = doc.createElement('div');
       lean.tray.add('typed', typedHost);
-      typed = renderTypedAnswer(doc, typedHost, { language: typedLanguage(m.speechLanguages), currentLanguage: () => stepLanguage ?? typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
+      typed = renderTypedAnswer(doc, typedHost, { language: typedLanguage(m.speechLanguages), now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
     }
-    // The live readout (manifest `readout`): rows fed by the Interpreter's `indicators`.
-    const readout: ReadoutView | null = m.readout ? renderReadout(doc, inputHost, m.readout) : null;
-    if (readout && reg?.interpreter?.indicators === undefined) diagnostic('lesson', ctx.app.id, 'the manifest has a readout, but the Interpreter has no `indicators`, so every row shows "up"');
     let marksKey = '';
     const refreshMarks = (): void => {
       const v = controller.view();
@@ -1005,28 +915,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         marksKey = key;
         illustration?.update({ illustration: item?.illustration ?? null, mistakePart, result });
       }
-      readout?.update({ states: controller.indicators(), mistakePart });
     };
     refreshMarks();
     const offMarks = controller.subscribe(refreshMarks);
 
-    // The on-screen pad (manifest `pad`): its buttons are key inputs, so the App needs no pointer code.
-    let pad: PadControl | null = null;
-    if (m.pad) {
-      const narrow = typeof win.matchMedia === 'function' ? win.matchMedia('(max-width: 899px)') : null;
-      pad = renderPad(doc, inputHost, {
-        spec: m.pad,
-        initialActive: gateActive(),
-        send: (d) => (d.kind === 'key' ? controller.key(d.key) : controller.keyUp(d.key)),
-        viewport: {
-          isNarrow: () => narrow?.matches ?? false,
-          subscribe: (listener) => {
-            narrow?.addEventListener('change', listener);
-            return () => narrow?.removeEventListener('change', listener);
-          },
-        },
-      });
-    }
     if (usesVoice) {
       answerPtt = createAnswerPushToTalk({
         capture: createBrowserMicCapture(win),
@@ -1034,11 +926,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         newId: () => (win.crypto?.randomUUID ? win.crypto.randomUUID() : String(Math.random()).slice(2)),
         now: () => clock.now(),
         initialActive: gateActive(),
-        deliver: (transcript) => {
-          const r = controller.onTranscript(transcript);
-          if (r.notice === 'write-first' || r.notice === 'say-now') showStepNotice(STEP_NOTICE_TEXT[r.notice]);
-          return r;
-        },
+        deliver: (transcript) => controller.onTranscript(transcript),
         showHearing: (text) => captionPanel.hearing(text),
       });
       const answers = answerPtt;
@@ -1047,50 +935,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.tray.add('answer-talk', talkHost);
       answerTalk = renderAnswerTalkControl(doc, talkHost, { ptt: answerPtt, languages: m.speechLanguages ?? ['en-US'], explanation: micExplanation(coachName) });
     }
-    // The progress line, the step's language, and the live-region text when a step is finished (G1, G4). Text only.
-    let shownStepKey = '';
-    let lastStepSeq = 0;
-    const refreshStep = (): void => {
-      const v = controller.view();
-      const st = v.step ?? null;
-      if (st === null) {
-        stepLine.hidden = true;
-        stepLine.textContent = '';
-        stepLanguage = null;
-        shownStepKey = '';
-        return;
-      }
-      stepLine.hidden = false;
-      stepLine.textContent = st.progress;
-      const key = `${v.currentItem?.id ?? ''}#${st.index}`;
-      if (key !== shownStepKey) {
-        shownStepKey = key;
-        stepNotice.textContent = '';
-        stepLanguage = st.language;
-        if (st.language !== null) answerTalk?.setLanguage(st.language);
-      }
-      if (st.seq !== lastStepSeq) {
-        lastStepSeq = st.seq;
-        if (st.announce.length > 0) live.announce(st.announce);
-      }
-    };
-    const refreshGuide = (): void => {
-      if (!guideView) return;
-      const v = controller.view();
-      const item = v.currentItem;
-      const index = v.step?.index ?? 0;
-      const step = item?.steps?.[index];
-      guideView.setStep(step?.guide, `${item?.id ?? ''}#${index}`, guideModeFor(m.guideModes, m.supportLevels[v.lesson.supportLevel]));
-    };
-    refreshGuide();
-    const offGuide = controller.subscribe(refreshGuide);
-    refreshStep();
-    const offStep = controller.subscribe(refreshStep);
     const setInputsActive = (active: boolean): void => {
       touch?.controller.setActive(active);
       airPen?.setActive(active);
       answerPtt?.setGateActive(active);
-      pad?.setActive(active);
     };
 
     // The recap is emitted when the lesson completes, or when the learner ends the session (Req 11.1). A recap that is due
@@ -1286,13 +1134,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // and shown or hidden by whether the coach is speaking aloud.
     let instructionKey = '';
     /**
-     * The Look bar screen's instruction (screens-look review): the step's prompt, the item's prompt or the App's `promptFor` line, else the item's label
+     * The Look bar screen's instruction (screens-look review): the item's prompt or the App's `promptFor` line, else the item's label
      * (for example "Show 1"). Never a demonstration caption: the demonstration's words describe a board the learner does not see yet.
      */
-    const lookInstruction = (item: Item, index: number, v: SessionView): string => {
-      const ctxStep: StepContext = { step: index, steps: item.steps?.length ?? 1, slot: item.steps?.[index]?.slot ?? 'event', sessionMistakes: sessionMistakes(v.lesson), support: m.supportLevels[v.lesson.supportLevel] ?? '' };
+    const lookInstruction = (item: Item, v: SessionView): string => {
+      const ctxStep: StepContext = itemContext(v.lesson, m.supportLevels[v.lesson.supportLevel] ?? '');
       const clean = (s: string | undefined): string | undefined => (s !== undefined && s.trim() !== '' ? s.trim() : undefined);
-      const fallback = clean(item.steps?.[index]?.prompt) ?? clean(item.prompt) ?? clean(item.label) ?? item.id;
+      const fallback = clean(item.prompt) ?? clean(item.label) ?? item.id;
       return clean(promptText(reg?.promptFor, ctx.app.id, item, ctxStep, fallback)) ?? fallback;
     };
     let lookText = '';
@@ -1300,26 +1148,24 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       const v = controller.view();
       if (look) {
         const item = shownItem(v);
-        const index = v.free ? 0 : v.step?.index ?? 0;
-        const key = `${item?.id ?? ''}#${index}#${v.lesson.supportLevel}`;
+        const key = `${item?.id ?? ''}#${v.lesson.supportLevel}`;
         if (key === instructionKey) return;
         instructionKey = key;
-        lookText = item === null ? '' : lookInstruction(item, index, v);
+        lookText = item === null ? '' : lookInstruction(item, v);
         if (lookText !== '') captionPanel.show(lookText, 'local');
         refreshLookBubble();
         return;
       }
       const item = shownItem(v);
-      const index = v.free ? 0 : v.step?.index ?? 0;
       const demoStep = demoPlayer?.frameIndex() ?? 0;
-      const key = `${item?.id ?? ''}#${index}#${demoStep}#${v.lesson.supportLevel}`;
+      const key = `${item?.id ?? ''}#${demoStep}#${v.lesson.supportLevel}`;
       const speaking = client.mode() === 'Voice' && voiceOn;
       const visible = item !== null && !speaking;
       let changed = false;
       if (key !== instructionKey) {
         instructionKey = key;
         changed = true;
-        const text = item === null ? '' : instructionText({ item, coachName, appId: ctx.app.id, demoStep, ctx: { step: index, steps: item.steps?.length ?? 1, slot: item.steps?.[index]?.slot ?? 'event', sessionMistakes: sessionMistakes(v.lesson), support: shownSupport(v) }, ...(reg?.promptFor ? { promptFor: reg.promptFor } : {}) });
+        const text = item === null ? '' : instructionText({ item, coachName, appId: ctx.app.id, demoStep, ctx: itemContext(v.lesson, shownSupport(v)), ...(reg?.promptFor ? { promptFor: reg.promptFor } : {}) });
         instructionBubble.setText(text);
       }
       instructionBubble.element.hidden = !visible;
@@ -1355,8 +1201,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       itemNotesHost.replaceChildren();
       const list = noteList(doc, itemNoticeRows(item), 'bones-item-notice-list');
       if (list) itemNotesHost.append(list);
-      const cite = citationLine(item);
-      if (cite) itemNotesHost.append(citationParagraph(doc, cite));
     };
     // ---- The primary action, the Top_Bar controls and the paused overlay (visual-design Req 9.5, 9.6, 15) ----
     const hasChecker = reg?.checker !== undefined;
@@ -1445,7 +1289,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     const pauseManual = (): void => {
       if (manualPause || pauseStatus(ctx.gateState()) === 'Paused') return;
       manualPause = true;
-      chant.stop(); // the beat does not play over a pause
       const state = gateState();
       controller.onGateEffect({ type: 'pause' }, state);
       setInputsActive(false);
@@ -1651,7 +1494,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       syncPreview();
       player?.tick();
       demoPlayer?.tick();
-      demoView.tick();
       if (look && lookDemo.on) paintHand(); // the bone hand moves with the counter
       refreshInstruction(); // shows or hides the instruction bubble when the voice becomes available or not
       recapFlow.tick(); // ends a creative request that has waited too long
@@ -1712,7 +1554,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         onGateEffect: (e, s) => {
           const seen = manualPause && s.phase === 'Active' ? { ...s, phase: 'Paused' as const } : s;
           controller.onGateEffect(e, seen);
-          if (e.type === 'pause') chant.stop();
           if (e.type === 'pause' && !manualPause) {
             if (lostText !== null) sayHint(lostText); // the banner (shown by syncOverlay below) says what was lost
           }
@@ -1769,7 +1610,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           doc.removeEventListener('keyup', onKey);
           win.removeEventListener('blur', onBlur);
         }
-        pad?.destroy();
         win.cancelAnimationFrame(frameHandle);
         client.stop();
         audio.flush();
@@ -1792,16 +1632,11 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         demoView.destroy();
         offMarks();
         illustration?.destroy();
-        readout?.destroy();
         offComplete();
         recapPanel.destroy();
         controls?.destroy();
         reduced.stop();
         offPrompt();
-        offStep();
-        offGuide();
-        chant.destroy();
-        guideView?.destroy();
         promptStage?.destroy();
         offBoard();
         offWork();

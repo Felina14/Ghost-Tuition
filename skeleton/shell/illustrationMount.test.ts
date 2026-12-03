@@ -11,7 +11,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
 
-// The lesson screen with an Item picture, a readout, the App's own lines and the lost-hand notices (app-braille task 9.1 to 9.5). Fake window and a fixture Interpreter.
+// The lesson screen with an Item picture, the App's own lines and the lost-hand notices (app-braille task 9.1 to 9.5). Fake window and a fixture Interpreter.
 // Fixtures use made-up ids, parts and keys.
 
 const REQUIRED: RequiredPartName[] = ['leftHand', 'rightHand'];
@@ -24,10 +24,6 @@ const item = (id: string): Item => ({
   label: id,
   pass: { consecutiveCorrect: 1 },
   illustration: { caption: `Picture of ${id}`, shapes: [shape('s1', true, 'part x'), shape('s2', false, 'part y')] },
-  steps: [
-    { slot: 'event', label: 'Do', prompt: `Manifest line for ${id}`, commit: true },
-    { slot: 'transcript', label: 'Say', accepts: ['event'] },
-  ],
 });
 const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({
   id: 'lines-app',
@@ -39,7 +35,6 @@ const manifest = (over: Partial<LessonManifest> = {}): LessonManifest => ({
   requiredHands: ['left', 'right'],
   supportLevels: ['guided', 'unguided'],
   keys: ['a', 'b', 'r'],
-  readout: { title: 'Fingers', rows: [{ id: 'r1', label: 'First finger', part: 'part x' }, { id: 'r2', label: 'Second finger', part: 'part y' }] },
   items: [item('i0'), item('i1')],
   levels: [{ id: 'L', items: ['i0', 'i1'] }],
   ...over,
@@ -60,7 +55,6 @@ const interpreter: Interpreter<State> = {
   inProgress: () => false,
   resetGesture: (s) => s,
   committed: () => null,
-  indicators: (s) => ({ r1: s.down.includes('a'), r2: s.down.includes('b') }),
 };
 /** n 1 is right and n 2 is a mistake that names the part of the second picture dot. */
 const onAppEvent = (event: AppEvent): CheckResult | null =>
@@ -100,7 +94,7 @@ interface Lines {
   readonly promptFor?: (i: Item, c: StepContext) => string | null;
   readonly noticeFor?: (e: AppEvent, i: Item | null, c?: StepContext) => string | null;
 }
-function mount(o: { manifest?: LessonManifest; lines?: Lines; gate?: () => GateState; withInterpreterIndicators?: boolean } = {}) {
+function mount(o: { manifest?: LessonManifest; lines?: Lines; gate?: () => GateState } = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   roots.push(container);
@@ -108,7 +102,7 @@ function mount(o: { manifest?: LessonManifest; lines?: Lines; gate?: () => GateS
   const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 }, recordings: {}, relayUrl: null });
   let gate = ACTIVE;
   const registration = {
-    interpreter: o.withInterpreterIndicators === false ? ({ ...interpreter, indicators: undefined } as unknown as Interpreter<State>) : interpreter,
+    interpreter,
     onAppEvent,
     ...(o.lines ?? {}),
   } as unknown as AppRegistration;
@@ -132,69 +126,42 @@ function mount(o: { manifest?: LessonManifest; lines?: Lines; gate?: () => GateS
   return { container, mounted, key, q, frame, setGate: (g: GateState) => void (gate = g) };
 }
 
-describe('the Item picture and the readout in the lesson (G3, G4)', () => {
-  it('draws the current Item\'s picture in the Demo_Panel, and the readout rows in the "You" panel, all up at the start', () => {
+describe('the Item picture in the lesson (G3)', () => {
+  it('draws the current Item\'s picture in the Demo_Panel', () => {
     const t = mount();
     expect(t.q('.bones-demo-panel .bones-illus')?.hasAttribute('hidden')).toBe(false);
     expect(t.q('.bones-demo-panel .bones-illus svg')?.getAttribute('aria-label')).toBe('Picture of i0');
-    expect(t.q('.bones-you-panel .bones-readout')).not.toBeNull();
-    expect([...t.container.querySelectorAll('.bones-readout-row')].map((r) => (r as HTMLElement).dataset['down'])).toEqual(['false', 'false']);
   });
 
-  it('draws neither without a picture or a readout in the manifest', () => {
-    const plain = manifest({ readout: undefined, items: [{ ...item('i0'), illustration: undefined }] });
+  it('draws no picture without one in the manifest', () => {
+    const plain = manifest({ items: [{ ...item('i0'), illustration: undefined }] });
     const t = mount({ manifest: plain });
     expect(t.q('.bones-illus')).toBeNull();
-    expect(t.q('.bones-readout')).toBeNull();
   });
 
-  it('shows a row as down while the Interpreter says so, with the word "down", and up again, and announces the change', () => {
-    const t = mount();
-    t.key('keydown', 'a');
-    const row = t.q<HTMLElement>('.bones-readout-row[data-id="r1"]') as HTMLElement;
-    expect(row.dataset['down']).toBe('true');
-    expect(row.querySelector('.bones-readout-word')?.textContent).toBe('down');
-    expect(t.q('.bones-readout-live')?.textContent).toBe('First finger down');
-    t.key('keyup', 'a');
-    expect(row.dataset['down']).toBe('false');
-    expect(t.q('.bones-readout-live')?.textContent).toBe('First finger up');
-  });
-
-  it('marks the dot and the row a mistake names, with text, and shows the next Item\'s picture clean after a correct result', () => {
+  it('marks the dot a mistake names, with text, and shows the next Item\'s picture clean after a correct result', () => {
     const t = mount();
     t.key('keydown', 'b'); // a mistake naming "part y"
     const marked = [...t.container.querySelectorAll('.bones-illus-shape--marked')];
     expect(marked.map((s) => s.getAttribute('data-id'))).toEqual(['s2']);
     expect(t.q('.bones-illus-part')?.textContent).toBe('part y');
-    expect(t.q<HTMLElement>('.bones-readout-row[data-id="r2"]')?.dataset['marked']).toBe('true');
-    expect(t.q('.bones-readout-row[data-id="r2"] .bones-readout-mark-text')?.textContent).toContain('Check');
     expect(t.q('.bones-illus-result')?.textContent).toContain('outlined');
     t.key('keydown', 'a'); // right: the item is passed and the next one starts
     expect(t.q('.bones-demo-panel .bones-illus svg')?.getAttribute('aria-label')).toBe('Picture of i1');
     expect(t.container.querySelectorAll('.bones-illus-shape--marked')).toHaveLength(0);
-    expect([...t.container.querySelectorAll('.bones-readout-row')].every((r) => (r as HTMLElement).dataset['marked'] === 'false')).toBe(true);
-  });
-
-  it('reports once, and shows every row as up, when the manifest has a readout and the Interpreter has no indicators', () => {
-    const warn = vi.mocked(console.warn);
-    const t = mount({ withInterpreterIndicators: false });
-    t.key('keydown', 'a');
-    expect([...t.container.querySelectorAll('.bones-readout-row')].every((r) => (r as HTMLElement).dataset['down'] === 'false')).toBe(true);
-    expect(warn.mock.calls.filter((c) => String(c[0]).includes('indicators')).length).toBe(1);
   });
 });
 
 describe('the App\'s own lines in the lesson (G6)', () => {
-  it('captions the App\'s step line in place of the manifest\'s, and the notice for an event before its result', () => {
+  it('shows the App\'s line for the item, and the notice for an event before its result', () => {
     const t = mount({ lines: { promptFor: (i) => `Start ${i.id} now`, noticeFor: (e) => (e.type === 'ev' ? 'I saw something' : null) } });
     expect(t.container.textContent).toContain('Start i0 now');
-    expect(t.container.textContent).not.toContain('Manifest line for i0');
     t.key('keydown', 'b');
     expect(t.container.textContent).toContain('I saw something');
   });
 
   it('says the prompt again for the repeat key', () => {
-    const t = mount({ lines: { promptFor: () => 'Do the thing', noticeFor: (e, i, c) => (e.type === 'repeat' && i && c ? `Again: ${i.id}` : null) } });
+    const t = mount({ lines: { promptFor: () => 'Do the thing', noticeFor: (e, i) => (e.type === 'repeat' && i ? `Again: ${i.id}` : null) } });
     t.key('keydown', 'r');
     expect(t.container.textContent).toContain('Again: i0');
   });

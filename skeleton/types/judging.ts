@@ -90,6 +90,4 @@ export interface Interpreter<S> {
   resetGesture(state: S): S;
   /** Committed (non-gesture) part, used by tests. */
   committed(state: S): JsonValue;
-  /** Optional. Named on or off indicators for the live readout, read only. Keys are the manifest `readout` row ids. */
-  indicators?(state: S): Readonly<Record<string, boolean>>;
 }

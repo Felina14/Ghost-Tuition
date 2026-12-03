@@ -1,14 +1,13 @@
 import type { LandmarkerName, NormalisationMode, Side } from '../types/frame';
 import type { JsonObject } from '../types/judging';
-import type { Citation, DoorArt, GuideMode, Item, ItemNotice, LessonManifest, Level, PassCriteria, SourceEntry, ZoneGuideSpec } from '../types/lesson';
+import type { DoorArt, GuideMode, Item, ItemNotice, LessonManifest, Level, PassCriteria, SourceEntry, ZoneGuideSpec } from '../types/lesson';
 import type { InputKind } from '../types/lesson';
 import type { CoachSkinId } from '../types/coach';
 import type { SpeechLanguage } from '../types/transcript';
 import type { IconId } from '../ui/icons';
 import { MAX_DEMO_STEPS, MAX_KEY_HINTS, MAX_TAKES_PER_ITEM } from '../constants';
 import type { AnyIconId } from '../ui/icons';
-import { parseIllustration, validateKeys, validatePad, validateReadout } from './keysPad';
-import { checkSteps, parseSteps, stepNounProblem } from './steps';
+import { parseIllustration, validateKeys } from './keysIllustration';
 import { allowsNoLandmarkers, validateGuideModes, noteProblem, validateCardFields, validateImmersiveFields, validateInputFields, validateLandmarkerMode, validateNoteFields, validateNotices, validateSources, SOURCE_KEYS, validateRequiredHands, validateZoneFields, type ManifestError } from './validate';
 
 export interface ManifestContext {
@@ -27,36 +26,14 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'requiresCitation', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'pad', 'readout', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'stepNoun', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
-const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'citation', 'attemptWindowMs', 'pass', 'target', 'steps', 'illustration', 'demo', 'requiredHands'];
-const CITATION_KEYS = ['source', 'url', 'variant'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'cameraFreePath', 'hidden', 'order', 'featured', 'landmarkers', 'normalisation', 'requiredHands', 'inputs', 'penHand', 'zones', 'speechLanguages', 'keys', 'coach', 'practiceTest', 'airOptIn', 'keyHints', 'guideModes', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
+const ITEM_KEYS = ['id', 'label', 'recording', 'recordings', 'prompt', 'notices', 'attemptWindowMs', 'pass', 'target', 'illustration', 'demo', 'requiredHands'];
 
-/** Reports unknown keys, so a typo such as `requiresCitations` is an error and never silently ignored. */
+/** Reports unknown keys, so a typo such as `supportLevel` is an error and never silently ignored. */
 function unknownKeys(o: Obj, allowed: readonly string[], prefix: string, errors: ManifestError[]): void {
   for (const key of Object.keys(o)) {
     if (!allowed.includes(key)) errors.push({ path: prefix + key, message: `Unknown field "${key}"` });
   }
-}
-
-function parseCitation(v: unknown, path: string, errors: ManifestError[]): Citation | undefined {
-  if (!isObj(v)) {
-    errors.push({ path, message: 'citation must be an object with a source' });
-    return undefined;
-  }
-  unknownKeys(v, CITATION_KEYS, `${path}.`, errors);
-  let ok = true;
-  if (!isNonEmptyStr(v['source'])) {
-    errors.push({ path: `${path}.source`, message: 'citation.source must be a non-empty string' });
-    ok = false;
-  }
-  for (const k of ['url', 'variant']) {
-    if (v[k] !== undefined && !isNonEmptyStr(v[k])) {
-      errors.push({ path: `${path}.${k}`, message: `citation.${k} must be a non-empty string` });
-      ok = false;
-    }
-  }
-  if (!ok) return undefined;
-  return { source: v['source'] as string, ...(v['url'] !== undefined ? { url: v['url'] as string } : {}), ...(v['variant'] !== undefined ? { variant: v['variant'] as string } : {}) };
 }
 
 function parsePass(v: unknown, path: string, errors: ManifestError[]): PassCriteria | undefined {
@@ -122,13 +99,11 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
     errors.push(...problems);
     if (problems.length === 0) notices = (v['notices'] as { icon: AnyIconId; text: string }[]).map((n) => ({ icon: n.icon, text: n.text }));
   }
-  const citation = v['citation'] === undefined ? undefined : parseCitation(v['citation'], `${path}.citation`, errors);
   if (v['attemptWindowMs'] !== undefined && !(typeof v['attemptWindowMs'] === 'number' && Number.isFinite(v['attemptWindowMs']) && v['attemptWindowMs'] > 0)) {
     errors.push({ path: `${path}.attemptWindowMs`, message: 'attemptWindowMs must be a positive number' });
   }
   const pass = v['pass'] === undefined ? (errors.push({ path: `${path}.pass`, message: 'pass is required' }), undefined) : parsePass(v['pass'], `${path}.pass`, errors);
   if (v['target'] !== undefined && !isObj(v['target'])) errors.push({ path: `${path}.target`, message: 'target must be an object' });
-  const steps = v['steps'] === undefined ? undefined : parseSteps(v['steps'], `${path}.steps`, errors);
   const illustration = v['illustration'] === undefined ? undefined : parseIllustration(v['illustration'], `${path}.illustration`, errors);
   let demo: string[] | undefined;
   if (v['demo'] !== undefined) {
@@ -158,12 +133,10 @@ function parseItem(v: unknown, path: string, errors: ManifestError[]): Item | un
     ...(recordings !== undefined ? { recordings } : {}),
     ...(v['prompt'] !== undefined ? { prompt: v['prompt'] as string } : {}),
     ...(notices !== undefined ? { notices } : {}),
-    ...(citation ? { citation } : {}),
     ...(v['attemptWindowMs'] !== undefined ? { attemptWindowMs: v['attemptWindowMs'] as number } : {}),
     ...(itemHands?.hands ? { requiredHands: itemHands.hands } : {}),
     pass,
     ...(v['target'] !== undefined ? { target: v['target'] as JsonObject } : {}),
-    ...(steps !== undefined ? { steps } : {}),
     ...(demo !== undefined ? { demo } : {}),
     ...(illustration ? { illustration } : {}),
   };
@@ -196,7 +169,7 @@ function copyZones(z: ZoneGuideSpec): ZoneGuideSpec {
 /**
  * Parses lesson.json text and collects all errors, not just the first (Req 15.2). Order of checks:
  * JSON syntax, schema, landmarkers, mode, mode versus landmarker, requiredHands, duplicate item
- * ids, level references, recording paths, citations. Input fields (`inputs`, `penHand`,
+ * ids, level references, recording paths. Input fields (`inputs`, `penHand`,
  * `speechLanguages`, `coach`) are checked right after the landmarker rules.
  */
 export function parseManifest(text: string, ctx: ManifestContext): ParseManifestResult {
@@ -229,17 +202,10 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
         if (problem) errors.push({ path: `keyHints[${i}]`, message: `Key hint ${problem}` });
       });
   }
-  if (doc['stepNoun'] !== undefined) {
-    const problem = stepNounProblem(doc['stepNoun']);
-    if (problem) errors.push({ path: 'stepNoun', message: `stepNoun ${problem}` });
-  }
   if (doc['minimalChrome'] !== undefined && typeof doc['minimalChrome'] !== 'boolean') errors.push({ path: 'minimalChrome', message: 'minimalChrome must be true or false' });
   if (doc['noDemoText'] !== undefined) {
     const problem = noteProblem(doc['noDemoText']);
     if (problem) errors.push({ path: 'noDemoText', message: `noDemoText ${problem}` });
-  }
-  if (doc['requiresCitation'] !== undefined && typeof doc['requiresCitation'] !== 'boolean') {
-    errors.push({ path: 'requiresCitation', message: 'requiresCitation must be true or false' });
   }
   const levels: { index: number; level: Level }[] = [];
   const items: { index: number; item: Item }[] = [];
@@ -280,10 +246,6 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   errors.push(...validateSources(doc));
   errors.push(...validateGuideModes(doc));
   errors.push(...validateKeys(doc));
-  const padResult = validatePad(doc);
-  errors.push(...padResult.errors);
-  const readoutResult = validateReadout(doc);
-  errors.push(...readoutResult.errors);
 
   // 3. requiredHands.
   const rh = doc['requiredHands'];
@@ -308,12 +270,11 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
   });
   const declaresLandmarker = Array.isArray(doc['landmarkers']) && doc['landmarkers'].length > 0;
   items.forEach(({ index, item }) => {
-    if (item.steps) errors.push(...checkSteps(item.steps, `items[${index}].steps`, doc['inputs'], doc['speechLanguages'], { keys: doc['keys'], landmarkers: doc['landmarkers'] }));
-    // An Item with ordered steps is demonstrated by its guide, and one with `demo` by its generated steps, so neither needs a hand recording.
+    // An Item with `demo` is demonstrated by its generated steps, so it needs no hand recording.
     if (item.requiredHands !== undefined && !(Array.isArray(doc['landmarkers']) && doc['landmarkers'].includes('hands'))) {
       errors.push({ path: `items[${index}].requiredHands`, message: 'requiredHands requires the `hands` landmarker' });
     }
-    if (item.recording === undefined && item.recordings === undefined && item.steps === undefined && item.demo === undefined && declaresLandmarker) {
+    if (item.recording === undefined && item.recordings === undefined && item.demo === undefined && declaresLandmarker) {
       errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" has no recording, and this App declares a landmarker, so it needs a demonstration` });
     }
     (item.recordings ?? []).forEach((r, k) => {
@@ -323,11 +284,6 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
       errors.push({ path: `items[${index}].recording`, message: `Item "${item.id}" lists recording "${item.recording}", which is not included in the build` });
     }
   });
-  if (doc['requiresCitation'] === true) {
-    items.forEach(({ index, item }) => {
-      if (!item.citation) errors.push({ path: `items[${index}].citation`, message: `Item "${item.id}" has no source citation, and this manifest requires one` });
-    });
-  }
 
   if (errors.length > 0 || !itemsOk || !levelsOk) return { ok: false, errors };
 
@@ -347,20 +303,16 @@ export function parseManifest(text: string, ctx: ManifestContext): ParseManifest
     landmarkers: doc['landmarkers'] as LandmarkerName[],
     ...(doc['normalisation'] !== undefined ? { normalisation: doc['normalisation'] as NormalisationMode } : {}),
     ...(rh !== undefined ? { requiredHands: rh as Side[] } : {}),
-    ...(doc['requiresCitation'] !== undefined ? { requiresCitation: doc['requiresCitation'] as boolean } : {}),
     ...(doc['inputs'] !== undefined ? { inputs: doc['inputs'] as InputKind[] } : {}),
     ...(doc['penHand'] !== undefined ? { penHand: doc['penHand'] as Side } : {}),
     ...(doc['zones'] !== undefined ? { zones: copyZones(doc['zones'] as ZoneGuideSpec) } : {}),
     ...(doc['speechLanguages'] !== undefined ? { speechLanguages: doc['speechLanguages'] as SpeechLanguage[] } : {}),
     ...(doc['keys'] !== undefined ? { keys: [...(doc['keys'] as string[])] } : {}),
-    ...(padResult.pad ? { pad: padResult.pad } : {}),
-    ...(readoutResult.readout ? { readout: readoutResult.readout } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
     ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
     ...(doc['airOptIn'] !== undefined ? { airOptIn: doc['airOptIn'] as boolean } : {}),
     ...(doc['keyHints'] !== undefined ? { keyHints: (doc['keyHints'] as string[]).map((h) => h.trim()) } : {}),
     ...(doc['guideModes'] !== undefined ? { guideModes: { ...(doc['guideModes'] as Record<string, GuideMode>) } } : {}),
-    ...(doc['stepNoun'] !== undefined ? { stepNoun: (doc['stepNoun'] as string).trim() } : {}),
     supportLevels: supportLevels as string[],
     ...(doc['initialSupport'] !== undefined ? { initialSupport: doc['initialSupport'] as string } : {}),
     ...(doc['demoSpeeds'] !== undefined ? { demoSpeeds: { ...(doc['demoSpeeds'] as Record<string, number>) } } : {}),

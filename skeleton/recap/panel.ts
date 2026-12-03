@@ -1,6 +1,4 @@
 import type { LiveRegion } from '../a11y/liveRegion';
-import type { Chant } from './chant';
-import { renderChant, type ChantView } from './chantView';
 import type { RecapFlow, RecapView } from './flow';
 import { button } from '../ui/components/button';
 import { h } from '../ui/dom';
@@ -21,11 +19,6 @@ export interface RecapPanelDeps {
   readonly reducedMotion: () => boolean;
   /** The coach drawn cheering beside the recap (visual-design Req 16.1). Decorative. */
   readonly character?: Element;
-  /**
-   * The "chant" controls: the beat and the read-aloud (G3). Shown only when the recap asked for a beat. Closing the recap stops the chant.
-   * `label` is the visible text of the start button; `coachName` names the coach in the notes.
-   */
-  readonly chant?: { readonly controller: Chant; readonly label: string; readonly coachName: string };
   /** Adds the primary "Back to home" action. Without it, "Practise again" is the primary button. */
   readonly onHome?: () => void;
 }
@@ -84,11 +77,7 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
     actions.append(button(doc, { label: RECAP_HOME_LABEL, variant: 'primary', icon: 'back', onClick: () => home() }));
   }
   const words = h(doc, 'div', 'bones-recap-words');
-  const chantView: ChantView | null = deps.chant
-    ? renderChant(doc, words, { chant: deps.chant.controller, label: deps.chant.label, coachName: deps.chant.coachName, reducedMotion: deps.reducedMotion })
-    : null;
   words.append(heading, text, badge, waitingRow);
-  if (chantView) words.append(chantView.element);
   words.append(actions);
   if (deps.character) {
     const art = h(doc, 'div', 'bones-recap-art');
@@ -115,7 +104,6 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
     const v = deps.flow.view();
     if (v.phase === 'Idle') return;
     if (v.phase === 'Closed') {
-      deps.chant?.controller.stop();
       if (open) {
         open = false;
         section.hidden = true;
@@ -134,7 +122,6 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
       show(v);
       heading.focus();
     } else show(v);
-    chantView?.refresh();
     if (!announcedPlain && !v.creative) {
       announcedPlain = true;
       deps.live.announce(`${RECAP_HEADING}. ${v.text}`);
@@ -160,7 +147,6 @@ export function renderRecapPanel(doc: Document, root: HTMLElement, deps: RecapPa
     element: section,
     destroy() {
       unsubscribe();
-      chantView?.destroy();
       doc.removeEventListener('keydown', onKeyDown);
       section.remove();
     },

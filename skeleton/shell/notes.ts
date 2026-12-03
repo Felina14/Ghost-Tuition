@@ -24,23 +24,6 @@ export function unavailableRows(m: LessonManifest): readonly NoteRow[] {
   return m.levels.flatMap((l) => (l.unavailable !== undefined ? [{ icon: 'hourglass' as const, text: `${l.id}: ${l.unavailable}` }] : []));
 }
 
-export interface CitationLine {
-  readonly text: string;
-  /** The entry's address, only when it is a web address. Anything else is shown as text, never as a link. */
-  readonly href?: string;
-}
-
-const WEB = /^https?:\/\//i;
-
-/** The citation of an item as a visible line: "Source: <source> (<variant>)", with the entry as a link when it is a web address. */
-export function citationLine(item: Item | null | undefined): CitationLine | null {
-  const c = item?.citation;
-  if (!c) return null;
-  const text = `Source: ${c.source}${c.variant ? ` (${c.variant})` : ''}`;
-  if (c.url === undefined) return { text };
-  return WEB.test(c.url) ? { text, href: c.url } : { text: `${text}, entry: ${c.url}` };
-}
-
 /** The demonstration speed for a support level: the manifest's `demoSpeeds`, or 1, kept inside the Player's range. `level` is the index into `supportLevels`. */
 export function demoSpeedFor(m: LessonManifest, level: number): number {
   const name = m.supportLevels[level];
