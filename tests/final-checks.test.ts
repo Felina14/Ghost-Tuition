@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkRepo, stripComments } from '../scripts/check-boundaries.mjs';
@@ -20,7 +20,7 @@ function walk(dir: string, accept: (p: string) => boolean, out: string[] = []): 
   return out;
 }
 
-const testFiles = ['skeleton', 'scripts', 'server/src', 'tests', 'src', 'apps'].flatMap((d) => walk(d, (p) => p.endsWith('.test.ts')));
+const testFiles = ['skeleton', 'scripts', 'tests', 'src', 'apps'].flatMap((d) => walk(d, (p) => p.endsWith('.test.ts')));
 const skeletonSources = walk('skeleton', (p) => /\.(ts|css)$/.test(p) && !p.endsWith('.test.ts'));
 
 describe('23.1 the property suite', () => {
@@ -46,8 +46,8 @@ describe('23.1 the property suite', () => {
     for (const f of testFiles.filter((x) => x !== 'tests/final-checks.test.ts')) {
       for (const m of read(f).matchAll(/numRuns\s*:\s*(\d+)/g)) expect(Number(m[1]), `${f} sets numRuns`).toBeGreaterThanOrEqual(100);
     }
-    // The relay package has its own runner, which uses fast-check's default of 100.
-    expect(read('server/vitest.config.ts')).not.toMatch(/numRuns/);
+    // The relay package and its own runner are gone (lean-skeleton 5.1): every property test runs in this one suite.
+    expect(existsSync(join(root, 'server'))).toBe(false);
   });
 
   it('property tests use fast-check assertions (not just examples)', () => {

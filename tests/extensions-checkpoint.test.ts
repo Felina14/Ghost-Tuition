@@ -20,7 +20,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const testFiles = ['skeleton', 'scripts', 'server/src', 'tests', 'src'].flatMap((d) => walk(d));
+const testFiles = ['skeleton', 'scripts', 'tests', 'src'].flatMap((d) => walk(d));
 // This file's own titles name the properties, so they must not count as the tests that cover them.
 const SELF = 'tests/extensions-checkpoint.test.ts';
 const titles = testFiles.filter((f) => f !== SELF).flatMap((f) => [...read(f).matchAll(/\b(?:describe|it)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)].map((m) => ({ file: f, title: m[2] as string })));
@@ -56,8 +56,8 @@ function rows(): Row[] {
 }
 
 /** Properties whose code exists now and must have a test. P54, P55 and P56 is the relay validators (task 16). */
-/** P48 (push-to-talk) is retired: lean-skeleton task 4.3 removed push-to-talk and its tests. */
-const RETIRED = new Set([48]);
+/** Retired with the code they covered: P48 (push-to-talk, lean-skeleton task 4.3) and P54 to P56 (the relay's transcribe, recap and message protocol, lean-skeleton task 5.1 deleted server/). */
+const RETIRED = new Set([48, 54, 55, 56]);
 const PURE: number[] = [...Array.from({ length: 16 }, (_, i) => 33 + i), 49, 50, 51, 52, 53, 54, 55, 56, 57].filter((n) => !RETIRED.has(n));
 
 describe('9 checkpoint: pure logic of skeleton-extensions', () => {

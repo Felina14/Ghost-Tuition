@@ -70,13 +70,9 @@ describe('rules', () => {
     expect(rules([f('skeleton/a.ts', "const k = process.env['AWS_REGION'];")])).toEqual(['skeleton/a.ts:skeleton-aws-string']);
     expect(rules([f('skeleton/a.test.ts', "const k = 'AWS_REGION';")])).toEqual([]);
   });
-  it('the relay may import only the voice event types, as `import type`', () => {
-    const okImport = "import type { RelayMessage } from '../../skeleton/voice/events';";
-    expect(rules([f('server/src/a.ts', okImport)])).toEqual([]);
-    expect(rules([f('server/src/a.ts', "import { x } from '../../skeleton/voice/events';")])).toEqual(['server/src/a.ts:server-skeleton-import']);
-    expect(rules([f('server/src/a.ts', "import type { x } from '../../skeleton/lesson/engine';")])).toEqual(['server/src/a.ts:server-skeleton-import']);
-    expect(rules([f('server/src/a.ts', "import { x } from '../../apps/abacus/index';")])).toEqual(['server/src/a.ts:server-apps-import']);
-    expect(rules([f('server/src/a.test.ts', "import { x } from '../../skeleton/lesson/engine';")])).toEqual([]);
+  it('still forbids an App or the Skeleton to import anything under /server (skeleton-boundary.md), though the relay is gone (lean-skeleton 5.1)', () => {
+    expect(rules([f('apps/a/x.ts', "import { relay } from '../../server/src/index';")])).toEqual(['apps/a/x.ts:app-server-import']);
+    expect(rules([f('skeleton/a/x.ts', "import { relay } from '../../server/src/index';")])).toEqual(['skeleton/a/x.ts:skeleton-server-import']);
   });
   it('reports file, line and the offending import', () => {
     const v = checkFiles([f('apps/a/x.ts', "const a = 1;\nimport m from '@mediapipe/tasks-vision';")]);
@@ -122,7 +118,6 @@ describe('P32 the check flags every forbidden import in a synthetic file set', (
     name.map((n): Case => ({ rule: 'skeleton-planning-import', path: `skeleton/${n}/v.ts`, text: "import x from '../../_planning/notes';" })),
     name.map((n): Case => ({ rule: 'skeleton-aws-sdk', path: `skeleton/${n}/v.ts`, text: "import { BedrockClient } from '@aws-sdk/client-bedrock-runtime';" })),
     name.map((n): Case => ({ rule: 'skeleton-server-import', path: `skeleton/${n}/v.ts`, text: "import { x } from '../../server/src/relay';" })),
-    name.map((n): Case => ({ rule: 'server-skeleton-import', path: `server/src/${n}/v.ts`, text: "import { run } from '../../../skeleton/lesson/engine';" })),
     name.map((n): Case => ({ rule: 'skeleton-aws-string', path: `skeleton/${n}/v.ts`, text: "const r = process.env['AWS_REGION'];" })),
     name.map((n): Case => ({ rule: 'skeleton-any', path: `skeleton/types/${n}.ts`, text: 'export type T = { a: any };' })),
     name.map((n): Case => ({ rule: 'skeleton-app-id', path: `skeleton/${n}/v.ts`, text: "const id = 'hidden-app';" })),
@@ -194,9 +189,8 @@ describe('P57 the check flags every new forbidden use in a synthetic App file se
     name.map((n): Case => ({ rule: '', path: `apps/${n}/ok.ts`, text: "import { normaliseStrokes, registerApp } from '../../skeleton';\nimport { MIN_STROKE_EXTENT } from '../../skeleton/index';" })),
     name.map((n): Case => ({ rule: '', path: `apps/${n}/ok.ts`, text: "// PointerEvent, MediaRecorder and canvas.getContext('2d') are Skeleton business\n/* addEventListener('pointerdown') */\nbutton.addEventListener('click', go);" })),
     name.map((n): Case => ({ rule: '', path: `apps/${n}/ok.ts`, text: "const x = { strokesCount: 1, transcriptText: 'a', recapLines: [] };\nimport { y } from './strokes';\nimport { z } from './recap/local';" })),
-    name.map((n): Case => ({ rule: '', path: `src/${n}.ts`, text: "import { startSkeleton } from '../skeleton';\n// @aws-sdk and AWS_ live only in /server" })),
+    name.map((n): Case => ({ rule: '', path: `src/${n}.ts`, text: "import { startSkeleton } from '../skeleton';\n// @aws-sdk and AWS_ are not used anywhere" })),
     name.map((n): Case => ({ rule: '', path: `skeleton/${n}/ok.test.ts`, text: "const r = 'AWS_REGION';" })),
-    name.map((n): Case => ({ rule: '', path: `server/src/${n}.ts`, text: "import { TranscribeStreamingClient } from '@aws-sdk/client-transcribe-streaming';\nconst r = process.env['AWS_REGION'];" })),
   );
 
   it('flags exactly the violating files, naming the rule', () => {

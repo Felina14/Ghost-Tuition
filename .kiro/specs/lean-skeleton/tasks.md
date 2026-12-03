@@ -129,15 +129,21 @@
     - Voice-only CSS (talk control, caption "hearing" line, recap badge) stays for the task 6.3 sweep.
     - P64 is now the full camera and microphone scan (`tests/leanSkeletonCamera.test.ts`); P73 is `tests/leanSkeletonSound.test.ts`; P74 is in `skeleton/captions/captions.test.ts`.
 
-- [ ] 5. Remove the server
-  - [ ] 5.1 Delete `server/` and its build hooks
+- [x] 5. Remove the server
+  - [x] 5.1 Delete `server/` and its build hooks
     - Search first that nothing imports from `server/` (the boundary check forbids it). Delete the whole folder: source, tests, IAM policy files, Docker files and any deployment file used only by it. Remove `postinstall`, `test:server` and the server typecheck step from the `build` script in `package.json`. Do not run `npm install` against the network beyond what the package manager needs; do not hand-edit the lockfile (Decision 10).
     - _Requirements: 4.4, 4.8, 5.7_
-  - [ ] 5.2 Update the checks that named the server
+  - [x] 5.2 Update the checks that named the server
     - Update `scripts/check-boundaries.mjs`, `scripts/check-boundaries.test.ts`, `scripts/hooks-scripts.test.ts`, `vitest.config.ts`, `tsconfig.json` and `.gitignore` entries that name `server/`. Remove dependencies and scripts that only the server used from the root `package.json`.
     - _Requirements: 4.4, 5.7, 5.9_
-  - [ ] 5.3 Run `npm test` and `npm run build`; both must pass
+  - [x] 5.3 Run `npm test` and `npm run build`; both must pass
     - _Requirements: 9.3_
+  - Notes from the implementation (no TANGLED items):
+    - Nothing outside `server/` imported it (only boundary-test fixtures name the path as text). The folder is gone with its source, tests, IAM policies, Dockerfile, build script, example env and its own `package.json` and lockfile. The root lockfile never listed it, so it was not touched and `npm install` was not run.
+    - `package.json`: `postinstall`, `test:server` and the server typecheck step of `build` are gone. No root dependency was used only by the server.
+    - `scripts/check-boundaries.mjs` no longer walks `server/src` and has no relay rules (`server-skeleton-import`, `server-apps-import`, the `skeleton/voice/events` exemption). The `app-server-import` and `skeleton-server-import` rules stay, because `skeleton-boundary.md` still forbids importing anything under `/server`.
+    - `vitest.config.ts` no longer includes `server/`; `tsconfig.json` and `.gitignore` never named it. The test-file lists in `tests/final-checks.test.ts`, `tests/lookFinal.test.ts` and `tests/extensions-checkpoint.test.ts` dropped `server/src`; skeleton-extensions P54 to P56 (relay protocol) are retired with the code they covered.
+    - Only the README lines about the removed build hooks were corrected; the full README and steering rewrite is task 7.
 
 - [ ] 6. Sweep, trays and packages (content)
   - [ ] 6.1 Hide an empty Tools tray button

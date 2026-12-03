@@ -24,7 +24,6 @@ Both open on a board you can use by touch or keyboard with no camera. Phantom Ab
 ```
 skeleton/   the template: tracker, recorder and player, checkers, lesson engine, avatar, voice client, shell
 apps/       each app is a lesson.json, a checker or interpreter, and a theme
-server/     the Node WebSocket relay to Amazon Nova Sonic (see server/README.md)
 src/        the host entry that starts the shell
 scripts/    the boundary check and the code-size report
 ```
@@ -43,10 +42,10 @@ The skeleton does the showing, watching, judging, teaching and talking. An app o
 
 | Command | What it does |
 |---|---|
-| `npm install` | Installs the app and, through `postinstall`, the relay in `server/`. |
+| `npm install` | Installs the app. |
 | `npm run dev` | Starts the Vite dev server. |
-| `npm test` | Runs every test: the property tests (at least 100 cases each), unit tests, the jsdom screens and the relay tests. No test needs a camera, microphone or network. |
-| `npm run build` | Typechecks the app and the relay, runs the boundary check, then builds. |
+| `npm test` | Runs every test: the property tests (at least 100 cases each), unit tests and the jsdom screens. No test needs a camera, microphone or network. |
+| `npm run build` | Typechecks the app, runs the boundary check, then builds. |
 | `npm run stats` | Prints lines of code in `/skeleton` and in each `/apps/*` as a markdown table. `npm run stats -- --write` also refreshes the table below. |
 
 ### Line counts
@@ -65,7 +64,7 @@ The browser app reads optional settings, in a Vite env file that is not committe
 
 - `VITE_MP_WASM_BASE_URL`, `VITE_MP_POSE_MODEL_URL`, `VITE_MP_HAND_MODEL_URL`, `VITE_MP_FACE_MODEL_URL`, `VITE_MP_SEGMENTER_MODEL_URL`: optional addresses for self-hosting the MediaPipe files. Otherwise they download from the pinned public locations. Video never leaves the browser.
 
-There are no AWS credentials anywhere in the browser code. The relay holds the only AWS access, through an IAM role in the cloud or your own profile on your machine; see `server/README.md`.
+There are no AWS credentials anywhere in the code. There is no server: the relay in `server/` was removed (spec `lean-skeleton`, task 5).
 
 ## Reference laptop
 

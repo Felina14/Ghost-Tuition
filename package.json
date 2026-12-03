@@ -7,13 +7,11 @@
   "repository": { "type": "git", "url": "git+https://github.com/Felina14/Bones.git" },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && npm --prefix server run typecheck && node scripts/check-boundaries.mjs && vite build",
+    "build": "tsc --noEmit && node scripts/check-boundaries.mjs && vite build",
     "test": "vitest run",
     "stats": "node scripts/stats.mjs",
     "smoke:run": "node scripts/smoke-run.mjs",
-    "check-boundaries": "node scripts/check-boundaries.mjs",
-    "postinstall": "npm --prefix server install --no-audit --no-fund",
-    "test:server": "npm --prefix server test"
+    "check-boundaries": "node scripts/check-boundaries.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3"

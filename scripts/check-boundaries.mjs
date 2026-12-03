@@ -78,7 +78,7 @@ const APP_TOKENS = [
 ];
 
 /**
- * Checks files (apps, skeleton and server/src). `files` is [{ path, text }] with repo-relative paths using `/`. `appIds` are the
+ * Checks files (apps, skeleton and the host entry in src). `files` is [{ path, text }] with repo-relative paths using `/`. `appIds` are the
  * App ids (and folder names) found in apps/<name>/lesson.json. Returns [{ file, line, rule, detail }].
  * Test files are exempt from the AWS_ and App-id string rules only.
  */
@@ -94,7 +94,6 @@ export function checkFiles(files, appIds = [], appNames = []) {
     // The host entry in src/ is part of the client bundle, so it is held to the same no-AWS rule as the Skeleton.
     const inClient = inSkeleton || path.startsWith('src/');
     const isTest = TEST.test(path);
-    const inServer = path.startsWith('server/src/') && !isTest;
 
     if (inApps) {
       for (const { spec, line } of importsOf(code)) {
@@ -106,14 +105,6 @@ export function checkFiles(files, appIds = [], appNames = []) {
         // The cutter reads and draws photo pixels on private canvases (lean-skeleton): it is the one place in an App that may use a 2D canvas context.
         if (rule === 'app-canvas-context' && path.startsWith('apps/run/cutout/')) continue;
         for (const m of code.matchAll(new RegExp(re.source, 'g'))) add(path, lineOf(code, m.index), rule, m[0]);
-      }
-    }
-
-    if (inServer) {
-      // The relay shares only the voice event type definitions with the browser code (Req 21.11).
-      for (const { spec, line, typeOnly } of importsOf(code)) {
-        if (/(^|\/)skeleton\//.test(spec) && !(typeOnly && /skeleton\/voice\/events$/.test(spec))) add(path, line, 'server-skeleton-import', spec);
-        if (/(^|\/)(apps|_planning)\//.test(spec)) add(path, line, 'server-apps-import', spec);
       }
     }
 
@@ -208,13 +199,12 @@ export function readAppNames(root) {
   return [...names];
 }
 
-/** Checks the real repository under `root`: apps, skeleton, the host entry in src, and the relay in server/src. */
+/** Checks the real repository under `root`: apps, skeleton and the host entry in src. */
 export function checkRepo(root) {
   const files = [];
   walk(root, join(root, 'apps'), files);
   walk(root, join(root, 'skeleton'), files);
   walk(root, join(root, 'src'), files);
-  walk(root, join(root, 'server', 'src'), files);
   return checkFiles(files, readAppIds(root), readAppNames(root));
 }
 

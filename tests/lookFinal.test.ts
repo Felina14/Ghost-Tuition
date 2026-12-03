@@ -20,7 +20,7 @@ function walk(dir: string, accept: (p: string) => boolean, out: string[] = []): 
   return out;
 }
 
-const testFiles = ['skeleton', 'scripts', 'server/src', 'tests', 'src', 'apps'].flatMap((d) => walk(d, (p) => p.endsWith('.test.ts')));
+const testFiles = ['skeleton', 'scripts', 'tests', 'src', 'apps'].flatMap((d) => walk(d, (p) => p.endsWith('.test.ts')));
 const lookTests = testFiles.filter((f) => read(f).includes('screens-look'));
 const THIS = 'tests/lookFinal.test.ts';
 
@@ -138,7 +138,7 @@ describe('8.2 boundary and scope (P31, Req 2.31, 3.17)', () => {
   });
 
   it('no file in the workspace holds a credential pattern', () => {
-    const sources = ['skeleton', 'apps', 'server', 'scripts', 'src', 'tests', 'power', '.kiro'].flatMap((d) => {
+    const sources = ['skeleton', 'apps', 'scripts', 'src', 'tests', 'power', '.kiro'].flatMap((d) => {
       try {
         return walk(d, (p) => /\.(ts|mjs|js|json|md|css|html|yaml|yml|env)$/.test(p));
       } catch {
