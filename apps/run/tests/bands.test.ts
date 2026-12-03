@@ -24,9 +24,13 @@ describe('speed bands (P3, Req 5)', () => {
   it('repeats exactly every BAND_PERIOD_UNITS, and is a pure function of the distance', () => {
     fc.assert(
       fc.property(distance, (d) => {
-        const a = [...bandPositions(d)].sort((x, y) => x - y);
-        const b = [...bandPositions(d + BAND_PERIOD_UNITS)].sort((x, y) => x - y);
-        a.forEach((v, i) => expect(Math.abs(v - (b[i] as number)) < 1e-6 || Math.abs(Math.abs(v - (b[i] as number)) - ROAD_DEPTH) < 1e-6).toBe(true));
+        const a = bandPositions(d);
+        const b = bandPositions(d + BAND_PERIOD_UNITS);
+        // The depths are positions on a loop of ROAD_DEPTH, so two sets are the same when each depth of one is within 1e-6 of a depth of the other going round the
+        // loop. Sorting both and comparing by index is wrong at the seam: a depth just under ROAD_DEPTH in one set and just over 0 in the other are the same place.
+        const near = (x: number, y: number): boolean => Math.min(Math.abs(x - y), ROAD_DEPTH - Math.abs(x - y)) < 1e-6;
+        a.forEach((v) => expect(b.some((w) => near(v, w))).toBe(true));
+        b.forEach((w) => expect(a.some((v) => near(v, w))).toBe(true));
         expect(bandPositions(d)).toEqual(bandPositions(d));
       }),
     );

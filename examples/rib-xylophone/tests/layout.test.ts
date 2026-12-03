@@ -88,6 +88,18 @@ describe('P116: the layout', () => {
     }));
   });
 
+  it('never lets Bones\'s head or his bubble cover a bar, so every bar can be tapped, at any size from 320x480 up', () => {
+    fc.assert(fc.property(fc.integer({ min: 320, max: 2400 }), fc.integer({ min: 480, max: 1400 }), (vw, vh) => {
+      const { slots, workSize } = ribLayout({ vw, vh, bubbleText: 'Your turn' });
+      const abs = barGeometry(workSize.w, workSize.h).map((b) => ({ x: b.x + slots.work.x, y: b.y + slots.work.y, w: b.w, h: b.h }));
+      for (const [i, b] of abs.entries()) {
+        expect(overlaps(b, slots.teacher), `bar ${i + 1} under the head at ${vw}x${vh}`).toBe(false);
+        expect(overlaps(b, slots.bubble), `bar ${i + 1} under the bubble at ${vw}x${vh}`).toBe(false);
+        expect(overlaps(b, slots.action), `bar ${i + 1} under the bottom row at ${vw}x${vh}`).toBe(false);
+      }
+    }));
+  });
+
   it('is total: a zero or negative size gives bars with a positive size', () => {
     for (const [w, h] of [[0, 0], [-5, 10], [1, 1]] as const) for (const b of barGeometry(w, h)) expect(b.w > 0 && b.h > 0).toBe(true);
     expect(STAGE_WIDE_MIN_PX).toBeGreaterThan(RIB_NARROW_PX);

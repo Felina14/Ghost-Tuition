@@ -288,7 +288,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       // Disclaimers, sources and the key list live in the info sheet (theme.md, "Look bar").
       sheet = infoSheet(doc, {
         title: m.title,
-        sections: [{ heading: 'About this lesson', body: [notesHost] }, ...(keyHints ? [{ heading: 'Keyboard', body: [keyHints] }] : [])],
+        // The manifest's own `infoSheet` text (its limits, its variants, its keys) comes first, as the field's description says. An App with none has the sheet it had.
+        sections: [{ heading: 'About this lesson', body: [...(m.infoSheet !== undefined && m.infoSheet.trim() !== '' ? [m.infoSheet.trim()] : []), notesHost] }, ...(keyHints ? [{ heading: 'Keyboard', body: [keyHints] }] : [])],
       });
       lean.root.append(sheet.element);
     } else {

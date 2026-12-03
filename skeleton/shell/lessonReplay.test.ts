@@ -34,7 +34,7 @@ interface Fixture {
   key(k: string, target?: Element): void;
 }
 
-function mountFixture(o: { chrome?: StageChrome; reduced?: boolean } = {}): Fixture {
+function mountFixture(o: { chrome?: StageChrome; reduced?: boolean; infoSheet?: string } = {}): Fixture {
   const inputs: string[] = [];
   const steps: (string | null)[] = [];
   const states: WorkState[] = [];
@@ -83,7 +83,8 @@ function mountFixture(o: { chrome?: StageChrome; reduced?: boolean } = {}): Fixt
       },
     },
   } as unknown as AppRegistration;
-  const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
+  const shown: LessonManifest = o.infoSheet === undefined ? manifest : { ...manifest, infoSheet: o.infoSheet };
+  const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest: shown, path: '/apps/fixture/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);
   mounted.start();
   const q = <T extends Element = HTMLElement>(sel: string): T | null => container.querySelector(sel) as T | null;
@@ -118,7 +119,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 const REPLAY: StageChrome = { primary: { label: 'Show again', action: 'replay-demo' }, mistakePose: 'rattle', sound: true };
-const mountWith = (chrome?: StageChrome, reduced = false): Fixture => (current = mountFixture({ ...(chrome ? { chrome } : {}), reduced }));
+const mountWith = (chrome?: StageChrome, reduced = false, infoSheet?: string): Fixture => (current = mountFixture({ ...(chrome ? { chrome } : {}), reduced, ...(infoSheet !== undefined ? { infoSheet } : {}) }));
 
 describe('P121: the replay-demo primary action', () => {
   it('is the one primary button, with the App\'s label, and the bubble has no second replay button', () => {
@@ -259,5 +260,21 @@ describe('P121: an App that supplies none of the new options keeps today\'s scre
     expect(f.host().element.getAttribute('tabindex')).toBeNull();
     expect(f.host().element.getAttribute('role')).toBeNull();
     expect(f.host().element.getAttribute('aria-label')).toBeNull();
+  });
+});
+
+describe('the manifest\'s infoSheet text', () => {
+  it('is in the info sheet of a screen with chrome, first in its section, and the sheet is closed at rest', () => {
+    const f = mountWith(REPLAY, false, '  Press the keys 1 and 2. A practice line.  ');
+    const sheet = f.q('dialog.bones-sheet') as HTMLDialogElement;
+    expect(sheet.hasAttribute('open')).toBe(false);
+    const paragraphs = [...sheet.querySelectorAll('.bones-sheet-section p')].map((p) => p.textContent);
+    expect(paragraphs[0]).toBe('Press the keys 1 and 2. A practice line.');
+    expect(f.container.querySelectorAll('.bones-sheet-section p')).toHaveLength(paragraphs.length);
+  });
+
+  it('adds nothing when the manifest has none', () => {
+    const f = mountWith(REPLAY);
+    expect([...f.container.querySelectorAll('dialog.bones-sheet .bones-sheet-section > p')]).toHaveLength(0);
   });
 });

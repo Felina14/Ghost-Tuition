@@ -116,7 +116,8 @@ export function createBoard(doc: Document, handlers: BoardHandlers): Board {
       cage.setAttribute('d', `M ${W * 0.1} ${H * 0.08} C ${W * 0.01} ${H * 0.35}, ${W * 0.03} ${H * 0.85}, ${W * 0.2} ${H * 0.97} L ${W * 0.8} ${H * 0.97} C ${W * 0.97} ${H * 0.85}, ${W * 0.99} ${H * 0.35}, ${W * 0.9} ${H * 0.08}`);
       collar.setAttribute('d', `M ${W * 0.12} ${H * 0.07} Q ${W / 2} ${-H * 0.02} ${W * 0.88} ${H * 0.07}`);
       setRect(spine, { x: W / 2 - 7, y: H * 0.03, w: 14, h: H * 0.94 });
-      check.setAttribute('transform', `translate(${W / 2} ${Math.max(22, H * 0.06)})`);
+      // At the foot of the spine: the top of the chest is under Bones's head, which would hide it.
+      check.setAttribute('transform', `translate(${W / 2} ${Math.max(22, H - 20)})`);
       const geo = barGeometry(W, H);
       geo.forEach((r, i) => {
         const p = parts[i] as BarParts;

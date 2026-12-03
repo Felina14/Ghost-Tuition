@@ -3,7 +3,7 @@
 // screen, and the bottom row at the foot. Narrow (a phone): Bones's head and his bubble in one row, then the board, then the bottom row.
 import { LEAN_PAD_PX, LOOK_BAR_PX, LOOK_MARGIN_PX, LEAN_PHONE_TEACHER_PX, STAGE_WIDE_MIN_PX, bubbleFit } from '../../../skeleton/index';
 import type { Rect, StageLayout, StageLayoutInput } from '../../../skeleton/index';
-import { BAR_COUNT, BAR_HEIGHT_FRACTIONS, RIB_ACTION_ROW_PX, RIB_BUBBLE_CHROME_PX, RIB_BUBBLE_H_PX, RIB_BUBBLE_SIDE_PX, RIB_HEAD_OVERLAP_PX, RIB_NARROW_PX, RIB_PHONE_ROW_PX, RIB_TEACHER_PX, RIB_TRAY_W_PX, RIB_WORK_MAX_W_PX } from '../constants';
+import { BAR_COUNT, BAR_HEIGHT_FRACTIONS, RIB_ACTION_ROW_PX, RIB_BUBBLE_CHROME_PX, RIB_BUBBLE_H_PX, RIB_BUBBLE_SIDE_PX, RIB_HEAD_OVERLAP_MAX_SHARE, RIB_HEAD_OVERLAP_PX, RIB_NARROW_PX, RIB_PHONE_ROW_PX, RIB_TEACHER_PX, RIB_TRAY_W_PX, RIB_WORK_MAX_W_PX } from '../constants';
 
 const px = (v: number): number => Math.max(1, Math.round(v));
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x: Math.round(x), y: Math.round(y), w: px(w), h: px(h) });
@@ -30,7 +30,10 @@ export function ribLayout(input: StageLayoutInput): StageLayout {
     const bx = LOOK_MARGIN_PX;
     const by = LOOK_BAR_PX + LEAN_PAD_PX;
     const bw = Math.max(1, teacher.x - LEAN_PAD_PX - bx);
-    const workTop = teacher.y + teacher.h - RIB_HEAD_OVERLAP_PX;
+    // The head reaches down into the board by 40 px, or less on a short screen, so it never covers a bar (see RIB_HEAD_OVERLAP_MAX_SHARE).
+    const room = action.y - LEAN_PAD_PX / 4 - (teacher.y + teacher.h);
+    const overlap = Math.max(0, Math.min(RIB_HEAD_OVERLAP_PX, Math.floor((RIB_HEAD_OVERLAP_MAX_SHARE * room) / (1 - RIB_HEAD_OVERLAP_MAX_SHARE))));
+    const workTop = teacher.y + teacher.h - overlap;
     // The bubble grows for a long text but stops above the rib board, so it never covers a bar (a short screen gives a short bubble).
     const maxH = Math.max(1, workTop - LEAN_PAD_PX / 2 - by);
     const fit = bubbleFit(input.bubbleText, Math.max(1, bw - RIB_BUBBLE_SIDE_PX), Math.max(1, maxH - RIB_BUBBLE_CHROME_PX));

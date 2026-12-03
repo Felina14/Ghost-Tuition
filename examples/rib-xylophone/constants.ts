@@ -105,6 +105,11 @@ export const MAX_WORDS_OUTSIDE_BUBBLE = 25;
 export const RIB_TEACHER_PX = 224;
 /** How far the ribcage reaches up under Bones's head, in px, so the head sits on the chest. */
 export const RIB_HEAD_OVERLAP_PX = 40;
+/**
+ * The most the head may reach down into the board, as a share of the board's height. The two middle bars (4 and 5, which sit under the head) start about 18% of the
+ * board's height below its top, so the head stays above them when it reaches down no more than 15%. A short screen therefore gets a smaller overlap than 40 px.
+ */
+export const RIB_HEAD_OVERLAP_MAX_SHARE = 0.15;
 /** The widest the rib board gets, in px. Together with Bones's head it covers more than 55% of a 1280 by 720 screen. */
 export const RIB_WORK_MAX_W_PX = 920;
 /** The height of the bottom row that holds "Listen again" and the Tools button, in px (the primary button is 56 px tall inside it). */
