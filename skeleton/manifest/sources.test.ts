@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { MAX_SOURCE_FIELD_CHARS, MAX_SOURCES } from '../constants';
 import type { LessonManifest, SourceEntry } from '../types/lesson';
 import { parseManifest } from './parse';
-import { printManifest } from './print';
 
 type Doc = Record<string, unknown>;
 const base = (): Doc => ({
@@ -59,12 +58,12 @@ describe('sources: parse and print (S16, Req 7.1 to 7.4)', () => {
   it('leaves the field out when the manifest has none, and the printer writes none', () => {
     const m = ok(base());
     expect(m.sources).toBeUndefined();
-    expect(Object.keys(JSON.parse(printManifest(m)))).not.toContain('sources');
+    expect(Object.keys(JSON.parse(JSON.stringify(m)))).not.toContain('sources');
   });
 
   it('prints sources after lessonNotes, with each entry in the fixed key order', () => {
     const m = ok({ ...base(), lessonNotes: ['A note'], sources: [{ note: 'n', url: 'https://a.org/', year: '2017', publisher: 'p', author: 'a', title: 't' }] });
-    const printed = JSON.parse(printManifest(m)) as Doc;
+    const printed = JSON.parse(JSON.stringify(m)) as Doc;
     const keys = Object.keys(printed);
     expect(keys.indexOf('sources')).toBe(keys.indexOf('lessonNotes') + 1);
     expect(Object.keys((printed['sources'] as Doc[])[0] as Doc)).toEqual(['title', 'author', 'publisher', 'year', 'url', 'note']);
@@ -78,7 +77,7 @@ describe('sources: parse and print (S16, Req 7.1 to 7.4)', () => {
     fc.assert(
       fc.property(fc.array(entry, { maxLength: MAX_SOURCES }), (sources) => {
         const m = ok({ ...base(), sources });
-        const again = parseManifest(printManifest(m));
+        const again = parseManifest(JSON.stringify(m));
         expect(again.ok).toBe(true);
         if (!again.ok) return;
         expect(again.manifest).toEqual(m);

@@ -1,9 +1,8 @@
 // The free-practice pass as a pure reducer (the free-input registration). No clock, no DOM, no Lesson_Engine.
 // It decides nothing about whether an answer is right: results come from the App's `onAppEvent`, and this only records where the pass is and what to show.
-// The session controller applies the effects (deliver the item to the Interpreter, put the work back) and never sends a free-practice result to the lesson.
-import type { CheckResult } from '../types/judging';
-import type { FreeInputResult, FreePracticePhase, FreePracticeView } from '../types/freeInput';
-import type { Item } from '../types/lesson';
+// The free-input session applies the effects (deliver the item to the Interpreter, put the work back) and never sends a free-practice result to the lesson.
+import type { CheckResult, Item } from '../../../skeleton/index';
+import type { FreeInputResult, FreePracticePhase, FreePracticeView } from './types';
 
 /** No pass, or one pass on one item. */
 export type FreeState = { readonly kind: 'idle' } | { readonly kind: 'pass'; readonly view: FreePracticeView };

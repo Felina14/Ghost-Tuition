@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { printManifest } from '../manifest/print';
 import type { LessonManifest } from '../types/lesson';
 import { bundledManifests, discoverRegistry } from './discovery';
 import { buildRegistry, knownRouteIds } from './registry';
@@ -21,7 +20,7 @@ describe('buildRegistry', () => {
   });
 
   it('records id, title, description and manifest of each valid App, ordered by (order, id)', () => {
-    const texts = { [dirOf('z')]: printManifest(manifest('zeta', 1)), [dirOf('a')]: printManifest(manifest('beta', 2)), [dirOf('m')]: printManifest(manifest('alpha', 2)) };
+    const texts = { [dirOf('z')]: JSON.stringify(manifest('zeta', 1)), [dirOf('a')]: JSON.stringify(manifest('beta', 2)), [dirOf('m')]: JSON.stringify(manifest('alpha', 2)) };
     const r = buildRegistry(texts);
     expect(r.failures).toEqual([]);
     expect(r.apps.map((a) => a.id)).toEqual(['zeta', 'alpha', 'beta']);
@@ -29,7 +28,7 @@ describe('buildRegistry', () => {
   });
 
   it('a parse failure excludes the App and keeps its errors for the Shell, the others still list', () => {
-    const texts = { [dirOf('bad')]: '{ not json', [dirOf('ok')]: printManifest(manifest('ok', 1)) };
+    const texts = { [dirOf('bad')]: '{ not json', [dirOf('ok')]: JSON.stringify(manifest('ok', 1)) };
     const r = buildRegistry(texts);
     expect(r.apps.map((a) => a.id)).toEqual(['ok']);
     expect(r.failures).toHaveLength(1);
@@ -38,7 +37,7 @@ describe('buildRegistry', () => {
   });
 
   it('a duplicate id excludes the later App (by order, id, path) with an error naming the id', () => {
-    const texts = { [dirOf('two')]: printManifest(manifest('same', 5, 'Second')), [dirOf('one')]: printManifest(manifest('same', 1, 'First')) };
+    const texts = { [dirOf('two')]: JSON.stringify(manifest('same', 5, 'Second')), [dirOf('one')]: JSON.stringify(manifest('same', 1, 'First')) };
     const r = buildRegistry(texts);
     expect(r.apps.map((a) => a.title)).toEqual(['First']);
     expect(r.failures).toEqual([{ appId: 'two', path: dirOf('two'), errors: [{ path: 'id', message: expect.stringContaining('"same"') }] }]);
@@ -57,7 +56,7 @@ describe('P19 registry listing is independent of manifest supply order', () => {
   it('holds for random sets, with equal order values, duplicate ids and parse failures', () => {
     fc.assert(
       fc.property(fc.array(appArb, { minLength: 0, maxLength: 8 }), fc.nat(), (apps, seed) => {
-        const entries = apps.map((a, i) => [dirOf(`app${i}`), a.broken ? '{ broken' : printManifest(manifest(a.id, a.order, `T${i}`))] as const);
+        const entries = apps.map((a, i) => [dirOf(`app${i}`), a.broken ? '{ broken' : JSON.stringify(manifest(a.id, a.order, `T${i}`))] as const);
         const expected = buildRegistry(Object.fromEntries(entries));
         // A deterministic shuffle derived from the seed.
         const shuffled = [...entries].sort((x, y) => ((x[0].length * 31 + seed) % 7) - ((y[0].length * 31 + seed) % 7) || (seed % 2 ? -1 : 1) * x[0].localeCompare(y[0]));
@@ -98,7 +97,7 @@ describe('build-time discovery', () => {
 
 describe('route ids (immersive-ui task 1.4)', () => {
   it('defaults to the folder name in lower case, and a manifest route wins', () => {
-    const texts = { [dirOf('Alpha')]: printManifest(manifest('a1', 1)), [dirOf('b')]: printManifest({ ...manifest('b1', 2), route: 'bee' }) };
+    const texts = { [dirOf('Alpha')]: JSON.stringify(manifest('a1', 1)), [dirOf('b')]: JSON.stringify({ ...manifest('b1', 2), route: 'bee' }) };
     const r = buildRegistry(texts);
     expect(r.failures).toEqual([]);
     expect(r.apps.map((a) => a.routeId)).toEqual(['alpha', 'bee']);
@@ -106,7 +105,7 @@ describe('route ids (immersive-ui task 1.4)', () => {
   });
 
   it('removes the later App of two that share a route id, and the error names both Apps', () => {
-    const texts = { [dirOf('one')]: printManifest({ ...manifest('first', 1), route: 'same' }), [dirOf('two')]: printManifest({ ...manifest('second', 2), route: 'same' }) };
+    const texts = { [dirOf('one')]: JSON.stringify({ ...manifest('first', 1), route: 'same' }), [dirOf('two')]: JSON.stringify({ ...manifest('second', 2), route: 'same' }) };
     const r = buildRegistry(texts);
     expect(r.apps.map((a) => a.id)).toEqual(['first']);
     expect(r.failures).toHaveLength(1);
@@ -120,7 +119,7 @@ describe('route ids (immersive-ui task 1.4)', () => {
     fc.assert(
       fc.property(fc.shuffledSubarray(['a', 'b', 'c'], { minLength: 3, maxLength: 3 }), (dirs) => {
         const texts: Record<string, string> = {};
-        for (const d of dirs) texts[dirOf(d)] = printManifest({ ...manifest(`id-${d}`, d.charCodeAt(0)), route: 'shared' });
+        for (const d of dirs) texts[dirOf(d)] = JSON.stringify({ ...manifest(`id-${d}`, d.charCodeAt(0)), route: 'shared' });
         const r = buildRegistry(texts);
         expect(r.apps.map((a) => a.id)).toEqual(['id-a']);
         expect(r.failures).toHaveLength(2);

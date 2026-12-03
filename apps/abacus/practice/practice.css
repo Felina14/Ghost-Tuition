@@ -1,0 +1,24 @@
+/* ---- Practice-test region (only drawn when practice-test mode is on) ---- */
+
+.bones-practice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2) var(--bones-space-3);
+  padding: var(--bones-space-2) var(--bones-space-3);
+  border: 1px dashed var(--bones-border-control);
+  border-radius: var(--bones-radius-sm);
+  color: var(--bones-text);
+}
+
+.bones-practice-title {
+  margin: 0;
+  font-family: var(--bones-font-display);
+  font-size: 1rem;
+}
+
+.bones-practice-tally {
+  margin: 0;
+  flex: 1 1 16rem;
+  color: var(--bones-text-muted);
+}

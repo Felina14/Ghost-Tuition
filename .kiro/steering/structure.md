@@ -9,7 +9,8 @@ Ghost Tuition is touch and keyboard only: no camera, no microphone and no server
 │                        # app registry + shell (Hub, lesson screen, Tools tray, recap, the mountWork hook)
 ├── apps/
 │   ├── abacus/          # Phantom Abacus (hub, learn, hero), with its own board screen: work/ (mountWork, layout, board.css),
-│   │                    # board/, demo/ (bone hand), strokes/ (touch surface), prompt/, fx/
+│   │                    # board/, demo/ (bone hand), strokes/ (touch surface), prompt/, fx/,
+│   │                    # and its extras: freeInput/ (Ask Bones), typedAnswer/, practice/ (?test=1 panel)
 │   └── run/             # Photo Run (hub, play), with its own photo cutter in run/cutout/, model loader in run/mediapipe/, picker in run/stillImage/ and playfield in run/play/
 ├── src/                 # Host entry that starts the shell
 ├── scripts/             # boundary check, new-app template (scaffold-app.mjs), stats, hook helpers, smoke check
@@ -37,7 +38,7 @@ Sizes after the true-skeleton move (measured in its task 9): code lines (non-bla
 
 ## Skeleton (`/skeleton/`)
 
-Modules (specs may refine): `lesson/` (engine), `checker/` and `interpreter/` (judging interfaces and helpers), `session/` and `slots/` (the lesson controller and input routing), `demo/` (the step player and its captions), `avatar/`, `coach/` and `ui/characters/` (Bones), `captions/` (Bones's words from structured events), `sound/` (sound cues), `stage/` (layouts), `ambient/`, `home/` and `shell/` (Hub, lesson screen, app registry), `recap/`, `ui/` (tokens and shared components), and a single public entry `index.ts` that is the only import surface for apps.
+Modules (specs may refine): `lesson/` (engine), `checker/` and `interpreter/` (judging interfaces and helpers), `session/` and `slots/` (the lesson controller and input routing), `demo/` (the step player and its captions), `avatar/`, `coach/` and `ui/characters/` (Bones), `captions/` (Bones's words from structured events), `sound/` (sound cues), `stage/` (layouts), `ambient/`, `home/` and `shell/` (Hub, lesson screen, app registry, the `extras` hook an app uses to add its own tray rows, input and observers), `recap/`, `ui/` (tokens and shared components), and a single public entry `index.ts` that is the only import surface for apps.
 
 ## Dependency direction
 

@@ -4,13 +4,16 @@
 
 export { registerApp } from './shell/appRegistry';
 export type { AppRegistration } from './shell/appRegistry';
-// Input slots (skeleton-extensions). Apps get strokes and transcripts only as Interpreter inputs or as the
-// normalised strokes and Transcript a Checker receives. The pure helpers are exported so an App's own tests
-// can build the same input the Skeleton delivers. No pointer handler, canvas, microphone or socket is exposed.
-export { normaliseTranscript } from './transcript/normalise';
-// The manifest parser and printer, so an App's own tests and tools can check its lesson.json with the same rules the Skeleton uses.
+// The one hook an App uses to add parts of its own to a lesson screen (a tray row, a small input, an observer), and what the session offers it.
+export type { ExtrasSession, LessonExtras, LessonExtrasHost } from './shell/extras';
+export type { AttemptObserver, AttemptOutcome } from './session/attempts';
+export type { Clock } from './clock';
+export type { SlotOutcome } from './slots/router';
+// Shared building blocks an App's extras draw with: a pill button and the word the Skeleton shows while a lesson is paused.
+export { button } from './ui/components/button';
+export { PAUSE_MESSAGE } from './gate/gate';
+// The manifest parser, so an App's own tests and tools can check its lesson.json with the same rules the Skeleton uses.
 export { parseManifest } from './manifest/parse';
-export { printManifest } from './manifest/print';
 // Reports a problem in an App-supplied module through the Skeleton's diagnostic sink.
 export { diagnostic, setDiagnosticSink } from './diagnostic';
 // Constants Apps may read.
@@ -42,8 +45,6 @@ export { ghostSvg } from './ui/characters/ghost';
 export { seeded } from './ambient/sprites';
 export { bubbleFit } from './ui/components/bubbleFit';
 export type { Rect } from './stage/rect';
-// WCAG contrast maths over the token table, so an App's own colours are checked by the same rule (theme.md).
-export { contrast, parseTokens } from './ui/contrast';
 export type * from './types';
 // The icon ids an App may name in its manifest (`icon`). The drawings stay inside the Skeleton.
 export type { IconId } from './ui/icons';

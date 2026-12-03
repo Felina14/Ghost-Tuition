@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 // The free-input control and the free-practice card (task 8.1 to 8.3), on their own with a fake session. No App is named.
 import { afterEach, describe, expect, it } from 'vitest';
-import { PAUSE_MESSAGE } from '../gate/gate';
-import type { FreeAskOutcome, FreeInputMessage, FreePracticeView } from '../types/freeInput';
-import type { Item } from '../types/lesson';
+import { PAUSE_MESSAGE } from '../../../skeleton/index';
+import type { Item } from '../../../skeleton/index';
+import type { FreeAskOutcome, FreeInputMessage, FreePracticeView } from './types';
 import { FREE_TEXT, passStatus, renderFreeInput, type FreeInputControl } from './control';
 
 const item = (label = '2 to 5'): Item => ({ id: 'free-1', label, pass: { consecutiveCorrect: 1 } });

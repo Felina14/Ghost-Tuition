@@ -1,8 +1,7 @@
 // The free-practice reducer (task 7.3). Pure; no App is named.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { CheckResult } from '../types/judging';
-import type { Item } from '../types/lesson';
+import type { CheckResult, Item } from '../../../skeleton/index';
 import { FREE_IDLE, freeStep, readFreeInputResult, type FreeEvent, type FreeState } from './model';
 
 const item = (id: string): Item => ({ id, label: id, pass: { consecutiveCorrect: 1 }, target: { answer: 1 } });

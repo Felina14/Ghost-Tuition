@@ -2,7 +2,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { holdInterpreter } from '../../tests/fixtures/holdInterpreter';
 import * as api from '../index';
-import { printManifest } from '../manifest/print';
 import type { LessonManifest } from '../types/lesson';
 import { getAppRegistration, registerApp } from './appRegistry';
 import { buildHomeModel, NO_APPS_MESSAGE, PRACTICE_NOTICE, renderHome } from './home';
@@ -15,8 +14,8 @@ function manifest(id: string, over: Partial<LessonManifest> = {}): LessonManifes
     items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }], ...over,
   };
 }
-const registryOf = (...ms: LessonManifest[]): Registry => buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, printManifest(m)])));
-const brokenRegistry = (): Registry => buildRegistry({ '/apps/ok/lesson.json': printManifest(manifest('ok')), '/apps/bad/lesson.json': '{ nope', '/apps/worse/lesson.json': JSON.stringify({ id: 'x' }) });
+const registryOf = (...ms: LessonManifest[]): Registry => buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, JSON.stringify(m)])));
+const brokenRegistry = (): Registry => buildRegistry({ '/apps/ok/lesson.json': JSON.stringify(manifest('ok')), '/apps/bad/lesson.json': '{ nope', '/apps/worse/lesson.json': JSON.stringify({ id: 'x' }) });
 
 function page(): HTMLElement {
   document.body.innerHTML = '<div id="app"></div>';

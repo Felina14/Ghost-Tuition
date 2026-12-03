@@ -1,15 +1,15 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { GateEffect, GateState } from '../gate/gate';
-import type { LessonEffect } from '../lesson/engine';
-import { attemptsToCsv, parseAttemptsCsv } from '../practice/csv';
-import { attemptsToJson, parseAttemptsJson } from '../practice/json';
-import { createPracticeLog } from '../practice/log';
-import { tallyOf } from '../practice/tally';
-import type { AttemptObserver, AttemptRecord } from '../practice/types';
-import type { AppEvent, Checker, CheckResult, Interpreter, InterpreterInput } from '../types/judging';
-import type { Item, LessonManifest } from '../types/lesson';
-import { bindInterpreter, createSessionController } from './controller';
+import type { GateEffect, GateState } from '../skeleton/gate/gate';
+import type { LessonEffect } from '../skeleton/lesson/engine';
+import { attemptsToCsv, parseAttemptsCsv } from '../apps/abacus/practice/csv';
+import { attemptsToJson, parseAttemptsJson } from '../apps/abacus/practice/json';
+import { createPracticeLog } from '../apps/abacus/practice/log';
+import { tallyOf } from '../apps/abacus/practice/tally';
+import type { AttemptObserver, AttemptRecord } from '../apps/abacus/practice/types';
+import type { AppEvent, Checker, CheckResult, Interpreter, InterpreterInput } from '../skeleton/types/judging';
+import type { Item, LessonManifest } from '../skeleton/types/lesson';
+import { bindInterpreter, createSessionController } from '../skeleton/session/controller';
 
 // P17: a fixture lesson whose Items are judged from key events and typed answers. Fixtures use a made-up App, made-up keys and events.
 

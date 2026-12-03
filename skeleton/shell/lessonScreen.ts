@@ -15,7 +15,6 @@ import { diagnostic } from '../diagnostic';
 import { demonstrationFor } from '../demo/model';
 import { instructionText, itemContext } from '../demo/instruction';
 import { createDemoPlayer, type DemoPlayer } from '../demo/player';
-import { renderFreeInput, type FreeInputControl } from '../freePractice/control';
 import { createDemoView } from '../demo/view';
 import { bindInterpreter, createSessionController, type SessionController } from '../session/controller';
 import { renderLessonControls, type LessonControls } from '../session/controls';
@@ -23,7 +22,6 @@ import { pauseStatus } from '../gate/gate';
 import { createRecapFlow } from '../recap/flow';
 import { renderRecapPanel } from '../recap/panel';
 import { keyDelivery } from '../session/keys';
-import { DEFAULT_TYPED_LANGUAGE, renderTypedAnswer, showsTypedAnswer, type TypedAnswer } from '../strokes/typedAnswer';
 import { createCaptionPanel } from '../captions/captionPanel';
 import { createCaptionCoach } from '../captions/coach';
 import type { Clock } from '../clock';
@@ -48,7 +46,6 @@ import { motionBarControl } from '../ui/components/motionToggle';
 import { topBar, type BarControl } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
 import { iconSvg } from '../ui/icons';
-import type { AttemptObserver } from '../practice/types';
 import { poseFor } from '../ui/characters/pose';
 import { LOOK_BANNER_MS, LOOK_POSE_MS } from '../constants';
 import type { DemoStep } from '../demo/model';
@@ -60,11 +57,7 @@ import { promptText } from '../session/appText';
 import { infoSheet, type InfoSheet } from '../ui/components/infoSheet';
 import { createSoundOutput, type SoundOutput } from '../sound/output';
 import { LOOK_MARGIN_PX, LOOK_TEACHER_PX } from '../constants';
-import { MAX_PRACTICE_RECORDS } from '../constants';
-import { createBrowserDownloader } from '../practice/download';
-import { practiceEnabled } from '../practice/gate';
-import { createPracticeLog } from '../practice/log';
-import { renderPracticePanel, type PracticePanel } from '../practice/panel';
+import type { LessonExtrasHost } from './extras';
 
 export interface LessonScreenEnv {
   readonly win: Window & typeof globalThis;
@@ -381,14 +374,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       ...(ctx.leave ? { onHome: ctx.leave } : {}),
     });
 
-    // Practice-test mode (practice-test Req 21): only when the manifest allows it and the address has the hidden query. Otherwise nothing is made.
-    const practiceLog = practiceEnabled(m, win.location?.search ?? '') ? createPracticeLog({ now: () => clock.now(), epoch: () => Date.now() }, MAX_PRACTICE_RECORDS) : null;
-    const practicePanel: PracticePanel | null = practiceLog
-      ? renderPracticePanel(doc, { appId: ctx.app.id, log: practiceLog, download: createBrowserDownloader(win, doc), epoch: () => Date.now() })
-      : null;
-    if (practicePanel) lean.tray.add('practice', practicePanel.element);
-
-
     // The last result, for the Item picture and the readout: a mistake marks the part it names. The session sees the avatar through this wrapper, and nothing
     // here reaches a judgement. A result belongs to the Item it was for, and is forgotten when the Item changes.
     let lastResult: CheckResult | null = null;
@@ -411,10 +396,10 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.teacher.classList.add(`bones-pose--${pose}`);
       offPose = after(() => lean.teacher.classList.remove(`bones-pose--${pose}`), LOOK_POSE_MS);
     };
-    /** After the banner: the same item again from its start, or the next item's demonstration. Never during free practice (its card has its own buttons). */
+    /** After the banner: the same item again from its start, or the next item's demonstration. Never while a one-off item is on (an App's extras give it its own buttons). */
     const moveOnAfterCorrect = (itemBefore: string | null): void => {
       const v = controller.view();
-      if (v.free || v.lesson.complete) {
+      if (v.oneOff || v.lesson.complete) {
         refreshWork();
         return;
       }
@@ -473,7 +458,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       manifest: m,
       appId: ctx.app.id,
       ...(reg?.noticeFor ? { noticeFor: reg.noticeFor } : {}),
-      ...(practiceLog ? { observer: practiceLog } : {}),
       gateState,
       now: () => clock.now(),
       coach,
@@ -482,16 +466,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       ...(reg?.strokeChecker ? { strokeChecker: { checker: reg.strokeChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.strokeChecker!.targetFor(item, ctx) : reg.strokeChecker!.targetFor(item)) } } : {}),
       ...(reg?.transcriptChecker ? { transcriptChecker: { checker: reg.transcriptChecker.checker, targetFor: (item: Item, ctx?: StepContext) => (ctx ? reg.transcriptChecker!.targetFor(item, ctx) : reg.transcriptChecker!.targetFor(item)) } } : {}),
       ...(reg?.onAppEvent ? { onAppEvent: reg.onAppEvent } : {}),
-      ...(reg?.freeInput ? { freeInput: reg.freeInput } : {}),
     });
-    /** The item on the stage: the free-practice item during a pass, otherwise the lesson's current item. The lesson's own state never changes for a pass. */
-    const shownItem = (v: SessionView = controller.view()): Item | null => v.free?.item ?? v.currentItem;
-    /** The support level the stage uses: the first (most support) during a pass, so the work always shows the most help; otherwise the lesson's. */
-    const shownSupport = (v: SessionView = controller.view()): string => m.supportLevels[v.free ? 0 : v.lesson.supportLevel] ?? '';
+    /** The item on the stage: the one-off item while one is on, otherwise the lesson's current item. The lesson's own state never changes for a one-off item. */
+    const shownItem = (v: SessionView = controller.view()): Item | null => v.oneOff ?? v.currentItem;
+    /** The support level the stage uses: the first (most support) while a one-off item is on, so the work always shows the most help; otherwise the lesson's. */
+    const shownSupport = (v: SessionView = controller.view()): string => m.supportLevels[v.oneOff ? 0 : v.lesson.supportLevel] ?? '';
 
     // ---- The input slots (task 15.1). Every stroke, Done and Transcript goes through the controller to the slot router. ----
-    let typed: TypedAnswer | null = null;
-    let freeControl: FreeInputControl | null = null;
+    const demoListeners = new Set<() => void>(); // the listeners of the App's `extras`, called when the demonstration player changes
 
     let stopDemo: () => void = () => undefined; // set where the demonstration is loaded, below
     // The App's own work area (`stageArt.mountWork`): it draws what the Interpreter commits and reaches the Interpreter only through the host's key, tick and
@@ -514,7 +496,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
      */
     const workDisplay = (): { display: JsonValue | null; mark: string | null; celebrate: boolean } => ({
       display: bar && lookDemo.on && lookDemo.step !== null ? (lookDemo.step.visual ?? null) : bar && celebrate ? heldCommitted : null,
-      // The last result is forgotten when the lesson's item changes (`refreshMarks`), and a free-practice item is judged on its own work.
+      // The last result is forgotten when the lesson's item changes (`refreshMarks`), and a one-off item is judged on its own work.
       mark: lastResult?.status === 'mistake' ? lastResult.mistake.bodyPart : null,
       celebrate: bar && celebrate,
     });
@@ -613,13 +595,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     };
     refreshWork();
     const offWork = controller.subscribe(refreshWork);
-    // The typed answer: a tray row when the App's chrome asks for it (`typed-answer`), or, with no chrome, when the App has no work area of its own.
-    const typedRow = appChrome !== undefined ? trayRows.has('typed-answer') : mountWork === undefined;
-    if (typedRow && showsTypedAnswer(m.inputs)) {
-      const typedHost = doc.createElement('div');
-      lean.tray.add('typed', typedHost);
-      typed = renderTypedAnswer(doc, typedHost, { language: DEFAULT_TYPED_LANGUAGE, now: () => clock.now(), deliver: (transcript) => controller.onTranscript(transcript) });
-    }
     // The last result belongs to the item it was for: when the item changes it is forgotten.
     const refreshMarks = (): void => {
       const item = controller.view().currentItem;
@@ -740,8 +715,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           refreshInstruction();
           onLookStep();
         } });
-        demoPlayer.setSpeed(demoSpeedFor(m, controller.view().free ? 0 : controller.view().lesson.supportLevel));
-        const offFreeUpdate = demoPlayer.subscribe(() => freeControl?.update());
+        demoPlayer.setSpeed(demoSpeedFor(m, controller.view().oneOff ? 0 : controller.view().lesson.supportLevel));
+        const offFreeUpdate = demoPlayer.subscribe(() => demoListeners.forEach((l) => l()));
         const offLookDemo = bar ? demoPlayer.subscribe(() => onLookDemoChange()) : () => undefined;
         offDemoPlayer = () => {
           offFreeUpdate();
@@ -804,22 +779,33 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       }
     };
     const offInstruction = controller.subscribe(refreshInstruction);
-    // The free input (an App's `freeInput`): a field to ask for a one-off practice item, and the card of a pass. It only calls the session controller.
-    const freeInputReg = reg?.freeInput;
-    freeControl = freeInputReg
-      ? renderFreeInput(doc, askHost, {
-          label: freeInputReg.label,
-          hint: freeInputReg.hint,
-          idPrefix: `${uid}-free`,
-          ask: (text) => controller.askFree(text),
-          retry: () => controller.retry(),
-          leave: () => controller.leaveFree(),
-          view: () => controller.view(),
-          demoPlaying: () => demoPlayer?.state() === 'Playing',
-          ...(bar ? { inline: { detail: freeDetail }, notify: (text: string) => bubble.setText(text) } : {}),
-        })
-      : null;
-    const offFree = freeControl ? controller.subscribe(() => freeControl?.update()) : () => undefined;
+    // The App's extras: its own tray rows, the small input beside the primary action and its observers, through one small generic host.
+    const extrasHost: LessonExtrasHost = {
+      doc,
+      win,
+      clock,
+      epoch: () => Date.now(),
+      appId: ctx.app.id,
+      manifest: m,
+      idPrefix: uid,
+      session: controller,
+      tray: lean.tray,
+      slot: askHost,
+      look: bar ? { detail: freeDetail, say: (text) => bubble.setText(text) } : null,
+      demoPlaying: () => demoPlayer?.state() === 'Playing',
+      onDemoChange: (listener) => {
+        demoListeners.add(listener);
+        return () => void demoListeners.delete(listener);
+      },
+    };
+    let disposeExtras: () => void = () => undefined;
+    if (reg?.extras) {
+      try {
+        disposeExtras = reg.extras(extrasHost);
+      } catch (error) {
+        diagnostic('lesson', ctx.app.id, `extras threw while it was added: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
     const showItemNotes = (item: Item | null): void => {
       itemNotesHost.replaceChildren();
       const list = noteList(doc, itemNoticeRows(item), 'bones-item-notice-list');
@@ -1152,10 +1138,8 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         ownStage?.remove();
         doc.removeEventListener('keydown', onKey);
         win.cancelAnimationFrame(frameHandle);
-        typed?.destroy();
-        offFree();
+        disposeExtras();
         offDemoPlayer?.();
-        freeControl?.destroy();
         avatar.stop();
         offView();
         offInstruction();
@@ -1167,7 +1151,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         reduced.stop();
         offWork();
         workView?.destroy();
-        practicePanel?.destroy();
         wrap.remove();
       },
     };

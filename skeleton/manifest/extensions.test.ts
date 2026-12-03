@@ -2,7 +2,6 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { LessonManifest } from '../types/lesson';
 import { parseManifest } from './parse';
-import { printManifest } from './print';
 
 // The manifest input fields `inputs` and `coach` (skeleton-extensions P43). Since lean-skeleton there is no camera and no voice: `air`, `voice`,
 // `speechLanguages`, landmarkers, a normalisation mode, a pen hand and recordings are gone, and the only input is touch.
@@ -64,7 +63,7 @@ describe('manifest input fields (table of invalid and valid manifests)', () => {
   it('prints the input fields in a fixed key order', () => {
     const r = parse({ ...base(), coach: 'ghost', inputs: ['touch'] });
     if (!r.ok) throw new Error(JSON.stringify(r.errors));
-    expect(Object.keys(JSON.parse(printManifest(r.manifest)))).toEqual(['id', 'title', 'description', 'order', 'inputs', 'coach', 'supportLevels', 'items', 'levels']);
+    expect(Object.keys(JSON.parse(JSON.stringify(r.manifest)))).toEqual(['id', 'title', 'description', 'order', 'inputs', 'coach', 'supportLevels', 'items', 'levels']);
   });
 });
 
@@ -90,11 +89,11 @@ describe('P43 manifest input fields: rejection and round trip', () => {
   it('parse(print(m)) equals m for valid manifests with input fields', () => {
     fc.assert(
       fc.property(validWithInputs, (m) => {
-        const r = parseManifest(printManifest(m));
+        const r = parseManifest(JSON.stringify(m));
         expect(r.ok, JSON.stringify(r.ok ? '' : r.errors)).toBe(true);
         if (r.ok) {
           expect(r.manifest).toEqual(m);
-          expect(printManifest(r.manifest)).toBe(printManifest(m));
+          expect(JSON.stringify(r.manifest)).toBe(JSON.stringify(m));
         }
       }),
     );
@@ -106,7 +105,7 @@ describe('P43 manifest input fields: rejection and round trip', () => {
   it('rejects every injected violation and names its field path', () => {
     fc.assert(
       fc.property(validWithInputs, violation, word.filter((w) => !['touch', 'bones', 'ghost'].includes(w)), fc.nat(), (m, kind, junk, at) => {
-        const doc: Doc = JSON.parse(printManifest(m));
+        const doc: Doc = JSON.parse(JSON.stringify(m));
         let path: string;
         switch (kind) {
           case 'unknown-input':

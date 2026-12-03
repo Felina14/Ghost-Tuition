@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { contrast, parseTokens } from './contrast';
+import { contrast, parseTokens } from '../../tests/fixtures/contrast';
 
 const dir = import.meta.dirname;
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');

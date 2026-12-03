@@ -4,7 +4,6 @@ import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkRepo, readAppIds } from '../scripts/check-boundaries.mjs';
 import type { GateState } from '../skeleton/gate/gate';
-import { printManifest } from '../skeleton/manifest/print';
 import { buildHomeModel, renderHome } from '../skeleton/shell/home';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import { buildRegistry, type Registry } from '../skeleton/shell/registry';
@@ -78,7 +77,7 @@ const ACTIVE: GateState = { phase: 'Active' };
 const items = (...t: string[]): Item[] => t.map((expected, i) => ({ id: `i${i}`, label: expected, pass: { consecutiveCorrect: 1 }, target: { expected } }));
 const touchApp = (over: Partial<LessonManifest> = {}): LessonManifest => ({ id: 'sample', title: 'Sample lesson', description: 'A sample', order: 0, inputs: ['touch'], supportLevels: ['s'], items: items('cat', 'dog'), levels: [{ id: 'L', items: ['i0', 'i1'] }], ...over });
 const cameraApp = (id: string): LessonManifest => ({ id, title: `Title ${id}`, description: `About ${id}`, order: 1, supportLevels: ['s'], items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['i1'] }] });
-const registryOf = (...ms: LessonManifest[]): Registry => buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, printManifest(m)])));
+const registryOf = (...ms: LessonManifest[]): Registry => buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, JSON.stringify(m)])));
 const wordChecker: Checker<never, 'transcript'> = { check: (input, target) => (input.text === (target as { expected: string }).expected ? { status: 'correct' } : { status: 'uncertain' }) };
 
 interface Recorder {

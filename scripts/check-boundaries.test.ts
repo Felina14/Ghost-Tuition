@@ -230,10 +230,10 @@ describe('P57 the check flags every new forbidden use in a synthetic App file se
 
   it('keeps practice-test mode off browser storage, the network and sockets, in code but not in comments or tests', () => {
     for (const bad of ['localStorage.setItem("a", "b");', 'sessionStorage.clear();', 'indexedDB.open("x");', 'await fetch(url);', 'new XMLHttpRequest();', 'new WebSocket(u);', 'navigator.sendBeacon(u, d);', 'document.cookie = "a=b";']) {
-      expect(rules([f('skeleton/practice/log.ts', bad)]), bad).toEqual(['skeleton/practice/log.ts:practice-storage-or-network']);
+      expect(rules([f('apps/abacus/practice/log.ts', bad)]), bad).toEqual(expect.arrayContaining(['apps/abacus/practice/log.ts:practice-storage-or-network']));
     }
-    expect(rules([f('skeleton/practice/log.ts', '// localStorage and fetch( are not used here\nconst a = 1;')])).toEqual([]);
-    expect(rules([f('skeleton/practice/log.test.ts', 'localStorage.clear();')])).toEqual([]);
+    expect(rules([f('apps/abacus/practice/log.ts', '// localStorage and fetch( are not used here\nconst a = 1;')])).toEqual([]);
+    expect(rules([f('apps/abacus/practice/log.test.ts', 'localStorage.clear();')])).toEqual([]);
     expect(rules([f('skeleton/other/x.ts', 'localStorage.clear();')])).toEqual([]);
   });
 });

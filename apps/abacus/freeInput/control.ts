@@ -1,14 +1,14 @@
-// The free-input control and the free-practice card (the free-input registration). Generic: the App gives the label and the hint; every other word here is the
-// Skeleton's. It renders and reports only: asking, retrying and leaving go to the session controller, which never sends a free-practice result to the lesson.
+// The free-input control and the free-practice card ("Ask Bones any sum"). It renders and reports only: asking, retrying and leaving go to the free-input
+// session, which never sends a free-practice result to the lesson.
 // Built with createElement and text nodes only, never innerHTML, so the learner's text and the App's text are always data.
+import { PAUSE_MESSAGE, button, h, iconSvg } from '../../../skeleton/index';
 import { MAX_TRANSCRIPT_CHARS } from '../constants';
-import { PAUSE_MESSAGE } from '../gate/gate';
-import type { FreeAskOutcome, FreeInputMessage, FreePracticeView } from '../types/freeInput';
-import { button } from '../ui/components/button';
-import { h } from '../ui/dom';
-import { iconSvg, type AnyIconId } from '../ui/icons';
+import type { FreeAskOutcome, FreeInputMessage, FreePracticeView } from './types';
+import './freeInput.css';
 
-/** The Skeleton's own words for the control and the card. */
+type AnyIconId = Parameters<typeof iconSvg>[1];
+
+/** The words for the control and the card. */
 export const FREE_TEXT = {
   submit: 'Ask',
   empty: 'Please type something first.',
@@ -98,7 +98,7 @@ export function renderFreeInput(doc: Document, root: HTMLElement, deps: FreeInpu
   input.name = 'free';
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.maxLength = MAX_TRANSCRIPT_CHARS; // the Skeleton's limit for an answer; the App applies its own, stricter one in `resolve`
+  input.maxLength = MAX_TRANSCRIPT_CHARS; // the limit for an answer; the App applies its own, stricter one in `resolve`
   const hint = h(doc, 'p', 'bones-free-hint', deps.hint);
   hint.id = id('hint');
   const reason = h(doc, 'p', 'bones-free-reason');

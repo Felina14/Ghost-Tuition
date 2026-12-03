@@ -120,8 +120,8 @@ export function checkFiles(files, appIds = [], appNames = []) {
       if (!isTest) for (const m of code.matchAll(/AWS_/g)) add(path, lineOf(code, m.index), 'skeleton-aws-string', 'AWS_');
     }
 
-    // Practice-test mode keeps its log in memory and sends nothing anywhere (practice-test Req 21.9): no browser storage, no network, no socket.
-    if (path.startsWith('skeleton/practice/') && !isTest) {
+    // Practice-test mode keeps its log in memory and sends nothing anywhere (practice-test Req 21.9): no browser storage, no network, no socket. It is the abacus's own.
+    if (path.startsWith('apps/abacus/practice/') && !isTest) {
       for (const m of code.matchAll(/\b(?:localStorage|sessionStorage|indexedDB|XMLHttpRequest|WebSocket|sendBeacon)\b|\bfetch\s*\(|document\s*\.\s*cookie\b/g)) add(path, lineOf(code, m.index), 'practice-storage-or-network', m[0]);
     }
 

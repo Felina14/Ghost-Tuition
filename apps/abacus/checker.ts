@@ -1,6 +1,6 @@
 // The answer Checker (design.md "Answer Checker", Req 14). Pure: the same text and the same answer always give the same result.
 // A typed Transcript is only an input here. The verdict is decided by exact comparison of a parsed whole number.
-import { normaliseTranscript } from '../../skeleton/index';
+import { normaliseTranscript } from './typedAnswer/normalise';
 import type { Checker, CheckResult, Item, Transcript } from '../../skeleton/index';
 import { MAX_ANSWER_WORDS } from './constants';
 import { HINTS } from './hints';

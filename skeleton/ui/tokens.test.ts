@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BUBBLE_FONT_SCALE, GLOW_BLUR_PX, SUCCESS_GLOW_MS } from '../constants';
 import { DEFAULT_COLORS } from '../avatar/renderer';
-import { contrast, luminance, parseTokens } from './contrast';
+import { contrast, luminance, parseTokens } from '../../tests/fixtures/contrast';
 
 const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8');
 const tokensCss = read('./tokens.css');

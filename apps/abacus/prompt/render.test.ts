@@ -5,7 +5,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { accessibleName } from '../../../tests/fixtures/accessibleName';
 import { BANISH_MS, PROMPT_GHOST_PX } from '../board/constants';
-import { contrast, parseTokens } from '../../../skeleton/index';
+import { contrast, parseTokens } from '../../../tests/fixtures/contrast';
 import { BANISHED_TEXT, renderBanishedLine, renderToken } from './render';
 
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');

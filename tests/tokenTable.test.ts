@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { contrast, luminance, parseTokens } from './contrast';
+import { contrast, luminance, parseTokens } from './fixtures/contrast';
 
-const tokens = parseTokens(readFileSync(new URL('./tokens.css', import.meta.url), 'utf8'));
-const theme = readFileSync(new URL('../../.kiro/steering/theme.md', import.meta.url), 'utf8');
+const tokens = parseTokens(readFileSync(new URL('../skeleton/ui/tokens.css', import.meta.url), 'utf8'));
+const theme = readFileSync(new URL('../.kiro/steering/theme.md', import.meta.url), 'utf8');
 
 const hex = fc.integer({ min: 0, max: 0xffffff }).map((n) => `#${n.toString(16).padStart(6, '0')}`);
 

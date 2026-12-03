@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { LOOK_REST_BRIGHTNESS } from './constants';
-import { contrast } from '../../../skeleton/index';
-import { parseTokens } from '../../../skeleton/index';
+import { contrast } from '../../../tests/fixtures/contrast';
+import { parseTokens } from '../../../tests/fixtures/contrast';
 import { readFileSync } from 'node:fs';
 import { parseHex, restShade, shade, toHex, type Rgb } from './shade';
 

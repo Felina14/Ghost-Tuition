@@ -1,6 +1,7 @@
 // "Ask Bones any sum" (abacus-solver design.md "Ask flow", Req 5.2, 5.3, 5.5, 9.12). Pure: it turns the text a learner typed or said into a message to show or a
 // transient free-practice item. It decides nothing about whether an answer is right; the judge does that from the item's target.
-import type { FreeInputRequest, FreeInputResult, Item, JsonObject } from '../../skeleton/index';
+import type { Item, JsonObject } from '../../skeleton/index';
+import type { FreeInputRequest, FreeInputResult } from './freeInput/types';
 import { ASK_ITEM_ID_PREFIX, ASK_TAG } from './constants';
 import { askSteps } from './askDemo';
 import { solve } from './solver';

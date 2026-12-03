@@ -1,9 +1,7 @@
+import { PAUSE_MESSAGE } from '../../../skeleton/index';
+import type { InputKind, SlotOutcome, SpeechLanguage, Transcript } from '../../../skeleton/index';
 import { MAX_TRANSCRIPT_CHARS } from '../constants';
-import { normaliseTranscript } from '../transcript/normalise';
-import { PAUSE_MESSAGE } from '../gate/gate';
-import type { SlotOutcome } from '../slots/router';
-import type { InputKind } from '../types/lesson';
-import type { SpeechLanguage, Transcript } from '../types/transcript';
+import { normaliseTranscript } from './normalise';
 
 /** The language of a typed answer (Req 8.1). There is no speech input, so it is always this one. */
 export const DEFAULT_TYPED_LANGUAGE: SpeechLanguage = 'en-US';
@@ -47,7 +45,7 @@ export function renderTypedAnswer(doc: Document, root: HTMLElement, deps: TypedA
   input.type = 'text';
   input.name = 'answer';
   input.autocomplete = 'off';
-  // The same limit the Skeleton applies later, so the box never takes more than will be kept.
+  // The same limit the normaliser applies later, so the box never takes more than will be kept.
   input.maxLength = MAX_TRANSCRIPT_CHARS;
   label.append(input);
   const submit = doc.createElement('button');

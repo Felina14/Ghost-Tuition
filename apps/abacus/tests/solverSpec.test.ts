@@ -23,7 +23,7 @@ function testFiles(dir: string): string[] {
   }
   return out;
 }
-const tests = [...testFiles(join(repo, 'apps/abacus/tests')), ...['session/freePractice.test.ts', 'manifest/sources.test.ts', 'shell/sources.test.ts'].map((f) => join(repo, 'skeleton', f))].map((p) => readFileSync(p, 'utf8'));
+const tests = [...testFiles(join(repo, 'apps/abacus/tests')), ...['skeleton/manifest/sources.test.ts', 'skeleton/shell/sources.test.ts', 'tests/abacus-freeSession.test.ts'].map((f) => join(repo, f))].map((p) => readFileSync(p, 'utf8'));
 
 /** The acceptance criteria numbers requirements.md defines, for example "6.3". */
 const defined = new Set<string>();

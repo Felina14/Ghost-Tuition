@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseManifest } from '../skeleton/manifest/parse';
-import { printManifest } from '../skeleton/manifest/print';
 
 const text = readFileSync(new URL('../apps/abacus/lesson.json', import.meta.url), 'utf8');
 const doc = JSON.parse(text) as Record<string, unknown> & { items: Array<Record<string, unknown>> };
@@ -37,10 +36,10 @@ describe('lesson.json and the Skeleton parser (A11)', () => {
     const first = parseManifest(text);
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    const second = parseManifest(printManifest(first.manifest));
+    const second = parseManifest(JSON.stringify(first.manifest));
     expect(second.ok).toBe(true);
     if (second.ok) expect(second.manifest).toEqual(first.manifest);
-    expect(printManifest(first.manifest)).toBe(printManifest((second as { manifest: typeof first.manifest }).manifest));
+    expect(JSON.stringify(first.manifest)).toBe(JSON.stringify((second as { manifest: typeof first.manifest }).manifest));
   });
 
   it('rejects damaged copies, each with an error naming where it is', () => {

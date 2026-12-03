@@ -1,0 +1,154 @@
+/* ---- The free input and the free-practice card (the Ask Bones field). Tokens only; no animation, so nothing to reduce. ---- */
+.bones-free {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  margin-block: var(--bones-space-3);
+}
+
+.bones-free-toggle {
+  align-self: flex-start;
+}
+
+.bones-free-body,
+.bones-free-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bones-space-2);
+  padding: var(--bones-space-4);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-md);
+  background: var(--bones-surface);
+  color: var(--bones-text);
+}
+
+.bones-free-body[hidden],
+.bones-free-card[hidden] {
+  display: none;
+}
+
+.bones-free-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bones-space-2);
+}
+
+.bones-free-label {
+  flex: 1 1 100%;
+  font-family: var(--bones-font-display);
+}
+
+.bones-free-form input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: var(--bones-control-height);
+  padding-inline: var(--bones-space-3);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-sm);
+  background: var(--bones-bg);
+  color: var(--bones-text);
+  font: inherit;
+}
+
+.bones-free-hint,
+.bones-free-reason {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--bones-text-muted);
+}
+
+.bones-free-message {
+  margin: 0;
+  min-height: 1.5em;
+}
+
+.bones-free-title {
+  margin: 0;
+  font-family: var(--bones-font-display);
+  font-size: 1.25rem;
+}
+
+.bones-free-status {
+  display: flex;
+  align-items: center;
+  gap: var(--bones-space-2);
+  margin: 0;
+}
+
+.bones-free-status-icon svg {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+/* The state is told by the icon and the text; the border only reinforces it. A mistake is outlined, never filled. */
+.bones-free-card[data-status='correct'] {
+  border-color: var(--bones-accent);
+}
+
+.bones-free-card[data-status='mistake'] {
+  border-color: var(--bones-danger);
+  border-style: dashed;
+}
+
+.bones-free-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bones-space-2);
+}
+
+/* The Look bar form: the field is a pill beside the primary action. */
+.bones-free.bones-free--pill {
+  margin: 0;
+}
+
+/* The pill is the field itself: no box around it. */
+.bones-free--pill .bones-free-body {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.bones-free-form.bones-free-form--pill {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.bones-free-form--pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bones-free-form--pill input {
+  flex: none;
+  box-sizing: border-box;
+  width: min(320px, 40vw);
+  height: 56px;
+  padding: 0 56px 0 var(--bones-space-4);
+  border: 2px solid var(--bones-border-control);
+  border-radius: var(--bones-radius-pill);
+  background: var(--bones-surface);
+  color: var(--bones-text);
+  font: inherit;
+  font-size: 1.125rem;
+}
+
+.bones-free-form--pill input::placeholder {
+  color: var(--bones-text-muted);
+  opacity: 1;
+}
+
+.bones-free-form--pill .bones-free-go {
+  position: absolute;
+  right: var(--bones-space-1);
+}
+
+/* The phone: the pill narrows. */
+@media (max-width: 899px) {
+  .bones-free-form--pill input {
+    width: min(170px, 44vw);
+    padding: 0 48px 0 var(--bones-space-3);
+    font-size: 1rem;
+  }
+}

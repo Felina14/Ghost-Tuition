@@ -1,12 +1,10 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import * as api from './index';
 import { MAX_RECAP_CHARS, MIN_STROKE_EXTENT } from './constants';
-import { normaliseTranscript } from './transcript/normalise';
 import type { StageArt, AppRegistration, Checker, InputBySlot, InputSlot, NormalisedStrokes, RecapGenerator, RecapRequest, SessionRecap, SpeechLanguage, Stroke, Transcript, CoachSkinId, DoorPreview, DoorPreviewFactory, DoorPreviewHost } from './index';
 
 describe('public API surface (8.4)', () => {
   it('exports the input helpers and the constants an App may read', () => {
-    expect(api.normaliseTranscript).toBe(normaliseTranscript);
     expect(api.MIN_STROKE_EXTENT).toBe(MIN_STROKE_EXTENT);
     expect(api.MAX_RECAP_CHARS).toBe(MAX_RECAP_CHARS);
     expect('MAX_PUSH_TO_TALK_MS' in api).toBe(false); // lean-skeleton 4.3: no push-to-talk
@@ -40,14 +38,15 @@ describe('public API surface (8.4)', () => {
   it('exports exactly the expected runtime names', () => {
     expect(Object.keys(api).sort()).toEqual(
       [
-        'registerApp', 'parseManifest', 'printManifest', 'diagnostic',
-        'normaliseTranscript', 'demonstrationFor',
+        'registerApp', 'parseManifest', 'diagnostic', 'demonstrationFor',
+        // What an App's `extras` draws with: a pill button and the word shown while a lesson is paused.
+        'button', 'PAUSE_MESSAGE',
         'MIN_STROKE_EXTENT', 'MAX_RECAP_CHARS',
         // The Look bar sizes and the brief's numbers an App's own layout reads (true-skeleton task 4).
         'LEAN_BUBBLE_MIN_PX', 'LEAN_PAD_PX', 'LEAN_PHONE_TEACHER_PX', 'LOOK_BANNER_MS', 'LOOK_BAR_PX', 'LOOK_LABEL_STRIP_PX', 'LOOK_MARGIN_PX', 'LOOK_READOUT_STRIP_PX',
         'LOOK_TEACHER_PX', 'STAGE_WIDE_MIN_PX', 'LOOK_CHECK_PX', 'LOOK_PHONE_H_PX', 'LOOK_PHONE_W_PX', 'LOOK_WORK_MIN_FRACTION',
-        // Building blocks for an App's own work view (true-skeleton task 4): element makers, icons, the ghost, a seeded random source, the bubble fit, contrast maths.
-        'h', 'svgEl', 'iconSvg', 'ghostSvg', 'seeded', 'bubbleFit', 'contrast', 'parseTokens',
+        // Building blocks for an App's own work view (true-skeleton task 4): element makers, icons, the ghost, a seeded random source, the bubble fit.
+        'h', 'svgEl', 'iconSvg', 'ghostSvg', 'seeded', 'bubbleFit',
         'setDiagnosticSink', 'createSoundOutput', 'cueCaption', 'isMotionReduced', // sound cues and the motion setting (the game spec)
       ].sort(),
     );
@@ -73,7 +72,7 @@ describe('public API surface (8.4)', () => {
 describe('the board and the prompt tokens are not on the public API (true-skeleton task 4)', () => {
   it('exports no board layout, board constant or prompt constant: they are the App\'s own now', () => {
     for (const name of ['columnAtX', 'columnCenterX', 'counterAt', 'lowerCounterY', 'upperCounterY', 'BOARD_BEAM_Y', 'BOARD_COUNTER_H', 'PROMPT_MAX_CHARS']) expect(name in api, name).toBe(false);
-    expect(Object.keys(api).filter((n) => /(render|board|mount|element|prompt|banish|token)/i.test(n) && n !== 'parseTokens')).toEqual([]);
+    expect(Object.keys(api).filter((n) => /(render|board|mount|element|prompt|banish|token)/i.test(n))).toEqual([]);
   });
 });
 

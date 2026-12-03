@@ -18,7 +18,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isNonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isPosInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
-const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'hidden', 'order', 'featured', 'inputs', 'coach', 'practiceTest', 'keyHints', 'guideModes', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
+const ROOT_KEYS = ['id', 'title', 'description', 'icon', 'doorArt', 'audience', 'route', 'infoSheet', 'hidden', 'order', 'featured', 'inputs', 'coach', 'keyHints', 'guideModes', 'supportLevels', 'initialSupport', 'demoSpeeds', 'lessonNotes', 'sources', 'noDemoText', 'minimalChrome', 'items', 'levels'];
 const ITEM_KEYS = ['id', 'label', 'prompt', 'notices', 'attemptWindowMs', 'pass', 'target', 'demo'];
 
 /** Reports unknown keys, so a typo such as `supportLevel` is an error and never silently ignored. */
@@ -151,7 +151,6 @@ export function parseManifest(text: string): ParseManifestResult {
   }
   if (typeof doc['order'] !== 'number' || !Number.isFinite(doc['order'])) errors.push({ path: 'order', message: 'order must be a number' });
   if (doc['featured'] !== undefined && typeof doc['featured'] !== 'boolean') errors.push({ path: 'featured', message: 'featured must be true or false' });
-  if (doc['practiceTest'] !== undefined && typeof doc['practiceTest'] !== 'boolean') errors.push({ path: 'practiceTest', message: 'practiceTest must be true or false' });
   if (doc['keyHints'] !== undefined) {
     const hints = doc['keyHints'];
     if (!Array.isArray(hints) || hints.length < 1 || hints.length > MAX_KEY_HINTS) errors.push({ path: 'keyHints', message: `keyHints must be a list of 1 to ${MAX_KEY_HINTS} short lines` });
@@ -230,7 +229,6 @@ export function parseManifest(text: string): ParseManifestResult {
     ...(doc['featured'] !== undefined ? { featured: doc['featured'] as boolean } : {}),
     ...(doc['inputs'] !== undefined ? { inputs: doc['inputs'] as InputKind[] } : {}),
     ...(doc['coach'] !== undefined ? { coach: doc['coach'] as CoachSkinId } : {}),
-    ...(doc['practiceTest'] !== undefined ? { practiceTest: doc['practiceTest'] as boolean } : {}),
     ...(doc['keyHints'] !== undefined ? { keyHints: (doc['keyHints'] as string[]).map((h) => h.trim()) } : {}),
     ...(doc['guideModes'] !== undefined ? { guideModes: { ...(doc['guideModes'] as Record<string, GuideMode>) } } : {}),
     supportLevels: supportLevels as string[],

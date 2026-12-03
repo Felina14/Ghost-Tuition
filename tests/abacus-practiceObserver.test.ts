@@ -1,13 +1,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { GateState } from '../gate/gate';
-import type { LessonEffect } from '../lesson/engine';
-import { createPracticeLog } from '../practice/log';
-import type { AttemptObserver, PracticeClock } from '../practice/types';
-import { setDiagnosticSink } from '../diagnostic';
-import type { Checker, CheckResult } from '../types/judging';
-import type { Item, LessonManifest } from '../types/lesson';
-import { createSessionController } from './controller';
+import type { GateState } from '../skeleton/gate/gate';
+import type { LessonEffect } from '../skeleton/lesson/engine';
+import { createPracticeLog } from '../apps/abacus/practice/log';
+import type { AttemptObserver, PracticeClock } from '../apps/abacus/practice/types';
+import { setDiagnosticSink } from '../skeleton/diagnostic';
+import type { Checker, CheckResult } from '../skeleton/types/judging';
+import type { Item, LessonManifest } from '../skeleton/types/lesson';
+import { createSessionController } from '../skeleton/session/controller';
 
 // A21: practice-test mode never changes judging (practice-test mode, Req 21.5, 21.11, 20.17). The same operations go through the real
 // session controller with no observer, with the practice log, and with an observer that throws on every call.

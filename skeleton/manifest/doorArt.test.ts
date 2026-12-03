@@ -5,7 +5,6 @@ import { buildRegistry, knownRouteIds } from '../shell/registry';
 import { parseRoute } from '../shell/router';
 import { DOOR_ART_IDS, type DoorArt, type LessonManifest } from '../types/lesson';
 import { parseManifest } from './parse';
-import { printManifest } from './print';
 
 const base = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
   id: 'demo', title: 'Demo', description: 'A demo', order: 1, inputs: ['touch'], supportLevels: ['full'],
@@ -48,7 +47,7 @@ describe('doorArt in the manifest (screens-look 2.7)', () => {
         const first = parse(base(art ? { doorArt: art } : {}));
         expect(first.ok).toBe(true);
         if (!first.ok) return;
-        const again = parse(JSON.parse(printManifest(first.manifest)));
+        const again = parse(JSON.parse(JSON.stringify(first.manifest)));
         expect(again.ok).toBe(true);
         if (again.ok) expect(again.manifest).toEqual(first.manifest);
       }),
@@ -70,7 +69,7 @@ describe('doors follow the manifests, doorArt included (screens-look P26, manife
               ...(e.featured ? { featured: true } : {}), ...(e.hidden ? { hidden: true } : {}), ...(e.art ? { doorArt: e.art } : {}),
               items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['i1'] }],
             };
-            return [`/apps/${e.id}/lesson.json`, printManifest(m)];
+            return [`/apps/${e.id}/lesson.json`, JSON.stringify(m)];
           }),
         );
         const reg = buildRegistry(texts);

@@ -1,15 +1,15 @@
-// The free-practice pass in the session controller (task 7.3) and its isolation property S15 (task 7.4). A generic fixture App: a counter the learner moves
-// with keys, judged by value. No App of the repository is imported or named. numRuns comes from the global fast-check setup (100).
+// The free-practice pass (task 7.3) and its isolation property S15 (task 7.4): the App's free-input session on top of the Skeleton's session controller, through the
+// generic one-off item the controller offers to `extras`. A fixture lesson: a counter the learner moves with keys, judged by value. numRuns comes from the global
+// fast-check setup (100).
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { FREE_INPUT_FAILED_TEXT } from '../constants';
-import { setDiagnosticSink } from '../diagnostic';
-import type { GateEffect, GateState } from '../gate/gate';
-import type { AppEvent, CheckResult, Interpreter, JsonValue } from '../types/judging';
-import type { FreeInput, FreeInputRequest } from '../types/freeInput';
-import type { Item, LessonManifest } from '../types/lesson';
-import type { Transcript } from '../types/transcript';
-import { createSessionController, type SessionController } from './controller';
+import { createSessionController, type SessionController } from '../skeleton/session/controller';
+import { setDiagnosticSink } from '../skeleton/diagnostic';
+import type { GateEffect, GateState } from '../skeleton/gate/gate';
+import type { AppEvent, CheckResult, Interpreter, Item, JsonValue, LessonManifest, Transcript } from '../skeleton/index';
+import { FREE_INPUT_FAILED_TEXT } from '../apps/abacus/constants';
+import { createFreeSession } from '../apps/abacus/freeInput/session';
+import type { FreeInput, FreeInputRequest } from '../apps/abacus/freeInput/types';
 
 // ---- the fixture App ----
 interface Counter {
@@ -61,7 +61,7 @@ const manifest: LessonManifest = { id: 'counter', title: 't', description: 'd', 
 const gate = (phase: GateState['phase']): GateState => ({ phase });
 const said = (text: string): Transcript => ({ text, language: 'en-US', source: 'speech', timestamp: 1 });
 
-function setup(opts: { free?: FreeInput | null } = {}) {
+function setup(opts: { free?: FreeInput; interpreter?: boolean } = {}) {
   let g = gate('Active');
   const log: string[] = [];
   const observed: string[] = [];
@@ -72,7 +72,7 @@ function setup(opts: { free?: FreeInput | null } = {}) {
     now: () => 5,
     coach: { startLesson: () => undefined, handleEffect: (e) => void log.push(`effect:${e.type}`), ask: () => undefined, sayPrompt: (_i, text) => void spoken.push(text) },
     avatar: { showResult: (r) => void log.push(`show:${r.status}`), clearResult: () => void log.push('clear'), onGateEffect: (_e: GateEffect, _s: GateState) => undefined },
-    interpreter: { create: () => ({ name: 'counter', interpreter: counter as Interpreter<unknown>, phase: 'Fresh' as const, state: counter.initial() }) },
+    ...(opts.interpreter === false ? {} : { interpreter: { create: () => ({ name: 'counter', interpreter: counter as Interpreter<unknown>, phase: 'Fresh' as const, state: counter.initial() }) } }),
     onAppEvent,
     noticeFor,
     observer: {
@@ -81,8 +81,8 @@ function setup(opts: { free?: FreeInput | null } = {}) {
       result: (id, o) => void observed.push(`result:${id}:${o.verdict}`),
       itemAbandoned: (id) => void observed.push(`skip:${id}`),
     },
-    ...(opts.free === null ? {} : { freeInput: opts.free ?? freeInput }),
   });
+  const free = createFreeSession('counter', controller, opts.free ?? freeInput);
   controller.begin();
   const pause = () => {
     g = gate('Paused');
@@ -92,7 +92,7 @@ function setup(opts: { free?: FreeInput | null } = {}) {
     g = gate('Active');
     controller.onGateEffect({ type: 'resume' } as GateEffect, g);
   };
-  return { controller, log, observed, spoken, pause, resume };
+  return { controller, free, log, observed, spoken, pause, resume };
 }
 const board = (c: SessionController) => c.committed() as { value: number; start: number; moves: number };
 const press = (c: SessionController, ...keys: string[]) => keys.forEach((k) => c.key(k));
@@ -102,15 +102,15 @@ describe('the free-practice pass', () => {
     const s = setup();
     press(s.controller, 'u'); // the lesson board shows 1
     const before = s.controller.view().lesson;
-    expect(s.controller.askFree('go 2 5')).toBe('started');
-    expect(s.controller.view().free).toMatchObject({ item: { id: 'free-2-5' }, phase: 'practising', lastStatus: null });
+    expect(s.free.ask('go 2 5')).toBe('started');
+    expect(s.free.view().free).toMatchObject({ item: { id: 'free-2-5' }, phase: 'practising', lastStatus: null });
     expect(board(s.controller)).toEqual({ value: 2, start: 2, moves: 0 });
     expect(s.controller.view().currentItem?.id).toBe('a'); // the lesson's item stays current
     press(s.controller, 'u', 'Enter'); // 3: a mistake for the free item
-    expect(s.controller.view().free).toMatchObject({ phase: 'practising', lastStatus: 'mistake', lastText: 'Make it 5' });
+    expect(s.free.view().free).toMatchObject({ phase: 'practising', lastStatus: 'mistake', lastText: 'Make it 5' });
     expect(s.spoken).toContain('Make it 5');
     press(s.controller, 'u', 'u', 'Enter'); // 5: correct
-    expect(s.controller.view().free).toMatchObject({ phase: 'solved', lastStatus: 'correct', lastText: 'Free one done' });
+    expect(s.free.view().free).toMatchObject({ phase: 'solved', lastStatus: 'correct', lastText: 'Free one done' });
     expect(s.log.filter((x) => x.startsWith('show:'))).toEqual(['show:mistake', 'show:correct']);
     expect(s.log.some((x) => x.startsWith('effect:'))).toBe(false); // the Lesson_Engine had nothing to do
     expect(s.controller.view().lesson).toEqual(before);
@@ -121,10 +121,10 @@ describe('the free-practice pass', () => {
     const s = setup();
     press(s.controller, 'u');
     const lessonBoard = board(s.controller);
-    s.controller.askFree('go 2 5');
+    s.free.ask('go 2 5');
     press(s.controller, 'u', 'u');
-    s.controller.leaveFree();
-    expect(s.controller.view().free).toBeNull();
+    s.free.leave();
+    expect(s.free.view().free).toBeNull();
     expect(board(s.controller)).toEqual(lessonBoard);
     press(s.controller, 'Enter'); // the lesson goes on: 1 is correct for item a
     expect(s.controller.view().lesson.items['a']).toMatchObject({ attempts: 1, mistakes: 0 });
@@ -132,13 +132,13 @@ describe('the free-practice pass', () => {
 
   it('allows any number of retries from the start, with no penalty', () => {
     const s = setup();
-    s.controller.askFree('go 2 5');
+    s.free.ask('go 2 5');
     for (let i = 0; i < 5; i++) {
       press(s.controller, 'u', 'Enter');
-      expect(s.controller.view().free?.lastStatus).toBe('mistake');
+      expect(s.free.view().free?.lastStatus).toBe('mistake');
       s.controller.retry();
       expect(board(s.controller).value).toBe(2);
-      expect(s.controller.view().free).toMatchObject({ phase: 'practising', lastStatus: null });
+      expect(s.free.view().free).toMatchObject({ phase: 'practising', lastStatus: null });
     }
     expect(s.controller.view().lesson.items['a']).toMatchObject({ attempts: 0, mistakes: 0 });
   });
@@ -147,52 +147,52 @@ describe('the free-practice pass', () => {
     const s = setup();
     press(s.controller, 'u');
     const before = { lesson: s.controller.view().lesson, board: board(s.controller) };
-    expect(s.controller.askFree('hello')).toBe('message');
-    expect(s.controller.view().freeMessage).toEqual({ text: 'Try go 2 5', seq: 1 });
+    expect(s.free.ask('hello')).toBe('message');
+    expect(s.free.view().freeMessage).toEqual({ text: 'Try go 2 5', seq: 1 });
     expect(s.spoken).toContain('Try go 2 5');
-    expect(s.controller.view().free).toBeNull();
+    expect(s.free.view().free).toBeNull();
     expect({ lesson: s.controller.view().lesson, board: board(s.controller) }).toEqual(before);
-    s.controller.askFree('nope');
-    expect(s.controller.view().freeMessage?.seq).toBe(2);
+    s.free.ask('nope');
+    expect(s.free.view().freeMessage?.seq).toBe(2);
   });
 
   it('hears a spoken question first; text it ignores goes on to the lesson as before', () => {
     const s = setup();
-    expect(s.controller.onTranscript(said('go 1 3'))).toEqual({ ignored: null });
-    expect(s.controller.view().free?.item.id).toBe('free-1-3');
-    s.controller.leaveFree();
+    expect(s.free.hearAnswer(said('go 1 3'))).toEqual({ ignored: null });
+    expect(s.free.view().free?.item.id).toBe('free-1-3');
+    s.free.leave();
     // Not for the free input: the lesson's own transcript path runs. The router hands it to the lesson's Interpreter (which ignores transcripts), so nothing is reported ignored.
-    expect(s.controller.onTranscript(said('forty two')).ignored).toBeNull();
-    expect(s.controller.view().free).toBeNull();
+    expect(s.free.hearAnswer(said('forty two')).ignored).toBeNull();
+    expect(s.free.view().free).toBeNull();
     // A spoken "bad" is a message.
-    s.controller.onTranscript(said('bad'));
-    expect(s.controller.view().freeMessage?.text).toBe('Try go 2 5');
+    s.free.hearAnswer(said('bad'));
+    expect(s.free.view().freeMessage?.text).toBe('Try go 2 5');
   });
 
   it('switches to a new item asked during a pass, and keeps the lesson board to put back', () => {
     const s = setup();
     press(s.controller, 'u', 'u');
     const lessonBoard = board(s.controller);
-    s.controller.askFree('go 1 3');
-    s.controller.onTranscript(said('go 4 6'));
-    expect(s.controller.view().free?.item.id).toBe('free-4-6');
+    s.free.ask('go 1 3');
+    s.free.hearAnswer(said('go 4 6'));
+    expect(s.free.view().free?.item.id).toBe('free-4-6');
     expect(board(s.controller).value).toBe(4);
-    s.controller.leaveFree();
+    s.free.leave();
     expect(board(s.controller)).toEqual(lessonBoard);
   });
 
   it('counts nothing while tracking is lost, keeps the pass, and reports no tracking loss to the practice log', () => {
     const s = setup();
-    s.controller.askFree('go 2 5');
+    s.free.ask('go 2 5');
     s.pause();
     press(s.controller, 'u', 'u', 'u', 'Enter'); // the gate drops keys while paused
-    expect(s.controller.view().free).toMatchObject({ phase: 'practising', lastStatus: null });
+    expect(s.free.view().free).toMatchObject({ phase: 'practising', lastStatus: null });
     expect(board(s.controller).value).toBe(2);
     expect(s.observed).not.toContain('loss');
     s.resume();
     press(s.controller, 'u', 'u', 'u', 'Enter');
-    expect(s.controller.view().free?.phase).toBe('solved');
-    s.controller.leaveFree();
+    expect(s.free.view().free?.phase).toBe('solved');
+    s.free.leave();
     s.pause();
     expect(s.observed).toContain('loss'); // outside a pass the lesson hears tracking loss as before
   });
@@ -200,15 +200,15 @@ describe('the free-practice pass', () => {
   it('starts nothing before the lesson begins or while paused', () => {
     const s = setup();
     s.pause();
-    expect(s.controller.askFree('go 2 5')).toBe('gate');
-    expect(s.controller.view().free).toBeNull();
+    expect(s.free.ask('go 2 5')).toBe('gate');
+    expect(s.free.view().free).toBeNull();
   });
 
   it('keeps the lesson actions for after the pass: undo, redo and skip do nothing during it', () => {
     const s = setup();
     press(s.controller, 'u', 'Enter'); // item a: 1 correct
     const before = s.controller.view().lesson;
-    s.controller.askFree('go 2 5');
+    s.free.ask('go 2 5');
     s.controller.undo();
     s.controller.redo();
     s.controller.abandon();
@@ -221,11 +221,11 @@ describe('the free-practice pass', () => {
     const prev = setDiagnosticSink((l) => void lines.push(l));
     try {
       const throwing = setup({ free: { label: 'Ask', hint: 'h', resolve: () => { throw new Error('boom'); } } });
-      expect(throwing.controller.askFree('go 2 5')).toBe('message');
-      expect(throwing.controller.view().freeMessage?.text).toBe(FREE_INPUT_FAILED_TEXT);
+      expect(throwing.free.ask('go 2 5')).toBe('message');
+      expect(throwing.free.view().freeMessage?.text).toBe(FREE_INPUT_FAILED_TEXT);
       const bad = setup({ free: { label: 'Ask', hint: 'h', resolve: () => ({ kind: 'item', item: { id: '' } }) as never } });
-      expect(bad.controller.askFree('go 2 5')).toBe('message');
-      expect(bad.controller.view().free).toBeNull();
+      expect(bad.free.ask('go 2 5')).toBe('message');
+      expect(bad.free.view().free).toBeNull();
       expect(lines.some((l) => l.includes('freeInput') && l.includes('boom'))).toBe(true);
       expect(lines.some((l) => l.includes('not an item, a message or ignore'))).toBe(true);
     } finally {
@@ -233,11 +233,22 @@ describe('the free-practice pass', () => {
     }
   });
 
-  it('is unavailable without a free input, and leaves the lesson transcript path alone', () => {
-    const s = setup({ free: null });
-    expect(s.controller.askFree('go 2 5')).toBe('unavailable');
-    expect(s.controller.onTranscript(said('go 2 5')).ignored).toBeNull(); // the lesson's path, as before
-    expect(s.controller.view().free).toBeNull();
+  it('is unavailable without an Interpreter, and leaves the lesson transcript path alone', () => {
+    const s = setup({ interpreter: false });
+    expect(s.free.ask('go 2 5')).toBe('unavailable');
+    expect(s.controller.startOneOff(freeItem(2, 5))).toBe('unavailable');
+    s.free.hearAnswer(said('go 2 5')); // the lesson's path, as before
+    expect(s.free.view().free).toBeNull();
+    expect(s.controller.view().oneOff).toBeNull();
+  });
+
+  it('keeps the session view in step: the one-off item is on while the pass is, and the lesson item stays current', () => {
+    const s = setup();
+    s.free.ask('go 2 5');
+    expect(s.controller.view().oneOff?.id).toBe('free-2-5');
+    expect(s.controller.view().currentItem?.id).toBe('a');
+    s.free.leave();
+    expect(s.controller.view().oneOff).toBeNull();
   });
 });
 
@@ -277,8 +288,8 @@ function runLessonOp(s: ReturnType<typeof setup>, op: LessonOp | FreeOp): void {
   else if (op.kind === 'retry') c.retry();
   else if (op.kind === 'undo') c.undo();
   else if (op.kind === 'skip') c.abandon();
-  else if (op.kind === 'say') c.onTranscript(said(op.text));
-  else if (op.kind === 'ask') c.askFree(op.text);
+  else if (op.kind === 'say') s.free.hearAnswer(said(op.text));
+  else if (op.kind === 'ask') s.free.ask(op.text);
   else {
     s.pause();
     s.resume();
@@ -297,12 +308,12 @@ describe('S15: a free-practice pass never changes the lesson (Req 5.11)', () => 
             runLessonOp(without, seg.op);
             continue;
           }
-          if (seg.spoken) withFree.controller.onTranscript(said(seg.ask));
-          else withFree.controller.askFree(seg.ask);
-          expect(withFree.controller.view().free).not.toBeNull();
+          if (seg.spoken) withFree.free.hearAnswer(said(seg.ask));
+          else withFree.free.ask(seg.ask);
+          expect(withFree.free.view().free).not.toBeNull();
           for (const op of seg.ops) runLessonOp(withFree, op);
-          withFree.controller.leaveFree();
-          expect(withFree.controller.view().free).toBeNull();
+          withFree.free.leave();
+          expect(withFree.free.view().free).toBeNull();
         }
         const a = withFree.controller.view();
         const b = without.controller.view();

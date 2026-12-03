@@ -7,6 +7,7 @@ import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { WorkHost } from '../stage/art';
 import type { LessonMount, LessonMountContext } from './shell';
+import { answerFieldExtras } from '../../tests/fixtures/answerField';
 
 // Task 15.3: the lesson screen with fake sources and generic fixture Checkers. No camera, no microphone, no network.
 
@@ -86,7 +87,8 @@ function mount(o: Opts) {
   let sessions = 0;
   const ctx: LessonMountContext = {
     app: { id: o.manifest.id, title: o.manifest.title, description: 'd', manifest: o.manifest, path: `/apps/${o.manifest.id}/lesson.json` },
-    registration: (o.registration ?? {}) as AppRegistration,
+    // The answer field is an App's own part, added through `extras`; these fixtures use the generic test one.
+    registration: { extras: answerFieldExtras, ...(o.registration ?? {}) } as AppRegistration,
     container,
     gateState: o.gate ?? (() => ACTIVE),
     newSession: () => void sessions++,

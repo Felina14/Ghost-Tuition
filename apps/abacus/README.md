@@ -89,7 +89,7 @@ Each Problem arrives as a little ghost carrying its number, and solving it banis
 ## Limits
 
 - **English only.** Typed number words are understood in English only.
-- **A typed answer also counts in the visible modes.** The Skeleton shows the typed-answer box at every support level, and the answer Checker does not know the support level.
+- **A typed answer also counts in the visible modes.** The App's typed-answer box (`typedAnswer/`, in the Tools tray) shows at every support level, and the answer Checker does not know the support level.
 - **Not a sign of mastery.** Passing the levels shows the learner can work the beads and give answers. It does not replace a teacher's assessment.
 - **Not yet reviewed by a soroban teacher.** The hints, the demo wording and the level order should be checked by a person who teaches the soroban (task 11.6).
 - **The method solver is written from digit arithmetic, not checked by a teacher.** It follows the four rules above. Which source supports which rule, and whether the sources name the methods the same way, is still to confirm (see [SOURCES.md](SOURCES.md)).
@@ -132,10 +132,10 @@ Checked against `skeleton/index.ts`, `skeleton/types/` and the manifest parser (
 | S3 | Zone guide with a beam line | removed (lean-skeleton task 3.4) | Was `skeleton/zones/`, drawn over the camera preview in Air mode. The manifest field `zones` is gone. |
 | S4 | `context` Interpreter_Input | **missing** | `InterpreterInput` has `frame`, `key`, `stroke`, `attempt-end`, `transcript` only. |
 | S5 | Items with `demo` and no `recording` | built (first-run-fixes, task 3) | The manifest parser reads an item's `demo` (1 to `MAX_DEMO_STEPS` short steps), prints it back, and counts it as the item's demonstration, so an App that declares `hands` loads with no recordings. `tests/abacus-manifest.test.ts` and `tests/lessonsLoad.test.ts` load the real file as it is. |
-| S6 | Practice-test mode (generic) | built (task 13) | In `skeleton/practice/`. On only with `practiceTest: true` in the manifest and `?test=1` in the address. The real-camera check (13.13) is still to do. |
+| S6 | Practice-test mode | built (task 13) | In `apps/abacus/practice/`, added to the Tools tray through the Skeleton's `extras` hook. On only with `?test=1` in the address. The real-camera check (13.13) is still to do. |
 | S7 | Featured App and hero action (generic) | built (task 14) | `featured` in the manifest, the registry puts the featured App first, and the home shows one primary "Start <title>" button. It shows up now that `lesson.json` parses (S5). The look check (14.7) is still to do. |
 
-What this blocks (from `tasks.md`): task 9.3 (S1, S2 and S3 are built; the display test is still to be written); the context cases of task 9.2 and the Interpreter's `context` input (S4, still missing). S5, the parse of `lesson.json` as it is, is built, and so are the `featured` and `practiceTest` flags, so Phantom Abacus loads on the home page. If S4 is not built, the design's fallback is to start every attempt at 0 and drop requirements 2.7 and 11.2.
+What this blocks (from `tasks.md`): task 9.3 (S1, S2 and S3 are built; the display test is still to be written); the context cases of task 9.2 and the Interpreter's `context` input (S4, still missing). S5, the parse of `lesson.json` as it is, is built, and so is the `featured` flag, so Phantom Abacus loads on the home page. If S4 is not built, the design's fallback is to start every attempt at 0 and drop requirements 2.7 and 11.2.
 
 ### More Skeleton needs found while building the App
 
@@ -145,7 +145,7 @@ None of them is worked around with App code.
 |---|---|---|---|
 | S8 | A "Show me the abacus" help control | **missing** | Requirement 14.8. The Skeleton has no control that raises the support level for one Item and records it as helped, and the Lesson_Engine has no `helped` record. The typed-answer control does exist and is shown for this App's input (`touch`), so the typed path is covered (14.2, 14.9, 18.3). |
 | S9 | An App theme hook | **missing** | `theme.css` is scoped to `[data-app='abacus']`, but the lesson stage does not set a `data-app` attribute yet. Until it does (a generic attribute carrying the manifest id), the decoration does not show. Nothing breaks without it. |
-| S10 | Support level for the answer Checker | **missing** | The transcript Checker cannot tell the support level, and the typed-answer control is shown at every level. A correct typed answer therefore also counts when the beads are visible. It is still the right answer, so this is accepted for now. |
+| S10 | Support level for the answer Checker | **missing** | The transcript Checker cannot tell the support level, and the App's typed-answer control is shown at every level. A correct typed answer therefore also counts when the beads are visible. It is still the right answer, so this is accepted for now. |
 
 ### Notes for the manifest
 

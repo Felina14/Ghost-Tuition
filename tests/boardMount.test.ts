@@ -8,6 +8,7 @@ import type { AppRegistration } from '../skeleton/shell/appRegistry';
 import { boardStageArt } from '../apps/abacus/work/index';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import type { LessonMount, LessonMountContext } from '../skeleton/shell/shell';
+import { extras } from '../apps/abacus/extras';
 
 // The counter board on the lesson screen (tasks.md 15.7). Since screens-look the board is drawn in the Look bar view: one canvas, the value above it. A fixture Interpreter with made-up ids; no App, camera, microphone or network.
 
@@ -55,7 +56,7 @@ function mount(m: LessonManifest, interpreter: Interpreter<{ n: number }> | unde
   const build = createLessonMount({ win: fakeWindow(), doc: document, clock: { now: () => 0 } });
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
-    registration: (interpreter ? { interpreter, ...(withBoard ? { stageArt: boardStageArt } : {}) } : {}) as unknown as AppRegistration,
+    registration: (interpreter ? { interpreter, extras, ...(withBoard ? { stageArt: boardStageArt } : {}) } : { extras }) as unknown as AppRegistration,
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,

@@ -71,7 +71,6 @@ describe('18.1: the properties A1 to A31 are all present and mapped (Req 20.1 to
 describe('18.2: no secret, credential or AWS resource in what this spec added (Req 19.5)', () => {
   const added = [
     ...walk(join(root, 'apps/abacus'), () => true),
-    ...walk(join(root, 'skeleton/practice'), () => true),
     // Added by tasks 15 to 17: the counter board and the prompt tokens, which moved into the App (true-skeleton task 4) and are walked with it above.
     ...walk(join(root, '.kiro/specs/app-abacus'), () => true),
     ...walk(join(root, 'tests'), (p) => /abacus/.test(p)),
@@ -100,7 +99,8 @@ describe('18.2: no secret, credential or AWS resource in what this spec added (R
   });
 
   it('puts the practice log in memory only: no storage, network or socket, and the download is a Blob', () => {
-    for (const f of walk(join(root, 'skeleton/practice'), (p) => p.endsWith('.ts') && !p.endsWith('.test.ts'))) {
+    // The practice log is the App's own since it left the Skeleton (it lives in apps/abacus/practice).
+    for (const f of walk(join(root, 'apps/abacus/practice'), (p) => p.endsWith('.ts') && !p.endsWith('.test.ts'))) {
       expect(stripComments(read(f)), rel(f)).not.toMatch(/\b(?:localStorage|sessionStorage|indexedDB|fetch|XMLHttpRequest|WebSocket|sendBeacon)\b|document\.cookie/);
     }
   });
@@ -111,12 +111,11 @@ describe('18.7: the five generic features name no App (Req 19.6, 22.9)', () => {
     expect(checkRepo(root)).toEqual([]);
   });
 
-  it('has no "abacus" or "soroban" in skeleton/practice or in the featured-app code, comments included', () => {
+  it('has no "abacus" or "soroban" in the featured-app code, comments included', () => {
     const files = [
-      ...walk(join(root, 'skeleton/practice'), (p) => /\.(ts|css)$/.test(p) && !p.endsWith('.test.ts')),
-      ...['skeleton/shell/registry.ts', 'skeleton/shell/home.ts', 'skeleton/shell/discovery.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/session/controller.ts', 'skeleton/manifest/parse.ts', 'skeleton/manifest/print.ts', 'skeleton/types/lesson.ts', 'skeleton/index.ts', 'skeleton/constants.ts', 'skeleton/ui/components.css'].map((p) => join(root, p)),
+      ...['skeleton/shell/registry.ts', 'skeleton/shell/home.ts', 'skeleton/shell/discovery.ts', 'skeleton/shell/lessonScreen.ts', 'skeleton/session/controller.ts', 'skeleton/manifest/parse.ts', 'skeleton/types/lesson.ts', 'skeleton/index.ts', 'skeleton/constants.ts', 'skeleton/ui/components.css', 'skeleton/shell/extras.ts'].map((p) => join(root, p)),
     ];
-    expect(files.length).toBeGreaterThan(15);
+    expect(files.length).toBeGreaterThan(10);
     for (const f of files) expect(read(f), rel(f)).not.toMatch(/abacus|soroban/i);
   });
 
@@ -127,7 +126,7 @@ describe('18.7: the five generic features name no App (Req 19.6, 22.9)', () => {
 
   it('has no "rod" or "bead" in the counter board, prompt tokens, zone guide or anywhere else in the Skeleton, outside tests and the existing `beads` icon id', () => {
     const files = walk(join(root, 'skeleton'), (p) => /\.(ts|css|json|mjs)$/.test(p) && !/\.test\.ts$/.test(p));
-    for (const d of ['skeleton/practice']) expect(files.filter((f) => rel(f).startsWith(`${d}/`)).length, d).toBeGreaterThan(0); // the board and the prompt tokens moved to the App (true-skeleton task 4)
+    expect(files.length).toBeGreaterThan(0); // the board, the prompt tokens and the practice log moved to the App
     const hits = files.filter((f) => /\brods?\b|\bbeads?\b/i.test(read(f).replace(/['"`]beads['"`]|^\s*beads:/gm, ''))).map(rel);
     expect(hits).toEqual([]);
   });

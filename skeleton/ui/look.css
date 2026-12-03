@@ -159,52 +159,6 @@
   right: var(--look-margin, 48px);
 }
 
-.bones-free.bones-free--pill {
-  margin: 0;
-}
-
-/* The pill is the field itself: no box around it. */
-.bones-free--pill .bones-free-body {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.bones-free-form.bones-free-form--pill {
-  flex-wrap: nowrap;
-  gap: 0;
-}
-
-.bones-free-form--pill {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.bones-free-form--pill input {
-  flex: none;
-  box-sizing: border-box;
-  width: min(320px, 40vw);
-  height: 56px;
-  padding: 0 56px 0 var(--bones-space-4);
-  border: 2px solid var(--bones-border-control);
-  border-radius: var(--bones-radius-pill);
-  background: var(--bones-surface);
-  color: var(--bones-text);
-  font: inherit;
-  font-size: 1.125rem;
-}
-
-.bones-free-form--pill input::placeholder {
-  color: var(--bones-text-muted);
-  opacity: 1;
-}
-
-.bones-free-form--pill .bones-free-go {
-  position: absolute;
-  right: var(--bones-space-1);
-}
-
 /* The status side under Bones: one message at a time, never over the work. */
 .bones-lean--look > .bones-look-side {
   display: flex;
@@ -226,12 +180,6 @@
 
   .bones-lean--look .bones-look-check {
     padding-inline: var(--bones-space-3);
-  }
-
-  .bones-free-form--pill input {
-    width: min(170px, 44vw);
-    padding: 0 48px 0 var(--bones-space-3);
-    font-size: 1rem;
   }
 
   .bones-lean--look > .bones-lean-action {

@@ -1,10 +1,7 @@
 import { pauseStatus, type GateEffect, type GateState } from '../gate/gate';
 import { createHost, hostStep, type InterpreterHost } from '../interpreter/host';
 import { diagnostic } from '../diagnostic';
-import { FREE_INPUT_FAILED_TEXT } from '../constants';
-import { FREE_IDLE, freeStep, readFreeInputResult, type FreeEffect, type FreeEvent, type FreeState } from '../freePractice/model';
-import type { FreeAskOutcome, FreeInput, FreeInputMessage, FreeInputRequest, FreePracticeView } from '../types/freeInput';
-import type { AttemptObserver } from '../practice/types';
+import type { AttemptObserver } from './attempts';
 import { createSession, stepSession, type LessonEffect, type LessonSession, type SessionNotice } from '../lesson/engine';
 import type { AppEvent, CheckResult, Interpreter, InterpreterInput, JsonValue, UnseenFeature } from '../types/judging';
 import type { Action, Item, LessonManifest, LessonState, StepContext } from '../types/lesson';
@@ -66,16 +63,22 @@ export interface SessionDeps {
   /** Optional. The App's line for an App_Event (what was read, a repeat of the prompt, a guide): said and captioned before the event's result. Output only. */
   readonly noticeFor?: (event: AppEvent, item: Item | null, ctx?: StepContext) => string | null;
   /**
-   * Read-only observers: practice-test mode and the prompt tokens. Each hears of attempt starts, tracking loss, results and skips after the
+   * Read-only observers (more can be added later with `addObserver`). Each hears of attempt starts, tracking loss, results and skips after the
    * lesson has taken them and returns nothing. An error in one is logged and reaches neither the lesson nor the other observers.
    */
   readonly observer?: AttemptObserver | readonly AttemptObserver[];
-  /**
-   * Optional. The App's free input. Each final Transcript is offered to it first; the free-input field asks it directly. An item it returns is
-   * practised in a free-practice pass on the App's Interpreter, judged by `onAppEvent`, and never reaches the Lesson_Engine or the observers. Needs an Interpreter.
-   */
-  readonly freeInput?: FreeInput;
 }
+
+/** What `startOneOff` did. `gate`: not now (the lesson has not begun, or it is paused). `unavailable`: the App has no Interpreter to give the item to. */
+export type OneOffStart = 'started' | 'gate' | 'unavailable';
+
+/**
+ * What a one-off item reports to whoever started it. `result`: the App's rule gave a result for an event of the item (`text` is the App's notice or the mistake
+ * hint, or null). `restart`: the item was started again from its start (a retry). Neither ever reaches the Lesson_Engine or the observers.
+ */
+export type OneOffEvent =
+  | { readonly kind: 'result'; readonly item: Item; readonly result: CheckResult; readonly text: string | null }
+  | { readonly kind: 'restart'; readonly item: Item };
 
 export interface SessionView {
   readonly lesson: LessonState;
@@ -85,10 +88,8 @@ export interface SessionView {
   /** A result is on screen. */
   readonly hasResult: boolean;
   readonly notice: SessionNotice | null;
-  /** The free-practice pass, or null (or absent) when there is none. `currentItem` and `lesson` stay the lesson's own during a pass. */
-  readonly free?: FreePracticeView | null;
-  /** The last message from the free input, for the speech bubble and the live region, or null (or absent). */
-  readonly freeMessage?: FreeInputMessage | null;
+  /** The one-off item on the stage, or null when there is none. `currentItem` and `lesson` stay the lesson's own while it is on. */
+  readonly oneOff?: Item | null;
 }
 
 export interface SessionController {
@@ -124,10 +125,26 @@ export interface SessionController {
   onTranscript(transcript: Transcript): Pick<SlotOutcome, 'ignored'> & Partial<Pick<SlotOutcome, 'notice'>>;
   /** What the App's Interpreter commits now (its display JSON), or null when the App has no Interpreter or it throws. Read only. */
   committed(): JsonValue | null;
-  /** The learner asked from the free-input field (explicit). Needs no microphone. Returns what happened, for the field's own text. */
-  askFree(text: string): FreeAskOutcome;
-  /** The learner leaves the free-practice pass: the work goes back to the lesson exactly as it was. Does nothing when there is no pass. */
-  leaveFree(): void;
+  /** Whether an item can be started now: `ready`, `gate` (the lesson has not begun, or it is paused) or `unavailable` (no Interpreter). */
+  oneOffState(): 'ready' | 'gate' | 'unavailable';
+  /**
+   * Puts one item on the stage for a single practice: the App's Interpreter gets it at the most-support level, its events go through the App's rule, and the
+   * results go to `onOneOff` listeners only. The lesson (state, progress, stars, recap) and the observers never hear of it. Starting another item while one is on
+   * switches to it. The lesson's Interpreter state is remembered and put back by `endOneOff`.
+   */
+  startOneOff(item: Item): OneOffStart;
+  /** Ends the one-off item: the work goes back to the lesson exactly as it was. Does nothing when there is none. */
+  endOneOff(): void;
+  /** Listens to the events of the one-off item. Returns how to stop. */
+  onOneOff(listener: (event: OneOffEvent) => void): () => void;
+  /** Says a line through the coach's caption and voice (output only), for the lesson's current item. */
+  say(text: string): void;
+  /** Shows a result on the stage (the outline and label of a mistake) and says its text, without telling the lesson or the observers. It does not notify by itself. */
+  showResult(result: CheckResult, text: string | null): void;
+  /** Clears the result on the stage. It does not notify by itself. */
+  clearResult(): void;
+  /** Adds a read-only observer of the lesson. Returns how to remove it. */
+  addObserver(observer: AttemptObserver): () => void;
   view(): SessionView;
   subscribe(listener: () => void): () => void;
 }
@@ -146,11 +163,10 @@ export function createSessionController(deps: SessionDeps): SessionController {
   let unseenNoticed = false; // the "could not see" notice goes out once per attempt
   let notice: SessionNotice | null = null;
   let host: InterpreterHost<unknown> | null = deps.interpreter ? deps.interpreter.create() : null; // a new host per session
-  // The free-practice pass. `saved` is the lesson's Interpreter host from before the pass; it is put back, as it was, when the pass ends.
-  let free: FreeState = FREE_IDLE;
+  // The one-off item. `saved` is the lesson's Interpreter host from before it; it is put back, as it was, when the item ends.
+  let oneOff: Item | null = null;
   let saved: InterpreterHost<unknown> | null = null;
-  let freeMessage: FreeInputMessage | null = null;
-  let freeSeq = 0;
+  const oneOffListeners = new Set<(event: OneOffEvent) => void>();
   const listeners = new Set<() => void>();
 
   const gate = (): GateState => deps.gateState();
@@ -159,7 +175,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
   const currentItem = (): Item | null => manifest.items.find((i) => i.id === lesson.state.currentItem) ?? null;
   const notify = (): void => listeners.forEach((l) => l());
   // Observers never reach the lesson: each is called after the lesson has acted, on its own, and a failure is only a diagnostic (Req 21.5).
-  const observers: readonly AttemptObserver[] = deps.observer === undefined ? [] : Array.isArray(deps.observer) ? deps.observer : [deps.observer as AttemptObserver];
+  const observers: AttemptObserver[] = deps.observer === undefined ? [] : Array.isArray(deps.observer) ? [...deps.observer] : [deps.observer as AttemptObserver];
   const observe = (call: (o: AttemptObserver) => void): void => {
     for (const o of observers) {
       try {
@@ -199,22 +215,25 @@ export function createSessionController(deps: SessionDeps): SessionController {
     if (text !== null) coach.sayPrompt?.(item.id, text, paused(), 'notice');
   }
 
-  // ---- The free-practice pass. Its results go to the stage and the coach only: never to apply(), dispatchResult() or the observers. ----
-  const inPass = (): boolean => free.kind === 'pass';
-  function runFree(event: FreeEvent): boolean {
-    const out = freeStep(free, event);
-    free = out.state;
-    for (const effect of out.effects) applyFreeEffect(effect);
-    return out.consumed;
+  // ---- The one-off item. Its results go to the listeners and the stage only: never to apply(), dispatchResult() or the observers. ----
+  const inPass = (): boolean => oneOff !== null;
+  function emit(event: OneOffEvent): void {
+    for (const l of [...oneOffListeners]) {
+      try {
+        l(event);
+      } catch (error) {
+        diagnostic('session', appId, `a one-off listener threw an error: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
   }
-  /** Gives the free item to the Interpreter as the S4 context input, at the most-support level, so the work starts at the item's start. Works while Suspended too. */
+  /** Gives the one-off item to the Interpreter as the context input, at the most-support level, so the work starts at the item's start. Works while Suspended too. */
   function deliverContext(item: Item, reason: 'start' | 'retry'): void {
     if (!host) return;
     const phase = host.phase;
     const input: InterpreterInput = { kind: 'context', t: deps.now(), itemId: item.id, target: item.target ?? {}, supportLevel: manifest.supportLevels[0] ?? '', reason };
     const out = hostStep(phase === 'Suspended' ? { ...host, phase: 'Idle' } : host, input);
     host = phase === 'Suspended' ? { ...out.host, phase: 'Suspended' } : out.host;
-    handleFreeEvents(out.events);
+    handleOneOffEvents(out.events);
   }
   /** Puts the lesson's Interpreter state back, with no gesture in progress, in the phase the gate is in now. */
   function restoreHost(): void {
@@ -225,45 +244,18 @@ export function createSessionController(deps: SessionDeps): SessionController {
     host = suspendedNow ? quiet : hostStep(quiet, { kind: 'resume' }).host;
     saved = null;
   }
-  function applyFreeEffect(effect: FreeEffect): void {
-    switch (effect.kind) {
-      case 'enter':
-        // The lesson's attempt is left exactly as it is; only the Interpreter host is swapped, and it is put back on leave.
-        saved = host;
-        deliverContext(effect.item, 'start');
-        return;
-      case 'switch':
-        deliverContext(effect.item, 'start');
-        return;
-      case 'restore':
-        restoreHost();
-        return;
-      case 'message':
-        freeSeq += 1;
-        freeMessage = { text: effect.text, seq: freeSeq };
-        coach.sayPrompt?.(lesson.state.currentItem ?? '', effect.text, paused(), 'notice');
-        return;
-      case 'show-result':
-        avatar.showResult(effect.result);
-        if (effect.text !== null && free.kind === 'pass') coach.sayPrompt?.(free.view.item.id, effect.text, paused(), 'notice');
-        return;
-      case 'clear-result':
-        avatar.clearResult();
-        return;
-    }
-  }
-  /** Events of the free item: the App's notice, then its rule. A throw in either is reported and counts as `uncertain`. Results only while the gate is Active. */
-  function handleFreeEvents(events: readonly AppEvent[]): void {
+  /** Events of the one-off item: the App's notice, then its rule. A throw in either is reported and counts as `uncertain`. Results only while the gate is Active. */
+  function handleOneOffEvents(events: readonly AppEvent[]): void {
     for (const event of events) {
-      if (free.kind !== 'pass') return;
-      const item = free.view.item;
+      if (oneOff === null) return;
+      const item = oneOff;
       let note: string | null = null;
       if (deps.noticeFor !== undefined) note = noticeText(deps.noticeFor, appId, event, item, undefined);
       let result: CheckResult | null = null;
       try {
         result = deps.onAppEvent?.(event, item, undefined) ?? null;
       } catch (error) {
-        diagnostic('onAppEvent', appId, `threw for a free-practice item: ${error instanceof Error ? error.message : String(error)}`);
+        diagnostic('onAppEvent', appId, `threw for a one-off item: ${error instanceof Error ? error.message : String(error)}`);
         result = { status: 'uncertain' };
       }
       if (result === null) {
@@ -272,34 +264,13 @@ export function createSessionController(deps: SessionDeps): SessionController {
       }
       if (!active()) continue; // never judged outside Active, as in the lesson
       const text = note ?? (result.status === 'mistake' ? result.mistake.hint : null);
-      runFree({ kind: 'result', result, text });
+      emit({ kind: 'result', item, result, text });
     }
-  }
-  /** Asks the App's free input. A throw or a bad answer is reported and becomes a plain message. `null` when the App has no free input or no Interpreter. */
-  function resolveFree(req: FreeInputRequest): ReturnType<typeof readFreeInputResult> | 'unavailable' {
-    if (deps.freeInput === undefined) return 'unavailable';
-    if (host === null) {
-      diagnostic('freeInput', appId, 'the App has a free input but no Interpreter, so nothing can be practised');
-      return 'unavailable';
-    }
-    let raw: unknown;
-    try {
-      raw = deps.freeInput.resolve(req);
-    } catch (error) {
-      diagnostic('freeInput', appId, `threw an error: ${error instanceof Error ? error.message : String(error)}`);
-      return { kind: 'message', message: FREE_INPUT_FAILED_TEXT };
-    }
-    const r = readFreeInputResult(raw);
-    if (r === null) {
-      diagnostic('freeInput', appId, 'returned something that is not an item, a message or ignore');
-      return { kind: 'message', message: FREE_INPUT_FAILED_TEXT };
-    }
-    return r;
   }
   // Each App_Event is worded, then turned into a result by the App's rule, in order.
   function handleAppEvents(events: readonly AppEvent[]): void {
     if (inPass()) {
-      handleFreeEvents(events);
+      handleOneOffEvents(events);
       return;
     }
     for (const event of events) {
@@ -364,7 +335,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
   }
   function applyOutcome(out: SlotOutcome): void {
     host = out.host;
-    // A Checker judges the lesson's item, so during a free-practice pass its result is not used.
+    // A Checker judges the lesson's item, so while a one-off item is on its result is not used.
     if (out.result && !inPass()) dispatchResult(out.result);
     handleAppEvents(out.events);
     notify();
@@ -388,15 +359,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     },
 
     onTranscript(transcript) {
-      // The free input hears every final Transcript first (not explicit). Text it does not recognise goes on to the lesson as before, outside a pass.
-      if (deps.freeInput !== undefined && started && active()) {
-        const r = resolveFree({ text: transcript.text, source: transcript.source, explicit: false });
-        if (r !== 'unavailable' && r !== null && runFree({ kind: 'resolved', result: r, fromTranscript: true })) {
-          notify();
-          return { ignored: null };
-        }
-      }
-      if (inPass()) return { ignored: 'no-slot' }; // the lesson is not the current work during a pass
+      if (inPass()) return { ignored: 'no-slot' }; // the lesson is not the current work while a one-off item is on
       const out = deliverTranscript(slotContext(), transcript);
       applyOutcome(out);
       return out.notice === null ? { ignored: out.ignored } : { notice: out.notice, ignored: out.ignored };
@@ -408,7 +371,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
         case 'pause':
           // Clear attempt buffers and reset the Interpreter gesture, with no event (Req 7.6, 12.11).
           if (host) host = hostStep(host, { kind: 'suspend' }).host;
-          // A free-practice pass writes nothing to the practice log, so its tracking loss is not reported to the observers either.
+          // A one-off item is not part of the lesson, so a pause during it is not reported to the observers either.
           if (!inPass()) observe((o) => o.trackingLoss(deps.now()));
           break;
         case 'resume':
@@ -432,11 +395,11 @@ export function createSessionController(deps: SessionDeps): SessionController {
 
     retry() {
       if (!active() || !started) return;
-      if (free.kind === 'pass') {
-        // A retry in a pass starts the free item again from its start, with no limit and no penalty. The lesson is not touched.
+      if (oneOff !== null) {
+        // A retry of a one-off item starts it again from its start, with no limit and no penalty. The lesson is not touched.
         avatar.clearResult();
-        free = { kind: 'pass', view: { ...free.view, phase: 'practising', lastStatus: null, lastText: null } };
-        deliverContext(free.view.item, 'retry');
+        emit({ kind: 'restart', item: oneOff });
+        deliverContext(oneOff, 'retry');
         notify();
         return;
       }
@@ -476,7 +439,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     },
 
     undo() {
-      if (inPass()) return; // the lesson's own actions wait until the learner leaves the free-practice pass
+      if (inPass()) return; // the lesson's own actions wait until the one-off item ends
       apply({ type: 'undo' });
       resetAttempt();
       avatar.clearResult();
@@ -485,7 +448,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
     },
 
     redo() {
-      if (inPass()) return; // the lesson's own actions wait until the learner leaves the free-practice pass
+      if (inPass()) return; // the lesson's own actions wait until the one-off item ends
       apply({ type: 'redo' });
       resetAttempt();
       avatar.clearResult();
@@ -508,19 +471,54 @@ export function createSessionController(deps: SessionDeps): SessionController {
       coach.ask(lesson.state.currentItem ?? '', text, paused());
     },
 
-    askFree(text) {
-      if (deps.freeInput === undefined || host === null) return 'unavailable';
-      if (!started || !active()) return 'gate';
-      const r = resolveFree({ text, source: 'typed', explicit: true });
-      if (r === 'unavailable' || r === null) return 'unavailable';
-      runFree({ kind: 'resolved', result: r, fromTranscript: false });
-      notify();
-      return r.kind === 'item' ? 'started' : r.kind === 'message' ? 'message' : 'ignored';
+    oneOffState() {
+      if (host === null) return 'unavailable';
+      return started && active() ? 'ready' : 'gate';
     },
 
-    leaveFree() {
-      if (!runFree({ kind: 'leave' })) return;
+    startOneOff(item) {
+      const state = controller.oneOffState();
+      if (state !== 'ready') return state;
+      if (oneOff === null) saved = host; // the lesson's attempt is left exactly as it is; only the Interpreter host is swapped, and it is put back on end
+      oneOff = item;
+      deliverContext(item, 'start');
       notify();
+      return 'started';
+    },
+
+    endOneOff() {
+      if (oneOff === null) return;
+      oneOff = null;
+      restoreHost();
+      notify();
+    },
+
+    onOneOff(listener) {
+      oneOffListeners.add(listener);
+      return () => void oneOffListeners.delete(listener);
+    },
+
+    say(text) {
+      coach.sayPrompt?.(lesson.state.currentItem ?? '', text, paused(), 'notice');
+      notify();
+    },
+
+    showResult(result, text) {
+      // No notify here: the input that led to the result notifies once it is done, as for a lesson result.
+      avatar.showResult(result);
+      if (text !== null && oneOff !== null) coach.sayPrompt?.(oneOff.id, text, paused(), 'notice');
+    },
+
+    clearResult() {
+      avatar.clearResult();
+    },
+
+    addObserver(observer) {
+      observers.push(observer);
+      return () => {
+        const i = observers.indexOf(observer);
+        if (i >= 0) observers.splice(i, 1);
+      };
     },
 
     committed() {
@@ -541,8 +539,7 @@ export function createSessionController(deps: SessionDeps): SessionController {
         paused: paused(),
         hasResult,
         notice,
-        free: free.kind === 'pass' ? free.view : null,
-        freeMessage,
+        oneOff,
       };
     },
 

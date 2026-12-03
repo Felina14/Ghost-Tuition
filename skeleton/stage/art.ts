@@ -40,7 +40,7 @@ export interface StageSlots {
   readonly bubble: Rect;
   readonly action: Rect;
   readonly tray: Rect;
-  /** The status side: the pause card, the hint card and the free-practice card. */
+  /** The status side: the pause card, the hint card and the card of a one-off item. */
   readonly side: Rect;
 }
 
@@ -58,7 +58,7 @@ export interface StageLayout {
 }
 
 /** The Tools tray rows the Skeleton already builds, which an App may ask for. */
-export type StageTrayRow = 'pause' | 'motion' | 'keys' | 'demo-controls' | 'retry' | 'typed-answer';
+export type StageTrayRow = 'pause' | 'motion' | 'keys' | 'demo-controls' | 'retry';
 
 /** App-supplied chrome (true-skeleton hook (b)). Each field is optional and leaves the lean chrome as it is when absent. */
 export interface StageChrome {
@@ -70,8 +70,7 @@ export interface StageChrome {
    */
   readonly primary?: { readonly label: string; readonly action: 'end-attempt' };
   /**
-   * Rows for the Tools tray. `pause` and `motion` move there from the top bar; `keys` opens the key list in the info sheet; `typed-answer` is the field that sends a
-   * typed answer as a Transcript.
+   * Rows for the Tools tray. `pause` and `motion` move there from the top bar; `keys` opens the key list in the info sheet. An App adds rows of its own through `extras`.
    */
   readonly trayRows?: readonly StageTrayRow[];
   /** The screen makes sounds through `WorkHost.cue`, so the top bar shows the sound toggle. */

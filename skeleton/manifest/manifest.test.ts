@@ -2,7 +2,6 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Item, LessonManifest, PassCriteria } from '../types/lesson';
 import { parseManifest } from './parse';
-import { printManifest } from './print';
 
 const validDoc = (): Record<string, unknown> => ({
   id: 'demo',
@@ -66,19 +65,6 @@ describe('parseManifest', () => {
   });
 });
 
-describe('printManifest', () => {
-  it('writes canonical text: fixed key order, 2-space indent, trailing newline', () => {
-    const r = parse(validDoc());
-    if (!r.ok) throw new Error('invalid');
-    const text = printManifest(r.manifest);
-    expect(text.endsWith('}\n')).toBe(true);
-    expect(text.split('\n')[1]).toBe('  "id": "demo",');
-    expect(Object.keys(JSON.parse(text))).toEqual(['id', 'title', 'description', 'order', 'supportLevels', 'items', 'levels']);
-    expect(Object.keys(JSON.parse(text).items[0])).toEqual(['id', 'label', 'attemptWindowMs', 'pass', 'target']);
-    expect(printManifest(r.manifest)).toBe(text);
-  });
-});
-
 // Generators for valid manifests.
 const word = fc.string({ minLength: 1, maxLength: 8, unit: 'grapheme-ascii' }).filter((s) => s.trim().length > 0);
 const text = fc.string({ minLength: 1, maxLength: 12, unit: 'binary' }).filter((s) => s.trim().length > 0);
@@ -135,11 +121,11 @@ describe('P15 manifest round trip', () => {
   it('parse(print(m)) equals m', () => {
     fc.assert(
       fc.property(validManifest, (m) => {
-        const r = parseManifest(printManifest(m));
+        const r = parseManifest(JSON.stringify(m));
         expect(r.ok).toBe(true);
         if (r.ok) expect(r.manifest).toEqual(m);
         // print is stable: print(parse(print(m))) = print(m)
-        if (r.ok) expect(printManifest(r.manifest)).toBe(printManifest(m));
+        if (r.ok) expect(JSON.stringify(r.manifest)).toBe(JSON.stringify(m));
       }),
     );
   });

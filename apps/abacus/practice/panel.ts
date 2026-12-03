@@ -1,5 +1,5 @@
-import { h } from '../ui/dom';
-import { button } from '../ui/components/button';
+import { button, h } from '../../../skeleton/index';
+import './practice.css';
 import { attemptsToCsv } from './csv';
 import { attemptsToJson } from './json';
 import type { PracticeLog } from './log';

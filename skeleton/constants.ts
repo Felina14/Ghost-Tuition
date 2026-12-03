@@ -31,22 +31,11 @@ export const RENDER_MAX_DPR = 1.5;
 /** A sign or exercise has a handful of features (hand shapes, location, contact, movement); more than 8 unseen entries is a checker bug, not data, and would make a notice too long to read. */
 export const MAX_UNSEEN_FEATURES = 8;
 
-// Practice-test mode (the practice-test spec, design.md, "Practice-test mode").
-
-/** Most Attempt_Records the practice log keeps. A long test session at about 10 attempts a minute for 1.5 hours is about 900 rows, and 1000 rows is under 100 KB as CSV, so memory and download size stay small. When the log is full it stops adding and says so; it never drops an earlier row. */
-export const MAX_PRACTICE_RECORDS = 1000;
-/** The hidden toggle that turns practice-test mode on, together with the manifest flag. A fixed, unlisted value, so a visitor never meets it by accident. It is not a secret and not security: it only hides a testing aid. */
-export const PRACTICE_QUERY = 'test=1';
-/** The six columns of a practice record and of its CSV header, in one place so the writer, the parser and the tests agree. */
-export const PRACTICE_CSV_COLUMNS = ['itemId', 'verdict', 'mistakeCode', 'trackingLossCount', 'durationMs', 'timestamp'] as const;
-
 // Input slots, coach skin and recap (skeleton-extensions design.md, "Named constants").
 // Stroke distances are in width units: touch CSS pixels divided by the canvas CSS width, air-pen image-width units.
 
 /** Longer bounding-box side of a stroke attempt, in width units. 3% of the width is a tap or a hand tremor, not a letter, and about 3 to 6 times air fingertip jitter (0.005 to 0.01), so jitter alone never forms a shape. Below this the attempt is not normalisable and the Checker is not called. */
 export const MIN_STROKE_EXTENT = 0.03;
-/** A typed answer here is a word or a short phrase. 200 code points covers a phrase in Tamil or Hindi (multi-code-point graphemes). */
-export const MAX_TRANSCRIPT_CHARS = 200;
 /** A recap of three short sentences is about 150 to 300 characters. 400 code points leaves room for Tamil and Hindi and keeps the panel readable on a phone without scrolling. */
 export const MAX_RECAP_CHARS = 400;
 /** Nearly opaque bone-white so the sheet reads against the dark background at WCAG AA contrast, with a slight translucence that keeps the ghost look. */
@@ -245,8 +234,6 @@ export const PROGRESS_ICON_MIN_PX = 28;
 
 /** The polite line the Hub shows when a route's view threw while it was being built (immersive-ui task 2.2). Friendly and blame-free. */
 export const ROUTE_ERROR_MESSAGE = 'Something went wrong opening that door.';
-/** The plain line shown when an App's free-input `resolve` or its demonstration fails. Friendly and blame-free; the details go to a diagnostic. */
-export const FREE_INPUT_FAILED_TEXT = 'Bones could not read that. Please try again.';
 /** Most entries in an App's `sources` list. A lesson cites a handful of sources; 20 bounds the info sheet line and the parser. */
 export const MAX_SOURCES = 20;
 /** Longest text, in characters, of any one field of a source entry. A long title with an author line is about 150 characters; 300 allows a note without letting a manifest fill the info sheet. */

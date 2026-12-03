@@ -65,7 +65,7 @@ export type InterpreterInput =
   | { readonly kind: 'tick'; readonly t: number; readonly dt: number }
   /**
    * The item the Interpreter works on (the lesson context input). Its `target` is the Item's `target` object, unchanged; `supportLevel` is a name from the
-   * manifest's `supportLevels`. `reason` is `start` (a new item), `retry` or `support` (a support change). The Skeleton sends it when a free-practice pass starts or is
+   * manifest's `supportLevels`. `reason` is `start` (a new item), `retry` or `support` (a support change). The Skeleton sends it when a one-off item starts or is
    * retried. An Interpreter that does not need it ignores it, like any input it does not use.
    */
   | { readonly kind: 'context'; readonly t: number; readonly itemId: string; readonly target: JsonObject; readonly supportLevel: string; readonly reason: 'start' | 'retry' | 'support' };

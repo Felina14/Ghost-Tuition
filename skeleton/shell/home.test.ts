@@ -6,7 +6,6 @@ import { readAppIds, readAppNames } from '../../scripts/check-boundaries.mjs';
 import { describe, expect, it, vi } from 'vitest';
 import { accessibleName, operables, tabbables } from '../../tests/fixtures/accessibleName';
 import { LOOK_HOME_TEACHER_PX } from '../constants';
-import { printManifest } from '../manifest/print';
 import type { LessonManifest } from '../types/lesson';
 import { primaryButtons } from '../ui/components/button';
 import { ABOUT_LABEL, APPS_HEADING, buildHomeModel, NO_APPS_MESSAGE, PRACTICE_NOTICE, renderHome } from './home';
@@ -21,7 +20,7 @@ function manifest(id: string, over: Partial<LessonManifest> = {}): LessonManifes
 }
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const registryOf = (...ms: LessonManifest[]): Registry =>
-  buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, printManifest(m)])));
+  buildRegistry(Object.fromEntries(ms.map((m) => [`/apps/${m.id}/lesson.json`, JSON.stringify(m)])));
 
 function render(reg: Registry, subline?: string) {
   document.body.innerHTML = '<div id="app"></div>';
@@ -88,7 +87,7 @@ describe('the Home screen (screens-look Req 3)', () => {
   });
 
   it('lists failed Apps with their errors only in the info sheet (a development build), never on the screen', () => {
-    const reg = buildRegistry({ '/apps/ok/lesson.json': printManifest(manifest('ok')), '/apps/bad/lesson.json': '{ nope' });
+    const reg = buildRegistry({ '/apps/ok/lesson.json': JSON.stringify(manifest('ok')), '/apps/bad/lesson.json': '{ nope' });
     const { root } = render(reg);
     const sheet = root.querySelector('dialog.bones-sheet') as HTMLElement;
     expect(sheet.querySelector('.bones-problem-list strong')?.textContent).toBe('bad');

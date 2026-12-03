@@ -29,3 +29,17 @@ export const ASK_ITEM_ID_PREFIX = 'ask-';
 export const ASK_TAG = 'ask';
 /** The four method labels of the brief, as the exact strings used in captions and in the method note. */
 export const METHOD_NAMES: readonly ['direct', 'five-complement', 'ten-complement', 'combined'] = ['direct', 'five-complement', 'ten-complement', 'combined'];
+
+// Practice-test mode (the practice-test spec, design.md, "Practice-test mode").
+
+/** Most Attempt_Records the practice log keeps. A long test session at about 10 attempts a minute for 1.5 hours is about 900 rows, and 1000 rows is under 100 KB as CSV, so memory and download size stay small. When the log is full it stops adding and says so; it never drops an earlier row. */
+export const MAX_PRACTICE_RECORDS = 1000;
+/** The hidden toggle that turns practice-test mode on (the page address has this query). A fixed, unlisted value, so a visitor never meets it by accident. It is not a secret and not security: it only hides a testing aid. */
+export const PRACTICE_QUERY = 'test=1';
+/** The six columns of a practice record and of its CSV header, in one place so the writer, the parser and the tests agree. */
+export const PRACTICE_CSV_COLUMNS = ['itemId', 'verdict', 'mistakeCode', 'trackingLossCount', 'durationMs', 'timestamp'] as const;
+
+/** A typed answer here is a word or a short phrase. 200 code points covers a phrase in Tamil or Hindi (multi-code-point graphemes). */
+export const MAX_TRANSCRIPT_CHARS = 200;
+/** The plain line shown when an App's free-input `resolve` or its demonstration fails. Friendly and blame-free; the details go to a diagnostic. */
+export const FREE_INPUT_FAILED_TEXT = 'Bones could not read that. Please try again.';

@@ -2,7 +2,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { accessibleName, operables } from './fixtures/accessibleName';
-import { printManifest } from '../skeleton/manifest/print';
 import type { LessonManifest } from '../skeleton/types/lesson';
 import { discoverRegistry } from '../skeleton/shell/discovery';
 import { buildHomeModel, FOOTER_LINE, renderHome } from '../skeleton/shell/home';
@@ -97,7 +96,7 @@ describe('doors follow the manifests (P3)', () => {
     fc.assert(
       fc.property(specs, (list) => {
         const entries = list.map((s, i) => ({ id: `app${i}`, ...s }));
-        const reg = buildRegistry(Object.fromEntries(entries.map((e) => [`/apps/${e.id}/lesson.json`, printManifest(manifestOf(e.id, e))])));
+        const reg = buildRegistry(Object.fromEntries(entries.map((e) => [`/apps/${e.id}/lesson.json`, JSON.stringify(manifestOf(e.id, e))])));
         expect(reg.failures).toEqual([]);
         // Independent reference.
         const byKey = [...entries].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));

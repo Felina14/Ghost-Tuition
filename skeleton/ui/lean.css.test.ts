@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AMBIENT_BOB_PERIOD_MS, AMBIENT_BOB_PX, AMBIENT_FOG_PERIOD_MS, AMBIENT_GHOST_SIZE_PX, LEAN_ACTION_ROW_PX, LEAN_BAR_PX, LEAN_PAD_PX, LEAN_PHONE_TEACHER_PX, LEAN_TEACHER_MAX_PX, LEAN_TEACHER_ROW_PX, STAGE_WIDE_MIN_PX, TEACHER_WIDE_FRACTION } from '../constants';
-import { parseTokens } from './contrast';
+import { parseTokens } from '../../tests/fixtures/contrast';
 
 const dir = import.meta.dirname;
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');

@@ -36,7 +36,6 @@ describe('constants', () => {
     // Values from design.md "Named constants".
     // MIN_STROKE_POINT_DISTANCE and MAX_STROKE_POINTS moved with the touch surface to the App that draws it (true-skeleton task 4); its own test checks them.
     expect(c.MIN_STROKE_EXTENT).toBe(0.03);
-    expect(c.MAX_TRANSCRIPT_CHARS).toBe(200);
     expect(c.MAX_RECAP_CHARS).toBe(400);
     expect(c.GHOST_FILL_ALPHA).toBe(0.9);
     // Relations that matter to behaviour.
@@ -58,7 +57,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(4); // (true-skeleton task 4 moved the two stroke-builder limits to the App; true-skeleton 2.4 removed the four idle-motion constants) the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
+    expect(count).toBe(3); // (MAX_TRANSCRIPT_CHARS moved with the typed answer to the App that uses it; true-skeleton task 4 moved the two stroke-builder limits to the App; true-skeleton 2.4 removed the four idle-motion constants) the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
   });
 
   it('has the unseen-feature limit', () => {
@@ -68,8 +67,8 @@ describe('constants', () => {
   it('gives every hand-overlap-tracking constant a rationale comment of at least a sentence', () => {
     const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
     const start = lines.findIndex((l) => l.startsWith('// Hands that overlap or drop out'));
-    // The practice-test constants follow the hand-overlap ones (the counter-board ones between them moved to the App, true-skeleton task 4).
-    const end = lines.findIndex((l) => l.startsWith('// Practice-test mode'));
+    // The input-slot constants follow the hand-overlap ones (the counter-board and practice-test ones between them moved to the App).
+    const end = lines.findIndex((l) => l.startsWith('// Input slots, coach skin and recap'));
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
     let count = 0;
@@ -83,24 +82,8 @@ describe('constants', () => {
     expect(count).toBe(1); // only the unseen-feature limit is left (lean-skeleton 3.4, true-skeleton 2.4)
   });
 
-  it('has the practice-test constants with their values and a rationale comment of at least a sentence each', () => {
-    expect(c.MAX_PRACTICE_RECORDS).toBe(1000);
-    expect(c.PRACTICE_QUERY).toBe('test=1');
-    expect([...c.PRACTICE_CSV_COLUMNS]).toEqual(['itemId', 'verdict', 'mistakeCode', 'trackingLossCount', 'durationMs', 'timestamp']);
-    const lines = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8').split('\n');
-    const start = lines.findIndex((l) => l.startsWith('// Practice-test mode'));
-    const end = lines.findIndex((l) => l.startsWith('// Input slots, coach skin and recap'));
-    expect(start).toBeGreaterThan(0);
-    expect(end).toBeGreaterThan(start);
-    let count = 0;
-    for (let i = start; i < end; i++) {
-      const line = lines[i] as string;
-      if (!line.startsWith('export const ')) continue;
-      count += 1;
-      const doc = lines[i - 1] ?? '';
-      expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
-    }
-    expect(count).toBe(3);
+  it('has no practice, typed-answer or free-input constant left: they moved with their code to the App that uses them', () => {
+    for (const n of ['MAX_PRACTICE_RECORDS', 'PRACTICE_QUERY', 'PRACTICE_CSV_COLUMNS', 'MAX_TRANSCRIPT_CHARS', 'FREE_INPUT_FAILED_TEXT']) expect(n in c, n).toBe(false);
   });
 
   it('has no counter-board or prompt-token constant left: they moved with their code to the App (true-skeleton task 4)', () => {

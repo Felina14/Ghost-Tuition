@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { visibleWords } from '../a11y/wordCount';
-import { FREE_TEXT, renderFreeInput } from './control';
+import { visibleWords } from '../skeleton/a11y/wordCount';
+import { FREE_TEXT, renderFreeInput } from '../apps/abacus/freeInput/control';
 
 describe('the free input as a pill (screens-look Req 2.11)', () => {
   const make = (playing = false) => {

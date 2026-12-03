@@ -5,7 +5,7 @@ import type { RecapGenerator } from '../types/recap';
 import type { Item, StepContext } from '../types/lesson';
 import type { DemoStep } from '../demo/model';
 import type { StageArt } from '../stage/art';
-import type { FreeInput } from '../types/freeInput';
+import type { LessonExtras } from './extras';
 import type { DoorPreviewFactory } from '../types/doorPreview';
 
 /**
@@ -43,11 +43,10 @@ export interface AppRegistration<TTarget = unknown, TState = unknown> {
    */
   readonly demonstrate?: (item: Item) => readonly DemoStep[] | null;
   /**
-   * Optional. Lets the learner start a one-off practice item from what they type or say (a free-practice pass). `resolve` turns the text into an Item or a
-   * message; the Skeleton demonstrates the item, judges it with the App's Interpreter and `onAppEvent`, and never changes Lesson_State, progress, stars, the
-   * recap or the practice log for it. Needs an Interpreter.
+   * Optional. Adds parts of the App's own to the lesson screen: rows in the Tools tray, a small input beside the primary action, observers of the lesson. It is called
+   * once per lesson screen with a small generic host and returns how to take its parts away. It cannot change the lesson except through the App's own rules.
    */
-  readonly freeInput?: FreeInput;
+  readonly extras?: LessonExtras;
   /** Optional. App-specific art for the lesson stage: a demonstration overlay and where mistake targets are. Output only; it never decides a result. */
   readonly stageArt?: StageArt;
   /** Optional. The live, playable preview inside this App's door on the Hub. The Skeleton starts it when the door opens and stops it when it closes. Output only; it never decides a result. */

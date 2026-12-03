@@ -12,6 +12,8 @@ import { createShell, type LessonMount, type LessonMountContext, type Shell, typ
 import type { LessonManifest } from '../skeleton/types/lesson';
 import { primaryButtons } from '../skeleton/ui/components/button';
 import { tabbables } from './fixtures/accessibleName';
+import { answerFieldExtras } from './fixtures/answerField';
+import type { AppRegistration } from '../skeleton/shell/appRegistry';
 
 const ACTIVE: GateState = { phase: 'Active' };
 
@@ -169,7 +171,7 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
   };
   const textOf = (e: HTMLElement): string => (e.getAttribute('aria-label') ?? e.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-  function mountSample(inputs: LessonManifest['inputs'] | undefined) {
+  function mountSample(inputs: LessonManifest['inputs'] | undefined, registration?: AppRegistration) {
     document.body.innerHTML = '';
     const container = document.createElement('div');
     document.body.append(container);
@@ -177,7 +179,7 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
       id: 'sample', title: 'Sample', description: 'd', order: 1, supportLevels: ['full'], ...(inputs ? { inputs } : {}),
       items: [{ id: 'i1', label: 'One', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L', items: ['i1'] }],
     } as LessonManifest;
-    const ctx = { app: { id: 'sample', title: 'Sample', description: 'd', manifest, path: '/apps/sample/lesson.json' }, registration: undefined, container, gateState: () => ACTIVE, newSession: () => undefined } as LessonMountContext;
+    const ctx = { app: { id: 'sample', title: 'Sample', description: 'd', manifest, path: '/apps/sample/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined } as LessonMountContext;
     const mounted: LessonMount = createLessonMount({ win: fakeWin(), doc: document, clock: { now: () => 0 } })(ctx);
     mounted.start();
     const all = (): HTMLElement[] => [...container.querySelectorAll<HTMLElement>('button, input, select, textarea, [role="switch"]')];
@@ -219,8 +221,11 @@ describe('only the controls an App\'s declared inputs need, and only in the tray
     t.mounted.unmount();
   });
 
-  it('touch: the typed answer is in the tray; no writing controls of the Skeleton\'s own (true-skeleton task 4), no pen and no microphone', () => {
-    const t = mountSample(['touch']);
+  it('touch: no typed answer, writing control, pen or microphone of the Skeleton\'s own; an answer field an App adds through `extras` goes in the tray', () => {
+    const bare = mountSample(['touch']);
+    expect(bare.container.querySelector('form[aria-label="Type your answer"]')).toBeNull();
+    bare.mounted.unmount();
+    const t = mountSample(['touch'], { extras: answerFieldExtras });
     expect(t.inTray(NAMES.done)).toHaveLength(0);
     expect(t.outside(NAMES.done)).toEqual([]);
     expect(t.container.querySelector('.bones-tray form[aria-label="Type your answer"]')).not.toBeNull();

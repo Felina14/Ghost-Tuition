@@ -1,7 +1,7 @@
-// Free practice from text (the free-input registration). Types only, readonly, serialisable, no `any`. Generic: no App names.
-// An App may let the learner start a one-off practice item from what they type or say. The App turns the text into an Item; the Skeleton runs a
-// free-practice pass for it that never touches Lesson_State, progress, stars, the recap or the practice log.
-import type { Item } from './lesson';
+// Free practice from text ("Ask Bones any sum"). Types only, readonly, serialisable, no `any`.
+// The learner starts a one-off practice item from what they type. The App turns the text into an Item; the session runs it as a one-off item that never touches
+// Lesson_State, progress, stars, the recap or the practice log.
+import type { Item } from '../../../skeleton/index';
 
 /** What the learner gave: the text, where it came from, and whether it came from the free-input field itself. */
 export interface FreeInputRequest {

@@ -4,11 +4,12 @@
 // the verdicts. A fixture App with made-up ids: a one-column counter judged by value. No App, camera, microphone or network.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setDiagnosticSink } from '../skeleton/diagnostic';
-import { FREE_TEXT } from '../skeleton/freePractice/control';
+import { FREE_TEXT } from '../apps/abacus/freeInput/control';
+import { createExtras } from '../apps/abacus/extras';
 import type { DemoStep } from '../skeleton/demo/model';
 import type { GateState } from '../skeleton/gate/gate';
 import type { AppEvent, CheckResult, Interpreter, JsonValue } from '../skeleton/types/judging';
-import type { FreeInput } from '../skeleton/types/freeInput';
+import type { FreeInput } from '../apps/abacus/freeInput/types';
 import type { Item, LessonManifest } from '../skeleton/types/lesson';
 import type { AppRegistration } from '../skeleton/shell/appRegistry';
 import { boardStageArt } from '../apps/abacus/work/index';
@@ -72,7 +73,7 @@ function mount(o: { reduced?: boolean; free?: boolean } = {}) {
   document.body.append(container);
   let now = 0;
   const build = createLessonMount({ win: fakeWindow(o.reduced ?? false), doc: document, clock: { now: () => now } });
-  const registration = { interpreter: counter, onAppEvent, demonstrate, stageArt: boardStageArt, ...(o.free === false ? {} : { freeInput }) } as unknown as AppRegistration;
+  const registration = { interpreter: counter, onAppEvent, demonstrate, stageArt: boardStageArt, ...(o.free === false ? {} : { extras: createExtras(freeInput) }) } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: '/apps/fixture/lesson.json' }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);
   mounts.push(mounted);
@@ -104,7 +105,7 @@ function mount(o: { reduced?: boolean; free?: boolean } = {}) {
 }
 
 describe('the free input on the lesson screen', () => {
-  it('is there, in the learner panel, only when the App registers a free input', () => {
+  it('is there, in the learner panel, only when the App\'s extras add a free input', () => {
     const t = mount();
     const control = t.q('.bones-free');
     expect(control).not.toBeNull();

@@ -7,7 +7,6 @@ import type { LessonManifest } from '../types/lesson';
 import { bundledManifests, discoverRegistry } from '../shell/discovery';
 import { knownRouteIds } from '../shell/registry';
 import { parseManifest } from './parse';
-import { printManifest } from './print';
 type Doc = Record<string, unknown>;
 const base = (): Doc => ({
   id: 'demo', title: 'Demo', description: 'A demo', order: 1, supportLevels: ['full', 'none'],
@@ -36,7 +35,7 @@ describe('P33: manifest fields route and infoSheet', () => {
   it('parse(print(m)) equals m, with and without the fields', () => {
     fc.assert(
       fc.property(manifestArb, (m) => {
-        const r = parseManifest(printManifest(m));
+        const r = parseManifest(JSON.stringify(m));
         expect(r.ok).toBe(true);
         if (r.ok) expect(r.manifest).toEqual(m);
       }),
@@ -84,7 +83,7 @@ describe('P33: manifest fields route and infoSheet', () => {
     fc.assert(fc.property(fc.boolean(), (hidden) => {
       const r = parse({ ...base(), hidden });
       if (!r.ok) return false;
-      const again = parseManifest(printManifest(r.manifest));
+      const again = parseManifest(JSON.stringify(r.manifest));
       return again.ok && again.manifest.hidden === hidden;
     }), { numRuns: 100 });
   });

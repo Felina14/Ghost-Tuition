@@ -5,7 +5,6 @@ import type { IconId } from '../index';
 import type { LessonManifest } from '../types/lesson';
 import { ICON_IDS } from '../ui/icons';
 import { parseManifest } from './parse';
-import { printManifest } from './print';
 
 const recordings = new Set(['recordings/a.json']);
 type Doc = Record<string, unknown>;
@@ -40,7 +39,7 @@ describe('P8 manifest icon and audience', () => {
   it('parse(print(m)) equals m, with and without the fields', () => {
     fc.assert(
       fc.property(manifestArb, (m) => {
-        const r = parseManifest(printManifest(m));
+        const r = parseManifest(JSON.stringify(m));
         expect(r.ok, JSON.stringify(r.ok ? '' : r.errors)).toBe(true);
         if (r.ok) expect(r.manifest).toEqual(m);
       }),
@@ -50,11 +49,11 @@ describe('P8 manifest icon and audience', () => {
   it('prints icon and audience right after description, and only when present', () => {
     const r = parse({ ...base(), icon: 'hands', audience: 'For anyone' });
     if (!r.ok) throw new Error(JSON.stringify(r.errors));
-    const keys = Object.keys(JSON.parse(printManifest(r.manifest)));
+    const keys = Object.keys(JSON.parse(JSON.stringify(r.manifest)));
     expect(keys.slice(0, 5)).toEqual(['id', 'title', 'description', 'icon', 'audience']);
     const plain = parse(base());
     if (!plain.ok) throw new Error('base should parse');
-    const plainKeys = Object.keys(JSON.parse(printManifest(plain.manifest)));
+    const plainKeys = Object.keys(JSON.parse(JSON.stringify(plain.manifest)));
     expect(plainKeys).not.toContain('icon');
     expect(plainKeys).not.toContain('audience');
   });

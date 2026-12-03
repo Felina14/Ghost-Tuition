@@ -1,14 +1,10 @@
-// Type-level checks of the free-input registration (task 7.2). Generic: no App is named.
+// Type-level checks of the free-input types. The Skeleton knows none of them: its `extras` hook is generic.
 import { describe, expectTypeOf, it } from 'vitest';
-import type { AppRegistration } from '../shell/appRegistry';
-import type * as Api from '../index';
-import type { FreeInput, FreeInputRequest, FreeInputResult, FreePracticeView } from './freeInput';
-import type { InterpreterInput, JsonObject } from './judging';
-import type { Item } from './lesson';
+import type { AppRegistration, InterpreterInput, Item, JsonObject, LessonExtras } from '../../../skeleton/index';
+import type { FreeInput, FreeInputRequest, FreeInputResult, FreePracticeView } from './types';
 
 describe('free input types', () => {
-  it('has the optional freeInput field on the registration', () => {
-    expectTypeOf<AppRegistration['freeInput']>().toEqualTypeOf<FreeInput | undefined>();
+  it('has the resolve function, a label and a hint', () => {
     expectTypeOf<FreeInput['resolve']>().toEqualTypeOf<(req: FreeInputRequest) => FreeInputResult>();
     expectTypeOf<FreeInput['label']>().toEqualTypeOf<string>();
     expectTypeOf<FreeInput['hint']>().toEqualTypeOf<string>();
@@ -30,10 +26,7 @@ describe('free input types', () => {
     expectTypeOf<Context['supportLevel']>().toEqualTypeOf<string>();
   });
 
-  it('exports the types from the public API', () => {
-    expectTypeOf<Api.FreeInputResult>().toEqualTypeOf<FreeInputResult>();
-    expectTypeOf<Api.FreeInputRequest>().toEqualTypeOf<FreeInputRequest>();
-    expectTypeOf<Api.FreeInput>().toEqualTypeOf<FreeInput>();
-    expectTypeOf<Api.FreePracticeView>().toEqualTypeOf<FreePracticeView>();
+  it('is added to a lesson through the generic `extras` field of the registration', () => {
+    expectTypeOf<AppRegistration['extras']>().toEqualTypeOf<LessonExtras | undefined>();
   });
 });

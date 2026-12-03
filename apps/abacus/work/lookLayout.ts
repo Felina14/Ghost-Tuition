@@ -154,6 +154,6 @@ export function lookStageLayout(input: StageLayoutInput): StageLayout {
 export const LOOK_STAGE_CHROME: StageChrome = {
   iconOnlyBar: true,
   primary: { label: 'Check', action: 'end-attempt' },
-  trayRows: ['demo-controls', 'retry', 'typed-answer', 'pause', 'keys', 'motion'],
+  trayRows: ['demo-controls', 'retry', 'pause', 'keys', 'motion'],
   sound: true,
 };

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { accessibleName } from '../../tests/fixtures/accessibleName';
+import { accessibleName } from '../../../tests/fixtures/accessibleName';
 import { createBrowserDownloader } from './download';
 import { createPracticeLog } from './log';
 import { LOG_FULL_TEXT, practiceFileName, renderPracticePanel, tallyText, type Downloader } from './panel';

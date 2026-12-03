@@ -6,6 +6,7 @@ import type { Item, LessonManifest } from '../types/lesson';
 import type { AppRegistration } from './appRegistry';
 import { createLessonMount } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
+import { answerFieldExtras } from '../../tests/fixtures/answerField';
 
 // camera-mirror-fix, task 1.6 (bug 5): the tracking banner, the manual pause card and the wrong-column message are drawn over the work area (the video and the
 // board). Were expected failures until tasks 5.1 to 5.3 and are normal tests since: they moved into a dock below the work area (`.bones-status-dock`, after `.bones-you-stack`).
@@ -37,7 +38,7 @@ function mount(gate: () => GateState) {
   const container = document.createElement('div');
   document.body.append(container);
   const m = manifest();
-  const registration = { transcriptChecker: { checker: columnChecker as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration;
+  const registration = { transcriptChecker: { checker: columnChecker as never, targetFor: (i: Item) => i.target }, extras: answerFieldExtras } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` }, registration, container, gateState: gate, newSession: () => undefined };
   const mounted = createLessonMount({ win, doc: document, clock: { now: () => 0 } })(ctx);
   mounts.push(mounted);

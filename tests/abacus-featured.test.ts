@@ -3,7 +3,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { printManifest } from '../skeleton/manifest/print';
 import { parseManifest } from '../skeleton/manifest/parse';
 import { buildHomeModel, renderHome } from '../skeleton/shell/home';
 import { buildRegistry } from '../skeleton/shell/registry';
@@ -27,7 +26,7 @@ const other = (id: string, over: Partial<LessonManifest> = {}): LessonManifest =
 function registryWith(...others: LessonManifest[]) {
   const a = parseableAbacus();
   const texts: Record<string, string> = { '/apps/abacus/lesson.json': a.text };
-  for (const m of others) texts[`/apps/${m.id}/lesson.json`] = printManifest(m);
+  for (const m of others) texts[`/apps/${m.id}/lesson.json`] = JSON.stringify(m);
   return buildRegistry(texts);
 }
 
@@ -46,7 +45,7 @@ describe('the manifest of this App picks the right card (Req 22.2, 22.8)', () =>
     const a = parseableAbacus();
     const r = parseManifest(a.text);
     expect(r.ok, r.ok ? '' : JSON.stringify(r.errors)).toBe(true);
-    if (r.ok) expect(r.manifest).toMatchObject({ featured: true, order: 1, practiceTest: true });
+    if (r.ok) expect(r.manifest).toMatchObject({ featured: true, order: 1 });
   });
 
   it('is the first card and its own door starts it (no hero action on the Hub), even when other Apps have a lower order and none is featured', () => {

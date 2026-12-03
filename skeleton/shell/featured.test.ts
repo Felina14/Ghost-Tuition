@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { accessibleName, operables, tabbables } from '../../tests/fixtures/accessibleName';
-import { printManifest } from '../manifest/print';
 import type { LessonManifest } from '../types/lesson';
 import { primaryButtons } from '../ui/components/button';
 import { buildHomeModel, renderHome } from './home';
@@ -35,8 +34,8 @@ const pathOf = (id: string): string => `/apps/${id}/lesson.json`;
 /** Texts keyed by path, inserted in the order given (so a shuffle changes the key order). */
 function texts(specs: readonly Spec[], broken: readonly string[] = []): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const s of specs) out[pathOf(s.id)] = printManifest(manifestOf(s));
-  for (const id of broken) out[pathOf(id)] = JSON.stringify({ ...JSON.parse(printManifest(manifestOf({ id, order: 0, featured: undefined, title: 'T' }))), featured: 'yes' });
+  for (const s of specs) out[pathOf(s.id)] = JSON.stringify(manifestOf(s));
+  for (const id of broken) out[pathOf(id)] = JSON.stringify({ ...JSON.parse(JSON.stringify(manifestOf({ id, order: 0, featured: undefined, title: 'T' }))), featured: 'yes' });
   return out;
 }
 const registryOf = (specs: readonly Spec[], broken: readonly string[] = []): Registry => buildRegistry(texts(specs, broken));
@@ -128,7 +127,7 @@ describe('A28: featured order (Req 22.2, 22.7, 20.19)', () => {
   it('does not feature the loser of a duplicate id', () => {
     const a: Spec = { id: 'dup', order: 1, featured: true, title: 'A' };
     const reg = buildRegistry(
-      { '/apps/one/lesson.json': printManifest(manifestOf(a)), '/apps/two/lesson.json': printManifest({ ...manifestOf(a), order: 2 }), '/apps/three/lesson.json': printManifest(manifestOf({ ...a, id: 'other', featured: false })) });
+      { '/apps/one/lesson.json': JSON.stringify(manifestOf(a)), '/apps/two/lesson.json': JSON.stringify({ ...manifestOf(a), order: 2 }), '/apps/three/lesson.json': JSON.stringify(manifestOf({ ...a, id: 'other', featured: false })) });
     expect(reg.apps.map((x) => x.path)).toEqual(['/apps/one/lesson.json', '/apps/three/lesson.json']);
     expect(reg.featuredId).toBe('dup');
     expect(reg.diagnostics).toBeUndefined();

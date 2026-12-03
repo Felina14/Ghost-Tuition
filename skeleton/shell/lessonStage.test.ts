@@ -11,6 +11,7 @@ import { primaryButtons } from '../ui/components/button';
 import type { AppRegistration } from './appRegistry';
 import { createLessonMount, openingLine, primaryActionFor } from './lessonScreen';
 import type { LessonMount, LessonMountContext } from './shell';
+import { answerFieldExtras } from '../../tests/fixtures/answerField';
 
 // visual-design 5.3 and 5.5: the lesson Stage, its Top_Bar controls and the paused overlay, with fakes only.
 
@@ -52,7 +53,7 @@ function mount(o: { manifest?: LessonManifest; gate?: () => GateState; checker?:
   document.body.append(container);
   const calls: string[] = [];
   const manifest = o.manifest ?? base();
-  const registration = { transcriptChecker: { checker: wordChecker(calls) as never, targetFor: (i: Item) => i.target }, ...(o.registration ?? {}) } as unknown as AppRegistration;
+  const registration = { transcriptChecker: { checker: wordChecker(calls) as never, targetFor: (i: Item) => i.target }, extras: answerFieldExtras, ...(o.registration ?? {}) } as unknown as AppRegistration;
   const ctx: LessonMountContext = {
     app: { id: manifest.id, title: manifest.title, description: 'd', manifest, path: `/apps/${manifest.id}/lesson.json` },
     registration,

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeCanvas } from '../../../tests/fixtures/fakeCanvas';
 import { boardArb } from '../../../tests/fixtures/boardArb';
 import { LOOK_BEAD_BEAM_GAP_PX, LOOK_GLOW_BLUR_PX, LOOK_OFF_ALPHA, LOOK_REF_FRAME_H_PX } from './constants';
-import { parseTokens } from '../../../skeleton/index';
+import { parseTokens } from '../../../tests/fixtures/contrast';
 import { DEFAULT_LOOK_COLORS, drawBoard, paintBoard, readLookColors } from './draw';
 import { lookGeometry } from './look';
 import { restShade, toHex, parseHex, type Rgb } from './shade';

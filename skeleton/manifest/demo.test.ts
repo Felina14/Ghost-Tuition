@@ -2,7 +2,6 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { MAX_DEMO_STEPS, NOTE_MAX_CHARS } from '../constants';
 import { parseManifest } from './parse';
-import { printManifest } from './print';
 
 // first-run-fixes tasks 1.1 and 3.4: an item's `demo` text and the root `noDemoText`. lean-skeleton task 3.3 removed item `requiredHands` and recordings.
 
@@ -25,7 +24,7 @@ describe('item demo text (defects 1.1 to 1.3)', () => {
     expect(r.ok, JSON.stringify(r.ok ? [] : r.errors)).toBe(true);
     if (!r.ok) return;
     expect((r.manifest.items[0] as unknown as { demo?: string[] }).demo).toEqual(['The board is empty', 'Push one counter up']);
-    const printed = printManifest(r.manifest);
+    const printed = JSON.stringify(r.manifest);
     expect(JSON.parse(printed).items[0].demo).toEqual(['The board is empty', 'Push one counter up']);
     const again = parseManifest(printed);
     expect(again.ok && again.manifest).toEqual(r.manifest);
@@ -71,10 +70,10 @@ describe('P-F2: demo and noDemoText round-trip', () => {
         const first = parseManifest(JSON.stringify(doc));
         expect(first.ok, first.ok ? '' : JSON.stringify(first.errors)).toBe(true);
         if (!first.ok) return;
-        const text = printManifest(first.manifest);
+        const text = JSON.stringify(first.manifest);
         const second = parseManifest(text);
         expect(second.ok && second.manifest).toEqual(first.manifest);
-        expect(second.ok && printManifest(second.manifest)).toBe(text);
+        expect(second.ok && JSON.stringify(second.manifest)).toBe(text);
         const item = first.manifest.items[0];
         expect(item?.demo).toEqual((doc['items'] as Doc[])[0]?.['demo']);
         expect(first.manifest.noDemoText).toEqual(doc['noDemoText']);
@@ -89,7 +88,7 @@ describe('P-F2: demo and noDemoText round-trip', () => {
     const r = parseManifest(JSON.stringify(doc));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const printed = JSON.parse(printManifest(r.manifest)) as Doc;
+    const printed = JSON.parse(JSON.stringify(r.manifest)) as Doc;
     const item = (printed['items'] as Doc[])[0] as Doc;
     const keys = Object.keys(item);
     expect(keys.indexOf('demo')).toBe(keys.indexOf('target') + 1);

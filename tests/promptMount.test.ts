@@ -6,6 +6,7 @@ import type { Checker, Interpreter, JsonValue } from '../skeleton/types/judging'
 import type { Item, LessonManifest } from '../skeleton/types/lesson';
 import type { AppRegistration } from '../skeleton/shell/appRegistry';
 import { boardStageArt } from '../apps/abacus/work/index';
+import { extras } from '../apps/abacus/extras';
 import { createLessonMount } from '../skeleton/shell/lessonScreen';
 import type { LessonMount, LessonMountContext } from '../skeleton/shell/shell';
 
@@ -45,7 +46,7 @@ function mount(m: LessonManifest, reg: { interpreter?: Interpreter<null>; transc
     ...(o.search !== undefined ? { location: { search: o.search } } : {}),
   } as unknown as Window & typeof globalThis;
   const build = createLessonMount({ win, doc: document, clock: { now: () => 0 } });
-  const registration = { ...(reg.interpreter ? { interpreter: reg.interpreter, stageArt: boardStageArt } : {}), ...(reg.transcriptChecker ? { transcriptChecker: { checker: checker as never, targetFor: (i: Item) => i.target } } : {}) } as unknown as AppRegistration;
+  const registration = { ...(reg.interpreter ? { interpreter: reg.interpreter, stageArt: boardStageArt } : {}), ...(reg.transcriptChecker ? { transcriptChecker: { checker: checker as never, targetFor: (i: Item) => i.target }, extras } : {}) } as unknown as AppRegistration;
   const ctx: LessonMountContext = { app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` }, registration, container, gateState: () => ACTIVE, newSession: () => undefined };
   const mounted = build(ctx);
   mounts.push(mounted);
@@ -150,7 +151,7 @@ describe('the prompt token on the lesson screen', () => {
   });
 
   it('works together with practice-test mode: both hear every result, and the lesson goes the same way as without them', () => {
-    const on = mount(manifest({ practiceTest: true }), { interpreter: prompting(), transcriptChecker: true }, { search: '?test=1', timers: true });
+    const on = mount(manifest(), { interpreter: prompting(), transcriptChecker: true }, { search: '?test=1', timers: true });
     const off = mount(manifest(), { interpreter: prompting(), transcriptChecker: true }, { timers: true });
     for (const t of [on, off]) {
       t.answer('no');

@@ -2,7 +2,7 @@
 // the Skeleton uses, and the solver for the README's worked examples. No camera, network or AWS.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseManifest, printManifest } from '../../../skeleton/index';
+import { parseManifest } from '../../../skeleton/index';
 import { solve } from '../solver';
 import type { Operator } from '../types';
 
@@ -32,7 +32,7 @@ describe('lesson.json sources (Req 7.8, 7.9)', () => {
     const r = parseManifest(lessonText);
     if (!r.ok) throw new Error(JSON.stringify(r.errors));
     expect(r.manifest.sources).toEqual(EXPECTED);
-    const again = parseManifest(printManifest(r.manifest));
+    const again = parseManifest(JSON.stringify(r.manifest));
     expect(again.ok && again.manifest.sources).toEqual(EXPECTED);
   });
 });

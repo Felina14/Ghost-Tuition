@@ -122,7 +122,7 @@ describe('lesson.json header (Req 1.2 to 1.6)', () => {
     expect(manifest['coach']).toBe('bones');
     expect(manifest['order']).toBe(1);
     expect(manifest['featured']).toBe(true);
-    expect(manifest['practiceTest']).toBe(true);
+    expect('practiceTest' in manifest).toBe(false); // the practice-test switch is the App's own code (`?test=1`), not a manifest field
     expect(manifest['inputs']).toEqual(['touch']); // lean-skeleton P66: no voice input
     // No camera (lean-skeleton P66): no landmarkers, mode, hands, pen hand, zones or Air mode.
     for (const k of ['landmarkers', 'normalisation', 'requiredHands', 'penHand', 'zones', 'airOptIn']) expect(k in manifest, k).toBe(false);

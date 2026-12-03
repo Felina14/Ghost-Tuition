@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GateState } from '../gate/gate';
-import type { Checker, CheckResult } from '../types/judging';
-import type { Item, LessonManifest } from '../types/lesson';
-import type { AppRegistration } from './appRegistry';
-import { createLessonMount } from './lessonScreen';
-import type { LessonMount, LessonMountContext } from './shell';
+import type { GateState } from '../skeleton/gate/gate';
+import type { Checker, CheckResult } from '../skeleton/types/judging';
+import type { Item, LessonManifest } from '../skeleton/types/lesson';
+import type { AppRegistration } from '../skeleton/shell/appRegistry';
+import { createLessonMount } from '../skeleton/shell/lessonScreen';
+import type { LessonMount, LessonMountContext } from '../skeleton/shell/shell';
+import { extras } from '../apps/abacus/extras';
 
-// Practice-test mode on the lesson screen (practice-test mode, Req 21.1, 21.2, 21.6, 21.7). Generic fixture manifests only; no App, camera or network.
+// Practice-test mode on the lesson screen (practice-test mode, Req 21.1, 21.2, 21.6, 21.7): the abacus's own panel, added through the Skeleton's `extras` hook.
+// A fixture manifest and checker; no camera or network.
 
 const ACTIVE: GateState = { phase: 'Active' };
 const MISTAKE: CheckResult = { status: 'mistake', mistake: { code: 'wrong', bodyPart: 'answer', expected: 'x', actual: 'y', hint: 'try again' } };
@@ -50,7 +52,7 @@ function mount(m: LessonManifest, search: string | undefined) {
   const build = createLessonMount({ win: fakeWindow(search), doc: document, clock: { now: () => 0 } });
   const ctx: LessonMountContext = {
     app: { id: m.id, title: m.title, description: 'd', manifest: m, path: `/apps/${m.id}/lesson.json` },
-    registration: { transcriptChecker: { checker: wordChecker as never, targetFor: (i: Item) => i.target } } as unknown as AppRegistration,
+    registration: { transcriptChecker: { checker: wordChecker as never, targetFor: (i: Item) => i.target }, extras } as unknown as AppRegistration,
     container,
     gateState: () => ACTIVE,
     newSession: () => undefined,
@@ -67,10 +69,10 @@ function mount(m: LessonManifest, search: string | undefined) {
 }
 
 describe('practice-test mode on the lesson screen', () => {
-  it('is absent, with no control and no text, unless the manifest allows it and the address has test=1', () => {
-    for (const [flag, search] of [[undefined, '?test=1'], [false, '?test=1'], [true, undefined], [true, ''], [true, '?test=0'], [true, '?Test=1'], [true, '?x=test=1']] as const) {
-      const t = mount(manifest(flag === undefined ? {} : { practiceTest: flag }), search);
-      expect(t.container.querySelector('.bones-practice'), `${String(flag)} ${String(search)}`).toBeNull();
+  it('is absent, with no control and no text, unless the address has test=1', () => {
+    for (const search of [undefined, '', '?test=0', '?Test=1', '?x=test=1'] as const) {
+      const t = mount(manifest(), search);
+      expect(t.container.querySelector('.bones-practice'), String(search)).toBeNull();
       expect(t.container.textContent?.toLowerCase()).not.toContain('practice test');
       expect(t.container.textContent).not.toContain('Download CSV');
       expect(t.container.textContent).not.toContain('Clear log');
@@ -78,7 +80,7 @@ describe('practice-test mode on the lesson screen', () => {
   });
 
   it('shows the tally and the three controls in the tools tray when it is on', () => {
-    const t = mount(manifest({ practiceTest: true }), '?test=1');
+    const t = mount(manifest(), '?test=1');
     const region = t.container.querySelector('.bones-practice') as HTMLElement;
     expect(region).not.toBeNull();
     expect(region.querySelector('h2')?.textContent).toBe('Practice test');
@@ -90,8 +92,8 @@ describe('practice-test mode on the lesson screen', () => {
   });
 
   it('counts the results of typed answers and does not change how the lesson goes', () => {
-    const on = mount(manifest({ practiceTest: true }), '?test=1');
-    const off = mount(manifest(), '?test=1');
+    const on = mount(manifest(), '?test=1');
+    const off = mount(manifest(), '');
     for (const t of [on, off]) {
       t.submit('dog');
       t.submit('cat');
@@ -106,7 +108,7 @@ describe('practice-test mode on the lesson screen', () => {
   });
 
   it('leaves nothing behind when unmounted', () => {
-    const t = mount(manifest({ practiceTest: true }), '?test=1');
+    const t = mount(manifest(), '?test=1');
     t.mounted.unmount();
     mounts = [];
     expect(t.container.querySelector('.bones-practice')).toBeNull();
