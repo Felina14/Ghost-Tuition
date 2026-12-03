@@ -1,7 +1,7 @@
 // What the lesson screen says about an item and about the lesson, as plain data (the several-takes additions, K1, K6, K7, K8). Pure, so the words and the numbers
 // can be tested without a page. The DOM part draws these rows with an icon and text, never colour alone.
 import { PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN } from '../constants';
-import type { Item, LessonManifest, Recording } from '../types/lesson';
+import type { Item, LessonManifest } from '../types/lesson';
 import type { AnyIconId } from '../ui/icons';
 
 export interface NoteRow {
@@ -29,19 +29,4 @@ export function demoSpeedFor(m: LessonManifest, level: number): number {
   const name = m.supportLevels[level];
   const speed = name === undefined ? 1 : (m.demoSpeeds?.[name] ?? 1);
   return Number.isFinite(speed) ? Math.max(PLAYBACK_SPEED_MIN, Math.min(speed, PLAYBACK_SPEED_MAX)) : 1;
-}
-
-export interface PickerOption {
-  /** The position of the take among the takes that loaded. */
-  readonly value: number;
-  /** "Take 2", with the signer's role when the file has one. */
-  readonly label: string;
-}
-
-/**
- * The options of "Show another signer": exactly the takes that loaded, by their number in the manifest's list (`index[i]` is that position for take `i`),
- * in that order. A take that failed to load is not offered, and its number is not reused.
- */
-export function pickerOptions(takes: readonly Recording[], index: readonly number[]): readonly PickerOption[] {
-  return takes.map((r, i) => ({ value: i, label: `Take ${(index[i] ?? i) + 1}${r.meta?.signer ? ` (${r.meta.signer})` : ''}` }));
 }

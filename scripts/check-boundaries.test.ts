@@ -70,9 +70,9 @@ describe('rules', () => {
     expect(rules([f('skeleton/a.ts', "const k = process.env['AWS_REGION'];")])).toEqual(['skeleton/a.ts:skeleton-aws-string']);
     expect(rules([f('skeleton/a.test.ts', "const k = 'AWS_REGION';")])).toEqual([]);
   });
-  it('still forbids an App or the Skeleton to import anything under /server (skeleton-boundary.md), though the relay is gone (lean-skeleton 5.1)', () => {
-    expect(rules([f('apps/a/x.ts', "import { relay } from '../../server/src/index';")])).toEqual(['apps/a/x.ts:app-server-import']);
-    expect(rules([f('skeleton/a/x.ts', "import { relay } from '../../server/src/index';")])).toEqual(['skeleton/a/x.ts:skeleton-server-import']);
+  it('has no server rules any more: the relay folder is gone (lean-skeleton 5.1, Req 5.9)', () => {
+    const rulesNamed = checkFiles([f('apps/a/x.ts', "import { relay } from '../../other/index';"), f('skeleton/a/x.ts', "import { relay } from '../../other/index';")]).map((v) => v.rule);
+    expect(rulesNamed.filter((r) => r.includes('server'))).toEqual([]);
   });
   it('reports file, line and the offending import', () => {
     const v = checkFiles([f('apps/a/x.ts', "const a = 1;\nimport m from '@mediapipe/tasks-vision';")]);
@@ -113,11 +113,9 @@ describe('P32 the check flags every forbidden import in a synthetic file set', (
     name.map((n): Case => ({ rule: 'app-mediaDevices', path: `apps/${n}/v.ts`, text: 'const m = navigator.mediaDevices;' })),
     name.map((n): Case => ({ rule: 'app-audio', path: `apps/${n}/v.ts`, text: 'const c = new AudioContext();' })),
     name.map((n): Case => ({ rule: 'app-websocket', path: `apps/${n}/v.ts`, text: "const s = new WebSocket('wss://x');" })),
-    name.map((n): Case => ({ rule: 'app-server-import', path: `apps/${n}/v.ts`, text: "import { limits } from '../../server/src/limits';" })),
     name.map((n): Case => ({ rule: 'skeleton-apps-import', path: `skeleton/${n}/v.ts`, text: "import x from '../../apps/abacus/index';" })),
     name.map((n): Case => ({ rule: 'skeleton-planning-import', path: `skeleton/${n}/v.ts`, text: "import x from '../../_planning/notes';" })),
     name.map((n): Case => ({ rule: 'skeleton-aws-sdk', path: `skeleton/${n}/v.ts`, text: "import { BedrockClient } from '@aws-sdk/client-bedrock-runtime';" })),
-    name.map((n): Case => ({ rule: 'skeleton-server-import', path: `skeleton/${n}/v.ts`, text: "import { x } from '../../server/src/relay';" })),
     name.map((n): Case => ({ rule: 'skeleton-aws-string', path: `skeleton/${n}/v.ts`, text: "const r = process.env['AWS_REGION'];" })),
     name.map((n): Case => ({ rule: 'skeleton-any', path: `skeleton/types/${n}.ts`, text: 'export type T = { a: any };' })),
     name.map((n): Case => ({ rule: 'skeleton-app-id', path: `skeleton/${n}/v.ts`, text: "const id = 'hidden-app';" })),

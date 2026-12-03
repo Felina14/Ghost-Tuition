@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { askLabel, canvasLabel, speakerLabel } from './text';
+import { canvasLabel, speakerLabel } from './text';
 import { createSessionController } from '../session/controller';
 import { lessonControlsModel } from '../session/controls';
 import { createCaptionPanel } from '../captions/captionPanel';
@@ -65,13 +65,12 @@ describe('expressionFor (6.3)', () => {
 describe('coach naming text (6.2)', () => {
   it('the helpers use the name they are given', () => {
     expect(speakerLabel('Ghost')).toBe('Ghost (text only): ');
-    expect(askLabel('Ghost')).toBe('Ask Ghost a question');
     expect(canvasLabel('Ghost')).toBe('Ghost on the left and your skeleton on the right');
   });
 
   it('keeps the existing Bones wording by default', () => {
     expect(speakerLabel('Bones')).toBe('Bones (text only): ');
-    expect(lessonControlsModel({ lesson: {} as never, currentItem: null, started: false, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null }).question.label).toBe('Ask Bones a question');
+    expect(Object.keys(lessonControlsModel({ lesson: {} as never, currentItem: null, started: false, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null }))).not.toContain('question'); // lean-skeleton 6.1: no question box
   });
 
   it('the caption panel labels each line with the coach name given to it', () => {
@@ -85,10 +84,6 @@ describe('coach naming text (6.2)', () => {
     expect(bones.element.textContent).toBe('Bones (text only): hello');
   });
 
-  it('the control model uses the coach name for the question label', () => {
-    const view = { lesson: {} as never, currentItem: null, started: false, paused: false, attemptInProgress: false, hasResult: false, canStart: true, notice: null };
-    expect(lessonControlsModel(view, 'Ghost').question.label).toBe('Ask Ghost a question');
-  });
 });
 
 // Words a learner or an author could type that contain the coach name; excluded so the test can tell the speaker label from the data.
@@ -128,7 +123,7 @@ describe('P52 coach naming', () => {
     for (const id of COACH_SKIN_IDS) {
       const name = getCoachSkin(id).displayName;
       const other = getCoachSkin(id === 'ghost' ? 'bones' : 'ghost').displayName;
-      for (const text of [speakerLabel(name), askLabel(name), canvasLabel(name)]) {
+      for (const text of [speakerLabel(name), canvasLabel(name)]) {
         expect(text).toContain(name);
         expect(text).not.toContain(other);
       }

@@ -857,7 +857,6 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       controls = renderLessonControls(doc, controlsHost, {
         controller,
         ...(demoPlayer ? { player: demoPlayer } : {}),
-        coachName,
       });
     };
     // The instruction bubble: deterministic text from the lesson data, recomputed only when the item, the step, the demonstration step or the support level changes,

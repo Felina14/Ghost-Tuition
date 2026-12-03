@@ -12,6 +12,8 @@ export interface ToolsTray {
    * under it and is read after its name (theme.md: never remove a control to disable it).
    */
   add(id: string, el: HTMLElement, disabledReason?: string): void;
+  /** How many tools the tray holds. The toggle is shown only when this is at least one (lean-skeleton Req 6.2). */
+  size(): number;
   open(): void;
   close(): void;
   isOpen(): boolean;
@@ -25,7 +27,7 @@ type Disableable = HTMLElement & { disabled: boolean };
 const canDisable = (el: HTMLElement): el is Disableable => 'disabled' in el;
 
 /**
- * The collapsible Tools tray of the lean screen (lean-ui design, "Tools tray"). Collapsed by default. Esc closes it and
+ * The collapsible Tools tray of the lean screen (lean-ui design, "Tools tray"). Collapsed by default. With no tools the toggle is hidden. Esc closes it and
  * returns focus to the toggle. It has no backdrop and no focus trap. Its panel scrolls inside itself when the tools do
  * not fit, so the page never scrolls. The caller positions the panel with CSS (lean.css).
  */
@@ -40,6 +42,9 @@ export function toolsTray(doc: Document): ToolsTray {
   toggle.classList.add('bones-tray-toggle');
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', uid);
+  // An empty tray has no button (lean-skeleton Req 6.2): the toggle stays hidden until the first tool is added.
+  toggle.hidden = true;
+  let tools = 0;
 
   let opened = false;
   const listeners = new Set<(open: boolean) => void>();
@@ -86,7 +91,10 @@ export function toolsTray(doc: Document): ToolsTray {
         wrap.append(reason);
       }
       panel.append(wrap);
+      tools += 1;
+      toggle.hidden = false;
     },
+    size: () => tools,
     open,
     close,
     isOpen: () => opened,

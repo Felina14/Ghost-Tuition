@@ -4,38 +4,13 @@ import { PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_MIN } from '../constants';
 import { initialLessonState } from '../lesson/engine';
 import { lessonControlsModel } from '../session/controls';
 import type { SessionView } from '../session/controller';
-import type { Item, LessonManifest, Recording } from '../types/lesson';
-import { demoSpeedFor, itemNoticeRows, lessonNoteRows, pickerOptions, unavailableRows } from './notes';
+import type { Item, LessonManifest } from '../types/lesson';
+import { demoSpeedFor, itemNoticeRows, lessonNoteRows, unavailableRows } from './notes';
 
 // SP6 (pure parts): the words and numbers the lesson screen shows about takes, notes, citations and unavailable levels. Generic fixtures, made-up ids.
 const base = (over: Partial<LessonManifest> = {}): LessonManifest => ({
   id: 'demo', title: 't', description: 'd', order: 1, supportLevels: ['slow', 'normal'],
   items: [{ id: 'a', label: 'a', pass: { consecutiveCorrect: 1 } }], levels: [{ id: 'L1', items: ['a'] }], ...over,
-});
-const rec = (meta?: Recording['meta']): Recording => ({ formatVersion: 1, frameRate: 20, mode: 'body', hasGap: false, frames: [{ t: 0, pose: [{ x: 0, y: 0, z: 0 }] }], ...(meta ? { meta } : {}) });
-
-describe('SP6: the take picker lists exactly the takes that loaded', () => {
-  it('lists each loaded take by its number in the manifest, with the signer when the file has one', () => {
-    const opts = pickerOptions([rec(), rec({ signer: 'Volunteer' }), rec()], [0, 1, 2]);
-    expect(opts).toEqual([{ value: 0, label: 'Take 1' }, { value: 1, label: 'Take 2 (Volunteer)' }, { value: 2, label: 'Take 3' }]);
-  });
-
-  it('a take that failed to load is not offered and its number is not reused', () => {
-    expect(pickerOptions([rec(), rec()], [0, 2]).map((o) => o.label)).toEqual(['Take 1', 'Take 3']);
-  });
-
-  it('SP6 property: one option for every loaded take, in order, with values 0..n-1 and unique labels', () => {
-    fc.assert(
-      fc.property(fc.uniqueArray(fc.integer({ min: 0, max: 4 }), { maxLength: 5 }).map((a) => [...a].sort((x, y) => x - y)), (index) => {
-        const takes = index.map(() => rec());
-        const opts = pickerOptions(takes, index);
-        expect(opts).toHaveLength(takes.length);
-        expect(opts.map((o) => o.value)).toEqual(takes.map((_t, i) => i));
-        expect(new Set(opts.map((o) => o.label)).size).toBe(opts.length);
-        expect(opts.map((o) => o.label)).toEqual(index.map((i) => `Take ${i + 1}`));
-      }),
-    );
-  });
 });
 
 describe('SP6: the demonstration speed follows the support level, inside the Player\'s range', () => {

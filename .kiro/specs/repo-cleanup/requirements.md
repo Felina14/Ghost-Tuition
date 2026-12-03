@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: hand tracking, Author Mode, voice and the server were removed on 3 Dec 2026 (lean-skeleton). Mentions of them below are historical.
+
 ## Introduction
 
 Ghost Tuition's final scope is two apps on one skeleton: **Phantom Abacus** (learn) and **Photo Run** (play). This spec, `repo-cleanup`, removes the three hidden, experimental apps (Bones Sign, Ghost Writer, Air Braille) and everything that exists only for them, and brings the docs and tests in line with the two remaining apps.

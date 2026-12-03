@@ -53,8 +53,6 @@ export const STEADY_GLOW_ALPHA = 0.6;
 export const MAX_AUDIENCE_CHARS = 80;
 /** Caps canvas fill cost on high-density displays. */
 export const RENDER_MAX_DPR = 1.5;
-/** The sustained frame rate Req 1.3 asks for, used by the benchmark verdict. */
-export const TARGET_MIN_FPS = 20;
 /** Pinned @mediapipe/tasks-vision version for the wasm files. A test checks it equals the installed package version. */
 export const MEDIAPIPE_VERSION = '1.2.3';
 /** The delegate for the interactive segmenter. One cut per tap does not need the GPU, and the CPU delegate avoids GPU context loss on low-end phones. */
@@ -120,8 +118,6 @@ export const MIN_STROKE_POINT_DISTANCE = 0.004;
 export const MAX_STROKE_POINTS = 600;
 /** Longer bounding-box side of a stroke attempt, in width units. 3% of the width is a tap or a hand tremor, not a letter, and about 3 to 6 times air fingertip jitter (0.005 to 0.01), so jitter alone never forms a shape. Below this the attempt is not normalisable and the Checker is not called. */
 export const MIN_STROKE_EXTENT = 0.03;
-/** Hand landmark index of the index fingertip. Fixed by the MediaPipe hand model, like HAND_WRIST. */
-export const HAND_INDEX_TIP = 8;
 /** A typed answer here is a word or a short phrase. 200 code points covers a phrase in Tamil or Hindi (multi-code-point graphemes). */
 export const MAX_TRANSCRIPT_CHARS = 200;
 /** A recap of three short sentences is about 150 to 300 characters. 400 code points leaves room for Tamil and Hindi and keeps the panel readable on a phone without scrolling. */

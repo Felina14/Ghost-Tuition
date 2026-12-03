@@ -54,7 +54,7 @@ describe('lean.css (P10, P12, P14)', () => {
     expect(css).not.toMatch(/\b(rgb|rgba|hsl|hsla)\(/);
     for (const m of css.matchAll(/var\((--[\w-]+)/g)) {
       const name = m[1] as string;
-      if (name.startsWith('--lean-') || name === '--bones-lean-camera-w') continue;
+      if (name.startsWith('--lean-')) continue;
       expect(tokens.has(name), name).toBe(true);
     }
   });

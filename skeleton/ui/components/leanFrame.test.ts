@@ -32,6 +32,8 @@ describe('leanFrame (P10)', () => {
     f.bar.append(b1);
     f.work.append(w);
     f.setPrimary(a);
+    expect(tabStops(f.root)).toEqual([b1, w, a]); // an empty tray has no toggle (lean-skeleton Req 6.2)
+    f.tray.add('one', button(doc, { label: 'A tool', variant: 'secondary' }));
     expect(tabStops(f.root)).toEqual([b1, w, a, f.tray.toggle]);
   });
 

@@ -2,6 +2,8 @@
 
 > Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
 
+> Note: hand tracking, Author Mode, voice and the server were removed on 3 Dec 2026 (lean-skeleton). Mentions of them below are historical.
+
 ## Introduction
 
 This spec gives the Skeleton shell a real visual design, implementing `.kiro/steering/theme.md` (the single source of truth for colours, type, layout and components). It restyles and re-lays-out screens that already exist under `skeleton-core` and `skeleton-extensions`: the home screen, the camera explanation and unavailable screens, calibration, the lesson screen, the paused state, the recap, Author Mode and the coach skins. It adds shared UI components, two SVG characters (Bones and the Ghost), a font loader, and a `/styleguide` route.

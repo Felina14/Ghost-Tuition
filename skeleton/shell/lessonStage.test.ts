@@ -110,10 +110,12 @@ describe('lesson Stage layout', () => {
     expect(end?.classList.contains('bones-btn--secondary')).toBe(true);
   });
 
-  it('keeps every earlier control: Start, Retry, Undo, Redo, the question box, the input slots and End', () => {
+  it('keeps every working control: Retry, Undo, Redo, the input slots and End; Start and the question box are gone (lean-skeleton 6.1)', () => {
     const t = mount();
     const names = operables(t.container).map((e) => accessibleName(e));
-    for (const n of ['Start', 'Retry', 'Undo', 'Redo', 'Ask', 'Done', 'Clear', 'End lesson and see recap']) expect(names.some((x) => x === n || x.startsWith(n)), n).toBe(true);
+    for (const n of ['Retry', 'Undo', 'Redo', 'Done', 'Clear', 'End lesson and see recap']) expect(names.some((x) => x === n || x.startsWith(n)), n).toBe(true);
+    for (const n of ['Start', 'Ask']) expect(names.includes(n), n).toBe(false);
+    expect(t.q('input[name="question"]')).toBeNull();
     expect(t.q('form[aria-label="Type your answer"]')).not.toBeNull();
     for (const e of operables(t.container)) expect(accessibleName(e), e.outerHTML.slice(0, 80)).not.toBe('');
   });

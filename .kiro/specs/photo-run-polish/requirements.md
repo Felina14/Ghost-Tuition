@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: hand tracking, Author Mode, voice and the server were removed on 3 Dec 2026 (lean-skeleton). Mentions of them below are historical.
+
 ## Introduction
 
 This spec polishes Photo Run (`/apps/run`, route `#/run`) after the first real play test. It adds no new feature. It covers four things, in this order, and each maps to the tasks listed under "Task order".

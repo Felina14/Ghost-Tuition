@@ -169,14 +169,6 @@ button[aria-disabled='true'] {
   outline-offset: var(--bones-focus-offset);
 }
 
-.bones-recap-badge {
-  display: inline-block;
-  border: 2px solid var(--bones-accent);
-  border-radius: var(--bones-radius-pill);
-  padding: 0 var(--bones-space-3);
-  color: var(--bones-text);
-}
-
 @keyframes bones-recap-fade {
   from {
     opacity: 0;

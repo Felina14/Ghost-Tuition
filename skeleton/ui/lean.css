@@ -90,23 +90,6 @@
   align-self: center;
 }
 
-.bones-lean-camera {
-  grid-area: camera;
-  align-self: center;
-  box-sizing: border-box;
-  width: var(--bones-lean-camera-w, min(25vw, 33.3vh, 96px)); /* the shell sets these from leanLayout().camera */
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--bones-radius-sm);
-  border: 2px solid var(--bones-border-control);
-}
-
-.bones-lean-camera > * {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 /* The tools tray: an overlay that never moves the work (Req 3.8). It scrolls inside itself. */
 .bones-tray {
   position: absolute;
@@ -150,11 +133,6 @@
     width: min(100%, 160px);
     height: auto;
     aspect-ratio: 1;
-  }
-
-  .bones-lean-camera {
-    justify-self: end;
-    width: var(--bones-lean-camera-w, min(25vw, 33.3vh, 100%));
   }
 
   .bones-tray {
@@ -254,8 +232,7 @@
 }
 
 /* Empty status lines take no room above the work, so the work area starts at the top of its slot and keeps all of it. */
-.bones-lean--minimal .bones-lean-work .bones-panel-body > p:empty,
-.bones-lean--minimal .bones-lean-work .bones-panel-body > .bones-calibration-host:empty {
+.bones-lean--minimal .bones-lean-work .bones-panel-body > p:empty {
   display: none;
 }
 

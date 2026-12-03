@@ -62,7 +62,6 @@ function stringLiterals(code) {
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const norm = (p) => p.split(sep).join('/');
 
-const isServer = (s) => /(^|\/)server(\/|$)/.test(s);
 const isDeepSkeleton = (s) => /(^|\/)skeleton\/(?!index(\.[a-z]+)?$)[^/]/.test(s);
 
 const APP_TOKENS = [
@@ -99,7 +98,6 @@ export function checkFiles(files, appIds = [], appNames = []) {
       for (const { spec, line } of importsOf(code)) {
         if (isDeepSkeleton(spec)) add(path, line, 'app-skeleton-deep-import', spec);
         if (/^@mediapipe\//.test(spec)) add(path, line, 'app-mediapipe', spec);
-        if (isServer(spec)) add(path, line, 'app-server-import', spec);
       }
       for (const [rule, re] of APP_TOKENS) {
         // The cutter reads and draws photo pixels on private canvases (lean-skeleton): it is the one place in an App that may use a 2D canvas context.
@@ -124,7 +122,6 @@ export function checkFiles(files, appIds = [], appNames = []) {
       for (const { spec, line } of importsOf(code)) {
         if (/(^|\/)apps\//.test(spec) && path !== 'skeleton/shell/discovery.ts') add(path, line, 'skeleton-apps-import', spec);
         if (/(^|\/)_planning\//.test(spec)) add(path, line, 'skeleton-planning-import', spec);
-        if (isServer(spec)) add(path, line, 'skeleton-server-import', spec);
       }
       if (!isTest) {
         for (const { value, line } of stringLiterals(code)) {

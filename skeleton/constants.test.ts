@@ -41,7 +41,6 @@ describe('constants', () => {
     expect(c.MIN_STROKE_POINT_DISTANCE).toBe(0.004);
     expect(c.MAX_STROKE_POINTS).toBe(600);
     expect(c.MIN_STROKE_EXTENT).toBe(0.03);
-    expect(c.HAND_INDEX_TIP).toBe(8);
     expect(c.MAX_TRANSCRIPT_CHARS).toBe(200);
     expect(c.MAX_RECAP_CHARS).toBe(400);
     expect(c.GHOST_FILL_ALPHA).toBe(0.9);
@@ -70,7 +69,7 @@ describe('constants', () => {
       const doc = lines[start + i - 1] ?? '';
       expect(doc.startsWith('/**') && doc.length > 40, line).toBe(true);
     });
-    expect(count).toBe(11); // the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2) and the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3)
+    expect(count).toBe(10); // the 16 of design.md plus the two sway constants of task 12.3, less PEN_KEY (lean-skeleton 3.2), the six push-to-talk, talk-key and relay recap constants (lean-skeleton 4.3) and HAND_INDEX_TIP (lean-skeleton 6.3)
   });
 
   it('has the hand-overlap-tracking constants with their start values and sane ranges', () => {

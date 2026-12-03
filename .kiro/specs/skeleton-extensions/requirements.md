@@ -2,6 +2,8 @@
 
 > Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
 
+> Note: hand tracking, Author Mode, voice and the server were removed on 3 Dec 2026 (lean-skeleton). Mentions of them below are historical.
+
 ## Introduction
 
 This spec extends the Skeleton defined in `.kiro/specs/skeleton-core` with exactly three generic parts. Nothing else is added.

@@ -2,6 +2,8 @@
 
 > Note: Bones Sign, Ghost Writer and Air Braille were removed on 2 Dec 2026. Mentions of them below are historical.
 
+> Note: hand tracking, Author Mode, voice and the server were removed on 3 Dec 2026 (lean-skeleton). Mentions of them below are historical.
+
 ## Introduction
 
 Felina's first real run of the built apps (Mon 30 Nov 2026, 12:22 IST) found four problems. I read the code for each and confirmed the root causes below. For bug 1 I also ran the real registry over all four `apps/*/lesson.json` files: abacus fails with 28 `Unknown field "demo"` errors, and `sign`, `ghostwriter` and `braille` load.

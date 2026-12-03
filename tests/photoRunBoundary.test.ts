@@ -31,7 +31,6 @@ describe('R17: the Photo Run boundary', () => {
       ['const m = navigator.mediaDevices;', 'app-mediaDevices'],
       ['const c = new AudioContext();', 'app-audio'],
       ["const s = new WebSocket('wss://x');", 'app-websocket'],
-      ["import { relay } from '../../server/src/relay';", 'app-server-import'],
       ["import { cutSticker } from '../../skeleton/cutout/sticker';", 'app-skeleton-deep-import'],
       ["import { createPlayfield } from '../../../skeleton/stage/playfield';", 'app-skeleton-deep-import'],
       ["const ctx = canvas.getContext('2d');", 'app-canvas-context'],

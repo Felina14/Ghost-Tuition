@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HAND_INDEX_TIP } from '../constants';
 import type { GateState } from '../gate/gate';
-import type { Landmark, LandmarkFrame, RequiredPartName } from '../types/frame';
 import type { Checker, CheckResult } from '../types/judging';
 import type { Item, LessonManifest } from '../types/lesson';
 import type { AppRegistration } from './appRegistry';
@@ -206,15 +204,8 @@ describe('a touch-only cameraless App (15.3)', () => {
   });
 });
 
-// ---- The air pen ---------------------------------------------------------------------------------------------
+// ---- Keys ------------------------------------------------------------------------------------------------------
 
-const lm = (x: number, y: number): Landmark => ({ x, y, z: 0, visibility: 1 });
-const parts = Object.fromEntries((['leftShoulder', 'rightShoulder', 'head', 'leftHand', 'rightHand'] as RequiredPartName[]).map((k) => [k, { detected: true, confidence: 1 }])) as LandmarkFrame['parts'];
-/** A right hand whose index fingertip is at (x, 0.3); wrist and middle-finger base far enough apart to normalise. */
-const handFrame = (t: number, x: number): LandmarkFrame => ({
-  t, aspect: 1, confidence: 1, lowConfidence: false, parts,
-  hands: { right: Array.from({ length: 21 }, (_, i) => (i === HAND_INDEX_TIP ? lm(x, 0.3) : i === 0 ? lm(0.5, 0.6) : i === 9 ? lm(0.5, 0.45) : lm(0.5, 0.5))) },
-});
 const key = (type: 'keydown' | 'keyup', k: string): void => void document.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
 
 // ---- 15.2: the coach reaches the Avatar and the Voice_Coach ------------------------------------------------------

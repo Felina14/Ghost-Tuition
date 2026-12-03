@@ -145,30 +145,37 @@
     - `vitest.config.ts` no longer includes `server/`; `tsconfig.json` and `.gitignore` never named it. The test-file lists in `tests/final-checks.test.ts`, `tests/lookFinal.test.ts` and `tests/extensions-checkpoint.test.ts` dropped `server/src`; skeleton-extensions P54 to P56 (relay protocol) are retired with the code they covered.
     - Only the README lines about the removed build hooks were corrected; the full README and steering rewrite is task 7.
 
-- [ ] 6. Sweep, trays and packages (content)
-  - [ ] 6.1 Hide an empty Tools tray button
+- [x] 6. Sweep, trays and packages (content)
+  - [x] 6.1 Hide an empty Tools tray button
     - In the shell, render the Tools toggle only when the app supplies at least one tool after filtering. Keep `aria-expanded`, `aria-controls`, collapsed by default, Esc closes and returns focus. The abacus tray holds only the typed answer (if kept), speed and keyboard help. Photo Run's controls do not change. Abacus keyboard shortcuts work with the tray closed. No new UI.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
-  - [ ] 6.2 Write tests P68, P69 and P70
+  - [x] 6.2 Write tests P68, P69 and P70
     - P68 (jsdom, `fc` over random tool lists including empty): the toggle exists if and only if the list is non-empty; when present it is collapsed, `aria-controls` points to an existing element, Esc closes and returns focus. P69: abacus tray content is exactly the kept tools and has no voice, language or air entry. P70: every bound abacus shortcut works with the tray collapsed.
     - _Requirements: 6.1, 6.2, 6.3, 6.5_
-  - [ ] 6.3 Remove specs, hooks, styles, constants and tests that only served removed parts
+  - [x] 6.3 Remove specs, hooks, styles, constants and tests that only served removed parts
     - Delete `.kiro/specs/camera-mirror-fix`. Remove the voice, relay, Transcribe and Bedrock-recap parts of other specs only where a part is purely about them (Decision 8 of the requirements' decisions list, item 8). Remove hooks whose only purpose is a removed part; keep boundary, stats and related-test hooks and correct a path only if it names a removed one (Decision 9). Remove CSS, tokens, constants and constant tests with no remaining reader (search first). Remove steering, hook and README links to deleted specs.
     - _Requirements: 5.1, 5.4, 5.5, 5.6, 5.10_
-  - [ ] 6.4 Add the historical note to kept specs
+  - [x] 6.4 Add the historical note to kept specs
     - After the title (and after an existing 2 Dec 2026 note) of each kept spec's `requirements.md` that mentions a removed part, add exactly: `> Note: hand tracking, Author Mode, voice and the server were removed on 3 Dec 2026 (lean-skeleton). Mentions of them below are historical.` Do not edit other text, and do not edit `lean-skeleton`'s own files here.
     - _Requirements: 5.2, 5.3_
-  - [ ] 6.5 Remove packages nothing imports
+  - [x] 6.5 Remove packages nothing imports
     - Search every dependency and dev dependency of the root `package.json` for an import. Remove the ones with none; keep `@mediapipe/tasks-vision`. Regenerate the lockfile with the package manager; add no package. If removal breaks the install, restore it and record TANGLED.
     - _Requirements: 5.7, 5.8, 9.7_
-  - [ ] 6.6 Write tests P76, P77 and P79
+  - [x] 6.6 Write tests P76, P77 and P79
     - P76: every dependency is imported by at least one file and `package.json` has no server script. P77: each remaining hook command points at an existing file, and `check-boundaries.mjs` names no removed path. P79: each kept spec that mentions a removed part carries the exact note after its title.
     - _Requirements: 5.2, 5.3, 5.5, 5.7, 5.9_
-  - [ ] 6.7 Run `npm test` and `npm run build`; both must pass
+  - [x] 6.7 Run `npm test` and `npm run build`; both must pass
     - _Requirements: 9.3_
   - [ ] 6.8 Check the Abacus and Photo Run screens at 1280x720
     - State what each shows. Abacus: a Tools button only if the tray holds something. Photo Run: its current controls and no empty tray button. Nothing scrolls, work object at least 55% of the screen, at most 25 words outside the bubble. **(needs human)** if the driver cannot take the screenshots.
     - _Requirements: 6.2, 6.4, 8.8_
+  - Notes from the implementation (no TANGLED items):
+    - The Tools toggle stays hidden until the tray holds a tool (`toolsTray().size()`); both apps' trays hold tools, so both still show it. Start (it only began a camera attempt) and the question box (only the voice relay answered it) left the lesson controls, so the abacus tray has no dead control. Pause, Motion, the captions log, Start over and End lesson stay in the tray: theme.md requires Pause, Motion and the captions log there on a Look bar screen.
+    - Removed: `.kiro/specs/camera-mirror-fix`, the CSS for the camera preview, zones, calibration checklist, tracking-loss banner, Air switch, Author Mode, takes, the corner camera, the question box and the recap badge and waiting note; the take picker (`takePicker`, `pickerOptions`); `HAND_INDEX_TIP` and `TARGET_MIN_FPS`; `tests/singleFlipPoint.test.ts` and `skeleton/ui/previewCss.test.ts` (the pause-colour check moved to `skeleton/ui/pauseCss.test.ts`); the boundary script's server rules.
+    - Kept: CSS for the old hub hero and cards and tokens nothing reads that the theme token table still defines; they did not serve a removed part. The `camera` grid area in `lean.css` stays so the lean grid keeps its shape.
+    - No spec was purely about voice, the relay, Transcribe or the Bedrock recap, so only `camera-mirror-fix` went; every other spec that mentions a removed part got the note (`first-run-fixes` in its `bugfix.md`). `home-alive` names no removed part and has no note. No hook served only a removed part. Steering and README text about removed parts is task 7.
+    - No package was removed: every dependency is imported or runs as a tool (`tsc`, `vite`, `vitest`, the jsdom environment, the `node` types), so the lockfile is unchanged.
+    - P68 to P70 are in `tests/leanSkeletonTray.test.ts`; P76, P77 and P79 in `tests/leanSkeletonRepo.test.ts`.
 
 - [ ] 7. README, product, structure, tech and the steering line removals (docs)
   - [ ] 7.1 Rewrite `README.md`

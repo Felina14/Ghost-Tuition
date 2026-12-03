@@ -9,11 +9,6 @@ export function speakerLabel(displayName: string): string {
   return `${displayName} (text only): `;
 }
 
-/** The label of the question box. */
-export function askLabel(displayName: string): string {
-  return `Ask ${displayName} a question`;
-}
-
 /** The text alternative of the canvas that shows the coach beside the learner. */
 export function canvasLabel(displayName: string): string {
   return `${displayName} on the left and your skeleton on the right`;

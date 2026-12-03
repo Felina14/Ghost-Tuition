@@ -1,14 +1,11 @@
-import { askLabel } from '../coach/text';
 import type { DemoControls } from '../player/player';
 import { renderPlayerControls, SPEED_CHOICES, type PlayerControls } from '../player/controls';
 import type { SessionController, SessionView } from './controller';
 
 export interface LessonControlsModel {
-  readonly start: { readonly label: string; readonly enabled: boolean };
   readonly retry: { readonly label: string; readonly enabled: boolean };
   readonly undo: { readonly label: string; readonly enabled: boolean };
   readonly redo: { readonly label: string; readonly enabled: boolean };
-  readonly question: { readonly label: string; readonly submitLabel: string };
   /** "Nothing to undo", "Nothing to redo", or empty. */
   readonly notice: string;
   /**
@@ -22,13 +19,11 @@ export interface LessonControlsModel {
  * What the lesson controls show for a session view (pure). Undo and redo stay available even with
  * empty history, because pressing them says "Nothing to undo" or "Nothing to redo" (Req 18.3, 18.7).
  */
-export function lessonControlsModel(view: SessionView, coachName = 'Bones'): LessonControlsModel {
+export function lessonControlsModel(view: SessionView): LessonControlsModel {
   return {
-    start: { label: view.attemptInProgress ? 'Attempt in progress' : 'Start', enabled: view.canStart },
     retry: { label: 'Retry', enabled: view.started && !view.paused },
     undo: { label: 'Undo', enabled: true },
     redo: { label: 'Redo', enabled: true },
-    question: { label: askLabel(coachName), submitLabel: 'Ask' },
     notice: view.notice ?? '',
     demo: { available: false, speeds: SPEED_CHOICES.map((value) => ({ value, label: `${value}×` })) },
   };
@@ -41,8 +36,6 @@ export interface LessonControlsDeps {
    * that loaded. When the item has a recording but there is no Player, the controls say that the demonstration could not be loaded.
    */
   readonly player?: DemoControls;
-  /** What the coach is called in the question label. Defaults to `Bones`. */
-  readonly coachName?: string;
 }
 
 export interface LessonControls {
@@ -50,11 +43,10 @@ export interface LessonControls {
 }
 
 /**
- * Builds the lesson controls from native elements: Start, Retry, Undo, Redo and
- * the text question box, with the Player controls when a Player is given (Req 18.1, 18.5, 20.4,
- * 20.9, 27.1). Every control is reachable by Tab, works with Enter and Space (the question box
- * submits with Enter), shows the shared focus outline, and has a text label. Buttons that are
- * unavailable use `aria-disabled`, so they keep keyboard focus.
+ * Builds the lesson controls from native elements: Retry, Undo and Redo, with the Player controls when a Player is given
+ * (Req 18.1, 18.5, 27.1). lean-skeleton removed Start (it only began a camera attempt) and the question box (only the voice relay
+ * answered it). Every control is reachable by Tab, works with Enter and Space, shows the shared focus outline, and has a text label.
+ * Buttons that are unavailable use `aria-disabled`, so they keep keyboard focus.
  */
 export function renderLessonControls(doc: Document, root: HTMLElement, deps: LessonControlsDeps): LessonControls {
   const { controller } = deps;
@@ -73,31 +65,9 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
     });
     return b;
   };
-  const start = button('Start', () => controller.startAttempt());
   const retry = button('Retry', () => controller.retry());
   const undo = button('Undo', () => controller.undo());
   const redo = button('Redo', () => controller.redo());
-
-  const form = doc.createElement('form');
-  const label = doc.createElement('label');
-  label.textContent = `${askLabel(deps.coachName ?? 'Bones')} `;
-  const input = doc.createElement('input');
-  input.type = 'text';
-  input.autocomplete = 'off';
-  input.name = 'question';
-  label.append(input);
-  const ask = doc.createElement('button');
-  ask.type = 'submit';
-  ask.className = 'bones-btn bones-btn--secondary';
-  ask.textContent = 'Ask';
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = input.value.trim();
-    if (text.length === 0) return;
-    controller.ask(text);
-    input.value = '';
-  });
-  form.append(label, ask);
 
   const notice = doc.createElement('p');
   notice.setAttribute('role', 'status');
@@ -106,8 +76,7 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
   const demoNote = doc.createElement('p');
   demoNote.setAttribute('role', 'status');
   group.className = 'bones-lesson-controls';
-  form.className = 'bones-ask';
-  group.append(start, retry, undo, redo, form, notice, demoNote);
+  group.append(retry, undo, redo, notice, demoNote);
   root.append(group);
   let playerControls: PlayerControls | null = null;
   if (deps.player) {
@@ -118,7 +87,7 @@ export function renderLessonControls(doc: Document, root: HTMLElement, deps: Les
 
   const update = (): void => {
     const m = lessonControlsModel(controller.view());
-    for (const [el, spec] of [[start, m.start], [retry, m.retry], [undo, m.undo], [redo, m.redo]] as const) {
+    for (const [el, spec] of [[retry, m.retry], [undo, m.undo], [redo, m.redo]] as const) {
       el.textContent = spec.label;
       el.setAttribute('aria-disabled', String(!spec.enabled));
     }

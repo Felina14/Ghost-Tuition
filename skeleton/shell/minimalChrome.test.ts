@@ -119,7 +119,8 @@ describe('minimalChrome on the lesson screen (T36, T37, Req 13.2, 13.5, 13.8)', 
     const absent = mount(base());
     const off = mount(base({ minimalChrome: false }));
     expect(off.allButtons()).toEqual(absent.allButtons());
-    expect(absent.allButtons()).toEqual(expect.arrayContaining(['Start', 'Retry', 'Undo', 'Redo', 'Ask', 'Start over']));
+    expect(absent.allButtons()).toEqual(expect.arrayContaining(['Retry', 'Undo', 'Redo', 'Start over']));
+    for (const gone of ['Start', 'Ask']) expect(absent.allButtons(), gone).not.toContain(gone); // lean-skeleton 6.1
     expect(absent.text()).toMatch(/hasn't learned this one yet/);
     expect(absent.text()).not.toMatch(/camera/i); // lean-skeleton 3.2: no camera copy
   });
