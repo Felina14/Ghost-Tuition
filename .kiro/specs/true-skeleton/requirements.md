@@ -16,7 +16,9 @@ This spec removes the first kind, moves the second and third into `/apps/run` an
 
 **The rule:** `/skeleton` holds only what both apps use, or what the host page and the Hub need for both. Nothing in `/skeleton` may know what a rod, a bead, a sum, a lane, a photo or a sticker is.
 
-The abacus screen becomes the app's own work area through `stageArt.mountWork`, the way Photo Run already works. Moves are plain file moves in the working tree. The driver commits with git, which records them as renames. Terms defined in skeleton-core, skeleton-extensions and lean-skeleton keep their meaning here.
+The abacus screen becomes the app's own work area through `stageArt.mountWork`, the way Photo Run already works.
+
+**Re-slicing approved (3 Dec 2026).** Felina approved the re-slicing proposed in the `TANGLED:` lines under tasks 3, 4 and 5: the abacus groups could not move one at a time, so the work is done as three generic hooks first, then one task that rebuilds the abacus screen as the app's own work area and deletes the Look bar branch. Her decision stands: the skeleton must not contain a soroban. Moves are plain file moves in the working tree. The driver commits with git, which records them as renames. Terms defined in skeleton-core, skeleton-extensions and lean-skeleton keep their meaning here.
 
 ## Glossary
 
@@ -41,7 +43,7 @@ The abacus screen becomes the app's own work area through `stageArt.mountWork`, 
 
 1. THE Skeleton SHALL contain only code that both apps use, or that the host page and the Hub need for both apps.
 2. THE Skeleton SHALL contain no code that knows what a rod, a bead, a sum, a lane, a photo or a sticker is.
-3. THE work SHALL proceed in this order: remove Dead_Code, move the Photo Run code, move the Phantom Abacus code in small groups, extend the Boundary_Check, update the scaffold hook, update the docs, run the final check.
+3. THE work SHALL proceed in this order: remove Dead_Code, move the Photo Run code, add the three generic hooks, rebuild the abacus screen as the app's own Work_Area in one task, extend the Boundary_Check, update the scaffold hook, update the docs, run the final check.
 4. WHEN a task ends, THE repository SHALL be Green.
 5. WHEN a module moves, THE tests of that module SHALL move with it and keep passing.
 6. THE work SHALL move files as plain file moves in the working tree and SHALL NOT copy a file and delete the original in a way that loses its history. The Driver commits with git.
@@ -91,12 +93,12 @@ The abacus screen becomes the app's own work area through `stageArt.mountWork`, 
 #### Acceptance Criteria
 
 1. THE Phantom Abacus app SHALL mount its board, hand overlay and look layout through `stageArt.mountWork`, as Photo Run does.
-2. THE work SHALL move these into `apps/abacus`: the board, the demonstration panel, the step player and its view, the bone hand overlay, strokes with the touch canvas and the typed answer, practice, free practice, prompt, `stage/lookLayout`, `ui/look.css`, `ui/components/valueReadout`, `ui/components/popBanner`, `fx` and the transcript module, each with its tests.
+2. THE work SHALL move these into `apps/abacus`: the board, the demonstration panel, the step player and its view, the bone hand overlay, strokes with the touch canvas and the typed answer, practice, free practice, prompt, `stage/lookLayout`, the board styling of `ui/look.css`, `ui/components/valueReadout`, `ui/components/popBanner`, `fx` and the transcript module, each with its tests.
 3. WHERE the step player or the pop banner is generic enough for a third app (Bones demonstrates a sequence of steps; a result banner pops), THE work SHALL keep that generic core in the Skeleton with no board knowledge, and SHALL record it as a decision in this spec. OTHERWISE THE work SHALL move it.
 4. THE `lessonScreen.ts` file SHALL keep only the generic parts: top bar, progress row, Bones and his bubble, Tools tray, pause, settings and info sheets, and the mounting of the app's Work_Area.
-5. THE work SHALL be done in small tasks, one group at a time: the board, look layout, look.css and hand overlay; the demonstration panel and step player; strokes, typed answer and transcript; practice, free practice, prompt, value readout, pop banner and fx.
-6. WHEN a group has moved, THE abacus SHALL work from wherever its code now lives, and SHALL NOT be left half moved.
-7. WHEN a group has moved, THESE abacus features SHALL look and behave as in the Baseline: bead clicks, the Check button, the keys Left, Right, Up, Down, B, Enter, Backspace and Escape, "Ask Bones any sum", the demonstration of 47 + 38 on the same board, "Your turn", "Correct!", the wrong-rod outline and label, Next, and the Tools tray.
+5. THE work SHALL be done in two steps (re-slicing approved by Felina, 3 Dec 2026): first the three generic hooks of design.md (an app-supplied layout, app-supplied chrome, and the display fields of the work state and work view), each with a test and no behaviour change; then one task that rebuilds the abacus screen as the app's own Work_Area, moves the abacus code with its tests, and deletes the Look bar branch of `lessonScreen.ts`.
+6. WHEN each of the two steps ends, THE abacus SHALL work from wherever its code now lives, and SHALL NOT be left half moved.
+7. WHEN each of the two steps ends, THESE abacus features SHALL look and behave as in the Baseline: bead clicks, the Check button, the keys Left, Right, Up, Down, B, Enter, Backspace and Escape, "Ask Bones any sum", the demonstration of 47 + 38 on the same board, "Your turn", "Correct!", the wrong-rod outline and label, Next, and the Tools tray.
 8. THE moved code SHALL import only from the Public_API and from the app's own files, as skeleton-boundary.md requires.
 9. IF a new generic hook is needed in the Skeleton (for example a way for the Work_Area to register keyboard keys or Tools tray items), THEN THE work SHALL add it generically with no Domain_Word, and SHALL record it as a decision.
 10. IF the move cannot be finished cleanly, THEN THE work SHALL stop at the last Green state, leave the abacus whole, and add a line starting `TANGLED:` to `tasks.md` that says exactly what is tangled.

@@ -5,12 +5,12 @@
 - Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). No app names, app ids or domain words (rod, bead, soroban, abacus, lane, sticker, photo) in `/skeleton` from task 7 on, and no new ones from task 1 on. No `any` in the public API types.
 - Requirement numbers (`Req n.m`) refer to `.kiro/specs/true-skeleton/requirements.md`. `P<n>` refers to the numbered Correctness Properties in `design.md`, P80 to P102. Properties of earlier specs (P1 to P79) stay in place and keep passing.
 - Each property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. The `numRuns` value is already set once by `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test. Where a property lists a finite table (the delivered keys, the domain words), the test is exhaustive over it.
-- Order: the brief fixes the order, safest first: deletions, then the Photo Run moves, then the abacus moves in small groups, then the boundary check, then the scaffold hook and docs, then the final check. Inside a task, pure logic and its tests come first, then the moves and wiring, then the screen check.
+- Order: the brief fixes the order, safest first: deletions, then the Photo Run moves, then the three generic hooks, then the abacus screen in one move (re-slicing approved by Felina, 3 Dec 2026), then the boundary check, then the scaffold hook and docs, then the final check. Inside a task, pure logic and its tests come first, then the moves and wiring, then the screen check.
 - **Plain file moves only.** Move files in the working tree (for example with `mv`), so the driver's git commit records renames. Do not copy and delete. A moved module's tests move with it and keep passing. Constants used only by moved code move with it, with their comments and tests.
 - **Every task ends green:** `npm test` and `npm run build` both pass. No abacus task ends half moved: every abacus feature works from wherever its code now lives.
 - **Before each deletion or move**, search (grep, no git) for every path and exported name in `skeleton`, `apps`, `src`, `scripts`, `tests` and `.kiro/hooks`. Fix users in the same task. If a user cannot be fixed without changing behaviour, keep the file and say so under the task.
 - **Screens must not change.** After EVERY task the driver re-takes the baseline screenshots at 1280x720 with the same script and compares them with `_planning/shots/baseline`: Hub; abacus at rest; abacus mid-demonstration of 47 + 38; "Your turn"; "Correct!"; a wrong answer with the rod outlined and labelled; Tools tray; Photo Run picker; sticker screen; a run in play; the "Caught!" overlay. A difference means a fix round before the next task. Do not write a task for taking them. Each task ends by stating what the screen shows (for every task here: the same as the baseline).
-- **Record choices.** A generic hook added to the skeleton (`addTool`, `input`, `showStep`) and the outcome for the step player and the pop banner are each written under the task as a line starting `DECISION:`. If an abacus move cannot be finished cleanly, stop at the last green state, leave the abacus whole, and add a line starting `TANGLED:` under the task that says exactly what is tangled (Req 4.10).
+- **Record choices.** A generic hook added to the skeleton (task 3) and any choice made while moving the abacus screen (task 4) are each written under the task as a line starting `DECISION:`. If an abacus move cannot be finished cleanly, stop at the last green state, leave the abacus whole, and add a line starting `TANGLED:` under the task that says exactly what is tangled (Req 4.10).
 - Verify current API details for anything new (Vitest, fast-check, Vite) with Context7 before writing code that depends on them, as `tech.md` requires. This spec adds no new dependency.
 - Tasks marked **(needs human)** need a person looking at the screen. Do the code part, then leave the human check open.
 - Do not commit or run git, deploy, or create AWS resources as part of any task. No credentials in any file. Remove any temporary file or folder a task creates before it ends.
@@ -77,101 +77,74 @@
   - DECISION: `tech.md` and `structure.md` were updated along with `skeleton-boundary.md`, because both named the old locations. The new checks are P88 and P93 in `tests/trueSkeletonPhotoRun.test.ts`, and the P87 cases in `scripts/check-boundaries.test.ts`.
   - 2.5 is left open for a human: `npm test` (290 files, 2,568 tests) and `npm run build` pass (520,566 bytes), but the 1280x720 screenshot comparison is the driver's.
 
-- [ ] 3. Abacus 4a: the work area, board, look layout, look.css and hand overlay behind `mountWork`
-  - [ ] 3.1 Search and plan the group
-    - List every importer of `board/`, `stage/lookLayout.ts`, `ui/look.css`, `demo/handOverlay.ts` and `board/move.ts`. Decide whether the work area needs a generic hook now (see design.md "Generic hooks"); add one only if it cannot work without it, with a test and no behaviour change, and write a `DECISION:` line.
+- [ ] 3. Add the three generic hooks (re-slicing approved by Felina, 3 Dec 2026)
+  - [ ] 3.1 Hook (a): `StageArt.layout`
+    - Add the optional pure `layout` to `StageArt` in `skeleton/stage/art.ts` (viewport and bubble text in; slot rectangles, keep-out rectangles, bubble font size and work size out), as in design.md "The three generic hooks". In `lessonScreen.ts`, when an app supplies it, place every slot at its rectangle, give the ambient layer its keep-out rectangles, set the bubble font size and resize the work view. A throw or a non-finite rectangle is reported once through `diagnostic` and the lean layout is used. No domain word.
     - _Requirements: 4.5, 4.9_
-  - [ ] 3.2 Create `apps/abacus/work/` and move the group
-    - Move `board/` (with `board/move.ts` if the board uses it), `stage/lookLayout.ts` and its test, `ui/look.css` and its test, and `demo/handOverlay.ts` and its test into `apps/abacus`. Write `apps/abacus/work/index.ts` with `mountWork(host)` that builds the board, the hand overlay and the look layout inside `host.element`, and returns a `WorkView` whose `update` draws what the Interpreter commits. Register `stageArt: { mountWork, locate, label }` in the abacus `index.ts`. Imports from the skeleton use the public API only.
-    - _Requirements: 4.1, 4.2, 4.8_
-  - [ ] 3.3 Remove the board branch from `lessonScreen.ts`
-    - Delete the code in `skeleton/shell/lessonScreen.ts` that creates the board and the hand overlay, and the `ownsWork` flag, in this same task. The lesson screen mounts the work area for every app. Move the shell tests that exercise the board (for example `boardMount`) to `apps/abacus/tests/` with a fake host, and keep generic lesson-screen tests using a fake `mountWork`.
-    - [ ] 3.3.1 Test P94: `mountWork` mounts inside `host.element`; `update` with a committed board draws the matching bead and rod positions; a bead click and the Check action reach the host as the same inputs as before
-    - [ ] 3.3.2 Test P96: `locate` and `label` for the wrong-rod mistake give the rod rectangle and the label text as before (golden table)
-    - [ ] 3.3.3 Test P98: a work view that throws on mount or on update is reported once through `diagnostic`, and the rest of the lesson screen keeps working
-    - _Requirements: 4.4, 4.6, 4.7_
-  - [ ] 3.4 Repository checks P88 (extended) and P97 (first part)
-    - Extend the move check with the 4a modules. P97: `lessonScreen.ts` imports nothing from the moved folders.
-    - _Requirements: 4.4_
+  - [ ] 3.2 Hook (b): `StageArt.chrome`
+    - Add the optional `chrome` flags: icon-only top bar, a primary action named by the app (`end-attempt`, with the existing disabled reasons and the recap at the end), and extra Tools tray rows the skeleton already builds (`pause`, `motion`, `keys`, `demo-controls`, `retry`). Wire them in `lessonScreen.ts` for an app that supplies them.
+    - _Requirements: 4.4, 4.5, 4.9_
+  - [ ] 3.3 Hook (c): display fields of the work state and the work view
+    - Add `display`, `mark` and `celebrate` to `WorkState`, and the optional `nudge(part)`, `showStep(step, progress01)` and `readout` to `WorkView`. Add the `WorkHost.input(input)` passthrough to the slot router (design.md Decision 3). Make `DemoStep` `{ caption; visual?: JsonValue }` and let `validateDemoSteps` check only the caption and that `visual` is JSON; the step player and speed controls stay. The lesson screen fills the new fields for a work view that has them: the step on show, the mistake's part, the celebration, and `nudge` only when motion is allowed.
+    - _Requirements: 4.3, 4.5, 4.9_
+  - [ ] 3.4 Test P99 (property and jsdom) for all three hooks, and confirm the unchanged screens
+    - P99 as in design.md: for any viewport a supplied layout places each slot, a bad one falls back with one diagnostic; tray rows appear exactly as named and keep the tray rules; the new state fields reach `update`; an app that supplies none of the hooks sees the screen it has today.
+    - Write a `DECISION:` line for any choice made while adding the hooks.
+    - _Requirements: 4.5, 4.7, 4.9_
   - [ ] 3.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
-    - Screen: abacus at rest with the board filling at least 55% of the screen, bead clicks working, the Check button, the keys Left, Right, Up, Down, B, Enter, Backspace and Escape, and the Tools tray, all as in the baseline. (needs human: the driver compares the screenshots and sends a fix round if anything differs.)
-    - _Requirements: 4.6, 4.7_
-  - TANGLED: Group 4a cannot move alone and stay green. No file was moved and the abacus is whole, as at the end of task 2. What is tangled:
-    1. The abacus screen is not a work area today. `lessonScreen.ts` builds it itself as the "Look bar" screen (`look = !ownsWork && the Interpreter commits a board`). That one branch (56 `look` references, 83 `board` references) creates the board, the hand overlay, the value readout and the "Correct!" banner. It also keeps the demonstration state (`lookDemo`, `heldBoard`, `celebrate`), makes the board sound, runs the Check action and places every slot with `lookLayout` and `lookColumn`. Task 3.3 says to delete the board branch and the `ownsWork` flag so every app takes the `mountWork` path. But `mountWork` is the lean layout path, which has no Look bar layout, no icon-only top bar, no Check button and no tray rows. The Look bar screen would have to be rebuilt through `mountWork` in the same step.
-    2. The files of 4a are used by the files of 4b to 4d. `board/` is imported by `demo/model.ts` (`readBoard`) and `demo/view.ts` (`renderBoard`). `handOverlay` is driven by `lookDemo` (`handTarget`, `towardBeam`) and by the step player. The touch canvas of 4c maps points with `board.toBoard` and sits on `board.stack`. `refreshBoard` picks the board to draw from `lookDemo.board`, `heldBoard` and `lastResult` (4b, 4d) and feeds `valueReadout` (4d). `skeleton` cannot import `apps/abacus`, so moving `board/` first breaks `demo/` and `lessonScreen.ts` at once. `look.css` is 818 lines of Look bar chrome (Check, ask pill, tray, bubble), not only the board.
-    3. `lookLayout` places `lean.bar`, `lean.work`, `lean.teacher`, `lean.bubble`, `lean.action`, `lean.tray` and the status side, and gives the ambient ghosts their keep-out rectangles. The skeleton has no generic way yet for an app to supply a screen layout. Moving `lookLayout` needs one.
-    4. About 25 test files (`tests/look*.test.ts`, `tests/abacus-*.test.ts`, `tests/fixtures/lookScreen.ts`, `skeleton/shell/look*.test.ts`) import the moved modules or drive the Look bar branch of the lesson screen.
-    Proposed re-slicing, for a human to approve (requirements 4.5 and 4.6 allow it, 4.9 allows the generic hooks): do 3, 4, 5 and 6 as one chain with these generic hooks added first, each with a test and no behaviour change: (a) `StageArt.layout`, an app-supplied pure function from viewport and bubble text to the slot rectangles, the keep-out rectangles and the bubble font size; (b) `StageArt.chrome`, flags for an icon-only top bar, a primary action named by the app and extra tray rows; (c) `WorkState` gains an opaque `display` (what to draw instead of the committed value), `mark` (the part to outline) and `celebrate`; `WorkView` gains `nudge(part)`, `showStep(step, progress)` and `readout`. With those in place the Look bar branch of `lessonScreen.ts` can be deleted in one task and the files moved with plain moves. Without them, any smaller slice leaves `skeleton` importing `apps/abacus` or leaves the Look bar branch half moved.
-  - 3.1 to 3.5 are left open. Nothing was changed for this task: `npm test` and `npm run build` still pass as at the end of task 2.
+    - Screen: the same as the baseline. No app supplies the hooks yet. (needs human: the driver compares the screenshots.)
+    - _Requirements: 1.8, 4.6_
 
-- [ ] 4. Abacus 4b: demonstration panel and step player
-  - [ ] 4.1 Decide what is generic
-    - Search for users of `demo/player.ts`, `demo/model.ts`, `demo/view.ts`, `demo/placeholder.ts`, `demo/instruction.ts` and `player/controls.ts`. Make `DemoStep` generic in the skeleton (`caption` plus an opaque `visual` of type `JsonValue`). Keep the step player in the skeleton only if the lesson screen plays the steps for any app; otherwise move it whole. Write a `DECISION:` line with the outcome.
-    - _Requirements: 4.3, 4.9_
-  - [ ] 4.2 Move the demonstration code
-    - Move the demonstration model and view, `demo/placeholder.ts`, `demo/instruction.ts` and the `DemoVisual` union (board, dots, illustration) into `apps/abacus`, with their tests. If the player moves, it moves with `player/controls.ts`. Add `WorkView.showStep` only if needed (design.md), with a test, and record a `DECISION:`.
-    - _Requirements: 4.2, 4.5, 4.9_
-  - [ ] 4.3 Keep the demonstration on the same board
-    - The lesson screen plays the steps and Bones's bubble text; the app's work view shows each step on its own board through `showStep` (or the app's own player). "Show me" and a touch on the board that stops the demonstration behave as before. Move the shell tests for the demonstration (for example `lookDemo`) to `apps/abacus/tests/`.
-    - [ ] 4.3.1 Test P95: `showStep` shows the steps of 47 + 38 on the same board; `showStep(null)` returns the board to the learner's state; a touch on the board stops the demonstration
-    - _Requirements: 4.6, 4.7_
-  - [ ] 4.4 Repository checks P88 and P89 (extended)
-    - Extend the move and removal lists with the 4b modules.
-    - _Requirements: 4.2_
-  - [ ] 4.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
-    - Screen: mid-demonstration of 47 + 38 with Bones's bony hand moving beads on the same board and the caption in his bubble, then "Your turn", as in the baseline. (needs human: the driver compares the screenshots.)
-    - _Requirements: 4.6, 4.7_
-  - TANGLED: Group 4b depends on group 4a, which is itself tangled (see the TANGLED line under task 3, still unapproved), so nothing was moved and the abacus is whole. What is tangled here:
-    1. `demo/model.ts` imports `board/read` and `board/types`, and `demo/view.ts` imports `board/render`. The `board/` folder is still in the Skeleton, because task 3 could not move it. A demo module moved to `apps/abacus` would deep-import `skeleton/board/*` (forbidden for an app), and the Skeleton would still import it back from `lessonScreen.ts` (forbidden for the Skeleton).
-    2. `lessonScreen.ts` is the only user of the demonstration code, and uses it inside the Look bar branch: `demonstrationFor`, `instructionText`/`itemContext` (`demo/instruction`), `createDemoPlayer`, `createDemoView`, `DemoStep`, and `handOverlay`, which `onLookStep` and `paintHand` drive from `lookDemo` (`handTarget`, `towardBeam`, the step player's `current()` and `frameIndex()`). Task 4.3 wants the lesson screen to play the steps and the work view to show them through `showStep`, but the work view of 4.3 is the one task 3 was to create.
-    3. The decision in 4.1 can be made now, and does not change: the step player (`demo/player.ts`, `player/controls.ts`) has no board knowledge and is used by the lesson screen for any app, so it stays in the Skeleton; `DemoStep` becomes `{ caption; visual?: JsonValue }`. It cannot be made generic alone, because `validateDemoSteps` in `demo/model.ts` calls `readBoard`.
-    The proposed re-slicing under task 3 covers this task too: 4b is one of the four groups that must move as one chain once the generic layout, chrome and display hooks exist.
-  - 4.1 to 4.5 are left open. Nothing was changed for this task: `npm test` and `npm run build` still pass as at the end of task 2.
-
-- [ ] 5. Abacus 4c: strokes, touch canvas, typed answer and transcript
-  - [ ] 5.1 Search and plan the group
-    - List importers of `strokes/` and `transcript/`. Decide whether `WorkHost.addTool` (Tools tray content) and `WorkHost.input` (raw Interpreter input) are needed; add each only if so, with a test, and write a `DECISION:` line for each.
-    - _Requirements: 4.5, 4.9_
-  - [ ] 5.2 Move the modules
-    - Move the touch canvas, stroke builder, attempt, normaliser, typed-answer control, stroke controls and `transcript/` into `apps/abacus`, with all their tests (including the fast-check properties). Keep the `stroke`, `attempt-end` and `transcript` Interpreter input types in the skeleton unless nothing uses them afterwards; then delete them and update `publicApi.test.ts`.
-    - _Requirements: 4.2, 4.5, 4.8_
-  - [ ] 5.3 Remove the touch and typed-answer branches from `lessonScreen.ts`
-    - Delete the `usesTouch` branch and the typed-answer wiring from the lesson screen. The typed answer and "Ask Bones any sum" now come from the app's work area, with the typed-answer control placed in the Tools tray through `addTool` if that hook was added. The tray keeps its rules: collapsed by default, `aria-expanded`, `aria-controls`, Esc closes and returns focus, no toggle when empty.
-    - [ ] 5.3.1 Test P99: an item added with `addTool` appears in the tray, the tray rules hold, the remover takes it away, and there is no toggle with no tools (fast-check over random tool lists including empty; jsdom)
-    - [ ] 5.3.2 Test: a typed answer and "Ask Bones any sum" reach the Interpreter and give the same result as before (existing golden sums)
-    - _Requirements: 4.4, 4.6, 4.7, 4.9_
-  - [ ] 5.4 Repository checks P88, P89 and P97 (extended)
-    - Extend the lists with the 4c modules. P97: no `usesTouch` branch.
-    - _Requirements: 4.2, 4.4_
-  - [ ] 5.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
-    - Screen: the Tools tray (collapsed by default, opens with Tools and shows the typed answer) and "Ask Bones any sum" as in the baseline; nothing else appears. (needs human: the driver compares the screenshots.)
-    - _Requirements: 4.6, 4.7_
-  - TANGLED: Group 4c cannot move while groups 4a and 4b stay in the Skeleton (see the TANGLED lines under tasks 3 and 4, still unapproved), so nothing was moved and the abacus is whole. What is tangled here:
-    1. The touch canvas is how bead taps reach the abacus Interpreter. `lessonScreen.ts` mounts it with `mountTouchCanvas` on `board.stack`, the Skeleton-built board, and maps each point with `board.toBoard`. Moving `strokes/touchCanvas.ts` to `apps/abacus` means the Skeleton imports an app (forbidden). Leaving the canvas behind means the board would have to move first, which is task 3.
-    2. Two Skeleton modules that both apps' input path goes through use the stroke and transcript helpers. `slots/router.ts` (the generic slot router, Req 9.1 of skeleton-extensions) calls `normaliseStrokes`. `strokes/typedAnswer.ts` calls `normaliseTranscript`, and the abacus checker calls it too through the public API. If the helpers move, the router breaks. If they stay, they are not abacus code anyway: stroke and transcript normalisation names no rod, bead, sum, lane, photo or sticker.
-    3. The typed answer and "Ask Bones any sum" are placed in the Tools tray by the lesson screen (`lean.tray.add('typed', ...)`, `renderFreeInput` into `askHost` beside Check). Moving them into the app's work area needs the `WorkHost.addTool` and `WorkHost.input` hooks of design.md. Those only make sense once the abacus has a work area, which is task 3.
-    4. Both `lesson.json` files declare `inputs: ["touch"]`. Photo Run takes its touch input in its own work view, but the declaration still reaches the Skeleton's input-slot code, so the touch-slot code is not abacus-only.
-    DECISION (recorded, not applied): `strokes/normalise.ts`, `strokes/attempt*.ts`, `strokes/builder.ts`, `strokes/touch.ts` and `transcript/normalise.ts` hold no domain word and serve the generic slot router. Once the chain of tasks 3 to 6 is approved, the simplest option consistent with skeleton-boundary.md is to keep them in the Skeleton and move only the board-bound parts: the touch canvas mount on the board, and the typed-answer control if `addTool` is added.
-  - 5.1 to 5.5 are left open. Nothing was changed for this task: `npm test` and `npm run build` still pass as at the end of task 2.
-
-- [ ] 6. Abacus 4d: practice, free practice, prompt, value readout, pop banner and fx
-  - [ ] 6.1 Search and decide
-    - List importers of `practice/`, `freePractice/`, `prompt/`, `ui/components/valueReadout.ts`, `ui/components/popBanner.ts` and `fx/`. Check whether Photo Run uses the pop banner. Keep a generic core in the skeleton only if both apps use it; otherwise move it. Write a `DECISION:` line.
-    - _Requirements: 4.3, 4.5_
-  - [ ] 6.2 Move the modules
-    - Move the six groups into `apps/abacus` with their tests (including the shell tests `practiceMount`, `promptMount`, `freeMount`, `commitMount`, `lookFeedback`). Constants used only by them (for example `LOOK_BANNER_MS`) move with their comments and tests.
-    - _Requirements: 4.2, 4.5, 4.8_
-  - [ ] 6.3 Reduce `lessonScreen.ts` to the generic parts
-    - Confirm it keeps only: top bar, progress row, Bones and his bubble, primary action, near-miss pointer, Tools tray, pause card in the dock, settings and info sheets, ambient keep-out rectangles, recap, key delivery, and the mounting of `mountWork`. It imports none of the moved folders.
-    - [ ] 6.3.1 Test P97 (complete): `lessonScreen.ts` and the rest of `skeleton/` import none of the moved folders
-    - [ ] 6.3.2 Test P92: every name exported from `skeleton/index.ts` has a user outside its own module and tests, and none names a moved module
+- [ ] 4. Rebuild the abacus screen as its own work area and delete the Look bar branch (one task)
+  - [ ] 4.1 Register the abacus work area
+    - In `apps/abacus`, write the work view (`mountWork`) that draws the board, the bone hand, the value readout and the "Correct!" banner from `WorkState` (`committed`, `display`, `mark`, `celebrate`) and implements `resize`, `nudge`, `showStep` and `readout`; register `stageArt: { mountWork, layout, chrome, locate, label }`. Imports only from the public API and the app's own files.
+    - _Requirements: 4.1, 4.8_
+  - [ ] 4.2 Move the abacus code with plain moves, with its tests
+    - Move into `apps/abacus`: `board/`; the demo model and view and `demo/handOverlay.ts`; the touch canvas and typed answer from `strokes/` (the stroke normaliser, attempt store, builder and touch model stay, design.md); `practice/`, `freePractice/`, `prompt/`; `stage/lookLayout.ts` (as the app's `layout`); the board styling of `ui/look.css` (the generic chrome stays, renamed with no domain word); `ui/components/valueReadout.ts`, `ui/components/popBanner.ts` and `fx/`. Move constants used only by them with their comments and tests.
+    - Move or repoint the roughly 25 tests that use them (`tests/look*.test.ts`, `tests/abacus-*.test.ts`, `tests/fixtures/lookScreen.ts`, `tests/fixtures/boardArb.ts`, `tests/fixtures/fakeCanvas.ts`, `skeleton/shell/look*.test.ts`, `skeleton/shell/*Mount.test.ts` for the moved parts, and the moved modules' own tests). Extend the boundary script's canvas and pointer exemptions to `apps/abacus/board/` and `apps/abacus/strokes/` (design.md Decision 3).
+    - _Requirements: 1.5, 1.6, 4.2, 4.5_
+  - [ ] 4.3 Delete the Look bar branch of `lessonScreen.ts`
+    - In the same task: delete the `look` branch, the `ownsWork` flag and every import of the moved folders. `lessonScreen.ts` keeps only the generic parts (top bar, progress row, Bones and his bubble, primary action, near-miss pointer, Tools tray, pause card, settings and info sheets, ambient keep-out, recap, key delivery, the step player, and the mounting of `mountWork` with the three hooks).
+    - [ ] 4.3.1 Test P94: the abacus work view mounts in `host.element`; a committed board draws the matching counters; a bead click and Check reach the host as the same inputs as before
+    - [ ] 4.3.2 Test P95: `showStep` shows the steps of 47 + 38 on the same board; `showStep(null)` returns the learner's board; a touch on the board stops the demonstration
+    - [ ] 4.3.3 Test P96: `locate` and `label` give the wrong-rod rectangle and label as before (golden table)
+    - [ ] 4.3.4 Test P97 and P92: `lessonScreen.ts` and the rest of `skeleton/` import none of the moved folders, there is no `ownsWork` branch, and every public export has a user
+    - [ ] 4.3.5 Test P98: a throwing work view is reported once and the rest of the screen keeps working
     - _Requirements: 2.5, 4.4, 4.6_
-  - [ ] 6.4 Repository checks P88 and P89 (extended)
-    - Extend the lists with the 4d modules.
+  - [ ] 4.4 Repository checks P88 and P89 (extended) for every moved and removed path
     - _Requirements: 4.2_
-  - [ ] 6.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
-    - Screen: "Correct!" with the banner, check icon and text; a wrong answer with the rod outlined in the danger colour and a text label; Next; the Tools tray; all as in the baseline. Nothing scrolls at 1280x720. (needs human: the driver compares the screenshots.)
-    - _Requirements: 4.6, 4.7_
+  - [ ] 4.5 Run `npm test` and `npm run build`; confirm the abacus looks and behaves as in the baseline
+    - Screen: abacus at rest with the board filling at least 55% of the screen; bead clicks; Check; the keys Left, Right, Up, Down, B, Enter, Backspace and Escape; "Ask Bones any sum"; the demonstration of 47 + 38 on the same board; "Your turn"; "Correct!" with its banner, check icon and text; the wrong-rod outline in the danger colour with its label; Next; the Tools tray. Nothing scrolls at 1280x720. The Hub and Photo Run are unchanged. (needs human: the driver compares the screenshots and sends a fix round if anything differs.)
+    - If the move cannot be finished cleanly, stop at the last green state, leave the abacus whole, and write a `TANGLED:` line here.
+    - _Requirements: 4.6, 4.7, 4.10_
+
+- [x] 5. Folded into task 4 (re-slicing approved by Felina, 3 Dec 2026)
+  - The heading is kept so tasks 7, 8 and 9 keep their numbers and content.
+
+- [x] 6. Folded into task 4 (re-slicing approved by Felina, 3 Dec 2026)
+  - The heading is kept so tasks 7, 8 and 9 keep their numbers and content.
+
+- History: the tasks 3 to 6 that were replaced, and the `TANGLED:` notes that led to the re-slicing (approved by Felina, 3 Dec 2026). Kept as written; nothing in them is to be done.
+  - Old task 3 (Abacus 4a: the work area, board, look layout, look.css and hand overlay behind `mountWork`):
+    - TANGLED: Group 4a cannot move alone and stay green. No file was moved and the abacus is whole, as at the end of task 2. What is tangled:
+      1. The abacus screen is not a work area today. `lessonScreen.ts` builds it itself as the "Look bar" screen (`look = !ownsWork && the Interpreter commits a board`). That one branch (56 `look` references, 83 `board` references) creates the board, the hand overlay, the value readout and the "Correct!" banner. It also keeps the demonstration state (`lookDemo`, `heldBoard`, `celebrate`), makes the board sound, runs the Check action and places every slot with `lookLayout` and `lookColumn`. Task 3.3 says to delete the board branch and the `ownsWork` flag so every app takes the `mountWork` path. But `mountWork` is the lean layout path, which has no Look bar layout, no icon-only top bar, no Check button and no tray rows. The Look bar screen would have to be rebuilt through `mountWork` in the same step.
+      2. The files of 4a are used by the files of 4b to 4d. `board/` is imported by `demo/model.ts` (`readBoard`) and `demo/view.ts` (`renderBoard`). `handOverlay` is driven by `lookDemo` (`handTarget`, `towardBeam`) and by the step player. The touch canvas of 4c maps points with `board.toBoard` and sits on `board.stack`. `refreshBoard` picks the board to draw from `lookDemo.board`, `heldBoard` and `lastResult` (4b, 4d) and feeds `valueReadout` (4d). `skeleton` cannot import `apps/abacus`, so moving `board/` first breaks `demo/` and `lessonScreen.ts` at once. `look.css` is 818 lines of Look bar chrome (Check, ask pill, tray, bubble), not only the board.
+      3. `lookLayout` places `lean.bar`, `lean.work`, `lean.teacher`, `lean.bubble`, `lean.action`, `lean.tray` and the status side, and gives the ambient ghosts their keep-out rectangles. The skeleton has no generic way yet for an app to supply a screen layout. Moving `lookLayout` needs one.
+      4. About 25 test files (`tests/look*.test.ts`, `tests/abacus-*.test.ts`, `tests/fixtures/lookScreen.ts`, `skeleton/shell/look*.test.ts`) import the moved modules or drive the Look bar branch of the lesson screen.
+      Proposed re-slicing, for a human to approve (requirements 4.5 and 4.6 allow it, 4.9 allows the generic hooks): do 3, 4, 5 and 6 as one chain with these generic hooks added first, each with a test and no behaviour change: (a) `StageArt.layout`, an app-supplied pure function from viewport and bubble text to the slot rectangles, the keep-out rectangles and the bubble font size; (b) `StageArt.chrome`, flags for an icon-only top bar, a primary action named by the app and extra tray rows; (c) `WorkState` gains an opaque `display` (what to draw instead of the committed value), `mark` (the part to outline) and `celebrate`; `WorkView` gains `nudge(part)`, `showStep(step, progress)` and `readout`. With those in place the Look bar branch of `lessonScreen.ts` can be deleted in one task and the files moved with plain moves. Without them, any smaller slice leaves `skeleton` importing `apps/abacus` or leaves the Look bar branch half moved.
+  - Old task 4 (Abacus 4b: demonstration panel and step player):
+    - TANGLED: Group 4b depends on group 4a, which is itself tangled (see the TANGLED line under task 3, still unapproved), so nothing was moved and the abacus is whole. What is tangled here:
+      1. `demo/model.ts` imports `board/read` and `board/types`, and `demo/view.ts` imports `board/render`. The `board/` folder is still in the Skeleton, because task 3 could not move it. A demo module moved to `apps/abacus` would deep-import `skeleton/board/*` (forbidden for an app), and the Skeleton would still import it back from `lessonScreen.ts` (forbidden for the Skeleton).
+      2. `lessonScreen.ts` is the only user of the demonstration code, and uses it inside the Look bar branch: `demonstrationFor`, `instructionText`/`itemContext` (`demo/instruction`), `createDemoPlayer`, `createDemoView`, `DemoStep`, and `handOverlay`, which `onLookStep` and `paintHand` drive from `lookDemo` (`handTarget`, `towardBeam`, the step player's `current()` and `frameIndex()`). Task 4.3 wants the lesson screen to play the steps and the work view to show them through `showStep`, but the work view of 4.3 is the one task 3 was to create.
+      3. The decision in 4.1 can be made now, and does not change: the step player (`demo/player.ts`, `player/controls.ts`) has no board knowledge and is used by the lesson screen for any app, so it stays in the Skeleton; `DemoStep` becomes `{ caption; visual?: JsonValue }`. It cannot be made generic alone, because `validateDemoSteps` in `demo/model.ts` calls `readBoard`.
+      The proposed re-slicing under task 3 covers this task too: 4b is one of the four groups that must move as one chain once the generic layout, chrome and display hooks exist.
+  - Old task 5 (Abacus 4c: strokes, touch canvas, typed answer and transcript):
+    - TANGLED: Group 4c cannot move while groups 4a and 4b stay in the Skeleton (see the TANGLED lines under tasks 3 and 4, still unapproved), so nothing was moved and the abacus is whole. What is tangled here:
+      1. The touch canvas is how bead taps reach the abacus Interpreter. `lessonScreen.ts` mounts it with `mountTouchCanvas` on `board.stack`, the Skeleton-built board, and maps each point with `board.toBoard`. Moving `strokes/touchCanvas.ts` to `apps/abacus` means the Skeleton imports an app (forbidden). Leaving the canvas behind means the board would have to move first, which is task 3.
+      2. Two Skeleton modules that both apps' input path goes through use the stroke and transcript helpers. `slots/router.ts` (the generic slot router, Req 9.1 of skeleton-extensions) calls `normaliseStrokes`. `strokes/typedAnswer.ts` calls `normaliseTranscript`, and the abacus checker calls it too through the public API. If the helpers move, the router breaks. If they stay, they are not abacus code anyway: stroke and transcript normalisation names no rod, bead, sum, lane, photo or sticker.
+      3. The typed answer and "Ask Bones any sum" are placed in the Tools tray by the lesson screen (`lean.tray.add('typed', ...)`, `renderFreeInput` into `askHost` beside Check). Moving them into the app's work area needs the `WorkHost.addTool` and `WorkHost.input` hooks of design.md. Those only make sense once the abacus has a work area, which is task 3.
+      4. Both `lesson.json` files declare `inputs: ["touch"]`. Photo Run takes its touch input in its own work view, but the declaration still reaches the Skeleton's input-slot code, so the touch-slot code is not abacus-only.
+      DECISION (recorded, not applied): `strokes/normalise.ts`, `strokes/attempt*.ts`, `strokes/builder.ts`, `strokes/touch.ts` and `transcript/normalise.ts` hold no domain word and serve the generic slot router. Once the chain of tasks 3 to 6 is approved, the simplest option consistent with skeleton-boundary.md is to keep them in the Skeleton and move only the board-bound parts: the touch canvas mount on the board, and the typed-answer control if `addTool` is added.
 
 - [ ] 7. Extend the boundary check (section 5)
   - [ ] 7.1 Write the pure matching functions and their tests

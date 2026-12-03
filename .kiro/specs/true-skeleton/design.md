@@ -25,10 +25,9 @@ Steering followed: product.md, structure.md, tech.md, skeleton-boundary.md, corr
 |---|---|---|---|
 | Dead code | `checker/pose`, `sequence`, `features`, `landmarks`, `collector`; `player/player.ts`; `types/frame.ts`, `types/handFlags.ts`; dead constants; `a11y/shortcutKey.ts`, `home/tabOrder.ts`, `ui/components/badge.ts`, `reward/`, `illustration/`, illustration half of `manifest/keysIllustration.ts`; the `keys` manifest field; unused `index.ts` exports; ghost coach skin if unused; styleguide page and route; `manifest/print.ts` and `board/move.ts` if only tests use them | delete (found by search, not by this list alone) | 1 |
 | Photo Run | `stillImage/`, `stage/playfield.ts`, `mediapipe/` | move to `apps/run` | 2 |
-| Abacus 4a | `board/`, `stage/lookLayout.ts`, `ui/look.css`, `demo/handOverlay.ts` | move to `apps/abacus` | 3 |
-| Abacus 4b | `demo/` (model, view, placeholder, instruction), `demo/player.ts`, `player/controls.ts` | move, unless generic (see below) | 4 |
-| Abacus 4c | `strokes/` (touch canvas, builder, attempt, normalise, typed answer, stroke controls), `transcript/` | move | 5 |
-| Abacus 4d | `practice/`, `freePractice/`, `prompt/`, `ui/components/valueReadout.ts`, `ui/components/popBanner.ts`, `fx/` | move, unless generic | 6 |
+| Generic hooks | `StageArt.layout`, `StageArt.chrome`, the `WorkState` and `WorkView` display fields (see "The three generic hooks") | add to `skeleton/stage/art.ts` and wire in `lessonScreen.ts` | 3 |
+| Abacus screen | `board/`, the demo model and view and `demo/handOverlay.ts`, `strokes/` with the touch canvas and typed answer, `practice/`, `freePractice/`, `prompt/`, `stage/lookLayout.ts`, the board styling of `ui/look.css`, `ui/components/valueReadout.ts`, `ui/components/popBanner.ts`, `fx/`; the step player and speed controls stay | move to `apps/abacus` in one task, and delete the Look bar branch | 4 |
+| (folded) | tasks 5 and 6 | folded into task 4 | 5, 6 |
 | Boundary check | `scripts/check-boundaries.mjs` | extend | 7 |
 | Scaffold and docs | `.kiro/hooks/scaffold-app-on-lesson.json`, its template, README, steering | edit | 8 |
 
@@ -50,26 +49,60 @@ Both apps now reach the lesson screen the same way. `lessonScreen.ts` no longer 
 
 ### How the abacus screen is moved without a half-moved state
 
-Each of tasks 3 to 6 follows the same four steps, so the abacus works at the end of each:
+Re-slicing approved by Felina on 3 Dec 2026, after the `TANGLED:` notes under the old tasks 3, 4 and 5: the abacus screen is one branch of `lessonScreen.ts` (the "Look bar" branch), and its groups use each other, so they cannot move one at a time. The work is done in two tasks:
 
-1. **Add the generic hook first** (only if the group needs one; see "Generic hooks"), with a test and no behaviour change.
-2. **Move the files** with their tests. Fix import paths. Moved code imports `skeleton` only through `skeleton/index.ts`.
-3. **Replace the call in `lessonScreen.ts`** with the app's mounted piece, in the same task, so no code path still points at the old location.
-4. **Run tests and build; the driver compares the screenshots.** A difference is a fix round before the next task.
+1. **Task 3: the three generic hooks** (next section), each with a test. They are wired into `lessonScreen.ts` for any app that supplies them. No app supplies them yet, so nothing changes on screen.
+2. **Task 4: one move.** The abacus registers `stageArt.mountWork`, `layout` and `chrome`, and its work view draws the board, the hand, the readout and the banner from the work state. In the same task the files move with their tests (plain moves), the Look bar branch of `lessonScreen.ts` is deleted, and the `ownsWork` flag goes, because every app now owns its work area. Tests and build pass, and the driver compares the screenshots before task 5's heading is reached.
 
-Order inside the abacus: the work-area mount and board first (3), because every later group draws on or beside the board. Demonstration (4) next, because it needs the board. Input (5) and practice and feedback (6) last.
+### The three generic hooks
 
-### Generic hooks (added only if needed, one at a time)
+None of them names a board, a rod or a bead. All are optional fields in `skeleton/stage/art.ts`: an app that leaves them out (Photo Run today) gets the lean layout and chrome it has now.
 
-`WorkHost` and `WorkView` in `skeleton/stage/art.ts` already give an app `element`, `press`, `tick`, `context`, `retry` and `update`. The abacus work area needs three more things that today are wired inside `lessonScreen.ts`. Each is a small, named, optional field with no domain word.
+**(a) `StageArt.layout`: an app-supplied screen layout.** A pure function the lesson screen calls on every relayout:
 
-| Hook | Shape | Why | Added in |
-|---|---|---|---|
-| Tools tray items | `WorkHost.addTool(label: string, element: HTMLElement): () => void` returns a remover | The typed answer, speed control and keyboard help live in the Tools tray today. The tray belongs to the skeleton; the content to the app. | 5 (or 4 if speed needs it) |
-| Raw interpreter input | `WorkHost.input(input: InterpreterInput): void` | The touch canvas and typed answer send strokes and text to the Interpreter. `press` carries only keys. | 5 |
-| Demonstration steps | `WorkView.showStep?(step: DemoStep \| null, progress01: number): void` | The skeleton plays Bones's steps and his bubble text; the app shows the step on its own board. | 4 |
+```ts
+readonly layout?: (input: { readonly vw: number; readonly vh: number; readonly bubbleText: string }) => {
+  readonly slots: { readonly bar: UnitRectPx; readonly work: UnitRectPx; readonly teacher: UnitRectPx; readonly bubble: UnitRectPx; readonly action: UnitRectPx; readonly tray: UnitRectPx; readonly side: UnitRectPx };
+  readonly keepOut: readonly UnitRectPx[];       // the ambient ghosts stay out of these (the lesson adds an open tray or recap itself)
+  readonly bubbleFontPx: number;                  // the bubble's font size, so its whole text fits
+  readonly workSize: { readonly w: number; readonly h: number }; // passed to WorkView.resize
+};
+```
 
-`DemoStep` in the skeleton becomes `{ caption: string; visual?: JsonValue }`. The skeleton never reads `visual`. If `WorkHost` already offers an equivalent after task 3, the hook is not added (Decision 3).
+`UnitRectPx` is `{ x, y, w, h }` in CSS pixels (the existing `Rect`). The lesson screen places its slots at these rectangles. A throw, or a non-finite rectangle, is reported once through `diagnostic` and the lean layout is used.
+
+**(b) `StageArt.chrome`: app-supplied chrome flags.**
+
+```ts
+readonly chrome?: {
+  readonly iconOnlyBar?: boolean;                 // the top bar shows icon buttons only
+  readonly primary?: { readonly label: string; readonly action: 'end-attempt' }; // the one primary button, named by the app
+  readonly trayRows?: readonly ('pause' | 'motion' | 'keys' | 'demo-controls' | 'retry')[]; // extra Tools tray rows the skeleton already knows how to build
+};
+```
+
+The primary action keeps the existing rules: disabled with a text reason while paused, before the lesson starts, or while a demonstration plays; replaced by "See your recap" when the lesson is complete.
+
+**(c) The display fields of the work state and the work view.**
+
+```ts
+interface WorkState {                             // added, all read only
+  readonly display: JsonValue | null;             // what to draw instead of `committed`: a demonstration step's visual, or the value held under a result banner
+  readonly mark: string | null;                   // the part a mistake names (`bodyPart`), to outline and label; null when none
+  readonly celebrate: boolean;                    // a correct result is on show
+}
+interface WorkView {                              // added, all optional
+  nudge?(part: string): void;                     // a mistake names this part: shake it once (the skeleton calls it only when motion is allowed)
+  showStep?(step: DemoStep | null, progress01: number): void; // a demonstration step is on show, and how far through it is; null when it is over
+  readonly readout?: () => string | null;         // a short value the lesson screen may announce or show above the work; null for none
+}
+```
+
+The skeleton never reads `display`, `mark` or a step's `visual`; it only passes them on. Judging is unchanged: the Interpreter and the Checker see what they saw before, and nothing in these fields reaches them.
+
+**What stays in the skeleton.** The generic step player (`demo/player.ts`) and the speed controls (`player/controls.ts`) stay: the lesson screen plays any app's steps and puts each caption in Bones's bubble. `DemoStep` becomes `{ caption: string; visual?: JsonValue }`, and `validateDemoSteps` checks only the caption and that `visual` is JSON. The stroke and transcript normalisers and the slot router stay too; they name no domain word.
+
+**`look.css` is split.** The generic chrome it styles (the icon-only top bar, the primary button and the ask pill beside it, the tray rows, the bubble and Bones's column, the status side) stays in the skeleton, under class names that name no domain word. The board styling (the frame, the counters, the hand, the readout, the banner over the board) moves to `apps/abacus`, imported by the abacus `index.ts` the way its `theme.css` already is.
 
 ### Keys
 
@@ -92,7 +125,7 @@ import type { WorkHost, WorkView } from '../../../skeleton'; // public API only
 export function mountWork(host: WorkHost): WorkView;
 ```
 
-- `mountWork` builds the board, the hand overlay and the look layout inside `host.element`, and returns `update`, `showStep` and a size function.
+- `mountWork` builds the board, the hand overlay, the value readout and the banner inside `host.element`, and returns `update`, `resize`, `nudge`, `showStep` and `readout`. The layout is the app's `stageArt.layout`, moved from `stage/lookLayout.ts`.
 - `update(state)` reads `state.committed` (the Interpreter's display JSON) and draws it. It never decides a result.
 - The abacus `index.ts` registers `stageArt: { mountWork, locate, label, drawDemo? }`. `locate` and `label` already exist for the wrong-rod outline and label (the near-miss pointer stays in the skeleton, generic).
 - The module split inside the app follows the old skeleton folders (`board/`, `demo/`, `strokes/`, `practice/`, `prompt/`, `fx/`, `transcript/`, `ui/`) so that history shows plain renames.
@@ -107,12 +140,12 @@ It keeps: top bar, progress row, Bones and his speech bubble, the single primary
 
 ### Generic cores kept in the skeleton (Req 4.3)
 
-The step player (`demo/player.ts`, timing only, no board knowledge) and the pop banner (a result banner that pops) are candidates. The rule, applied in tasks 4 and 6 by search:
+The step player (`demo/player.ts`, timing only, no board knowledge) and the pop banner (a result banner that pops) were the candidates. The rule:
 
 - **Keep in the skeleton** only if both apps use it, or the code left after removing board knowledge is a clear generic unit used by the lesson screen itself (for example the lesson screen plays the steps and calls `showStep`).
 - **Otherwise move it whole** to `apps/abacus`.
 
-The step player is kept (the skeleton plays the steps and Bones's text, the board only shows them); the pop banner moves unless Photo Run uses it. Each outcome is written as `DECISION:` in `tasks.md`.
+Outcome (re-slicing, 3 Dec 2026): the step player and its speed controls are kept, because the skeleton plays the steps and Bones's text and the board only shows them. The pop banner moves with the board, because Photo Run has its own "Caught!" overlay and does not use it.
 
 ### Boundary check (`scripts/check-boundaries.mjs`, Req 5)
 
@@ -205,7 +238,7 @@ Existing judging properties stay green and move with their modules: abacus state
 | P96 | Wrong-rod outline and label: `locate` and `label` for the mistake event give the rod rectangle and label text as before (golden values) | unit with golden table | the existing mistake cases | 4.7 |
 | P97 | `lessonScreen.ts` imports nothing from the moved folders, and no longer has an `ownsWork` branch | unit over the real tree | read imports | 4.4 |
 | P98 | A throwing work view is reported once through `diagnostic` and the area stays empty; the rest of the lesson screen keeps working | unit (jsdom) | view that throws on mount and on update | 4.10 |
-| P99 | Tools tray content from the work area: an item added with `addTool` appears in the tray, keeps the tray rules (collapsed by default, `aria-expanded`, `aria-controls`, Esc returns focus), and the remover takes it away; no toggle if there are no tools | unit and property (jsdom) | random tool lists, including empty | 4.7, 4.9 |
+| P99 | The three hooks: for any viewport, a supplied `layout` places each slot at its rectangle and a throwing or non-finite one falls back to the lean layout with one diagnostic; `chrome.trayRows` adds exactly the named rows and the tray keeps its rules (collapsed by default, `aria-expanded`, `aria-controls`, Esc returns focus, no toggle when empty); the new `WorkState` fields reach `update`, and `nudge` is called only when motion is allowed; an app that supplies none of them sees the screen it has today | unit and property (jsdom) | random viewports, random row lists including empty, a fake work view | 4.5, 4.7, 4.9 |
 | P100 | Scaffold template: the generated sample app has `work/index.ts` that calls `mountWork`, has no Domain_Word, imports only the public API, passes the boundary functions and typechecks | unit | build in a temp folder, then delete | 6.1 to 6.4 |
 | P101 | Docs check: README, `structure.md`, `skeleton-boundary.md` and `product.md` contain the rule sentence and the phrase `mountWork`, and no moved module path is listed as in `/skeleton` | unit | read docs | 7.1, 7.2, 7.4 |
 | P102 | Stats: `scripts/stats` runs and prints three non-negative counts for `/skeleton`, `apps/abacus` and `apps/run` | unit | run the function | 8.4 |
@@ -249,7 +282,7 @@ P84, P88, P89, P92, P93, P97 and P101 are repository checks. Each is added in th
 
 1. **Stricter word matching than "whole words".** The matcher also splits camelCase and snake_case, so `renderBead` counts as a hit. A skeleton function called `renderBead` knows what a bead is. The cost is a few more rephrasings; no false positive appears on `photograph` or `planet`.
 2. **File paths are scanned too.** A file named after a domain word in `/skeleton` is as bad as one that mentions it. This is one extra line in the scan.
-3. **Hooks are conditional.** `addTool`, `input` and `showStep` are added only if the move cannot work without them, one per task, each with a test. If an existing `WorkHost` member already does the job, it is used.
+3. **The three hooks (approved by Felina, 3 Dec 2026).** `StageArt.layout`, `StageArt.chrome`, and the `WorkState` and `WorkView` display fields replace the earlier list (`addTool`, `input`, `showStep` one at a time). Stroke and typed-answer delivery from the work area uses the slot router through one passthrough on the existing host, `WorkHost.input(input: InterpreterInput)`, which the touch canvas and the typed answer need once they live in the app; it is part of hook (c), names no domain word, and is tested with it. Because the moved touch canvas and board draw on canvases and listen to pointers, the boundary script's canvas and pointer exemptions list `apps/abacus/board/` and `apps/abacus/strokes/` the way they list Photo Run's drawing folders.
 4. **`DemoStep` becomes generic.** It keeps `caption` and an opaque `visual: JsonValue`. The step player stays in the skeleton because the lesson screen plays the steps and Bones's text. This is the simplest way to keep "Bones shows a sequence of steps" generic. If task 4 finds the player used only by the abacus, it moves and the decision is recorded.
 5. **Constants move with their code.** A constant used only by moved code moves with its comment and test. Shared constants stay in `skeleton/constants.ts`.
 6. **`@mediapipe` rule.** The boundary script now allows it in any app and forbids it in `/skeleton`, rather than naming `apps/run`. The script then names no app, and the requirement (Photo Run may load its model) holds. The edit is made in task 2 so that task is green.
@@ -262,3 +295,4 @@ P84, P88, P89, P92, P93, P97 and P101 are repository checks. Each is added in th
 13. **Allow-list entries need a reason, and a stale entry fails.** This keeps the list honest, and it starts empty.
 14. **Line counts.** `scripts/stats` is the only measurement, with its existing counting rule, so "before" and "after" are comparable.
 15. **No new UI.** The only visible change allowed anywhere is none. If a move forces a visible change, the task stops and records it as `TANGLED:`.
+16. **Re-slicing (approved by Felina, 3 Dec 2026).** The old tasks 3 to 6 are now task 3 (the hooks) and task 4 (one move that deletes the Look bar branch). Tasks 5 and 6 stay as headings marked done, so the boundary check, scaffold, docs and final check keep their numbers 7, 8 and 9.
