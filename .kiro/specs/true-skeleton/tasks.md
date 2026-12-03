@@ -146,6 +146,13 @@
   - [ ] 5.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
     - Screen: the Tools tray (collapsed by default, opens with Tools and shows the typed answer) and "Ask Bones any sum" as in the baseline; nothing else appears. (needs human: the driver compares the screenshots.)
     - _Requirements: 4.6, 4.7_
+  - TANGLED: Group 4c cannot move while groups 4a and 4b stay in the Skeleton (see the TANGLED lines under tasks 3 and 4, still unapproved), so nothing was moved and the abacus is whole. What is tangled here:
+    1. The touch canvas is how bead taps reach the abacus Interpreter. `lessonScreen.ts` mounts it with `mountTouchCanvas` on `board.stack`, the Skeleton-built board, and maps each point with `board.toBoard`. Moving `strokes/touchCanvas.ts` to `apps/abacus` means the Skeleton imports an app (forbidden). Leaving the canvas behind means the board would have to move first, which is task 3.
+    2. Two Skeleton modules that both apps' input path goes through use the stroke and transcript helpers. `slots/router.ts` (the generic slot router, Req 9.1 of skeleton-extensions) calls `normaliseStrokes`. `strokes/typedAnswer.ts` calls `normaliseTranscript`, and the abacus checker calls it too through the public API. If the helpers move, the router breaks. If they stay, they are not abacus code anyway: stroke and transcript normalisation names no rod, bead, sum, lane, photo or sticker.
+    3. The typed answer and "Ask Bones any sum" are placed in the Tools tray by the lesson screen (`lean.tray.add('typed', ...)`, `renderFreeInput` into `askHost` beside Check). Moving them into the app's work area needs the `WorkHost.addTool` and `WorkHost.input` hooks of design.md. Those only make sense once the abacus has a work area, which is task 3.
+    4. Both `lesson.json` files declare `inputs: ["touch"]`. Photo Run takes its touch input in its own work view, but the declaration still reaches the Skeleton's input-slot code, so the touch-slot code is not abacus-only.
+    DECISION (recorded, not applied): `strokes/normalise.ts`, `strokes/attempt*.ts`, `strokes/builder.ts`, `strokes/touch.ts` and `transcript/normalise.ts` hold no domain word and serve the generic slot router. Once the chain of tasks 3 to 6 is approved, the simplest option consistent with skeleton-boundary.md is to keep them in the Skeleton and move only the board-bound parts: the touch canvas mount on the board, and the typed-answer control if `addTool` is added.
+  - 5.1 to 5.5 are left open. Nothing was changed for this task: `npm test` and `npm run build` still pass as at the end of task 2.
 
 - [ ] 6. Abacus 4d: practice, free practice, prompt, value readout, pop banner and fx
   - [ ] 6.1 Search and decide
