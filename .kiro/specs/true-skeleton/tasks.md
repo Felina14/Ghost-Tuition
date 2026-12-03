@@ -1,0 +1,186 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). No app names, app ids or domain words (rod, bead, soroban, abacus, lane, sticker, photo) in `/skeleton` from task 7 on, and no new ones from task 1 on. No `any` in the public API types.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/true-skeleton/requirements.md`. `P<n>` refers to the numbered Correctness Properties in `design.md`, P80 to P102. Properties of earlier specs (P1 to P79) stay in place and keep passing.
+- Each property is one fast-check test, in a file next to the module it tests, run with at least 100 cases. The `numRuns` value is already set once by `fc.configureGlobal({ numRuns: 100 })` in the Vitest setup file. Do not set it per test. Where a property lists a finite table (the delivered keys, the domain words), the test is exhaustive over it.
+- Order: the brief fixes the order, safest first: deletions, then the Photo Run moves, then the abacus moves in small groups, then the boundary check, then the scaffold hook and docs, then the final check. Inside a task, pure logic and its tests come first, then the moves and wiring, then the screen check.
+- **Plain file moves only.** Move files in the working tree (for example with `mv`), so the driver's git commit records renames. Do not copy and delete. A moved module's tests move with it and keep passing. Constants used only by moved code move with it, with their comments and tests.
+- **Every task ends green:** `npm test` and `npm run build` both pass. No abacus task ends half moved: every abacus feature works from wherever its code now lives.
+- **Before each deletion or move**, search (grep, no git) for every path and exported name in `skeleton`, `apps`, `src`, `scripts`, `tests` and `.kiro/hooks`. Fix users in the same task. If a user cannot be fixed without changing behaviour, keep the file and say so under the task.
+- **Screens must not change.** After EVERY task the driver re-takes the baseline screenshots at 1280x720 with the same script and compares them with `_planning/shots/baseline`: Hub; abacus at rest; abacus mid-demonstration of 47 + 38; "Your turn"; "Correct!"; a wrong answer with the rod outlined and labelled; Tools tray; Photo Run picker; sticker screen; a run in play; the "Caught!" overlay. A difference means a fix round before the next task. Do not write a task for taking them. Each task ends by stating what the screen shows (for every task here: the same as the baseline).
+- **Record choices.** A generic hook added to the skeleton (`addTool`, `input`, `showStep`) and the outcome for the step player and the pop banner are each written under the task as a line starting `DECISION:`. If an abacus move cannot be finished cleanly, stop at the last green state, leave the abacus whole, and add a line starting `TANGLED:` under the task that says exactly what is tangled (Req 4.10).
+- Verify current API details for anything new (Vitest, fast-check, Vite) with Context7 before writing code that depends on them, as `tech.md` requires. This spec adds no new dependency.
+- Tasks marked **(needs human)** need a person looking at the screen. Do the code part, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task. No credentials in any file. Remove any temporary file or folder a task creates before it ends.
+
+## Tasks
+
+- [ ] 1. Remove everything that neither app uses (section a)
+  - [ ] 1.1 Delete the dead checker parts and their wiring
+    - Search first. Delete `checker/pose`, `checker/sequence`, `checker/features`, `checker/landmarks` and `checker/collector` with their tests. Remove their use in the session controller, and the `features` option in `shell/appRegistry.ts` and its callers.
+    - _Requirements: 1.4, 1.5, 2.1, 2.13_
+  - [ ] 1.2 Delete the file player and the camera-frame types
+    - Delete `player/player.ts` and its tests. Move only the types that `player/controls.ts` needs into `controls.ts`. Delete `types/frame.ts` and `types/handFlags.ts`.
+    - _Requirements: 2.2, 2.3, 2.13_
+  - [ ] 1.3 Delete dead constants and unused exports
+    - Delete every constant with no non-test user, including `POSE_*`, `HAND_*`, `DTW_*`, `CONFIDENCE_THRESHOLD`, `RECORDING_FRAME_RATE_HZ`, `MIN_SEQUENCE_FRAMES`, `MIN_FEATURE_VISIBLE_FRAMES`, `DEFAULT_POSE_TOLERANCE`, `UNCERTAIN_MARGIN`, and the lines of `constants.test.ts`, `immersiveConstants.test.ts` and `leanConstants.test.ts` that only covered them. Remove every `skeleton/index.ts` export with no user, and update `publicApi.test.ts` to list the exports that remain.
+    - _Requirements: 2.4, 2.5, 2.13_
+  - [ ] 1.4 Delete files with no importer and the empty and illustration folders
+    - Delete `a11y/shortcutKey.ts`, `home/tabOrder.ts`, `ui/components/badge.ts`, the empty `reward/` folder, `illustration/` and the illustration half of `manifest/keysIllustration.ts`. Delete `manifest/print.ts` if only tests use it, and `board/move.ts` unless the board imports it (then it stays and moves with the board in task 3). Each with its tests.
+    - _Requirements: 2.6, 2.7, 2.8, 2.13_
+  - [ ] 1.5 Remove the `keys` manifest field and fix the key set
+    - First write the test, then the change. In `session/keys.ts` add the named constant `DELIVERED_KEYS` (ArrowLeft, ArrowRight, ArrowUp, ArrowDown, b, B, Enter, Backspace, Escape) with a rationale comment, and deliver that fixed set. Keep the existing rules: none while a text field has focus, none with Ctrl, Meta or Alt, held-key state for auto-repeat, shortcuts work with the Tools tray closed. Then remove `keys` from the manifest type, parser and both `lesson.json` files. Check that Photo Run's own key handling is not changed.
+    - [ ] 1.5.1 Property test P90: each delivered key is delivered with the tray closed; other keys, modifier combos and text-field focus deliver nothing; auto-repeat follows the held-key rule (fast-check over key, modifiers and focus kind, and exhaustive over `DELIVERED_KEYS`)
+    - [ ] 1.5.2 Test P91: no `keys` field in the manifest type, the parser or either `lesson.json`; a manifest that still has `keys` parses like any other unknown field
+    - _Requirements: 2.9, 2.10_
+  - [ ] 1.6 Delete the ghost coach skin (if unused) and the styleguide
+    - Search for users of the ghost coach skin outside its own folder and tests. If none, delete it. The ambient ghosts and the paused-card ghost character stay. Delete the styleguide page, its route and its tests.
+    - _Requirements: 2.11, 2.12, 2.13_
+  - [ ] 1.7 Repository check P89 (removal search)
+    - Add the Vitest test that no file outside `node_modules`, `dist` and `.kiro/specs` imports a deleted module or uses a deleted export or constant. The list lives in the test and grows in later tasks.
+    - _Requirements: 2.1 to 2.8, 2.12_
+  - [ ] 1.8 Run `npm test` and `npm run build`; confirm the screens are unchanged
+    - Screen: the same as the baseline. No control or text appears or disappears. (needs human: the driver compares all eleven screenshots.)
+    - _Requirements: 1.4, 2.14_
+
+- [ ] 2. Photo Run owns its still image, playfield and segmenter loader (section b)
+  - [ ] 2.1 Move the modules into `apps/run`
+    - Move `skeleton/stillImage`, `skeleton/stage/playfield.ts` with `playfield.test.ts`, and `skeleton/mediapipe` with its tests into `apps/run`. Fix imports in `apps/run`. Remove their exports from `skeleton/index.ts` and update `publicApi.test.ts`. Move constants used only by them into `apps/run/constants.ts`.
+    - _Requirements: 1.5, 3.1, 3.2, 3.3, 3.5_
+  - [ ] 2.2 Update the boundary script for the new `@mediapipe` rule
+    - In `scripts/check-boundaries.mjs`, stop forbidding `@mediapipe/*` in `apps/**` and keep forbidding it in `skeleton/**`. Camera, microphone, audio, WebSocket and deep-import bans in apps stay. Update the existing synthetic-file tests to match.
+    - [ ] 2.2.1 Test P87: `@mediapipe` allowed in an app file and reported in a skeleton file; every other existing forbidden use is still reported
+    - _Requirements: 3.4, 3.7, 5.6_
+  - [ ] 2.3 Update the steering sentences
+    - In `.kiro/steering/skeleton-boundary.md` say: the skeleton has no MediaPipe, and an app that needs a model loads it itself; drop the exception that reaches MediaPipe through the skeleton loader. In `.kiro/steering/tech.md` change the line that says the loader is in `skeleton/mediapipe/` to say it lives in `apps/run`.
+    - _Requirements: 3.6, 3.7_
+  - [ ] 2.4 Repository checks P88 and P93
+    - P88 (move check) for the three moved modules; P93: no `@mediapipe` import and no `mediapipe` folder under `skeleton/`, and `apps/run` imports it only from its own loader.
+    - _Requirements: 3.1 to 3.5_
+  - [ ] 2.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
+    - Screen: Photo Run picker, sticker screen, a run in play and the "Caught!" overlay as in the baseline; the photo cutting still works and the photo stays on the device. (needs human: the driver compares the screenshots.)
+    - _Requirements: 3.8_
+
+- [ ] 3. Abacus 4a: the work area, board, look layout, look.css and hand overlay behind `mountWork`
+  - [ ] 3.1 Search and plan the group
+    - List every importer of `board/`, `stage/lookLayout.ts`, `ui/look.css`, `demo/handOverlay.ts` and `board/move.ts`. Decide whether the work area needs a generic hook now (see design.md "Generic hooks"); add one only if it cannot work without it, with a test and no behaviour change, and write a `DECISION:` line.
+    - _Requirements: 4.5, 4.9_
+  - [ ] 3.2 Create `apps/abacus/work/` and move the group
+    - Move `board/` (with `board/move.ts` if the board uses it), `stage/lookLayout.ts` and its test, `ui/look.css` and its test, and `demo/handOverlay.ts` and its test into `apps/abacus`. Write `apps/abacus/work/index.ts` with `mountWork(host)` that builds the board, the hand overlay and the look layout inside `host.element`, and returns a `WorkView` whose `update` draws what the Interpreter commits. Register `stageArt: { mountWork, locate, label }` in the abacus `index.ts`. Imports from the skeleton use the public API only.
+    - _Requirements: 4.1, 4.2, 4.8_
+  - [ ] 3.3 Remove the board branch from `lessonScreen.ts`
+    - Delete the code in `skeleton/shell/lessonScreen.ts` that creates the board and the hand overlay, and the `ownsWork` flag, in this same task. The lesson screen mounts the work area for every app. Move the shell tests that exercise the board (for example `boardMount`) to `apps/abacus/tests/` with a fake host, and keep generic lesson-screen tests using a fake `mountWork`.
+    - [ ] 3.3.1 Test P94: `mountWork` mounts inside `host.element`; `update` with a committed board draws the matching bead and rod positions; a bead click and the Check action reach the host as the same inputs as before
+    - [ ] 3.3.2 Test P96: `locate` and `label` for the wrong-rod mistake give the rod rectangle and the label text as before (golden table)
+    - [ ] 3.3.3 Test P98: a work view that throws on mount or on update is reported once through `diagnostic`, and the rest of the lesson screen keeps working
+    - _Requirements: 4.4, 4.6, 4.7_
+  - [ ] 3.4 Repository checks P88 (extended) and P97 (first part)
+    - Extend the move check with the 4a modules. P97: `lessonScreen.ts` imports nothing from the moved folders.
+    - _Requirements: 4.4_
+  - [ ] 3.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
+    - Screen: abacus at rest with the board filling at least 55% of the screen, bead clicks working, the Check button, the keys Left, Right, Up, Down, B, Enter, Backspace and Escape, and the Tools tray, all as in the baseline. (needs human: the driver compares the screenshots and sends a fix round if anything differs.)
+    - _Requirements: 4.6, 4.7_
+
+- [ ] 4. Abacus 4b: demonstration panel and step player
+  - [ ] 4.1 Decide what is generic
+    - Search for users of `demo/player.ts`, `demo/model.ts`, `demo/view.ts`, `demo/placeholder.ts`, `demo/instruction.ts` and `player/controls.ts`. Make `DemoStep` generic in the skeleton (`caption` plus an opaque `visual` of type `JsonValue`). Keep the step player in the skeleton only if the lesson screen plays the steps for any app; otherwise move it whole. Write a `DECISION:` line with the outcome.
+    - _Requirements: 4.3, 4.9_
+  - [ ] 4.2 Move the demonstration code
+    - Move the demonstration model and view, `demo/placeholder.ts`, `demo/instruction.ts` and the `DemoVisual` union (board, dots, illustration) into `apps/abacus`, with their tests. If the player moves, it moves with `player/controls.ts`. Add `WorkView.showStep` only if needed (design.md), with a test, and record a `DECISION:`.
+    - _Requirements: 4.2, 4.5, 4.9_
+  - [ ] 4.3 Keep the demonstration on the same board
+    - The lesson screen plays the steps and Bones's bubble text; the app's work view shows each step on its own board through `showStep` (or the app's own player). "Show me" and a touch on the board that stops the demonstration behave as before. Move the shell tests for the demonstration (for example `lookDemo`) to `apps/abacus/tests/`.
+    - [ ] 4.3.1 Test P95: `showStep` shows the steps of 47 + 38 on the same board; `showStep(null)` returns the board to the learner's state; a touch on the board stops the demonstration
+    - _Requirements: 4.6, 4.7_
+  - [ ] 4.4 Repository checks P88 and P89 (extended)
+    - Extend the move and removal lists with the 4b modules.
+    - _Requirements: 4.2_
+  - [ ] 4.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
+    - Screen: mid-demonstration of 47 + 38 with Bones's bony hand moving beads on the same board and the caption in his bubble, then "Your turn", as in the baseline. (needs human: the driver compares the screenshots.)
+    - _Requirements: 4.6, 4.7_
+
+- [ ] 5. Abacus 4c: strokes, touch canvas, typed answer and transcript
+  - [ ] 5.1 Search and plan the group
+    - List importers of `strokes/` and `transcript/`. Decide whether `WorkHost.addTool` (Tools tray content) and `WorkHost.input` (raw Interpreter input) are needed; add each only if so, with a test, and write a `DECISION:` line for each.
+    - _Requirements: 4.5, 4.9_
+  - [ ] 5.2 Move the modules
+    - Move the touch canvas, stroke builder, attempt, normaliser, typed-answer control, stroke controls and `transcript/` into `apps/abacus`, with all their tests (including the fast-check properties). Keep the `stroke`, `attempt-end` and `transcript` Interpreter input types in the skeleton unless nothing uses them afterwards; then delete them and update `publicApi.test.ts`.
+    - _Requirements: 4.2, 4.5, 4.8_
+  - [ ] 5.3 Remove the touch and typed-answer branches from `lessonScreen.ts`
+    - Delete the `usesTouch` branch and the typed-answer wiring from the lesson screen. The typed answer and "Ask Bones any sum" now come from the app's work area, with the typed-answer control placed in the Tools tray through `addTool` if that hook was added. The tray keeps its rules: collapsed by default, `aria-expanded`, `aria-controls`, Esc closes and returns focus, no toggle when empty.
+    - [ ] 5.3.1 Test P99: an item added with `addTool` appears in the tray, the tray rules hold, the remover takes it away, and there is no toggle with no tools (fast-check over random tool lists including empty; jsdom)
+    - [ ] 5.3.2 Test: a typed answer and "Ask Bones any sum" reach the Interpreter and give the same result as before (existing golden sums)
+    - _Requirements: 4.4, 4.6, 4.7, 4.9_
+  - [ ] 5.4 Repository checks P88, P89 and P97 (extended)
+    - Extend the lists with the 4c modules. P97: no `usesTouch` branch.
+    - _Requirements: 4.2, 4.4_
+  - [ ] 5.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
+    - Screen: the Tools tray (collapsed by default, opens with Tools and shows the typed answer) and "Ask Bones any sum" as in the baseline; nothing else appears. (needs human: the driver compares the screenshots.)
+    - _Requirements: 4.6, 4.7_
+
+- [ ] 6. Abacus 4d: practice, free practice, prompt, value readout, pop banner and fx
+  - [ ] 6.1 Search and decide
+    - List importers of `practice/`, `freePractice/`, `prompt/`, `ui/components/valueReadout.ts`, `ui/components/popBanner.ts` and `fx/`. Check whether Photo Run uses the pop banner. Keep a generic core in the skeleton only if both apps use it; otherwise move it. Write a `DECISION:` line.
+    - _Requirements: 4.3, 4.5_
+  - [ ] 6.2 Move the modules
+    - Move the six groups into `apps/abacus` with their tests (including the shell tests `practiceMount`, `promptMount`, `freeMount`, `commitMount`, `lookFeedback`). Constants used only by them (for example `LOOK_BANNER_MS`) move with their comments and tests.
+    - _Requirements: 4.2, 4.5, 4.8_
+  - [ ] 6.3 Reduce `lessonScreen.ts` to the generic parts
+    - Confirm it keeps only: top bar, progress row, Bones and his bubble, primary action, near-miss pointer, Tools tray, pause card in the dock, settings and info sheets, ambient keep-out rectangles, recap, key delivery, and the mounting of `mountWork`. It imports none of the moved folders.
+    - [ ] 6.3.1 Test P97 (complete): `lessonScreen.ts` and the rest of `skeleton/` import none of the moved folders
+    - [ ] 6.3.2 Test P92: every name exported from `skeleton/index.ts` has a user outside its own module and tests, and none names a moved module
+    - _Requirements: 2.5, 4.4, 4.6_
+  - [ ] 6.4 Repository checks P88 and P89 (extended)
+    - Extend the lists with the 4d modules.
+    - _Requirements: 4.2_
+  - [ ] 6.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
+    - Screen: "Correct!" with the banner, check icon and text; a wrong answer with the rod outlined in the danger colour and a text label; Next; the Tools tray; all as in the baseline. Nothing scrolls at 1280x720. (needs human: the driver compares the screenshots.)
+    - _Requirements: 4.6, 4.7_
+
+- [ ] 7. Extend the boundary check (section 5)
+  - [ ] 7.1 Write the pure matching functions and their tests
+    - In `scripts/check-boundaries.mjs` add and export `DOMAIN_WORDS`, `DOMAIN_SCAN_EXTENSIONS`, `DOMAIN_ALLOW_LIST` (empty), `wordTokens`, `findDomainWords`, `checkAllowList` and `crossAppImports`, each constant with a rationale comment. Match whole words, case-insensitive, with plural `s` and `es`, splitting camelCase and snake_case; scan comments and file paths; reuse `importsOf` and `stripComments` for imports.
+    - [ ] 7.1.1 Property test P80: every domain word in any case and plural is found in code, CSS, JSON, HTML and comments, with the right line number
+    - [ ] 7.1.2 Property test P81: no hit when letters are added before or after the word; fixed cases `photograph`, `belane`, `rodent`, `sticky`, `planet`
+    - [ ] 7.1.3 Test P82: `renderBead`, `bead_row`, `BEAD`, `laneCount` hit; `Planet`, `Photograph` do not
+    - [ ] 7.1.4 Test P83: an exact `{file, word, reason}` entry passes; a different file or word fails; an entry without a reason, or one that matches nothing, is reported
+    - [ ] 7.1.5 Property test P85: for random app names a and b, an import from `apps/a` into `apps/b` is reported when they differ and not when equal; skeleton and package imports pass; a `src/` file importing an app passes
+    - [ ] 7.1.6 Test P86: each message names the file, the line and the word or import
+    - _Requirements: 5.1 to 5.5, 5.7 to 5.10_
+  - [ ] 7.2 Wire the rules into the build and rephrase what they find
+    - Call the new functions from the script's main path so `npm run build` fails on a hit. Run it on the real tree and rephrase every domain word left in `/skeleton` (code, CSS, comments, file names), keeping the allow-list empty unless a case truly cannot be rephrased; then add an entry with a written reason and record a `DECISION:`. Keep every existing check.
+    - [ ] 7.2.1 Test P84: no file under `skeleton/`, by path or content, has a domain word; the allow-list is empty or every entry has a reason
+    - _Requirements: 1.2, 5.1, 5.3, 5.4, 5.6_
+  - [ ] 7.3 Run `npm test` and `npm run build`; confirm the screens are unchanged
+    - Screen: the same as the baseline. Only comments and names inside `/skeleton` changed. (needs human: the driver compares the screenshots.)
+    - _Requirements: 1.8_
+
+- [ ] 8. Scaffold hook and docs
+  - [ ] 8.1 Update the scaffold-app hook and its template
+    - Update `.kiro/hooks/scaffold-app-on-lesson.json` and the template so a new app also gets `work/index.ts` with a minimal `mountWork` that draws `state.committed`, and an `index.ts` that registers `stageArt: { mountWork }`. The template imports only the public API and has no domain word.
+    - [ ] 8.1.1 Test P100: build the sample app in a temporary folder, run the boundary functions and the typecheck on it, then delete the folder
+    - _Requirements: 6.1 to 6.4_
+  - [ ] 8.2 Update README and the steering docs
+    - State the rule in the README, `structure.md`, `skeleton-boundary.md` and `product.md`. Update the module layout of `/skeleton`, `apps/abacus` and `apps/run`. Say the abacus is the app's own, mounted through `mountWork`. Remove the styleguide section from `theme.md` and its line in `structure.md`, since the route is gone. Put the measured numbers in only after task 9; until then leave one line marked "to be measured in task 9" in each place.
+    - [ ] 8.2.1 Test P101: the four docs contain the rule sentence and the word `mountWork`, and none lists a moved module as in `/skeleton`
+    - _Requirements: 7.1, 7.2, 7.4, 7.5_
+  - [ ] 8.3 Run `npm test` and `npm run build`; confirm the screens are unchanged
+    - Screen: the same as the baseline. (needs human: the driver compares the screenshots.)
+    - _Requirements: 1.8_
+
+- [ ] 9. Final check
+  - [ ] 9.1 Run the checks
+    - Run `npm test`, `npm run build` and `node scripts/check-boundaries.mjs`. All three pass. Report the bundle size (sum of the `dist/` file sizes) against 564407 bytes before, and the tracked file count against 679 before, using the number the driver supplies.
+    - _Requirements: 8.1, 8.2, 8.3_
+  - [ ] 9.2 Measure and record the numbers
+    - Run `scripts/stats` and report the non-blank, non-comment lines for `/skeleton` (before 16,638), `apps/abacus` (before 1,150) and `apps/run` (before 3,571), and how they were measured. Replace the "to be measured in task 9" lines in the four docs with the real numbers and no others.
+    - [ ] 9.2.1 Test P102: `scripts/stats` prints three non-negative counts for `/skeleton`, `apps/abacus` and `apps/run`
+    - _Requirements: 7.3, 7.5, 8.4_
+  - [ ] 9.3 Final screen check
+    - Confirm each screen against its brief at 1280x720 and say what it shows: the Hub (moonlit scene, hero, two doors, no scroll); the abacus at rest (board at least 55% of the screen, Bones and his bubble, at most 25 words outside the bubble); mid-demonstration of 47 + 38 on the same board; "Your turn"; "Correct!" (banner, check icon, text); a wrong answer with the rod outlined and labelled; the Tools tray; the Photo Run picker; the sticker screen; a run in play; the "Caught!" overlay. Dark background, bone-white text, mint only for the learner, nothing scrolls, motion stops under reduced motion. (needs human: the driver puts the final screenshots next to `_planning/shots/baseline`.)
+    - _Requirements: 8.5, 8.6_
+  - [ ] 9.4 Clean up
+    - Remove any temporary file or folder created by the tasks. Leave the repository with only intentional changes.
+    - _Requirements: 1.7_
