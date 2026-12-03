@@ -218,16 +218,23 @@
   - 8.3 is left open for a human: `npm test` (298 files, 2,613 passed, 2 todo) and `npm run build` (521,395 bytes) pass; the screenshot comparison at 1280x720 is the driver's.
 
 - [ ] 9. Final check
-  - [ ] 9.1 Run the checks
+  - [x] 9.1 Run the checks
     - Run `npm test`, `npm run build` and `node scripts/check-boundaries.mjs`. All three pass. Report the bundle size (sum of the `dist/` file sizes) against 564407 bytes before, and the tracked file count against 679 before, using the number the driver supplies.
     - _Requirements: 8.1, 8.2, 8.3_
-  - [ ] 9.2 Measure and record the numbers
+  - [x] 9.2 Measure and record the numbers
     - Run `scripts/stats` and report the non-blank, non-comment lines for `/skeleton` (before 16,638), `apps/abacus` (before 1,150) and `apps/run` (before 3,571), and how they were measured. Replace the "to be measured in task 9" lines in the four docs with the real numbers and no others.
-    - [ ] 9.2.1 Test P102: `scripts/stats` prints three non-negative counts for `/skeleton`, `apps/abacus` and `apps/run`
+    - [x] 9.2.1 Test P102: `scripts/stats` prints three non-negative counts for `/skeleton`, `apps/abacus` and `apps/run`
     - _Requirements: 7.3, 7.5, 8.4_
   - [ ] 9.3 Final screen check
     - Confirm each screen against its brief at 1280x720 and say what it shows: the Hub (moonlit scene, hero, two doors, no scroll); the abacus at rest (board at least 55% of the screen, Bones and his bubble, at most 25 words outside the bubble); mid-demonstration of 47 + 38 on the same board; "Your turn"; "Correct!" (banner, check icon, text); a wrong answer with the rod outlined and labelled; the Tools tray; the Photo Run picker; the sticker screen; a run in play; the "Caught!" overlay. Dark background, bone-white text, mint only for the learner, nothing scrolls, motion stops under reduced motion. (needs human: the driver puts the final screenshots next to `_planning/shots/baseline`.)
     - _Requirements: 8.5, 8.6_
-  - [ ] 9.4 Clean up
+  - [x] 9.4 Clean up
     - Remove any temporary file or folder created by the tasks. Leave the repository with only intentional changes.
     - _Requirements: 1.7_
+  - 9.1: `npm test` (299 files, 2,617 passed, 2 todo), `npm run build` and `node scripts/check-boundaries.mjs` pass. Bundle: 521,395 bytes (the sum of the four `dist/` files, read with `stat` after `npm run build`), against 564,407 before, which is 43,012 bytes (7.6%) smaller. Tracked files: 679 before; the count after comes from the driver, because this workspace does not run git.
+  - 9.2: code lines, from `node scripts/stats.mjs --code`: `/skeleton` 11,888 (16,638 before, 4,750 fewer), `apps/abacus` 3,401 (1,150 before; it now holds its board screen), `apps/run` 3,903 (3,571 before; it now holds its picker, playfield and model loader). The all-lines table that `npm run stats -- --write` keeps in the README reads 31,794, 12,877 and 10,799; it counts tests, manifests, blank lines and comments too.
+  - DECISION: The spec asks for non-blank, non-comment counts "measured with the existing `scripts/stats`", but that script counted every line of every file, tests included (31,794 for `/skeleton`), so its numbers cannot be compared with the "before" figures. `scripts/stats.mjs` gained a `--code` mode (`countCode`, `codeLines`) that counts the non-blank lines of `.ts`, `.tsx` and `.css` files after the boundary check's `stripComments`, with test files and `tests/` folders left out. The default table and `--write` are unchanged. How the "before" numbers were counted is not recorded. This rule fits them: Photo Run's 332 extra lines match the modules it received in task 2. Even so, the comparison is the best match available, not a proven like-for-like.
+  - DECISION: The "to be measured in task 9" line in each of the four docs became one "Sizes after the true-skeleton move" line, with the three code counts, the bundle size, how each was measured, and the before numbers. P101 now checks that line and that no placeholder is left. The tracked file count after the move is not given as a number, because it was not measured here (Req 7.5).
+  - DECISION: The README's `npm run stats` row now says what the table counts and describes `--code`. The table was refreshed with `npm run stats -- --write`.
+  - 9.3 is left open for a human: the final screenshots are the driver's.
+  - 9.4: no temporary file or folder is left. P100's sample app deletes itself, and no `.scaffold-*` folder remains; the helper files used during the tasks were outside the workspace and are deleted. `dist/` is the build output, git-ignored as before.

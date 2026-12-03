@@ -1,5 +1,5 @@
-// true-skeleton P101 (task 8.2.1, Req 7.1, 7.2, 7.4, 7.5): the four docs state the rule, name `mountWork`, list no moved module as in /skeleton, and claim no
-// size that task 9 has not measured yet.
+// true-skeleton P101 (task 8.2.1, Req 7.1 to 7.5): the four docs state the rule, name `mountWork`, list no moved module as in /skeleton, and give the sizes
+// task 9 measured, each with how it was measured.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -24,8 +24,15 @@ describe('P101: the docs state the rule and the new layout', () => {
       for (const m of MOVED) expect(text, m).not.toContain(m);
     });
 
-    it(`${doc} leaves one line for the numbers task 9 measures`, () => {
-      expect(read(doc).split('\n').filter((l) => l.includes('to be measured in task 9'))).toHaveLength(1);
+    it(`${doc} gives the numbers task 9 measured, each with how it was measured, and no placeholder is left`, () => {
+      const text = read(doc);
+      expect(text).not.toContain('to be measured in task 9');
+      const lines = text.split('\n').filter((l) => l.includes('Sizes after the true-skeleton move'));
+      expect(lines).toHaveLength(1);
+      const line = lines[0] as string;
+      for (const part of ['node scripts/stats.mjs --code', 'non-blank, non-comment', '16,638 before', '1,150 before', '3,571 before', 'sum of the `dist/` file sizes', '564,407 before', '679 before']) {
+        expect(line, part).toContain(part);
+      }
     });
   }
 

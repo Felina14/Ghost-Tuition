@@ -7,4 +7,4 @@
 - Forbidden imports in `/apps/**`: `getUserMedia` / `navigator.mediaDevices`, `AudioContext` / Web Audio, `WebSocket` to the voice relay, anything under `/server`, and deep imports into `skeleton/<internal>` paths.
 - `/skeleton` must not import from `/apps/*`, and holds no `@mediapipe/*` import.
 - An app never imports another app, by a relative path or an alias.
-- Line counts, bundle size and tracked file count after the true-skeleton move: to be measured in task 9.
+- Sizes after the true-skeleton move (measured in its task 9): code lines (non-blank, non-comment lines of the `.ts`, `.tsx` and `.css` files, tests left out, counted by `node scripts/stats.mjs --code`) are 11,888 in `/skeleton` (16,638 before), 3,401 in `apps/abacus` (1,150 before) and 3,903 in `apps/run` (3,571 before); the production bundle (the sum of the `dist/` file sizes after `npm run build`) is 521,395 bytes (564,407 before); tracked files were 679 before, and the count after is taken by the driver, because this workspace does not run git.

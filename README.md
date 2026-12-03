@@ -35,7 +35,7 @@ scripts/    the boundary check, the new-app template (scaffold-app.mjs) and the 
 
 **The rule:** `/skeleton` holds only what both apps use, and nothing in it knows a rod, a bead, a sum, a lane, a photo or a sticker. The abacus board is the app's own: Phantom Abacus draws it in `apps/abacus/work/` and the lesson screen mounts it through `stageArt.mountWork`, as it mounts Photo Run's road.
 
-Line counts, bundle size and tracked file count after the true-skeleton move: to be measured in task 9.
+Sizes after the true-skeleton move (measured in its task 9): code lines (non-blank, non-comment lines of the `.ts`, `.tsx` and `.css` files, tests left out, counted by `node scripts/stats.mjs --code`) are 11,888 in `/skeleton` (16,638 before), 3,401 in `apps/abacus` (1,150 before) and 3,903 in `apps/run` (3,571 before); the production bundle (the sum of the `dist/` file sizes after `npm run build`) is 521,395 bytes (564,407 before); tracked files were 679 before, and the count after is taken by the driver, because this workspace does not run git.
 
 The skeleton does the showing, judging, teaching and talking (in the speech bubble), and fades the help. An app only says what to teach: a `lesson.json` manifest, a checker or interpreter, and a theme. Apps import `skeleton/index.ts` and nothing else. `npm run build` runs a boundary check that fails if an app reaches around that entry or imports another app, if `/skeleton` names an app or contains a domain word (rod, bead, soroban, abacus, lane, sticker, photo, in code, styles, tests or comments), or if AWS strings appear in `/skeleton`. A new `apps/<name>/lesson.json` starts the scaffold hook, which runs `node scripts/scaffold-app.mjs apps/<name>`: it writes the checker, theme, `index.ts` (registering `stageArt: { mountWork }`) and a minimal `work/index.ts`. The line counts below show how little each app adds to the skeleton.
 
@@ -55,15 +55,15 @@ The skeleton does the showing, judging, teaching and talking (in the speech bubb
 | `npm run dev` | Starts the Vite dev server. |
 | `npm test` | Runs every test: the property tests (at least 100 cases each), unit tests and the jsdom screens. No test needs a camera, microphone or network. |
 | `npm run build` | Typechecks the app, runs the boundary check, then builds the static site into `dist/`. |
-| `npm run stats` | Prints lines of code in `/skeleton` and in each `/apps/*` as a markdown table. `npm run stats -- --write` also refreshes the table below. |
+| `npm run stats` | Prints every line of the code, style, manifest and test files in `/skeleton` and in each `/apps/*` as a markdown table. `npm run stats -- --write` also refreshes the table below. `npm run stats -- --code` prints the code lines instead: non-blank, non-comment lines of the shipped `.ts`, `.tsx` and `.css` files, tests left out. |
 
 ### Line counts
 
 <!-- stats:start -->
 | Folder | Lines |
 |---|---:|
-| `skeleton` | 32572 |
-| `apps/abacus` | 12871 |
+| `skeleton` | 31794 |
+| `apps/abacus` | 12877 |
 | `apps/run` | 10799 |
 <!-- stats:end -->
 
