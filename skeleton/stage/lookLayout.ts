@@ -22,6 +22,7 @@ import {
   STAGE_WIDE_MIN_PX,
 } from '../constants';
 import { bubbleFit } from '../ui/components/bubbleFit';
+import type { StageChrome, StageLayout, StageLayoutInput } from './art';
 import type { Rect } from './rect';
 
 export interface LookLayout {
@@ -141,3 +142,35 @@ export function lookColumn(l: LookLayout, text: string): LookColumn {
   const dock = rect(l.dock.x, dockTop, l.dock.w, Math.max(1, l.labels.y + l.labels.h - dockTop));
   return { bubble, teacher, dock, fontPx: fit.fontPx, fits: fit.fits };
 }
+
+/**
+ * The Look bar board screen as the generic `StageArt.layout` hook gives it (true-skeleton hook (a)): every slot, the ghosts' keep-out rectangles, the bubble's
+ * font and the room of the work. Pure. The lesson screen uses it for the board screen it still draws itself; the board's App supplies it from task 4 on.
+ */
+export function lookStageLayout(input: StageLayoutInput): StageLayout {
+  const l = lookLayout(input.vw, input.vh, false);
+  const col = lookColumn(l, input.bubbleText);
+  return {
+    slots: {
+      bar: l.bar,
+      work: { x: l.frame.x, y: l.readout.y, w: l.frame.w, h: l.labels.y + l.labels.h - l.readout.y },
+      teacher: col.teacher,
+      bubble: col.bubble,
+      action: l.action,
+      tray: l.tray,
+      side: col.dock,
+    },
+    // Ghosts stay off the top bar, the value, the board with its frame and labels, Bones and his bubble, and the bottom controls (screens-look review).
+    keepOut: [l.bar, l.frame, l.readout, l.labels, col.teacher, col.bubble, l.action],
+    bubbleFontPx: col.fontPx,
+    bubbleFits: col.fits,
+    workSize: { w: l.frame.w, h: l.frame.h },
+  };
+}
+
+/** The chrome of the Look bar board screen as the generic `StageArt.chrome` hook gives it (true-skeleton hook (b)). */
+export const LOOK_STAGE_CHROME: StageChrome = {
+  iconOnlyBar: true,
+  primary: { label: 'Check', action: 'end-attempt' },
+  trayRows: ['demo-controls', 'retry', 'pause', 'keys', 'motion'],
+};

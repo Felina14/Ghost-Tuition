@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { demonstrationFor } from '../../../skeleton/index';
 import { demonstrate } from '../demonstration';
-import type { DemoVisual, Item, LessonManifest } from '../../../skeleton/index';
+import type { DemoVisual, Item, JsonValue, LessonManifest } from '../../../skeleton/index';
 
 // first-run-fixes task 1.6 (P-F13, P-F14): every Phantom Abacus item has a generated demonstration (an animated bead board) with zero recordings.
 // The calls pass the App's own `demonstrate` hook, as the lesson screen does through its registration (task 5.6). The lesson file is read as raw JSON; the items
@@ -13,7 +13,8 @@ const manifest = raw as unknown as LessonManifest;
 const items = raw.items.map((i) => ({ ...i }) as unknown as Item & { target: { answer: number } });
 
 /** The number a board stands for, from the counters alone: each column is 5 for the upper counter plus the lower counters, column 0 being the ones. */
-function boardValue(visual: DemoVisual | undefined): number {
+function boardValue(raw: JsonValue | undefined): number {
+  const visual = raw as DemoVisual | undefined;
   if (visual?.kind !== 'board') throw new Error('the step has no board');
   return visual.board.columns.reduce((sum, c, i) => sum + (c.upper * 5 + c.lower) * 10 ** i, 0);
 }
@@ -42,7 +43,7 @@ describe('Phantom Abacus demonstrates without any recording', () => {
 
 // ---- The shape of the hook (task 5.6) ----
 const find = (id: string): Item & { target: { answer: number; start: number } } => items.find((i) => i.id === id) as Item & { target: { answer: number; start: number } };
-const steps = (item: Item): readonly { caption: string; visual?: DemoVisual }[] => demonstrate(item) ?? [];
+const steps = (item: Item): readonly { caption: string; visual?: DemoVisual }[] => (demonstrate(item) ?? []) as readonly { caption: string; visual?: DemoVisual }[];
 
 describe('the abacus demonstrate hook', () => {
   it('gives one board step for each demo line and a last step that shows the answer', () => {
@@ -84,7 +85,7 @@ describe('the abacus demonstrate hook', () => {
       expect(demonstrate(item)).toEqual(demonstrate(item));
       const d = demonstrationFor({ item, manifest, coachName: 'Bones', recordingLoaded: false, hook: demonstrate });
       expect(d.kind, item.id).toBe('generated'); // an invalid board would be dropped, and the item data used instead (no board)
-      if (d.kind === 'generated') expect(d.steps.every((s) => s.visual?.kind === 'board'), item.id).toBe(true);
+      if (d.kind === 'generated') expect(d.steps.every((s) => (s.visual as DemoVisual | undefined)?.kind === 'board'), item.id).toBe(true);
     }
   });
 

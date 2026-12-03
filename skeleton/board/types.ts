@@ -2,13 +2,13 @@
 // Nothing here knows what a counter is worth or what the board is for: an App's Interpreter commits the JSON and the Skeleton draws it.
 
 /** The counters of one column that the layout needs: whether the upper counter is at the beam, and how many lower counters are. */
-export interface CounterColumn {
+export type CounterColumn = {
   readonly upper: 0 | 1;
   readonly lower: 0 | 1 | 2 | 3 | 4;
-}
+};
 
 /** One column as an App commits it. `value` is the number the column stands for and `label` its text name. */
-export interface BoardColumn extends CounterColumn {
+export type BoardColumn = CounterColumn & {
   readonly value: number;
   readonly label: string;
   /**
@@ -16,10 +16,10 @@ export interface BoardColumn extends CounterColumn {
    * column's full name: it is what assistive technology hears and what a mistake's `bodyPart` names.
    */
   readonly short?: string;
-}
+};
 
 /** The board an App commits (`committed(state).board`). Column 0 is drawn rightmost. */
-export interface BoardState {
+export type BoardState = {
   readonly columns: readonly BoardColumn[];
   /** How many columns (from column 0) are in use. The others are drawn dimmed and labelled "off". */
   readonly inUse: number;
@@ -32,7 +32,7 @@ export interface BoardState {
    * place-value board, whose columns give digits). Absent: the sum of every column's `value`.
    */
   readonly total?: number;
-}
+};
 
 /** How much of the board is drawn. Taken from the lesson's support level name. */
 export type BoardMode = 'visible' | 'faded' | 'outline' | 'invisible';

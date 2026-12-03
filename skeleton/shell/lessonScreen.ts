@@ -12,7 +12,7 @@ import { demoCanvasLabel, liveRegionLabel } from '../coach/text';
 import { AMBIENT_STAGE_GHOSTS, LEAN_PHONE_TEACHER_PX } from '../constants';
 import { DEFAULT_COACH } from '../manifest/validate';
 import { diagnostic } from '../diagnostic';
-import { demonstrationFor } from '../demo/model';
+import { boardVisual, demonstrationFor } from '../demo/model';
 import { instructionText, itemContext } from '../demo/instruction';
 import { createDemoPlayer, type DemoPlayer } from '../demo/player';
 import { renderFreeInput, type FreeInputControl } from '../freePractice/control';
@@ -31,7 +31,7 @@ import { createCaptionPanel } from '../captions/captionPanel';
 import { createCaptionCoach } from '../captions/coach';
 import type { Clock } from '../clock';
 import type { CheckResult } from '../types/judging';
-import type { WorkView } from '../stage/art';
+import type { WorkHost, WorkView } from '../stage/art';
 import type { AvatarLike } from '../session/controller';
 import type { Item, StepContext } from '../types/lesson';
 import { demoSpeedFor, itemNoticeRows, lessonNoteRows, unavailableRows } from './notes';
@@ -49,7 +49,7 @@ import { pausedOverlay } from '../ui/components/overlay';
 import { panel } from '../ui/components/panel';
 import { leanFrame, type LeanFrame } from '../ui/components/leanFrame';
 import { motionBarControl } from '../ui/components/motionToggle';
-import { topBar } from '../ui/components/topbar';
+import { topBar, type BarControl } from '../ui/components/topbar';
 import { button } from '../ui/components/button';
 import { iconSvg } from '../ui/icons';
 import { boardMode, modeStyle } from '../board/mode';
@@ -66,7 +66,9 @@ import { popBanner, type PopBanner } from '../ui/components/popBanner';
 import { poseFor } from '../ui/characters/pose';
 import { LOOK_BANNER_MS, LOOK_BEAD_SLIDE_MS, LOOK_POSE_MS, LOOK_REF_FRAME_H_PX } from '../constants';
 import type { DemoStep } from '../demo/model';
-import { lookColumn, lookLayout } from '../stage/lookLayout';
+import { LOOK_STAGE_CHROME, lookLayout, lookStageLayout } from '../stage/lookLayout';
+import type { StageChrome, StageLayout, StageTrayRow } from '../stage/art';
+import type { InterpreterInput, JsonValue } from '../types/judging';
 import { visibleWords } from '../a11y/wordCount';
 import { promptText } from '../session/appText';
 import { valueReadout, type ValueReadout } from '../ui/components/valueReadout';
@@ -129,10 +131,10 @@ export const LOOK_YOUR_TURN = 'Your turn';
 export const LOOK_ONCE_MORE = 'Once more';
 
 /** Check, enabled once the lesson has started, while nothing pauses it, the board is drawn and no demonstration plays on it; the recap once the lesson is complete. */
-export function lookActionFor(view: SessionView, boardDrawn: boolean, demoPlaying = false): LookAction {
+export function lookActionFor(view: SessionView, boardDrawn: boolean, demoPlaying = false, label = 'Check'): LookAction {
   if (view.lesson.complete) return { kind: 'recap', label: 'See your recap', enabled: true, reason: null };
   const reason = view.paused ? LOOK_CHECK_REASONS.paused : !view.started ? LOOK_CHECK_REASONS.notStarted : !boardDrawn ? LOOK_CHECK_REASONS.hidden : demoPlaying ? LOOK_CHECK_REASONS.demo : null;
-  return { kind: 'check', label: 'Check', enabled: reason === null, reason };
+  return { kind: 'check', label, enabled: reason === null, reason };
 }
 
 /** The first words in the speech bubble, before the coach has said anything. */
@@ -178,6 +180,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // One board, Bones and one bubble beside it, Check and the ask pill below, and every other control in the Tools tray or the info sheet.
     const startCommitted = reg?.interpreter ? initialCommitted(reg.interpreter) : null;
     const look = !ownsWork && readCommitted(startCommitted).board !== null;
+    // The screen's chrome and layout (true-skeleton hooks (a) and (b)): the App's own, or for the board screen the lesson still draws itself, the same values from
+    // its own layout. `bar` is the chrome of a Look bar screen: Bones and one bubble beside the work, one primary action, and the rest in the Tools tray.
+    const art = reg?.stageArt;
+    const appChrome: StageChrome | undefined = art?.chrome ?? (look ? LOOK_STAGE_CHROME : undefined);
+    const appLayout: ((input: { vw: number; vh: number; bubbleText: string }) => StageLayout) | undefined = art?.layout ?? (look ? lookStageLayout : undefined);
+    const bar = appChrome !== undefined;
+    const trayRows: ReadonlySet<StageTrayRow> = new Set(appChrome?.trayRows ?? []);
+    const checkPrimary = appChrome?.primary !== undefined;
     // Look bar motion: allowed only when the device allows it and the Motion toggle is on (theme.md). Otherwise every state changes at once.
     const motionOk = (): boolean => !reducedNow() && (ctx.motion ? ctx.motion.get() === 'on' : true);
     let reducedNow: () => boolean = () => false; // set once the reduced-motion watch exists, below
@@ -203,12 +213,15 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       return cancel;
     };
     // The demonstration on the board (screens-look Req 2.13). `on`: a step's board is drawn on the learner's board; `done`: it is over for this item.
-    const lookDemo: { on: boolean; done: boolean; board: BoardState | null; prev: BoardState | null; caption: string; stepAt: number; target: HandTarget | null; toBeam: boolean } = {
-      on: false, done: false, board: null, prev: null, caption: '', stepAt: 0, target: null, toBeam: true,
+    // `step` is the step on show, for an App's own work view (`WorkState.display`, `WorkView.showStep`).
+    const lookDemo: { on: boolean; done: boolean; board: BoardState | null; prev: BoardState | null; caption: string; stepAt: number; target: HandTarget | null; toBeam: boolean; step: DemoStep | null } = {
+      on: false, done: false, board: null, prev: null, caption: '', stepAt: 0, target: null, toBeam: true, step: null,
     };
     let celebrate = false;
     /** The board that was right, shown under the "Correct!" banner while the lesson already holds the next state. Display only. */
     let heldBoard: BoardState | null = null;
+    /** The same for an App's own work view: what the Interpreter committed when the answer was right (`WorkState.display` under the banner). */
+    let heldCommitted: JsonValue | null = null;
     /** The bubble says "Once more" after a right answer on an item that needs another (until the item changes). */
     let onceMore = false;
     const uid = `bones-lesson-${++lessonCounter}`;
@@ -291,7 +304,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       }
     }
     let relayout: () => void = () => undefined; // set where the ambient layer is made, below
-    // ---- Look bar screen parts (screens-look). Made only when `look`. ----
+    // ---- Look bar screen parts (screens-look). Made only when `bar` (the App's chrome, or the board screen's). ----
     // The status side: the dock (pause card, hint card) and the short status lines, under Bones on a wide screen. Never over the board.
     const lookSide = doc.createElement('div');
     lookSide.className = 'bones-look-side';
@@ -300,9 +313,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     freeDetail.className = 'bones-look-free';
     const readoutView: ValueReadout | null = look ? valueReadout(doc) : null;
     let sheet: InfoSheet | null = null;
-    if (look) {
+    if (bar) {
       lean.root.classList.add('bones-lean--look');
-      chrome.topBar.setIconOnly(true);
+      if (appChrome?.iconOnlyBar === true) chrome.topBar.setIconOnly(true);
       if (readoutView) lean.work.append(readoutView.element);
       lean.work.append(inputHost); // the board goes in here below, alone: no panel, no title, no second picture
       // The current item in words for screen readers; the bubble says it aloud and in text.
@@ -321,12 +334,12 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       you.body.append(statusDock, inputHost, ...(keyHints && !minimal ? [keyHints] : []));
       if (minimal) lean.root.classList.add('bones-lean--minimal');
     }
-    if (!look) lean.work.append(you.element);
+    if (!bar) lean.work.append(you.element);
 
     // Bottom_Bar: the coach's speech bubble with the active prompt, the primary action, the transcript and End.
     // On a Look bar screen Bones stands beside the board, so the bubble carries no second head.
     // A minimal lesson shows Bones once, in his column, with one bubble: the bubble carries no second head either.
-    const bubble = speechBubble(doc, { character: look || m.minimalChrome === true ? doc.createElement('span') : character.element, coachName });
+    const bubble = speechBubble(doc, { character: bar || m.minimalChrome === true ? doc.createElement('span') : character.element, coachName });
     bubble.setText(openingLine(coachName));
     const primary = button(doc, { label: 'Start', variant: 'primary' });
     primary.classList.add('bones-primary-action');
@@ -342,13 +355,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The Look bar screen: one bubble, Bones about 220 px beside the board, and Check with the ask pill and the Tools button in the bottom row.
     // The demonstration drawing and the coach canvas are not shown: the demonstration plays on the board itself (screens-look Req 2.13).
     const retryButton = button(doc, { label: 'Start over', variant: 'secondary', onClick: () => controller.retry() });
-    if (look) {
+    if (bar) {
       lean.bubble.append(bubble.element);
       lean.teacher.append(coachCharacter(doc, coachId, { size: LOOK_TEACHER_PX, reducedMotion: reduced.current() }).element);
-      primary.classList.add('bones-look-check');
+      if (checkPrimary) primary.classList.add('bones-look-check');
       lean.action.replaceChildren(primary, ...(minimal ? [] : [askHost]), lean.tray.toggle);
+      // The demonstration controls are a tray row on every screen (unless `minimalChrome`); `retry` is a row the chrome asks for.
       if (!minimal) lean.tray.add('demo-controls', controlsHost);
-      if (!minimal) lean.tray.add('retry', retryButton);
+      if (!minimal && trayRows.has('retry')) lean.tray.add('retry', retryButton);
       lean.tray.add('captions', transcript);
       lean.tray.add('end', endButton);
     } else {
@@ -451,6 +465,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       const v = controller.view();
       if (v.free || v.lesson.complete) {
         refreshBoard();
+        refreshWork();
         return;
       }
       if ((v.currentItem?.id ?? null) === itemBefore) {
@@ -464,6 +479,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         if (demoPlayer && demoPlayer.autoplay()) onLookDemoChange();
         else refreshLookBubble();
       }
+      refreshWork();
       refreshPrimary();
     };
     const lookFeedback = (r: CheckResult): void => {
@@ -475,31 +491,36 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         const v = controller.view();
         const sameItem = v.currentItem?.id ?? null;
         heldBoard = readCommitted(controller.committed()).board;
+        heldCommitted = controller.committed();
         celebrate = true;
         offCelebrate?.();
         offCelebrate = after(() => {
           celebrate = false;
           heldBoard = null;
+          heldCommitted = null;
           offCelebrate = null;
           moveOnAfterCorrect(sameItem);
         }, LOOK_BANNER_MS);
         popper?.show(LOOK_CORRECT_TEXT, motionOk());
         refreshBoard();
+        refreshWork();
       } else if (r.status === 'mistake') {
         // The column the mistake names shakes once (not with motion off); its outline and "Check here" label come from the board's own drawing.
         const c = readCommitted(controller.committed()).board;
         const column = c === null ? null : mistakeColumnFor(c, r.mistake.bodyPart);
         if (column !== null && motionOk()) board?.shake(column);
+        // An App's own work view shakes the part itself (true-skeleton hook (c)), only when motion is allowed.
+        if (motionOk()) callWork('nudge', () => workView?.nudge?.(r.mistake.bodyPart));
       }
     };
     const sessionAvatar: AvatarLike = {
       showResult: (r) => {
         avatar.showResult(r);
         // On a Look bar screen the mistake is said once, in the bubble (Felina's review after task 6); the column keeps its outline and label.
-        setDockHint(!look && r.status === 'mistake' ? r.mistake.hint : null);
+        setDockHint(!bar && r.status === 'mistake' ? r.mistake.hint : null);
         lastResult = r.status === 'uncertain' ? null : r;
         lastResultItem = r.status === 'uncertain' ? null : controller.view().currentItem?.id ?? null;
-        if (look) lookFeedback(r);
+        if (bar) lookFeedback(r);
       },
       clearResult: () => {
         avatar.clearResult();
@@ -573,12 +594,58 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     // The App's own work area (`stageArt.mountWork`): it draws what the Interpreter commits and reaches the Interpreter only through the host's key, tick and
     // context inputs. A throw is reported once and the area stays empty.
     let workView: WorkView | null = null;
+    /** Calls an optional part of the work view. A throw is reported once for that part and the lesson goes on. */
+    const workFaults = new Set<string>();
+    const callWork = (part: string, fn: () => void): void => {
+      if (!workView || workFaults.has(part)) return;
+      try {
+        fn();
+      } catch (error) {
+        workFaults.add(part);
+        diagnostic('lesson', ctx.app.id, `the work view threw in ${part}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    };
+    /**
+     * The display fields of the work state (true-skeleton hook (c)): the visual of the demonstration step on show, else what was right under the result banner; the
+     * part a mistake names; and whether a correct result is on show. Display only: none of it reaches the Interpreter or the Checker.
+     */
+    const workDisplay = (): { display: JsonValue | null; mark: string | null; celebrate: boolean } => ({
+      display: bar && lookDemo.on && lookDemo.step !== null ? (lookDemo.step.visual ?? null) : bar && celebrate ? heldCommitted : null,
+      mark: lastResult?.status === 'mistake' && (shownItem()?.id ?? null) === lastResultItem ? lastResult.mistake.bodyPart : null,
+      celebrate: bar && celebrate,
+    });
+    /** One input from the work view (`WorkHost.input`), sent where the lesson's own controls would send it. The controller refuses it while not Active. */
+    const deliverInput = (input: InterpreterInput): void => {
+      switch (input.kind) {
+        case 'key':
+          controller.key(input.key, input.repeat === true);
+          return;
+        case 'key-up':
+          controller.keyUp(input.key);
+          return;
+        case 'stroke':
+          controller.onStroke(input.stroke);
+          return;
+        case 'attempt-end':
+          controller.endAttempt();
+          return;
+        case 'transcript':
+          controller.onTranscript(input.transcript);
+          return;
+        case 'tick':
+          controller.tick(input.dt);
+          return;
+        case 'context':
+          controller.context(input.reason);
+          return;
+      }
+    };
     if (ownsWork) {
       try {
         const workHost = doc.createElement('div');
         workHost.className = 'bones-work-view';
         inputHost.append(workHost);
-        workView = (reg as NonNullable<typeof reg>).stageArt?.mountWork?.({
+        const host: WorkHost = {
           element: workHost,
           press: (key) => controller.key(key),
           tick: (dt) => controller.tick(dt),
@@ -586,12 +653,17 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           retry: () => {
             if (pauseStatus(gateState()) !== 'Paused') controller.retry();
           },
-        }) ?? null;
+          input: (input) => deliverInput(input),
+        };
+        workView = (reg as NonNullable<typeof reg>).stageArt?.mountWork?.(host) ?? null;
+        // On a Look bar screen a touch on the work while the demonstration plays stops it, and the work is the learner's again.
+        if (bar) workHost.addEventListener('pointerdown', () => stopDemo());
       } catch (error) {
         diagnostic('lesson', ctx.app.id, `the work view threw while it was mounted: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     let workFailed = false;
+    let lastReadout: string | null = null;
     const refreshWork = (): void => {
       if (!workView || workFailed) return;
       const item = shownItem();
@@ -601,10 +673,22 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           item: item ? { id: item.id, target: item.target ?? null } : null,
           supportLevel: shownSupport(),
           paused: pauseStatus(gateState()) === 'Paused',
+          ...workDisplay(),
         });
       } catch (error) {
         workFailed = true;
         diagnostic('lesson', ctx.app.id, `the work view threw while it was updated, so it is left as it is: ${error instanceof Error ? error.message : String(error)}`);
+        return;
+      }
+      // The short value the work shows, said politely once per change (true-skeleton hook (c)).
+      if (workView.readout) {
+        let text: string | null = null;
+        callWork('readout', () => {
+          const r = workView?.readout?.();
+          text = typeof r === 'string' && r.trim() !== '' ? r : null;
+        });
+        if (text !== null && lastReadout !== null && text !== lastReadout) live.announce(text);
+        lastReadout = text;
       }
     };
     refreshWork();
@@ -723,18 +807,19 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       return { x: 0, y: 0, w: l.frame.w, h: l.frame.h };
     };
     const refreshLookBubble = (): void => {
-      if (!look) return;
+      if (!bar) return;
       const text = lookDemo.on ? lookDemo.caption : onceMore && lookText !== '' ? `${LOOK_ONCE_MORE}: ${lookText}` : lookDemo.done && lookText !== '' ? `${LOOK_YOUR_TURN}: ${lookText}` : lookText;
       if (text !== '') bubble.setText(text);
     };
     /** The step on show changed: its board, the counter it moves (from the step before, or the learner's board for the first), and its words. */
     const onLookStep = (): void => {
-      if (!look || !demoPlayer || !lookDemo.on) return;
+      if (!bar || !demoPlayer || !lookDemo.on) return;
       const step = demoPlayer.current();
-      const next = step?.visual?.kind === 'board' ? step.visual.board : null;
+      lookDemo.step = step;
+      const next = look ? boardVisual(step?.visual) : null;
       const index = demoPlayer.frameIndex();
       const prevStep = index > 0 ? (createdSteps[index - 1] ?? null) : null;
-      const prev = prevStep?.visual?.kind === 'board' ? prevStep.visual.board : readCommitted(controller.committed()).board;
+      const prev = (prevStep ? boardVisual(prevStep.visual) : null) ?? readCommitted(controller.committed()).board;
       lookDemo.prev = prev;
       lookDemo.board = next;
       lookDemo.caption = step?.caption ?? '';
@@ -742,8 +827,16 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lookDemo.toBeam = next !== null && lookDemo.target !== null ? towardBeam(next, lookDemo.target) : true;
       lookDemo.stepAt = clock.now();
       refreshBoard();
+      showWorkStep();
+      refreshWork();
       refreshLookBubble();
       paintHand();
+    };
+    /** Tells an App's own work view which demonstration step is on show and how far through it is, or null once it is over (true-skeleton hook (c)). */
+    const showWorkStep = (): void => {
+      if (!workView?.showStep) return;
+      const on = lookDemo.on && lookDemo.step !== null;
+      callWork('showStep', () => workView?.showStep?.(on ? lookDemo.step : null, on ? (demoPlayer?.progress() ?? 1) : 1));
     };
     let createdSteps: readonly DemoStep[] = [];
     const paintHand = (): void => {
@@ -764,14 +857,17 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lookDemo.done = true;
       lookDemo.board = null;
       lookDemo.target = null;
+      lookDemo.step = null;
       paintHand();
       refreshBoard();
+      showWorkStep();
+      refreshWork();
       refreshLookBubble();
       refreshPrimary();
     };
     let stoppingDemo = false;
     const onLookDemoChange = (): void => {
-      if (!look || !demoPlayer || stoppingDemo) return;
+      if (!bar || !demoPlayer || stoppingDemo) return;
       const st = demoPlayer.state();
       // Playing, or a step the learner chose with the demonstration's own controls: the step is shown on the board.
       if (st === 'Playing' || (st === 'PausedPlayback' && demoPlayer.frameIndex() !== stoppedAt)) {
@@ -813,6 +909,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lookDemo.done = false;
       lookDemo.board = null;
       lookDemo.target = null;
+      const hadStep = lookDemo.step !== null;
+      lookDemo.step = null;
+      if (hadStep) showWorkStep();
       onceMore = false;
       stoppedAt = -1;
       hand?.show(null, 1, true, true, 1);
@@ -827,14 +926,14 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
         } });
         demoPlayer.setSpeed(demoSpeedFor(m, controller.view().free ? 0 : controller.view().lesson.supportLevel));
         const offFreeUpdate = demoPlayer.subscribe(() => freeControl?.update());
-        const offLookDemo = look ? demoPlayer.subscribe(() => onLookDemoChange()) : () => undefined;
+        const offLookDemo = bar ? demoPlayer.subscribe(() => onLookDemoChange()) : () => undefined;
         offDemoPlayer = () => {
           offFreeUpdate();
           offLookDemo();
         };
         demoView.showGenerated(demonstration.steps, demoPlayer);
         // While "Correct!" is on show the next item's demonstration waits for it (moveOnAfterCorrect starts it).
-        if (!(look && celebrate)) demoPlayer.autoplay();
+        if (!(bar && celebrate)) demoPlayer.autoplay();
         onLookDemoChange();
       } else if (demonstration?.kind === 'placeholder') demoView.showPlaceholder(demonstration.text);
       else demoView.clear();
@@ -860,7 +959,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let lookText = '';
     const refreshInstruction = (): void => {
       const v = controller.view();
-      if (look) {
+      if (bar) {
         const item = shownItem(v);
         const key = `${item?.id ?? ''}#${v.lesson.supportLevel}`;
         if (key === instructionKey) return;
@@ -901,7 +1000,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
           leave: () => controller.leaveFree(),
           view: () => controller.view(),
           demoPlaying: () => demoPlayer?.state() === 'Playing',
-          ...(look ? { inline: { detail: freeDetail }, notify: (text: string) => bubble.setText(text) } : {}),
+          ...(bar ? { inline: { detail: freeDetail }, notify: (text: string) => bubble.setText(text) } : {}),
         })
       : null;
     const offFree = freeControl ? controller.subscribe(() => freeControl?.update()) : () => undefined;
@@ -915,13 +1014,15 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let lookAction: LookAction | null = null;
     const checkReason = doc.createElement('span');
     checkReason.className = 'bones-sr-only bones-check-reason';
-    if (look) primary.append(checkReason);
+    if (checkPrimary) primary.append(checkReason);
     let recapOpen = false;
     const refreshPrimary = (): void => {
       action = primaryActionFor(controller.view());
       const label = primary.querySelector('.bones-btn-label');
-      if (look) {
-        lookAction = lookActionFor(controller.view(), modeStyle(boardMode(shownSupport())).drawn, lookDemo.on);
+      if (checkPrimary) {
+        // The work is "drawn" unless the board the lesson draws itself is hidden at this support level; an App's own work view hides nothing here.
+        const drawn = look ? modeStyle(boardMode(shownSupport())).drawn : true;
+        lookAction = lookActionFor(controller.view(), drawn, lookDemo.on, appChrome?.primary?.label);
         if (label) label.textContent = lookAction.label;
         primary.setAttribute('aria-disabled', String(!lookAction.enabled));
         primary.dataset['action'] = lookAction.kind;
@@ -937,7 +1038,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       if (minimal) primary.hidden = action.kind !== 'recap' || recapOpen;
     };
     primary.addEventListener('click', () => {
-      if (look && lookAction) {
+      if (checkPrimary && lookAction) {
         if (!lookAction.enabled) return;
         if (lookAction.kind === 'check') {
           // The end of the attempt: the App's Interpreter judges what the board shows. Not `onDone`: a board answer has no strokes to normalise, and an
@@ -978,7 +1079,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       else overlay.close();
       if (which === 'status-card' && shownHint !== null) hintCard.show(shownHint);
       else hintCard.hide();
-      if (look) relayout(); // a message in the side under Bones keeps the ghosts out of it
+      if (bar) relayout(); // a message in the side under Bones keeps the ghosts out of it
     };
     const syncOverlay = syncDock;
     const pauseManual = (): void => {
@@ -1003,16 +1104,20 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       }
       syncOverlay();
     };
-    // The Look bar screen's top bar holds four icons: sound, captions, info and the Shell's back. Pause and Motion are rows in the Tools tray.
-    const offBar = look
+    // The Look bar screen's top bar holds four icons: sound (when the screen makes sounds), captions, info and the Shell's back. Pause is a row in the Tools
+    // tray when the chrome asks for it, and stays in the top bar otherwise; Motion likewise, below.
+    const offBar = bar
       ? chrome.topBar.add([
-          { id: 'sound', label: 'Sound', icon: 'voice-on', offIcon: 'voice-off', pressed: soundOn, onClick: () => {
-            soundOn = !soundOn;
-            sound?.setEnabled(soundOn);
-            chrome.topBar.setPressed('sound', soundOn);
-          } },
+          ...(sound
+            ? [{ id: 'sound', label: 'Sound', icon: 'voice-on', offIcon: 'voice-off', pressed: soundOn, onClick: () => {
+                soundOn = !soundOn;
+                sound?.setEnabled(soundOn);
+                chrome.topBar.setPressed('sound', soundOn);
+              } } satisfies BarControl]
+            : []),
           { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: captionsOn, onClick: () => setCaptions(!captionsOn) },
           { id: 'info', label: 'About this lesson', icon: 'info', onClick: () => sheet?.open(chrome.topBar.control('info') ?? null) },
+          ...(trayRows.has('pause') ? [] : [{ id: 'pause', label: 'Pause', icon: 'pause', onClick: () => pauseManual() } satisfies BarControl]),
         ])
       : chrome.topBar.add([
           { id: 'captions', label: 'Captions', icon: 'captions-on', offIcon: 'captions-off', pressed: captionsOn, onClick: () => setCaptions(!captionsOn) },
@@ -1027,13 +1132,13 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     };
     let offTrayDemo: () => void = () => undefined;
     // Every new bubble text fits the bubble again: a long caption grows it (and moves Bones), a short one gives the room back.
-    const bubbleText = look ? (lean.bubble.querySelector('.bones-bubble-text') as HTMLElement | null) : null;
-    const bubbleWatch = look && bubbleText && typeof win.MutationObserver === 'function' ? new win.MutationObserver(() => relayout()) : null;
+    const bubbleText = bar ? (lean.bubble.querySelector('.bones-bubble-text') as HTMLElement | null) : null;
+    const bubbleWatch = bar && bubbleText && typeof win.MutationObserver === 'function' ? new win.MutationObserver(() => relayout()) : null;
     if (bubbleWatch && bubbleText) bubbleWatch.observe(bubbleText, { childList: true, characterData: true, subtree: true });
     const replay = button(doc, { label: '', ariaLabel: 'Replay the demonstration', variant: 'icon', icon: 'play', onClick: () => replayDemo() });
     replay.classList.add('bones-replay');
     replay.title = 'Replay the demonstration';
-    if (look) {
+    if (bar) {
       doc.addEventListener('keydown', onDemoKey, true);
       doc.addEventListener('visibilitychange', onVisibility);
       offTrayDemo = lean.tray.onChange((open) => {
@@ -1042,9 +1147,9 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       lean.bubble.append(replay);
     }
     // The tray rows of a Look bar screen that the top bar of other screens holds: pause, keyboard help (and motion, below).
-    if (look) {
-      lean.tray.add('pause', button(doc, { label: 'Pause', variant: 'secondary', icon: 'pause', onClick: () => pauseManual() }));
-      if (keyHints) {
+    if (bar) {
+      if (trayRows.has('pause')) lean.tray.add('pause', button(doc, { label: 'Pause', variant: 'secondary', icon: 'pause', onClick: () => pauseManual() }));
+      if (keyHints && trayRows.has('keys')) {
         const keysButton = button(doc, { label: 'Keyboard help', variant: 'secondary', icon: 'info' });
         keysButton.addEventListener('click', () => sheet?.open(keysButton));
         lean.tray.add('keys', keysButton);
@@ -1055,7 +1160,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let layer: AmbientLayer | null = null;
     let removeMotionControl: () => void = () => undefined;
     let offMotion: () => void = () => undefined;
-    if (ctx.motion && look) {
+    if (ctx.motion && bar && trayRows.has('motion')) {
       // In the tray on a Look bar screen: the same control, as a row.
       const motion = ctx.motion;
       const motionHost = doc.createElement('div');
@@ -1093,36 +1198,62 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       el.style.width = `${r.w}px`;
       el.style.height = `${r.h}px`;
     };
-    const relayoutLook = (vw: number, vh: number): void => {
-      const l = lookLayout(vw, vh, false);
-      place(lean.bar, l.bar);
-      place(lean.work, { x: l.frame.x, y: l.readout.y, w: l.frame.w, h: l.labels.y + l.labels.h - l.readout.y });
+    /** A rectangle with finite numbers, and a size that is not negative. */
+    const goodRect = (r: Rect | undefined): boolean => r !== undefined && [r.x, r.y, r.w, r.h].every((n) => typeof n === 'number' && Number.isFinite(n)) && r.w >= 0 && r.h >= 0;
+    let layoutFailed = false;
+    /** The App's layout (true-skeleton hook (a)) for this viewport, checked; null when there is none, or when it threw or gave a bad rectangle (reported once). */
+    const runLayout = (vw: number, vh: number): StageLayout | null => {
+      if (!appLayout || layoutFailed) return null;
+      let out: StageLayout;
+      try {
+        out = appLayout({ vw, vh, bubbleText: bubble.text() });
+        const slots = out.slots;
+        const ok =
+          [slots.bar, slots.work, slots.teacher, slots.bubble, slots.action, slots.tray, slots.side].every(goodRect) &&
+          Array.isArray(out.keepOut) && out.keepOut.every(goodRect) &&
+          typeof out.bubbleFontPx === 'number' && Number.isFinite(out.bubbleFontPx) && out.bubbleFontPx > 0 &&
+          Number.isFinite(out.workSize.w) && Number.isFinite(out.workSize.h);
+        if (!ok) throw new Error('a rectangle, the font size or the work size is not a finite number');
+      } catch (error) {
+        layoutFailed = true;
+        diagnostic('lesson', ctx.app.id, `the screen layout could not be used, so the lean layout is used: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+      }
+      return out;
+    };
+    /** Places every slot at its rectangle of the App's layout, sizes the work and gives the ghosts their keep-out rectangles. */
+    const applyLayout = (out: StageLayout, vw: number, vh: number): void => {
+      const { slots } = out;
+      place(lean.bar, slots.bar);
+      place(lean.work, slots.work);
       // The bubble grows so its whole text shows, and Bones moves down under it (Felina's review after task 6).
-      const col = lookColumn(l, bubble.text());
-      place(lean.teacher, col.teacher);
-      place(lean.bubble, col.bubble);
-      bubbleText?.style.setProperty('font-size', `${col.fontPx}px`);
-      lean.bubble.dataset['fits'] = String(col.fits);
-      place(lean.action, l.action);
-      lean.action.style.setProperty('--look-margin', `${LOOK_MARGIN_PX}px`);
-      place(lean.tray.panel, l.tray);
-      place(lookSide, col.dock);
-      board?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
-      hand?.resize(l.frame.w, l.frame.h, typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1);
+      place(lean.teacher, slots.teacher);
+      place(lean.bubble, slots.bubble);
+      bubbleText?.style.setProperty('font-size', `${out.bubbleFontPx}px`);
+      if (out.bubbleFits !== undefined) lean.bubble.dataset['fits'] = String(out.bubbleFits);
+      place(lean.action, slots.action);
+      if (bar) lean.action.style.setProperty('--look-margin', `${LOOK_MARGIN_PX}px`);
+      place(lean.tray.panel, slots.tray);
+      place(lookSide, slots.side);
+      const dpr = typeof win.devicePixelRatio === 'number' ? win.devicePixelRatio : 1;
+      board?.resize(out.workSize.w, out.workSize.h, dpr);
+      hand?.resize(out.workSize.w, out.workSize.h, dpr);
+      if (workView?.resize) callWork('resize', () => workView?.resize?.(Math.max(1, out.workSize.w), Math.max(1, out.workSize.h)));
       if (!layer) return;
       const recapOpen = recapFlow.view().phase !== 'Idle' && recapFlow.view().phase !== 'Closed';
-      // Ghosts stay off the top bar (the title and the icons), the value, the board with its frame and labels, Bones and his bubble, the bottom controls,
-      // an open tray, the recap, and the status side while it shows a message (screens-look review). At rest the side under Bones is theirs.
+      // Ghosts stay out of the App's rectangles, an open tray, the recap, and the status side while it shows a message (screens-look review). At rest the side
+      // under Bones is theirs.
       const sideBusy = visibleWords(lookSide) > 0;
-      const rects: Rect[] = [l.bar, l.frame, l.readout, l.labels, col.teacher, col.bubble, l.action, ...(sideBusy ? [col.dock] : []), ...(lean.tray.isOpen() ? [l.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
+      const rects: Rect[] = [...out.keepOut, ...(sideBusy ? [slots.side] : []), ...(lean.tray.isOpen() ? [slots.tray] : []), ...(recapOpen ? [{ x: 0, y: 0, w: vw, h: vh }] : [])];
       layer.setBounds({ x: 0, y: 0, w: vw, h: vh });
       layer.setKeepOut(rects);
     };
     relayout = (): void => {
       const vw = typeof win.innerWidth === 'number' && win.innerWidth > 0 ? win.innerWidth : 1280; // a test's fake window may have no size
       const vh = typeof win.innerHeight === 'number' && win.innerHeight > 0 ? win.innerHeight : 720;
-      if (look) {
-        relayoutLook(vw, vh);
+      const own = runLayout(vw, vh);
+      if (own) {
+        applyLayout(own, vw, vh);
         return;
       }
       const l = leanLayout({ vw, vh, airOn: false, minimal });
@@ -1164,6 +1295,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
     let frameHandle = win.requestAnimationFrame(function loop() {
       demoPlayer?.tick();
       if (look && lookDemo.on) paintHand(); // the bone hand moves with the counter
+      if (bar && lookDemo.on) showWorkStep(); // an App's own work view follows the step's progress
       refreshInstruction(); // follows the demonstration step
       frameHandle = win.requestAnimationFrame(loop);
     });
@@ -1181,7 +1313,7 @@ export function createLessonMount(env: LessonScreenEnv): (ctx: LessonMountContex
       start: () => {
         controller.begin();
         // The coach's welcome line goes to the captions log; on a Look bar screen the bubble starts with the instruction (screens-look review).
-        if (look) refreshLookBubble();
+        if (bar) refreshLookBubble();
       },
       unmount() {
         sound?.close();

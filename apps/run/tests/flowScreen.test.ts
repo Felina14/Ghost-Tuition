@@ -27,7 +27,7 @@ function mount() {
   document.body.append(el);
   const made: (ImageBitmap & { closed: boolean })[] = [];
   const photo = bmp();
-  const host: WorkHost = { element: el, press: () => undefined, tick: () => undefined, context: () => undefined, retry: () => undefined };
+  const host: WorkHost = { element: el, press: () => undefined, tick: () => undefined, context: () => undefined, retry: () => undefined, input: () => undefined };
   let hold: (() => void) | null = null;
   let holding = false;
   const view = mountWork(host, {
@@ -44,7 +44,7 @@ function mount() {
     raf: () => 1,
     caf: () => undefined,
   });
-  view.update({ committed: interpreter.committed(initialState()), item: { id: 'run-1', target: { seed: 7, rows: 12 } }, supportLevel: 'L1', paused: false });
+  view.update({ committed: interpreter.committed(initialState()), item: { id: 'run-1', target: { seed: 7, rows: 12 } }, supportLevel: 'L1', paused: false, display: null, mark: null, celebrate: false });
   const play = (): HTMLButtonElement => [...el.querySelectorAll('button')].find((b) => b.textContent === PLAY_LABEL) as HTMLButtonElement;
   const why = (): string => document.getElementById(play().getAttribute('aria-describedby') as string)?.textContent ?? '';
   return { el, view, play, why, made, photo, setHolding: (v: boolean) => void (holding = v), release: () => hold?.() };

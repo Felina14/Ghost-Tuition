@@ -36,7 +36,7 @@ function rig(): Rig {
   const r = { contexts: 0, retries: 0 };
   const queue: ((t: number) => void)[] = [];
   let now = 0;
-  const host: WorkHost = { element: el, press: (k) => void presses.push(k), tick: (dt) => void ticks.push(dt), context: () => void r.contexts++, retry: () => void r.retries++ };
+  const host: WorkHost = { element: el, press: (k) => void presses.push(k), tick: (dt) => void ticks.push(dt), context: () => void r.contexts++, retry: () => void r.retries++, input: () => undefined };
   const sound: SoundOutput = { play: (n) => void played.push(n), setEnabled: () => undefined, enabled: () => false, close: () => undefined };
   const view = mountWork(host, {
     setup: { cut: async (_i, _t: TapPoint) => sticker(), loadScene: async () => bmp() },
@@ -65,7 +65,7 @@ function rig(): Rig {
     },
     update: (over = {}, next) => {
       if (next) interp = next;
-      view.update({ committed: interpreter.committed(interp), item: { id: 'run-1', target: { seed: 7, rows: 12 } }, supportLevel: 'L1', paused: false, ...over });
+      view.update({ committed: interpreter.committed(interp), item: { id: 'run-1', target: { seed: 7, rows: 12 } }, supportLevel: 'L1', paused: false, display: null, mark: null, celebrate: false, ...over });
     },
     chooseScene: async () => {
       (el.querySelector('.scene-button') as HTMLButtonElement).click();

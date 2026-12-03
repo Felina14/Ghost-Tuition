@@ -2,7 +2,7 @@
 // shows: it reads a player and a list of steps, and it never judges anything.
 import { renderBoard } from '../board/render';
 import { h } from '../ui/dom';
-import type { DemoStep } from './model';
+import { boardVisual, type DemoStep } from './model';
 import type { DemoPlayer } from './player';
 import { renderPlaceholder } from './placeholder';
 
@@ -56,11 +56,11 @@ export function createDemoView(opts: DemoViewOptions): DemoView {
     if (!step) return;
     stepLine.textContent = steps.length > 1 ? `Step ${i + 1} of ${steps.length}: ${step.caption}` : step.caption;
     live.textContent = step.caption;
-    const v = step.visual;
-    visual.hidden = v === undefined;
+    const v = boardVisual(step.visual);
+    visual.hidden = v === null;
     if (!v) return;
     const board = renderBoard(doc);
-    board.update({ board: v.board, mode: 'visible', liveText: step.caption });
+    board.update({ board: v, mode: 'visible', liveText: step.caption });
     visual.append(board.element);
   };
 

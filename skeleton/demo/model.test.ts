@@ -4,7 +4,7 @@ import type { Item, LessonManifest } from '../types/lesson';
 import { setDiagnosticSink } from '../diagnostic';
 import { MAX_DEMO_STEPS, NOTE_MAX_CHARS } from '../constants';
 import { instructionText } from './instruction';
-import { demonstrationFor, derivedSteps, placeholderText, validateDemoSteps, type DemoStep } from './model';
+import { boardVisual, demonstrationFor, derivedSteps, placeholderText, validateDemoSteps, type DemoStep } from './model';
 
 // first-run-fixes tasks 1.5 and 5.2: P-F12 (the demonstration model) and the P-F15 sample (the instruction order; the full P-F15 is in instruction.test.ts).
 
@@ -135,12 +135,22 @@ describe('validateDemoSteps', () => {
   it('rejects what cannot be shown', () => {
     const bad: unknown[] = [
       'text', [], Array.from({ length: MAX_DEMO_STEPS + 1 }, () => ({ caption: 'a' })), [null], [{ caption: '' }], [{ caption: 5 }], [{ caption: 'x'.repeat(NOTE_MAX_CHARS + 1) }],
-      [{ caption: 'a', visual: { kind: 'board', board: { columns: [] } } }],
-      [{ caption: 'a', visual: { kind: 'strokes', strokes: [], drawn: 0 } }],
-      [{ caption: 'a', visual: { kind: 'dots', on: [0] } }], [{ caption: 'a', visual: { kind: 'dots', on: [7] } }], [{ caption: 'a', visual: { kind: 'dots', on: [1, 1] } }],
-      [{ caption: 'a', visual: { kind: 'cat' } }], [{ caption: 'a', visual: 5 }],
+      // A visual is opaque to the Skeleton (true-skeleton 3.3): only one that is not plain JSON is refused.
+      [{ caption: 'a', visual: () => 1 }], [{ caption: 'a', visual: { n: Number.NaN } }], [{ caption: 'a', visual: new Date(0) }], [{ caption: 'a', visual: [Infinity] }],
     ];
-    for (const value of bad) expect(ok(value), JSON.stringify(value)).toBe(false);
+    for (const value of bad) expect(ok(value), String(value)).toBe(false);
+  });
+
+  it('property: any plain JSON visual is accepted unchanged, whatever its shape, and the Skeleton reads a board from it only when it is one', () => {
+    fc.assert(
+      fc.property(fc.jsonValue({ maxDepth: 3 }), (visual) => {
+        const r = validateDemoSteps([{ caption: 'a', visual }]);
+        expect(r.ok).toBe(true);
+        if (r.ok) expect(r.steps[0]?.visual).toEqual(visual);
+      }),
+    );
+    expect(boardVisual({ kind: 'board', board })).toEqual(board);
+    for (const v of [undefined, null, 5, 'board', { kind: 'dots', on: [1] }, { kind: 'board', board: { columns: [] } }]) expect(boardVisual(v as never)).toBeNull();
   });
 
   it('never throws, whatever it is given', () => {

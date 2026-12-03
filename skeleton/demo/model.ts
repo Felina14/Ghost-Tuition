@@ -3,18 +3,23 @@
 import { readBoard } from '../board/read';
 import type { BoardState } from '../board/types';
 import { MAX_DEMO_STEPS, NOTE_MAX_CHARS } from '../constants';
+import { jsonCopy } from '../interpreter/validate';
 import { diagnostic } from '../diagnostic';
 import type { CoachSkinId } from '../types/coach';
+import type { JsonValue } from '../types/judging';
 import type { Item, LessonManifest } from '../types/lesson';
 
 /** One thing the demonstration panel can draw for a step. */
 export type DemoVisual =
   | { readonly kind: 'board'; readonly board: BoardState };
 
-/** One step of a generated demonstration: a plain caption and, optionally, one visual. */
+/**
+ * One step of a generated demonstration: a plain caption and, optionally, one visual (true-skeleton design.md, "The three generic hooks"). The visual is
+ * opaque JSON: the Skeleton passes it on to the App that drew it and never reads it to judge anything.
+ */
 export interface DemoStep {
   readonly caption: string;
-  readonly visual?: DemoVisual;
+  readonly visual?: JsonValue;
 }
 
 /** What the "Bones shows you" panel shows for an item. */
@@ -47,17 +52,12 @@ function captionProblem(v: unknown): string | null {
   return null;
 }
 
-function visualProblem(v: unknown): string | null {
-  if (!isObj(v)) return 'a visual must be an object';
-  switch (v['kind']) {
-    case 'board':
-      return readBoard(v['board']) === null ? 'the board is not valid' : null;
-    default:
-      return 'a visual must be a board';
-  }
+/** The board of a step's visual, when the visual is a valid `{ kind: 'board', board }`; null for anything else. Pure. Only the drawing reads it. */
+export function boardVisual(v: JsonValue | undefined): BoardState | null {
+  return isObj(v) && v['kind'] === 'board' ? readBoard(v['board']) : null;
 }
 
-/** A step list an App's hook gave, checked: 1 to `MAX_DEMO_STEPS` steps, non-blank captions, and visuals the Skeleton can draw. Returns a copy or the first problem. */
+/** A step list an App's hook gave, checked: 1 to `MAX_DEMO_STEPS` steps, non-blank captions, and visuals that are plain JSON. Returns a copy or the first problem. */
 export function validateDemoSteps(value: unknown): { readonly ok: true; readonly steps: readonly DemoStep[] } | { readonly ok: false; readonly reason: string } {
   if (!Array.isArray(value)) return { ok: false, reason: 'steps must be a list' };
   if (value.length === 0) return { ok: false, reason: 'steps must not be empty' };
@@ -67,11 +67,10 @@ export function validateDemoSteps(value: unknown): { readonly ok: true; readonly
     if (!isObj(s)) return { ok: false, reason: `step ${i}: a step must be an object` };
     const c = captionProblem(s['caption']);
     if (c) return { ok: false, reason: `step ${i}: ${c}` };
-    if (s['visual'] !== undefined) {
-      const v = visualProblem(s['visual']);
-      if (v) return { ok: false, reason: `step ${i}: ${v}` };
-    }
-    out.push({ caption: (s['caption'] as string).trim(), ...(s['visual'] !== undefined ? { visual: s['visual'] as DemoVisual } : {}) });
+    // The visual is opaque to the Skeleton (true-skeleton 3.3): it only has to be plain JSON, so it can be passed on unchanged.
+    const visual = s['visual'] === undefined ? undefined : jsonCopy(s['visual']);
+    if (s['visual'] !== undefined && visual === undefined) return { ok: false, reason: `step ${i}: a visual must be plain JSON` };
+    out.push({ caption: (s['caption'] as string).trim(), ...(visual !== undefined ? { visual } : {}) });
   }
   return { ok: true, steps: out };
 }

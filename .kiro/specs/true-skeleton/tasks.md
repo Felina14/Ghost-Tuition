@@ -78,22 +78,30 @@
   - 2.5 is left open for a human: `npm test` (290 files, 2,568 tests) and `npm run build` pass (520,566 bytes), but the 1280x720 screenshot comparison is the driver's.
 
 - [ ] 3. Add the three generic hooks (re-slicing approved by Felina, 3 Dec 2026)
-  - [ ] 3.1 Hook (a): `StageArt.layout`
+  - [x] 3.1 Hook (a): `StageArt.layout`
     - Add the optional pure `layout` to `StageArt` in `skeleton/stage/art.ts` (viewport and bubble text in; slot rectangles, keep-out rectangles, bubble font size and work size out), as in design.md "The three generic hooks". In `lessonScreen.ts`, when an app supplies it, place every slot at its rectangle, give the ambient layer its keep-out rectangles, set the bubble font size and resize the work view. A throw or a non-finite rectangle is reported once through `diagnostic` and the lean layout is used. No domain word.
     - _Requirements: 4.5, 4.9_
-  - [ ] 3.2 Hook (b): `StageArt.chrome`
+  - [x] 3.2 Hook (b): `StageArt.chrome`
     - Add the optional `chrome` flags: icon-only top bar, a primary action named by the app (`end-attempt`, with the existing disabled reasons and the recap at the end), and extra Tools tray rows the skeleton already builds (`pause`, `motion`, `keys`, `demo-controls`, `retry`). Wire them in `lessonScreen.ts` for an app that supplies them.
     - _Requirements: 4.4, 4.5, 4.9_
-  - [ ] 3.3 Hook (c): display fields of the work state and the work view
+  - [x] 3.3 Hook (c): display fields of the work state and the work view
     - Add `display`, `mark` and `celebrate` to `WorkState`, and the optional `nudge(part)`, `showStep(step, progress01)` and `readout` to `WorkView`. Add the `WorkHost.input(input)` passthrough to the slot router (design.md Decision 3). Make `DemoStep` `{ caption; visual?: JsonValue }` and let `validateDemoSteps` check only the caption and that `visual` is JSON; the step player and speed controls stay. The lesson screen fills the new fields for a work view that has them: the step on show, the mistake's part, the celebration, and `nudge` only when motion is allowed.
     - _Requirements: 4.3, 4.5, 4.9_
-  - [ ] 3.4 Test P99 (property and jsdom) for all three hooks, and confirm the unchanged screens
+  - [x] 3.4 Test P99 (property and jsdom) for all three hooks, and confirm the unchanged screens
     - P99 as in design.md: for any viewport a supplied layout places each slot, a bad one falls back with one diagnostic; tray rows appear exactly as named and keep the tray rules; the new state fields reach `update`; an app that supplies none of the hooks sees the screen it has today.
     - Write a `DECISION:` line for any choice made while adding the hooks.
     - _Requirements: 4.5, 4.7, 4.9_
   - [ ] 3.5 Run `npm test` and `npm run build`; confirm the screens are unchanged
     - Screen: the same as the baseline. No app supplies the hooks yet. (needs human: the driver compares the screenshots.)
     - _Requirements: 1.8, 4.6_
+  - DECISION: The board screen the lesson still draws itself now runs through the same hooks. `lookStageLayout` and `LOOK_STAGE_CHROME` sit in `skeleton/stage/lookLayout.ts`, so they move with it in task 4, and `lessonScreen.ts` uses them when no App supplies its own. The hooks are therefore exercised by every existing Look bar test as well as by P99, and the abacus screen does not change. In `lessonScreen.ts`, `bar` (chrome supplied) now drives the chrome parts and `look` only the board parts. Since `bar` and `look` are the same for both apps today, behaviour is unchanged.
+  - DECISION: `WorkState.display`, `mark` and `celebrate` are required fields and `WorkHost.input` is a required member, as in design.md. The two Photo Run tests that build these by hand gained the fields. Photo Run's work view ignores them.
+  - DECISION: The celebration (hold under the banner, then move on), `display`, `nudge` and `showStep` run only on a screen with chrome, so Photo Run's flow is untouched. `mark` is sent to any work view. A touch on the work stops the demonstration on a screen with chrome.
+  - DECISION: The `demo-controls` row is always in the tray unless `minimalChrome`, as before, so listing it changes nothing. `pause` and `motion` leave the top bar when listed as rows. The top-bar sound toggle shows only when the screen makes sounds.
+  - DECISION: `StageLayout` has one optional field beyond design.md, `bubbleFits`, so the bubble keeps its `data-fits` marker. A layout that throws or gives a non-finite rectangle is reported once and the lean layout is used from then on.
+  - DECISION: The readout is announced only when it changes after the first value, like the board's live text.
+  - DECISION: `DemoStep.visual` is opaque JSON. `validateDemoSteps` accepts any plain JSON visual, using `jsonCopy`, now exported from `interpreter/validate.ts`. The board drawing reads a board from it with `boardVisual` in `demo/model.ts`, which moves in task 4. The board types (`CounterColumn`, `BoardColumn`, `BoardState`) became type aliases instead of interfaces so that a board is assignable to `JsonValue`. Their shape is unchanged.
+  - 3.5 is left open for a human: `npm test` (291 files, 2,581 tests) and `npm run build` (523,321 bytes) pass; the screenshot comparison at 1280x720 is the driver's.
 
 - [ ] 4. Rebuild the abacus screen as its own work area and delete the Look bar branch (one task)
   - [ ] 4.1 Register the abacus work area

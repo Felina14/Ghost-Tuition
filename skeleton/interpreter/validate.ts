@@ -39,6 +39,11 @@ function plainCopy(value: unknown, ancestors: object[]): JsonValue | undefined {
   }
 }
 
+/** A detached copy of `value` when it is plain JSON (see `plainCopy`), else undefined. Pure; it never throws. */
+export function jsonCopy(value: unknown): JsonValue | undefined {
+  return plainCopy(value, []);
+}
+
 /**
  * Checks one App_Event from an Interpreter (Req 12.10, 12.14): `type` must be declared and
  * `payload` must be a plain serialisable object. Returns a detached copy.

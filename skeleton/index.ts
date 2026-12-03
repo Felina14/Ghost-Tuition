@@ -33,7 +33,7 @@ export type { DoorArt } from './types/lesson';
 export { demonstrationFor } from './demo/model';
 export type { DemoStep, DemoVisual } from './demo/model';
 // Stage art (immersive-ui): the optional drawing hooks an App may register. Types only; the drawing surface holds no canvas, camera or state handle.
-export type { DemoSurface, StageArt, UnitRect, WorkHost, WorkState, WorkView } from './stage/art';
+export type { DemoSurface, StageArt, StageChrome, StageLayout, StageLayoutInput, StageSlots, StageTrayRow, UnitRect, WorkHost, WorkState, WorkView } from './stage/art';
 // Short sound cues made with Web Audio, each with a caption (photo-run Req 4.7, 4.9), and the page's reduced-motion setting (Req 4.8).
 export { createSoundOutput } from './sound/output';
 export { cueCaption } from './sound/cues';

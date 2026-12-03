@@ -1,7 +1,7 @@
 // S13: the generated demonstration of an asked sum (abacus-solver design.md, Req 5.6 to 5.8). numRuns comes from the global fast-check setup (100).
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { DemoStep, DemoVisual } from '../../../skeleton/index';
+import type { DemoStep, DemoVisual, JsonValue } from '../../../skeleton/index';
 import { ASK_TAG } from '../constants';
 import { askSteps, describeMove } from '../askDemo';
 import { demonstrate } from '../demonstration';
@@ -12,7 +12,8 @@ import { readTarget } from '../target';
 import type { Operator, Sum } from '../types';
 import { resolveAsk } from '../ask';
 
-const boardValue = (visual: DemoVisual | undefined): number => {
+const boardValue = (raw: JsonValue | undefined): number => {
+  const visual = raw as DemoVisual | undefined;
   if (visual?.kind !== 'board') throw new Error('the step has no board');
   return visual.board.columns.reduce((sum, c, i) => sum + (c.upper * 5 + c.lower) * 10 ** i, 0);
 };
@@ -41,7 +42,7 @@ function check(sum: Sum): void {
   }
   for (const s of steps) {
     expect(s.caption.trim().length).toBeGreaterThan(0);
-    expect(s.visual?.kind).toBe('board');
+    expect((s.visual as DemoVisual | undefined)?.kind).toBe('board');
   }
 }
 
@@ -91,7 +92,7 @@ describe('S13: askSteps', () => {
     const solved = solve(sum);
     if (!solved.ok) throw new Error('unreachable');
     expect(askSteps(sum, solved)).toEqual(askSteps(sum, solved));
-    const hl = askSteps(sum, solved).map((s) => (s.visual?.kind === 'board' ? s.visual.board.highlight : 'x'));
+    const hl = askSteps(sum, solved).map((s) => ((s.visual as DemoVisual | undefined)?.kind === 'board' ? (s.visual as DemoVisual).board.highlight : 'x'));
     expect(hl).toEqual([null, 1, 0, null]);
   });
 });
