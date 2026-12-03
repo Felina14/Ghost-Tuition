@@ -26,7 +26,9 @@ Bones demonstrates on the same board or surface the learner uses, the learner tr
 ## Template and apps
 
 - The template (`/skeleton`) does the showing, judging, teaching and talking (in the speech bubble), and fades the help.
-- Each app (`/apps/*`) only says what to teach: a lesson file (`lesson.json`), a checker rule, and its styling.
+- Each app (`/apps/*`) only says what to teach: a lesson file (`lesson.json`), a checker rule, its styling, and its own work area mounted through `mountWork`. The abacus board is the app's own, in `apps/abacus/work/`.
+- **The rule:** `/skeleton` holds only what both apps use, and nothing in it knows a rod, a bead, a sum, a lane, a photo or a sticker.
+- Line counts, bundle size and tracked file count after the true-skeleton move: to be measured in task 9.
 
 ## Apps
 

@@ -22,14 +22,22 @@ Friendly-spooky, never scary: a dark page with bone-white skeletons and soft glo
 ## How the skeleton is shared
 
 ```
-skeleton/   the template: lesson engine, checkers, the Interpreter host, board and prompt drawing, Bones and his speech bubble,
-            captions, sound cues, the segmenter loader, the shell (Hub, lesson screen, Tools tray, recap)
-apps/       each app is a lesson.json, a checker or interpreter, and a theme (Photo Run also owns its photo cutter)
+skeleton/   the template: lesson engine, checkers, the Interpreter host, the step player, Bones and his speech bubble,
+            captions, sound cues, the shell (Hub, lesson screen, Tools tray, recap) and the mountWork hook
+apps/       each app is a lesson.json, a checker or interpreter, a theme, and its own work area mounted through mountWork
+  abacus/   the board, the bone hand, the touch surface, the prompt token, the value readout and the banner (work/, board/, demo/,
+            strokes/, prompt/, fx/), and the solver and rules
+  run/      the setup and the road (play/, setup/, draw/, game/), the photo cutter (cutout/), the model loader (mediapipe/)
+            and the picture picker (stillImage/)
 src/        the host entry that starts the shell
-scripts/    the boundary check and the code-size report
+scripts/    the boundary check, the new-app template (scaffold-app.mjs) and the code-size report
 ```
 
-The skeleton does the showing, judging, teaching and talking (in the speech bubble), and fades the help. An app only says what to teach: a `lesson.json` manifest, a checker or interpreter, and a theme. Apps import `skeleton/index.ts` and nothing else. `npm run build` runs a boundary check that fails if an app reaches around that entry, if `/skeleton` names an app, or if AWS strings appear in `/skeleton`. The line counts below show how little each app adds to the skeleton.
+**The rule:** `/skeleton` holds only what both apps use, and nothing in it knows a rod, a bead, a sum, a lane, a photo or a sticker. The abacus board is the app's own: Phantom Abacus draws it in `apps/abacus/work/` and the lesson screen mounts it through `stageArt.mountWork`, as it mounts Photo Run's road.
+
+Line counts, bundle size and tracked file count after the true-skeleton move: to be measured in task 9.
+
+The skeleton does the showing, judging, teaching and talking (in the speech bubble), and fades the help. An app only says what to teach: a `lesson.json` manifest, a checker or interpreter, and a theme. Apps import `skeleton/index.ts` and nothing else. `npm run build` runs a boundary check that fails if an app reaches around that entry or imports another app, if `/skeleton` names an app or contains a domain word (rod, bead, soroban, abacus, lane, sticker, photo, in code, styles, tests or comments), or if AWS strings appear in `/skeleton`. A new `apps/<name>/lesson.json` starts the scaffold hook, which runs `node scripts/scaffold-app.mjs apps/<name>`: it writes the checker, theme, `index.ts` (registering `stageArt: { mountWork }`) and a minimal `work/index.ts`. The line counts below show how little each app adds to the skeleton.
 
 **Correctness.** Every judgement (is this right, which bead moved, did the runner hit the monster, what is the answer) is deterministic, unit-tested code. Bones's words are built from a structured event (what was expected, what happened, a hint), so the same result always gives the same words. When in doubt the result is "uncertain", never a mistake.
 
@@ -96,7 +104,7 @@ What is known, and what a person still has to check by eye or on a real device.
 
 Every screen follows the **Look bar** in `.kiro/steering/theme.md` (spec `screens-look`): the thing you play with fills the screen, at most 25 words show at rest outside Bones's speech bubble, there is no grey panel around the work, every touch gets a visible and audible response at once, an inactive part is a dimmer shade of its colour, and nothing scrolls at 1280x720 or on a phone. The Home screen (`#/`) is a moonlit night with two doors, Phantom Abacus and Photo Run. Disclaimers, sources and key lists live in the info sheet (About on Home, the info icon in a lesson).
 
-The layouts are pure functions (`skeleton/stage/lookLayout.ts`, `skeleton/stage/hubLayout.ts`) that the tests check at 1280x720 and 360x640. **Honest limit:** the repository has no browser test runner, so "nothing scrolls" is checked on the layout functions and the stylesheet, plus a person's look.
+The layouts are pure functions (the abacus's `apps/abacus/work/lookLayout.ts`, the Hub's `skeleton/stage/hubLayout.ts`) that the tests check at 1280x720 and 360x640. **Honest limit:** the repository has no browser test runner, so "nothing scrolls" is checked on the layout functions and the stylesheet, plus a person's look.
 
 ## Design
 

@@ -50,7 +50,7 @@ Both families come from Google Fonts and load with one CSS2 request. Verified on
 
 - **Display: Baloo Thambi 2.** Category Display, subsets `latin`, `latin-ext`, `tamil`, `vietnamese`. Weights 400 to 800. Rounded and friendly, with Tamil glyphs in the same style, so Tamil headings match Latin ones.
 - **Body: Noto Sans** (Latin) **+ Noto Sans Tamil** (Tamil script, served as a separate family). Both return 200 from the CSS2 API for weights 400, 600, 700.
-- Not verified: Tamil rendering quality at small sizes on low-end Android. Check visually in the styleguide.
+- Not verified: Tamil rendering quality at small sizes on low-end Android. Check visually on a real device.
 
 Rules:
 
@@ -143,11 +143,6 @@ A UI task is done only when the screen matches its brief at 1280x720 (what fills
 - **Uncertain:** a gentle bubble from the teacher saying it could not tell. Never `--danger`, never counted as a mistake or as correct, never commits anything.
 - Every meaningful animation has a text equivalent in the bubble or a live region.
 - **Spell-book recap:** at the end of a lesson an open-book page shows one entry per item with stars (shapes plus "3 of 3 stars" text), a total ("You earned 14 of 18 stars."), items to revisit, and one primary button. Not a text log. Stars come from a pure function of recorded attempts. With motion off all stars show at once, statically.
-
-## Styleguide route
-
-- `/styleguide` renders live: every colour token with name, value and contrast ratio; the type scale in Latin and Tamil samples; spacing and radius samples; shadows and glow; buttons (primary, secondary, icon, disabled, focus state); top bar with the Motion toggle; the hub scene, hero with waving Bones, doors and footer line; the ambient layer; a lesson stage with placeholder content, the teacher with a speech bubble and a demo overlay sample; progress row (unlit, partly lit, all lit); Tools tray closed and open; settings and info sheets; reward, near-miss pointer and uncertain bubble; the spell book; Bones in all three expressions; the Ghost; the paused overlay card.
-- It needs no network (fonts fall back). It is keyboard-navigable and passes the same contrast rules. It lives in `/skeleton/shell` and names no app in code.
 
 ## Implementation notes
 

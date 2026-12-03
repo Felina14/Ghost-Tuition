@@ -198,17 +198,24 @@
   - 7.3 is left open for a human: `npm test` (296 files, 2,595 passed, 2 todo) and `npm run build` (521,395 bytes) pass; the screenshot comparison at 1280x720 is the driver's.
 
 - [ ] 8. Scaffold hook and docs
-  - [ ] 8.1 Update the scaffold-app hook and its template
+  - [x] 8.1 Update the scaffold-app hook and its template
     - Update `.kiro/hooks/scaffold-app-on-lesson.json` and the template so a new app also gets `work/index.ts` with a minimal `mountWork` that draws `state.committed`, and an `index.ts` that registers `stageArt: { mountWork }`. The template imports only the public API and has no domain word.
-    - [ ] 8.1.1 Test P100: build the sample app in a temporary folder, run the boundary functions and the typecheck on it, then delete the folder
+    - [x] 8.1.1 Test P100: build the sample app in a temporary folder, run the boundary functions and the typecheck on it, then delete the folder
     - _Requirements: 6.1 to 6.4_
-  - [ ] 8.2 Update README and the steering docs
+  - [x] 8.2 Update README and the steering docs
     - State the rule in the README, `structure.md`, `skeleton-boundary.md` and `product.md`. Update the module layout of `/skeleton`, `apps/abacus` and `apps/run`. Say the abacus is the app's own, mounted through `mountWork`. Remove the styleguide section from `theme.md` and its line in `structure.md`, since the route is gone. Put the measured numbers in only after task 9; until then leave one line marked "to be measured in task 9" in each place.
-    - [ ] 8.2.1 Test P101: the four docs contain the rule sentence and the word `mountWork`, and none lists a moved module as in `/skeleton`
+    - [x] 8.2.1 Test P101: the four docs contain the rule sentence and the word `mountWork`, and none lists a moved module as in `/skeleton`
     - _Requirements: 7.1, 7.2, 7.4, 7.5_
   - [ ] 8.3 Run `npm test` and `npm run build`; confirm the screens are unchanged
     - Screen: the same as the baseline. (needs human: the driver compares the screenshots.)
     - _Requirements: 1.8_
+  - DECISION: The template is a script, `scripts/scaffold-app.mjs`, not a folder of `.ts` files. A folder of template files would be typechecked and scanned as part of the real tree. The script exports `appTemplate(id, { skeleton })` (the file texts) and `scaffoldApp(dir)` (writes only missing files). From the command line, `node scripts/scaffold-app.mjs apps/<name>` does the same. The hook's prompt now runs it first, then fills the TODOs, and still adds the README row and runs the boundary check and the app's tests.
+  - DECISION: The template judges with a small Interpreter and `onAppEvent`, not a transcript Checker. With a work view and no chrome, the lesson shows no typed-answer row, so a transcript Checker would get no input. The example counts with Up and Down and answers with Enter (bounds `MIN_VALUE`/`MAX_VALUE`, named constants), returns `uncertain` when the item has no readable answer, and its `work/index.ts` draws `JSON.stringify(state.committed)` with `update` and `destroy`, as `WorkView` requires. `theme.css` holds only a scoped rule with a commented-out override of `--bones-accent-warm`, so it sets no colour of its own.
+  - DECISION: P100 builds the sample in a dot folder inside the repository (`.scaffold-tmp-<pid>-<time>/apps/sample/`), so that `node_modules` and the Skeleton resolve, while no walker, build or repository typecheck sees it. It runs `checkFiles`, `checkDomain`, `findDomainWords` and `crossAppImports` on the files as if they sat at `apps/sample/`, typechecks them with a temporary tsconfig that extends the repository's (adding the Vite client types, which the real tree gets through the discovery module), runs the generated tests in a child Vitest, runs the checker and work view, parses a sample manifest, and deletes the folder.
+  - DECISION: The rule sentence is Req 7.1's, word for word, in all four docs, and each doc has exactly one line saying "to be measured in task 9". The README's line-count table between the stats markers is left as it is, because `npm run stats -- --write` owns it; task 9 refreshes it.
+  - DECISION: `skeleton-boundary.md` says an app *may* add a work area mounted through `stageArt.mountWork` (both apps do), and keeps "nothing more is required", because the lesson screen still works for an app with no work view. It also lists the domain-word and app-to-app rules of task 7.
+  - DECISION: `theme.md` lost its "Styleguide route" section, and its Tamil line now says to check on a real device instead of the styleguide. `apps/abacus/README.md` no longer says the board and prompt live in `skeleton/board/` and `skeleton/prompt/`. Of the four docs, the README and `structure.md` list the folders each app now owns.
+  - 8.3 is left open for a human: `npm test` (298 files, 2,613 passed, 2 todo) and `npm run build` (521,395 bytes) pass; the screenshot comparison at 1280x720 is the driver's.
 
 - [ ] 9. Final check
   - [ ] 9.1 Run the checks
