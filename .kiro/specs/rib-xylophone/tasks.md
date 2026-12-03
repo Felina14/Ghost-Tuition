@@ -1,0 +1,119 @@
+# Implementation Plan
+
+## Conventions for every task
+
+- Follow `.kiro/steering` (skeleton-boundary, correctness, tech, accessibility, theme, structure, product). No app names, ids or domain words in `/skeleton`, and from task 1 on no `xylophone`, `rib` or `tune` either. Nothing in `/skeleton` knows a bar, a note or a tune. No `any` in the public API types.
+- Requirement numbers (`Req n.m`) refer to `.kiro/specs/rib-xylophone/requirements.md`. `P<n>` refers to the numbered Correctness Properties in `design.md`, P103 to P123. Properties of earlier specs (P1 to P102) stay in place and keep passing.
+- Each property is one fast-check test, in a file next to the module it tests, run with the shared `numRuns` (100) from the Vitest setup file. Do not set it per test. Where a property lists a finite table, the test is exhaustive over it.
+- Order, fixed by the brief: the generic examples switch first, then the pure checker, then the work area, then the screen to the brief, then docs and the final check. Inside a task, pure logic and its tests come first, then wiring, then the screen check.
+- **With no `?examples=1` nothing changes.** After EVERY task the Hub, Phantom Abacus and Photo Run are as they were: same doors, same screens, same behaviour. A generic addition to the Skeleton is used only by a screen that asks for it (Req 14.8). Each task ends by stating what the screen shows with the flag off (for every task here: the same as the baseline) and, from task 3 on, with the flag on.
+- **Every task ends green:** `npm test` and `npm run build` both pass, and `node scripts/check-boundaries.mjs` passes.
+- **Generic needs go in `/skeleton`.** When the example needs something the Skeleton lacks, add it generically (design.md "What the Skeleton lacked"), with a test, a user, an export in `skeleton/index.ts` only if an app or example needs it, and a line in `publicApi.test.ts`. Write a line starting `DECISION:` under the task for each addition and for each choice a task has to make.
+- Search (grep, no git) for every path and exported name before changing or moving it, in `skeleton`, `apps`, `examples`, `src`, `scripts`, `tests` and `.kiro/hooks`.
+- Verify current API details for anything new (Vitest, fast-check, Vite `import.meta.glob`, Web Audio) with Context7 before writing code that depends on them, as `tech.md` requires. This spec adds no new dependency.
+- Tasks marked **(needs human)** need a person looking at the screen or listening. Do the code part, then leave the human check open.
+- Do not commit or run git, deploy, or create AWS resources as part of any task. No credentials in any file. Remove any temporary file or folder a task creates before it ends.
+
+## Tasks
+
+- [ ] 1. A generic examples switch, then the scaffold run by hand
+  - [ ] 1.1 Pure flag and registry paths
+    - Add `skeleton/shell/examples.ts` with `examplesEnabled(search)` and the constants `EXAMPLES_FLAG_PARAM` and `EXAMPLES_FLAG_VALUE`. Make the registry read the folder name from `/apps/<n>/` or `/examples/<n>/`, put apps before examples, and drop an example that shares an id or route with an app, with one `diagnostic`.
+    - [ ] 1.1.1 Property test P103: `examplesEnabled` equals `new URLSearchParams(q).get('examples') === '1'` over arbitrary query strings and never throws
+    - [ ] 1.1.2 Property test P104 (registry part): with no `extra` the registry equals today's; with `extra` the example is last; an id or route clash keeps the app and names the id in one diagnostic; the order of the texts does not matter
+    - _Requirements: 1.1, 1.5, 1.7, 1.10_
+  - [ ] 1.2 Flag-gated discovery and host entry
+    - In `skeleton/shell/discovery.ts` add the lazy glob of `/examples/*/lesson.json`, `loadExampleManifests()` and `discoverRegistry(extra?)`; with no `extra` it returns what it returns today. In `src/main.ts` add the lazy glob `import.meta.glob('/examples/*/index.ts')`; when `examplesEnabled(window.location.search)`, await the manifests and modules before the shell is created. With the flag off the path stays synchronous and unchanged. Do not edit the router or `shell.ts`.
+    - [ ] 1.2.1 Test P104 (route part) and P105: the route of an example id is `unknown` (locked-door line) without the flag and `app` with it; the Hub built from `discoverRegistry()` has exactly the two apps; `bundledManifests` has no key under `/examples/`; `src/main.ts` reaches `examples/` only through lazy globs
+    - [ ] 1.2.2 Check the Hub with three doors at 1280x720 and 360x640 with the pure `hubLayout` (Req 1.9). If a rectangle overflows, fix `hubLayout` generically for any door count and add a test; write a `DECISION:` either way
+    - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 1.9_
+  - [ ] 1.3 The boundary check treats `examples/` like `apps/`
+    - In `scripts/check-boundaries.mjs` add `appRootOf(path)` and use it for every rule that reads `apps/` (imports, canvas, cross-import, app ids and names). Report `examples/` imports from `/skeleton` except in `skeleton/shell/discovery.ts` and `src/main.ts`. Read ids and titles from `examples/*/lesson.json`. Before adding the domain words `xylophone`, `rib` and `tune`, search `/skeleton` for whole-word uses and rephrase them; the allow-list stays empty.
+    - [ ] 1.3.1 Test P106: every forbidden use reported under `apps/x/` is reported under `examples/x/`; the three cross-import directions are reported; a Skeleton import of `examples/` is reported outside the two exceptions; example ids and titles are forbidden in the Skeleton; the three new words are reported and `ribbon`, `attribute` and `tuned` are not
+    - _Requirements: 2.1, 2.2, 2.3, 2.4_
+  - [ ] 1.4 Scaffold script, hook matchers and project includes
+    - In `scripts/scaffold-app.mjs` accept `apps/<name>` and `examples/<name>` only. In `.kiro/hooks/scaffold-app-on-lesson.json` widen the matcher to `(^|/)(apps|examples)/[^/]+/lesson\\.json$` and change the prompt (folder `<apps-or-examples>/<name>`; README row for an app only, none for an example; the host-entry sentence says examples load only with `?examples=1`). In `.kiro/hooks/check-boundaries-on-save.json` widen the matcher to `(^|/)(apps|examples)/`. Add `examples` to `include` in `tsconfig.json` and to the test `include` in `vitest.config.ts`.
+    - [ ] 1.4.1 Test P107: both folders accepted and write the same file names, other folders and invalid ids refused, no file overwritten; the matchers match the right sample paths and nothing else
+    - _Requirements: 2.5, 2.6, 2.7, 2.8, 2.9_
+  - [ ] 1.5 Run the scaffold by hand and record it
+    - Run `node scripts/scaffold-app.mjs examples/rib-xylophone` once. It writes `checker.ts`, `theme.css`, `work/index.ts`, `index.ts` and `tests/checker.test.ts` and keeps the existing `lesson.json`. Tasks 2 to 4 replace the template's counting example. Add the `DECISION:` line below with the real list of created and kept files.
+    - DECISION: The scaffold hook did not fire for `examples/rib-xylophone/lesson.json`. Its matcher covered only `apps/<name>/lesson.json`, and headless Kiro CLI does not run `PostFileCreate` hooks. The scaffold had to be run by hand: `node scripts/scaffold-app.mjs examples/rib-xylophone`. (Add under this line: the files it created and the files it kept.)
+    - _Requirements: 3.1, 3.2, 3.3_
+  - [ ] 1.6 Run `npm test`, `npm run build` and the boundary check; confirm nothing changed
+    - Screen with the flag off: the same as the baseline. With `?examples=1` the Hub shows a third door for the example (star icon, "Rib Xylophone"), and its route opens the scaffold's placeholder lesson, which tasks 2 and 3 replace. (needs human: the driver compares the baseline screenshots.)
+    - _Requirements: 1.2, 3.4_
+
+- [ ] 2. The pure checker, the Interpreter and the lesson file
+  - [ ] 2.1 Fix the lesson file
+    - Edit `examples/rib-xylophone/lesson.json` as in design.md "The lesson file": each item in exactly one of two engine levels (`short-tunes`, `longer-tunes`), `"longer": true` on tunes 4 and 5, three support levels with `initialSupport: "all-lit"`, `demoSpeeds`, no `keyHints`, `lessonNotes` or `demo`, and an `infoSheet` with the keys, "original tunes" and the practice-companion line (at most `MAX_INFO_CHARS`).
+    - [ ] 2.1.1 Test P113: the lesson file parses with the Skeleton's parser and has every property of P113
+    - _Requirements: 4.1 to 4.7_
+  - [ ] 2.2 The pure checker
+    - Write `checker.ts` and `constants.ts` (`BAR_COUNT`, `MIN_TUNE_NOTES`, `MAX_TUNE_NOTES`, `FIRST_LEVEL_SUPPORT`, `UNKNOWN_SUPPORT_HINT_LEVEL`) with the types and functions in design.md: `tuneOf`, `compareTunes`, `hintLevel`, `guidedPositions` and `onAppEvent`. Replace the template's counting example and its test. Thresholds are named constants with a comment on how they were chosen.
+    - [ ] 2.2.1 Property test P108: a tune played back exactly is always correct, every proper prefix is incomplete, and through `onAppEvent` the full key sequence gives one `correct` and no `mistake`
+    - [ ] 2.2.2 Property test P109: one wrong note is always caught, at the first wrong position, naming the right bar (`bodyPart` `bar-<n>`, hint with the number), as soon as it is played
+    - [ ] 2.2.3 Property test P110: an unreadable tune or played value gives `uncertain` and never `mistake`; an extra note after the end is `uncertain` as a result
+    - [ ] 2.2.4 Property test P111: the hints shown never increase from level to level (count and subset), over lengths 1 to 8; `hintLevel` table; unknown support name gives level 3; the real lesson engine run with a streak only reduces the guided positions
+    - _Requirements: 5.1 to 5.8, 6.1 to 6.5_
+  - [ ] 2.3 The Interpreter
+    - Add the Interpreter to `checker.ts` (or its own file if the template put it elsewhere): keys `1` to `8` that are not repeats append a bar and emit one `note` event; `context` clears; `committed` is `{ played }`; at most `MAX_TUNE_NOTES`.
+    - [ ] 2.3.1 Property test P112 over arbitrary key sequences
+    - Read how the lesson controller uses `resetGesture`, `inProgress` and `context` after a result. Write a `DECISION:` line saying whether the next attempt starts empty by the lesson's own reset or by the work view calling `host.context()` (Req 7.5).
+    - _Requirements: 7.1 to 7.6_
+  - [ ] 2.4 Run `npm test` and `npm run build`; confirm nothing changed
+    - Screen with the flag off: the same as the baseline. With the flag on the third door and the scaffold's placeholder lesson are unchanged from task 1. The pure checker has no screen of its own.
+    - _Requirements: 1.2, 14.8_
+
+- [ ] 3. The rib board, the sound, the demonstration and the input
+  - [ ] 3.1 Generic additions to the Skeleton, one at a time, each with its test
+    - (a) `SoundOutput.playTone(freqHz, durMs)` with the named limits, and `WorkHost.tone(freqHz, durMs)` that calls it when the chrome asks for sound. P115 (Skeleton part).
+    - (b) `StageChrome.primary.action: 'replay-demo'`: the app's label, replays the demonstration, disabled with a reason while it plays or the lesson is paused, opens the recap at the end, hides the bubble's own replay icon on that screen. Move focus to the work host after it runs (work host has `tabindex="-1"` and an accessible name).
+    - (c) `StageChrome.mistakePose: 'tilt' | 'rattle'`, default `'tilt'`; the `rattle` pose class for `TEACHER_RATTLE_MS`, a small shake in `look.css` only under `html[data-motion='on']`, a still pose otherwise.
+    - [ ] 3.1.1 Test P121 for (b) and (c), and the unchanged-screen part of P121 on the abacus and Photo Run lesson fixtures (a screen that supplies none of the options is byte-for-byte the same DOM as before)
+    - [ ] 3.1.2 Export only what an app or example uses from `skeleton/index.ts`, update `publicApi.test.ts`, and check no new line in `/skeleton` contains a domain word
+    - _Requirements: 9.4, 14.1, 14.2, 14.3, 14.4, 14.6, 14.7, 14.8_
+  - [ ] 3.2 The demonstration
+    - Write `demonstration.ts` (`demonstrate(item)`: one step per note with caption `Bar <n>` and visual `{ bar: n }`, or `null` for an invalid tune).
+    - [ ] 3.2.1 Test P114
+    - _Requirements: 10.1, 10.6_
+  - [ ] 3.3 The rib board
+    - Write `work/layout.ts` (pure, design.md table), `work/board.ts` (the SVG ribcage and eight Bars as `<g role="button" tabindex="0">`, number, guide ring and dot, outline and label, steady lit glow, check icon) and `work/index.ts` (`mountWork`, `stageArt: { mountWork, layout, chrome }` with `iconOnlyBar`, `primary: { label: 'Listen again', action: 'replay-demo' }`, `trayRows: ['pause', 'motion', 'demo-controls']`, `sound: true`, `mistakePose: 'rattle'`). `update` draws from `WorkState` only; `showStep` lights and rings; `nudge` shakes the named Bar when motion is allowed. Write `theme.css` (`--rib-1` to `--rib-8`, decoration only) and the colour table in `constants.ts`. Use the Skeleton's tokens for everything else; no hard-coded grey.
+    - [ ] 3.3.1 Test P116 (layout), P117 (colours, contrast, `theme.css` agrees with the table)
+    - [ ] 3.3.2 Test P118 (jsdom work view): click, Enter, Space and key give the same input; the Bar lights within `LOOK_RESPONSE_MS` with sound on and off; one tone per note; mark outline and label; celebrate; Guide; no `<button>`; a throw is reported once
+    - [ ] 3.3.3 Test P115 (the app part): `BAR_FREQS_HZ` strictly rising and inside the Skeleton's range
+    - Write a `DECISION:` line for how a key press reaches the board in time (design.md Component 5) and whether the tone is requested once per note.
+    - _Requirements: 8.1 to 8.9, 9.1 to 9.3, 11.1 to 11.3, 11.5, 11.6, 13.4, 13.6_
+  - [ ] 3.4 Register the example
+    - Replace the scaffold's `index.ts` with `registerApp('rib-xylophone', { interpreter, onAppEvent, demonstrate, stageArt })`. Nothing else: no extras, no recap generator, no door preview.
+    - [ ] 3.4.1 Test P119 on the real lesson screen with the flag-on registry: one primary button "Listen again"; replay; disabled while playing; keys still reach the Interpreter after the click; wrong note gives the mistake pose and a bubble that names the bar; a right tune counts in progress; a touch on the board stops the demonstration
+    - _Requirements: 10.2 to 10.5, 11.4 to 11.9, 12.1 to 12.5, 14.5_
+  - [ ] 3.5 Run `npm test` and `npm run build`; confirm the screens
+    - Screen with the flag off: the same as the baseline. With `?examples=1`: the Hub shows a third door (star icon, "Rib Xylophone", its line and its audience line) and `#/rib-xylophone` opens the lesson. (needs human: the driver compares the screenshots, and listens to the eight pitches on a real device.)
+    - _Requirements: 1.4, 1.5, 9.1_
+
+- [ ] 4. The screen to the brief at 1280x720
+  - [ ] 4.1 Tune the screen against the brief
+    - With the flag on, take the screen at 1280x720 and fix every difference from the brief: Bones large in the middle, eight bars across his chest, each a different warm colour, the Play_Area at least 55% of the screen, one primary button "Listen again", icon-only top bar, nothing scrolls, no panel behind the board, the Guide at each Hint_Level, the wrong-note outline and label, the celebration. Change the named constants in `constants.ts` (layout, colours, sizes), never the rules. Write a `DECISION:` line for each constant that changed and why.
+    - Check the phone (360x640): two rows of four, 44 px targets, no horizontal overflow at 320 px.
+    - _Requirements: 13.1, 13.2, 13.9_
+  - [ ] 4.2 The MUST NOT APPEAR list as tests
+    - [ ] 4.2.1 Test P120 (real lesson screen, jsdom): at most 25 visible words outside the bubble at rest and with a mistake label shown (a Bar number counts as a word); no grey or `--bones-bg-panel` background or border on the board and its ancestors up to the stage; no visible text that is a key list (`1 to 8`, `Backspace`, `Enter:`) or a disclaimer (`practice companion`, `replacement for teachers`); the info sheet does contain both; exactly one primary button; every top-bar control has an accessible name and a 44 px hit area; a `:focus-visible` rule exists; the reduced-motion media query disables the Rattle, the sweep and the pulse
+    - [ ] 4.2.2 Test the Hub with the flag on: three doors, no scroll (pure layout), the two app doors unchanged, and with the flag off the Hub's doors, text and order equal the two-app baseline
+    - _Requirements: 12.5, 13.3 to 13.8, 1.9_
+  - [ ] 4.3 Run `npm test` and `npm run build`; confirm the screens
+    - Screen with the flag off: the same as the baseline. With the flag on, at 1280x720: Rib Xylophone at rest, mid-demonstration, "Your turn", a right note, a wrong note with its label and the bubble naming the bar, the celebration, the Tools tray, and the Hub with three doors; nothing scrolls. (needs human: the driver compares the screenshots against the brief and sends a fix round if anything differs. The speed of the demonstration and the sound are judged on a real device.)
+    - _Requirements: 13.1, 13.2, 13.9_
+
+- [ ] 5. Docs and the final check
+  - [ ] 5.1 Docs
+    - Write `examples/README.md`: what an example is, how to switch examples on (`?examples=1`), the three own parts of Rib Xylophone (lesson file, work area, checker) and the generic things the Skeleton gained for it. Add one line about `?examples=1` to the main `README.md` and no row to the app table. Add one line to `.kiro/steering/structure.md` that says `examples/` holds examples that are not apps. Keep the sentences "two apps" and the folder lists true.
+    - [ ] 5.1.1 Test P123
+    - _Requirements: 15.1, 15.2, 15.3, 2.9_
+  - [ ] 5.2 Repository checks
+    - [ ] 5.2.1 Test P122: no `xylophone`, `rib`, `tune`, the example id or its title anywhere under `skeleton/`; every new Public_API export has a user and is listed in `publicApi.test.ts`
+    - Search the whole repository for leftovers: the scaffold's counting example, `TODO` lines the scaffold wrote, the `lesson.json` fields removed in task 2, and any temporary file.
+    - _Requirements: 14.6, 14.7, 3.4_
+  - [ ] 5.3 Final check
+    - Run `npm test`, `npm run build` and `node scripts/check-boundaries.mjs`. Re-read the brief and the MUST NOT APPEAR list against the screen and confirm each: the flag is off by default and nothing changes without it; the example is in `examples/`, so the repository shows two application folders; the app supplies only a lesson file, a work area and a checker; every generic addition is in `/skeleton` with no domain word; the three property tests the brief names (P108, P109, P111) pass. List anything not verified (the sound by ear, the real-device speed, the screenshots).
+    - Screen: with the flag off, the same as the baseline; with the flag on, the Hub with three doors and Rib Xylophone as in the brief. (needs human: the driver takes the final screenshots at 1280x720.)
+    - _Requirements: 15.4, 15.5_
