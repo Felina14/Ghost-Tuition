@@ -2,7 +2,8 @@
 
 **Free after-school lessons from a skeleton who never goes home.** Abacus and Photo Run, taught by Bones, for anyone your hands can learn.
 
-Live: (link to come)
+Live: https://main.d16i27l8lk2k29.amplifyapp.com
+
 Video: (link to come)
 
 Ghost Tuition is a Kiroween 2026 entry in the Skeleton Crew category: **one skeleton, two apps.** Bones, a friendly skeleton tutor, teaches both. The idea they share is the same: **Bones shows it, you try it, code checks it, the help fades.**
