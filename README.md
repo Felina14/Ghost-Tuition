@@ -4,7 +4,7 @@
 
 Live: https://main.d16i27l8lk2k29.amplifyapp.com
 
-Video: (link to come)
+Video: https://youtu.be/y_to52j9V54
 
 Ghost Tuition is a Kiroween 2026 entry in the Skeleton Crew category: **one skeleton, two apps.** Bones, a friendly skeleton tutor, teaches both. The idea they share is the same: **Bones shows it, you try it, code checks it, the help fades.**
 
@@ -102,7 +102,6 @@ What is known, and what a person still has to check by eye or on a real device.
 
 **Not yet checked by a person: Photo Run** (spec `photo-run`)
 
-- **The segmenter model:** the interactive segmenter's model address follows the pinned pattern but has not been downloaded yet. The dev-only check page (`npm run dev`, then open `#/dev/cutout`) cuts two or three test pictures at fixed taps and shows the mask, the sticker and whether the fallback was used; the coverage thresholds (1% and 85%) are starting values to be set there.
 - **Cut-out quality with real photos** of a person, a pet and a toy, and whether the rounded crop reads as a deliberate sticker.
 - **Taking a photo and uploading one** on a real phone, the default taps of the sample scenes, the road and the controls on a real phone, the sound of the beeps, the four levels fading the help, and the full accessibility pass. Two dev-only pages help with these: `#/dev/run-setup` and `#/dev/run-play`. None of the three dev pages is linked from the hub or included in a production build.
 - **Photo Run polish** (spec `photo-run-polish`): the clean-up and fallback limits (40% box, raggedness 40) were tuned on synthetic masks only; whether a spider tapped on a busy night photo of a house falls back while a cloth ghost and a pumpkin pile still cut is for a person to judge on `#/dev/cutout`. Also open: the scene, motion and feedback by eye, Level 1 for a first-time player, "Tap again" on a real photo, the whole flow on a laptop and a phone, and the final pass. At 1280x720 the road is 908 by 568 px (56% of the screen) with its button row under it. A browser smoke check, `npm run smoke:run` (needs Playwright, see `scripts/smoke-run.mjs`, not part of `npm test`), opens `#/run` against the dev server, plays a run to its end overlay and saves screenshots.
@@ -110,6 +109,7 @@ What is known, and what a person still has to check by eye or on a real device.
 
 **Known limits of the design**
 
+- The help does not fade yet in normal play. Both apps have four help levels built, but a learner moves to the next item before the help drops a level, so the hints and the safe-lane arrow stay at full strength. The fix is one rule in the skeleton lesson engine.
 - Bones speaks only through his speech bubble and the captions log. There is no spoken voice.
 - Typed number words are understood in English only.
 - A touch that is too short or too unsteady to judge is treated as "not enough to check", never as a mistake.
