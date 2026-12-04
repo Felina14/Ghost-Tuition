@@ -45,7 +45,7 @@ scripts/    the boundary check, the new-app scaffold and the code-size report
 
 ## How Kiro was used
 
-Kiro wrote the project's code. Felina drove Kiro's command line with scripts, with Claude Code as the operator that ran each Kiro task, the tests and git. The hooks ran in the Kiro IDE.
+Kiro wrote the project's code. Felina drove Kiro's command line with scripts, and the hooks ran in the Kiro IDE.
 
 - **Specs:** 15 specs in `.kiro/specs/`, each with requirements, a design and a task list. The skeleton came first (`skeleton-core`), then the abacus, then Photo Run. Each task is one commit.
 - **Chat:** small fixes, such as a wording change or a size cap, went through Kiro's chat with no spec.
